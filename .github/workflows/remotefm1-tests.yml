@@ -4,10 +4,15 @@ on:
     paths:
       - "web/fm1link.js"
       - "web/remote-fm1-session.js"
+      - "web/fm1link.js"
+      - "web/remote-fm1-session.js"
       - "web/remote-fm1-panel.js"
+      - "tools/build_standalone.py"
       - "web/remote-fm1-panel-sync.js"
       - "tests/fm1link.test.js"
+      - "tests/fm1link.test.js"
       - "tests/remotefm1-panel*.test.js"
+      - "tests/remotefm1-session.test.js"
       - "tests/remotefm1-session.test.js"
       - ".github/workflows/remotefm1-tests.yml"
   push:
@@ -35,4 +40,6 @@ jobs:
         run: node tests/remotefm1-session.test.js
       - name: Test FM-1 legacy MIDI API compatibility
         run: node tests/fm1link.test.js
+      - name: Build standalone browser demo
+        run: python tools/build_standalone.py
 
