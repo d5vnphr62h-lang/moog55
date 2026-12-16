@@ -33,6 +33,21 @@ static void note_off(m55_engine_t *e, uint8_t note) {
     assert(m55_engine_push_event(e, (m55_event_t){ .type=M55_EVT_NOTE_OFF, .note=note }));
     render(e, 1);
 }
+static void setup_vertical_slice(m55_engine_t *e, m55_patch_t *p) {
+    m55_engine_init(e, 48000.0f);
+    *p = e->current_patch;
+    p->poly_mode = false;
+    p->mix[0] = 1.0f; p->mix[1] = 0.0f; p->mix[2] = 0.0f;
+    p->noise_mix = 0.0f;
+    p->vco_wave[0] = M55_WAVE_SAW;
+    p->env_attack_s = 0.005f; p->env_decay_s = 0.01f; p->env_sustain = 1.0f; p->env_release_s = 0.05f;
+    p->vcf_cutoff_hz = 300.0f; p->vcf_resonance = 0.2f;
+    p->vca_base_gain = 1.0f; p->vca_exponential = false; p->master_gain = 1.0f;
+    p->lfo_pitch = 0.0f; p->lfo_amp = 0.0f;
+    p->cable_count = 0;
+    assert(m55_engine_try_set_patch(e, p));
+    render(e, 1);
+}
 
 static void test_pitch_and_validation(void) {
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 0, 440) - 440.0f) < 0.001f);
@@ -210,6 +225,50 @@ static void test_vcf_and_lin_fm_cable_effects(void) {
     assert(m55_cable_compatible(M55_SRC_VCO2_OUT, M55_DST_VCO1_LIN_FM, M55_SIG_AUDIO));
     assert(!m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO1_LIN_FM, M55_SIG_AUDIO));
 }
+static void test_vertical_slice_note_range_and_cable_removal(void) {
+    m55_engine_t keys; m55_patch_t p;
+    setup_vertical_slice(&keys, &p);
+    for (uint8_t note = 53; note <= 79; ++note) {
+        note_on(&keys, note);
+        assert(keys.voices[0].gate);
+        assert(keys.voices[0].active_note == note);
+        note_off(&keys, note);
+        assert(!keys.voices[0].gate);
+    }
+
+    m55_engine_t baseline, connected, restored;
+    m55_patch_t base_patch, connected_patch;
+    setup_vertical_slice(&baseline, &base_patch);
+    setup_vertical_slice(&connected, &connected_patch);
+    setup_vertical_slice(&restored, &base_patch);
+    connected_patch.cable_count = 1;
+    connected_patch.cables[0] = (m55_cable_t){
+        .src = M55_SRC_EG1_OUT, .dst = M55_DST_VCF_CUTOFF,
+        .sig_type = M55_SIG_CV, .amount = 0.75f, .enabled = true
+    };
+    assert(m55_engine_try_set_patch(&connected, &connected_patch));
+    render(&connected, 1);
+
+    assert(m55_engine_try_set_patch(&restored, &connected_patch));
+    render(&restored, 1);
+    assert(m55_engine_try_set_patch(&restored, &base_patch));
+    render(&restored, 1);
+
+    note_on(&baseline, 55); note_on(&connected, 55); note_on(&restored, 55);
+    float a[1024], b[1024], c[1024];
+    m55_engine_render_f32(&baseline, a, 1024);
+    m55_engine_render_f32(&connected, b, 1024);
+    m55_engine_render_f32(&restored, c, 1024);
+    double changed = 0.0, restored_diff = 0.0;
+    for (int i = 0; i < 1024; ++i) {
+        const double d = (double)a[i] - (double)b[i];
+        const double r = (double)a[i] - (double)c[i];
+        changed += d * d;
+        restored_diff += r * r;
+    }
+    assert(sqrt(changed / 1024.0) > 1.0e-6); /* EG -> VCF CV affects audio. */
+    assert(sqrt(restored_diff / 1024.0) < 1.0e-8); /* Removing the cable restores the no-cable route. */
+}
 
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
@@ -232,6 +291,7 @@ int main(void) {
     test_lfo_vco_sources_and_voice_cable_effect();
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
+    test_vertical_slice_note_range_and_cable_removal();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;

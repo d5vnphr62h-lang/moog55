@@ -1,4 +1,4 @@
-/* v2-extra's: glide, bend, mix/noiseMix, LFO-vorm/vibrato/tremolo, EXT-ingangen. usage: parity_dump_v3 <scenario 3..5> */
+/* v2-extra's and one-VCO CV slice. usage: parity_dump_v3 <scenario 3..6> */
 #include "m55_dsp.h"
 #include <stdio.h>
 static m55_engine_t e;
@@ -13,10 +13,16 @@ int main(int argc,char**argv){ int sc=argv[1][0]-'0'; m55_engine_init(&e,48000);
    p.cables[0]=(m55_cable_t){M55_SRC_EXT1,M55_DST_VCF_CUTOFF,M55_SIG_CV,0.5f,true};
    p.cables[1]=(m55_cable_t){M55_SRC_EXT2,M55_DST_VCO2_1V_OCT,M55_SIG_CV,0.2f,true};
    p.cables[2]=(m55_cable_t){M55_SRC_EXT1,M55_DST_LFO_RATE,M55_SIG_CV,0.5f,true}; p.lfo_wave=3; p.lfo_amp=0.4f; }
+ if(sc==6){ p.mix[0]=1; p.mix[1]=0; p.mix[2]=0; p.noise_mix=0; p.vco_wave[0]=M55_WAVE_SAW;
+   p.env_attack_s=0.005f; p.env_decay_s=0.01f; p.env_sustain=1; p.env_release_s=0.05f;
+   p.vcf_cutoff_hz=300; p.vcf_resonance=0.2f; p.vca_base_gain=1; p.vca_exponential=false; p.master_gain=1;
+   p.lfo_pitch=0; p.lfo_amp=0; p.cable_count=1;
+   p.cables[0]=(m55_cable_t){M55_SRC_EG1_OUT,M55_DST_VCF_CUTOFF,M55_SIG_CV,0.75f,true}; }
  m55_engine_try_set_patch(&e,&p);
  if(sc==5){ m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_EXT,.param_id=0,.value=0.6f}); m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_EXT,.param_id=1,.value=-0.4f}); }
- on(60,100); out(3000);
+ const int first_note=sc==6?55:60;
+ on(first_note,100); out(3000);
  if(sc==3||sc==5){ on(67,110); out(1500); m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_BEND,.value=2.0f}); out(3500); }
  else out(5000);
- off(sc==4?60:67); out(4000);
+ off(sc==4?60:(sc==6?55:67)); out(4000);
 }

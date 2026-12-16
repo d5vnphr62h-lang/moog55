@@ -6,6 +6,17 @@ t('keys: channel 16, note 53 = key 0 (F3), 79 = key 26; 80 rejected', () => {
   assert.strictEqual(L.decode([0x8f, 79, 0], cfg(), {}).on, false); assert.strictEqual(L.decode([0x9f, 80, 100], cfg(), {}).type, 'unknown');
   assert.strictEqual(L.decode([0x9f, 60, 0], cfg(), {}).on, false, 'velocity 0 = off');
 });
+t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
+  for (let note = 53; note <= 79; note++) {
+    const key = note - 53;
+    const on = L.decode([0x9f, note, 100], cfg(), {});
+    assert.deepStrictEqual(on, { type: 'key', on: true, note, vel: 100, k: key });
+    const off = L.decode([0x8f, note, 0], cfg(), {});
+    assert.strictEqual(off.type, 'key', `Note Off ${note} was not decoded as a key`);
+    assert.strictEqual(off.on, false, `Note Off ${note} remained on`);
+    assert.strictEqual(off.k, key, `Note Off ${note} selected the wrong key`);
+  }
+});
 t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
   const st = {}; assert.strictEqual(L.decode([0xbf, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbf, 19, 63], cfg(), st).delta, 3);

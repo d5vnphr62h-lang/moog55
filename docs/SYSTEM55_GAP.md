@@ -15,13 +15,20 @@ Bron van de lijst: de audit van een andere AI (`feedback/inbox/2026-12-15_system
 | Uitvoerbaarheid `run_all.sh` | 🟢 `chmod +x` gezet (zip behoudt rechten). |
 
 ## Nieuw in v0.7
-Zie `docs/SYSTEM55_FIDELITY.md`: gemeten tegen een echte module, filter gekalibreerd (D5), aliasing in de oscillatoren vastgesteld (open).
+`engine-c/` en de JS-engine bevatten de D5-filter- en D6-band-limiting-iteraties. Dit is een digitale reconstructie; het is geen bevestiging van een exacte historische schakeling of gedrag op FM-1-hardware.
+
+## Vertical slice: host-test
+- 🟢 De JS- en C-tests oefenen één actieve VCO, één ADSR-model, één filter en één VCA.
+- 🟢 FM-1-keydecoder en beide engines testen Note On/Off voor MIDI 53–79 (F3–G5).
+- 🟢 `EG.OUT → VCF.CV` verandert het geluid aantoonbaar; het verwijderen van de kabel verwijdert ook de engine- en LCD-verbinding en herstelt de uitgang van de kabelvrije patch.
+- 🟢 `tests/parity_v3.js` vergelijkt deze concrete C/JS-route (scenario 6, 12.000 samples, max. absoluut verschil `3.96e-4`); dit is host-parity, geen hardwaretest.
+- 🟢 De decoder-unit-test bestrijkt het projectprotocol voor MIDI 53–79; fysieke FM-1-invoer is niet getest.
+- 🔵 Het envelope-blok blijft `911*` (ADSR-benadering), de filter een digitale 4-pole ladderbenadering en de oscillator een enkele `921B`-achtige stem. Dit bewijst geen historische modulefideliteit.
 
 ## Nog niet gedaan (volgorde van de audit)
-- **Band-limited oscillatoren** (aliasing −34…−39 dB gemeten).
 - **P1-rest:** externe clock / handmatige shift / 961 trigger-conversie; twee parallelle CV-uitgangen per rij; row-3-timing met echte CV-clock; per-stage trigger-ingang.
 - **P2 modulelaag:** 921/921A/921B-complement (7 oscillatoren, sync, lineaire/exponentiële FM, PWM), meerdere 911's en 902's, 904B, 914, 911A, 992/993/994/995, 1 V/oct-cutoffschaal van de 904A, echte 911-contour (initial rise/decay/sustain/final decay).
-- **P3 embedded:** C-fixes toepassen, JS-extra's (glide, mix, noiseMix, EXT-bronnen, LFO-golf) naar C porten met parity, dan WASM/fm1-emu.
+- **P3 embedded:** vervang `libm`-afhankelijkheden, port ARP/patroon/960-transport naar C, genereer C-patches uit dezelfde JSON-bron en meet pas daarna op de echte FM-1-SoC. JS-extra's zijn al in `engine-c/` geport (B3); zie `ROADMAP.md`.
 
 ## Beperkingen van de 960-modus zoals gebouwd
 Rij 1 stuurt alle drie de VCO's tegelijk via noteOn (de engine heeft één toonhoogte per stem); rij 2/3 komen binnen als `EXT1/EXT2` (alleen via patch-kabels te gebruiken, momenteel naar VCF/VCO/VCA/LFO-rate); CHAIN-modus wisselt alleen de rij voor de pitch, CV2/CV3 blijven op hun eigen rij; geen swing (de 960 heeft die niet).

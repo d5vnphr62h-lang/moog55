@@ -38,6 +38,16 @@ t('D4 poly->mono and panic release all gates', () => {
   assert(e.voices.every(v => !v.gate), 'gates still open after mode switch');
   e.noteOn(72, 100); e.panic(); assert(!e.voices[0].gate);
 });
+t('MIDI Note On/Off reaches every FM-1 key from F3 (53) through G5 (79)', () => {
+  const e = mk(48000, { poly: false, cables: [] });
+  for (let note = 53; note <= 79; note++) {
+    e.noteOn(note, 100);
+    assert(e.voices[0].gate, `Note On ${note} did not open the gate`);
+    assert.strictEqual(e.voices[0].note, note, `Note On ${note} selected the wrong pitch`);
+    e.noteOff(note);
+    assert(!e.voices[0].gate, `Note Off ${note} did not close the gate`);
+  }
+});
 t('output always finite and within [-1,1] with every legal cable at amount 1', () => {
   const cables = [];
   for (let s = 0; s < SRC.COUNT; s++) for (let d = 0; d < DST.COUNT; d++) { const ty = M.cableType(s, d); if (ty >= 0) cables.push({ src: s, dst: d, type: ty, amount: 1, enabled: true }); }

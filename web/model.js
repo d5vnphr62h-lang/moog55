@@ -52,6 +52,12 @@ const M55MODEL = (() => {
     if (!c) { if (a === 0) return; c = { from: f, to: t, type: type || 'CV', amount: 0 }; p.cables.push(c); }
     c.amount = a;
   }
+  function cableRemove(p, f, t) {
+    const index = p.cables.findIndex(c => c.from === f && c.to === t);
+    if (index < 0) return false;
+    p.cables.splice(index, 1);
+    return true;
+  }
   const WAVES = ['SIN', 'TRI', 'SAW', 'PUL'];
   for (let n = 0; n < 3; n++) {
     const k = 'vco' + (n + 1), m = 'VCO' + (n + 1);
@@ -272,6 +278,6 @@ const M55MODEL = (() => {
   }
 
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
