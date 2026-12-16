@@ -18,6 +18,7 @@ echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het gel
 (cd .. && node tools/build_patches.js) && node patches.test.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node fm1link.test.js
+echo "== M55 typed module graph =="; node module-graph.test.js
 echo "== M55 AudioWorklet DSP engine =="; node m55-worklet.test.js
 echo "== RemoteFM1 panel-mode protocol decoder =="; node remotefm1-panel.test.js
 node remotefm1-panel-sync.test.js
