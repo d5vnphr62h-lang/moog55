@@ -1,0 +1,29 @@
+name: RemoteFM1 protocol tests
+on:
+  pull_request:
+    paths:
+      - "web/remote-fm1-panel.js"
+      - "web/remote-fm1-panel-sync.js"
+      - "tests/remotefm1-panel*.test.js"
+      - ".github/workflows/remotefm1-tests.yml"
+  push:
+    branches:
+      - main
+      - "test/remotefm1-midi-worklet"
+    paths:
+      - "web/remote-fm1-panel.js"
+      - "web/remote-fm1-panel-sync.js"
+      - "tests/remotefm1-panel*.test.js"
+      - ".github/workflows/remotefm1-tests.yml"
+jobs:
+  panel-protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test MIDI panel decoder
+        run: node tests/remotefm1-panel.test.js
+      - name: Test PANEL_R parser and reconciliation
+        run: node tests/remotefm1-panel-sync.test.js
