@@ -45,6 +45,38 @@ t('each patch: every patch-cable and depth-cable on the screen changes the sound
   }
   fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('\n') + '\n');
 });
+t('vertical slice: one VCO/EG/VCF/VCA CV cable changes sound; removing it restores the baseline route', () => {
+  const base = clone(patches[0]);
+  base.params.poly = false;
+  base.params.wave = [M.WAVE.SAW, M.WAVE.SINE, M.WAVE.SINE];
+  base.params.mix = [1, 0, 0];
+  base.params.noiseMix = 0;
+  base.params.attack = 0.005;
+  base.params.decay = 0.01;
+  base.params.sustain = 1;
+  base.params.release = 0.05;
+  base.params.cutoff = 300;
+  base.params.res = 0.2;
+  base.params.vcaGain = 1;
+  base.params.vcaExp = false;
+  base.params.master = 1;
+  base.params.lfoPitch = 0;
+  base.params.lfoAmp = 0;
+  base.cables = [];
+
+  const baseline = render(base, 0.25);
+  const connected = clone(base);
+  connected.cables.push({ from: 'EG.OUT', to: 'VCF.CV', type: 'CV', amount: 0.75 });
+  const withCable = render(connected, 0.25);
+  assert(diff(baseline, withCable) > 1e-3, 'EG -> VCF CV must measurably change the sound');
+
+  const removed = clone(connected);
+  assert.strictEqual(Mo.cableRemove(removed, 'EG.OUT', 'VCF.CV'), true);
+  assert.strictEqual(Mo.cableRemove(removed, 'EG.OUT', 'VCF.CV'), false);
+  assert.strictEqual(Mo.toEngine(removed).cables.length, 0);
+  assert(!Mo.connections(removed, {}).some(c => c.kind === 'patch' && c.from === 'EG.OUT' && c.to === 'VCF.CV'));
+  assert(diff(baseline, render(removed, 0.25)) < 1e-8, 'removing the cable must restore the original sound route');
+});
 t('modules drawn = modules touched by connections; no cable to a module that is not shown', () => {
   for (const p of patches) { const act = new Set(Mo.activeModules(p, { SEQ: true, ARP: true })); for (const c of Mo.connections(p, { SEQ: true, ARP: true })) for (const e of [c.from, c.to]) assert(act.has(e.split('.')[0]), `${p.id}: ${e}`); }
 });
