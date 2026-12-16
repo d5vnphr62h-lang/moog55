@@ -124,10 +124,10 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
  $('stop').addEventListener('click',async()=>{if(ctx){if(worklet){post({t:'panic'});worklet.disconnect();worklet=null;}await ctx.close();ctx=null;status('Audio gestopt.');$('start').disabled=false;log('AudioContext gesloten.');}});
  $('on').addEventListener('click',()=>sendNote(true));
  $('off').addEventListener('click',()=>sendNote(false));
- $('cutPlus').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}handleCC(16,5,16);});
- $('cutMinus').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}handleCC(16,123,16);});
- $('resPlus').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}handleCC(17,3,16);});
- $('master').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}const v=Math.round(.8*16383);handleCC(7,(v>>7)&127,16);handleCC(39,v&127,16);});
+ $('cutPlus').addEventListener('click',()=>sendBytes([0xbf,16,5]));
+ $('cutMinus').addEventListener('click',()=>sendBytes([0xbf,16,123]));
+ $('resPlus').addEventListener('click',()=>sendBytes([0xbf,17,3]));
+ $('master').addEventListener('click',()=>{const v=Math.round(.8*16383);sendBytes([0xbf,7,(v>>7)&127]);sendBytes([0xbf,39,v&127]);});
  $('midi').addEventListener('click',async()=>{
    if(!navigator.requestMIDIAccess){$('midiStatus').textContent='WebMIDI niet beschikbaar in deze browser (iOS Safari ondersteunt dit doorgaans niet).';log('WebMIDI API ontbreekt.');return;}
    try{
