@@ -20,7 +20,10 @@ on:
       - main
       - "test/remotefm1-midi-worklet"
     paths:
+      - "web/fm1link.js"
+      - "web/remote-fm1-session.js"
       - "web/remote-fm1-panel.js"
+      - "tools/build_standalone.py"
       - "web/remote-fm1-panel-sync.js"
       - "tests/remotefm1-panel*.test.js"
       - ".github/workflows/remotefm1-tests.yml"
