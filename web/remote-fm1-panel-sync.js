@@ -81,4 +81,5 @@
  }
  root.RemoteFM1PanelSync={parsePanelR,createState,reconcile,applyMidiEvent,
    constants:{LEN,LEN_OWNER,NKEYS,NBTNS,NENC,F_SESSION,F_VEL,F_PRESS}};
+ if(typeof module!=='undefined'&&module.exports) module.exports=root.RemoteFM1PanelSync;
 })(typeof globalThis!=='undefined'?globalThis:this);
