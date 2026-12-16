@@ -1,6 +1,8 @@
 # Roadmap M55 Pocket — van webspeler naar FM-1-firmware
 Stand 2026-12-16 (v0.7 + engine-c v2 stap 1). 🟢 = in deze repo aantoonbaar getest, 🔵 = alleen gelezen/ontworpen, ⬜ = niet gedaan. Niets hieronder is op echte hardware bewezen.
 
+Taken die een andere AI (Copilot) nu zelfstandig kan oppakken, met acceptatiecriteria: `COPILOT_TAKEN.md` (T1 libm, T2 transport in C, T3 patchtabellen, T4 reviews, T5 SDK-notities, T6 Moog-bronnen).
+
 ## Fase A — Webspeler af (iPhone iOS, Android/Chrome, computer)
 | # | Taak | Stand | Wie | Klaar als… |
 |---|---|---|---|---|

@@ -1,6 +1,8 @@
 # Aan alle AI's die aan M55 Pocket meewerken (Claude, ChatGPT, Gemini, …)
 Datum 2026-12-16. Eigenaar schrijft Nederlands; antwoord in het Nederlands. Lees eerst `README.md`, `HANDOVER.md` en `ROADMAP.md`.
 
+Voor GitHub Copilot: zie `COPILOT_TAKEN.md` en `.github/copilot-instructions.md`.
+
 ## 1. Spelregels
 1. **Eén databron.** `patches/*.json` → `web/model.js` (`toEngine`, `connections`) voedt zowel de engine als het scherm. Maak nooit een tweede set instellingen voor de tekening, en teken geen kabel die geen engineverbinding is.
 2. **Pianotoetsen blijven pianotoetsen.** Geen menu's op de 27 toetsen (F3–G5 = MIDI 53–79).
