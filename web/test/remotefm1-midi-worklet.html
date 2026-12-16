@@ -21,7 +21,7 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
 <body>
 <h1>M55 Pocket + RemoteFM1 Testpagina</h1>
 <p>Testomgeving · AudioWorklet en MIDI-invoer (protocolmapping voorlopig te verifiëren)</p>
-<p><span class="tag">Note Ch 16</span> <span class="tag">Relatieve CC 16–22</span> <span class="tag">14-bit CC 7/39</span></p>
+<p><span class="tag">Toetsen: ch.16</span> <span class="tag">Knoppen/encoders/master: ch.15</span> <span class="tag">Panel-mode protocol v2</span></p>
 
 <section class="panel">
 <h2>1. Audio engine</h2>
@@ -36,19 +36,31 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
 </section>
 
 <section class="panel">
-<h2>3. Relatieve controllers</h2>
+<h2>3. FM-1-knoppen · kanaal 15</h2>
+<div class="actions"><button id="playPress">PLAY indrukken</button><button id="playRelease">PLAY loslaten</button><button id="recPress">REC indrukken</button><button id="recRelease">REC loslaten</button></div>
+<p class="status">RemoteFM1-panel mode: Note On/Off, note = button-index 0–13.</p>
+</section>
+
+<section class="panel">
+<h2>4. Encoders · kanaal 15</h2>
+<div class="actions"><button id="cutPlus">Encoder 1 +5 (CC 16)</button><button id="cutMinus">Encoder 1 −5 (CC 16)</button><button id="resPlus">Encoder 2 +3 (CC 17)</button><button id="lfoPlus">Encoder 3 +2 (CC 18)</button></div>
+<p id="paramStatus" class="status">Cutoff: — · Resonance: — · LFO: —</p>
+</section>
+
+<section class="panel">
+<h2>5. 14-bit master</h2>
 <div class="actions"><button id="cutPlus">Cutoff +5 (CC 16)</button><button id="cutMinus">Cutoff −5 (CC 16)</button><button id="resPlus">Resonance +3 (CC 17)</button></div>
 <p id="paramStatus" class="status">Cutoff: — · Resonance: —</p>
 </section>
 
 <section class="panel">
-<h2>4. 14-bit master</h2>
+<h2>6. WebMIDI</h2>
 <div class="actions"><button id="master">Master ~80% (CC 7/39)</button></div>
 <p id="masterStatus" class="status">Master: —</p>
 </section>
 
 <section class="panel">
-<h2>5. WebMIDI</h2>
+<h2>7. WebMIDI</h2>
 <div class="actions"><button id="midi" class="primary">Probeer WebMIDI</button></div>
 <p id="midiStatus" class="status">Nog niet verbonden.</p>
 </section>
@@ -72,40 +84,60 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
  function status(s){ $('audioStatus').textContent=s; }
  function post(m){ if(!worklet){log('NIET VERWERKT: AudioWorklet is niet gestart.');return false;} worklet.port.postMessage(m); return true; }
  function sendBytes(bytes, source='test'){
-   const d=bytes, cmd=d[0]&240, ch=(d[0]&15)+1, a=d[1], b=d[2]||0;
+   const d=Array.from(bytes||[]);
+   if(!d.length || d.some(x=>!Number.isInteger(x)||x<0||x>255)){log(source+' MIDI ongeldig bericht genegeerd.');return;}
+   const st=d[0], cmd=st&240, ch=(st&15)+1, a=d[1], b=d[2]||0;
+   const need=(cmd===192||cmd===208)?2:1;
+   if(d.length<need+1 || (cmd!==248 && st<128)){log(source+' MIDI ongeldig/onvolledig bericht genegeerd.');return;}
    log(source+' MIDI '+d.map(x=>x.toString(16).padStart(2,'0')).join(' '));
-   if((cmd===144||cmd===128)&&ch===16){
+   if((cmd===144||cmd===128)&&ch===16&&a>=53&&a<=79){
      const on=cmd===144&&b>0;
      post({t:on?'on':'off',note:a,vel:on?b:0});
-     log((on?'Note On':'Note Off')+' · kanaal 16 · note '+a);
-   } else if(cmd===176&&ch===16) handleCC(a,b,ch);
-   else if(cmd===224&&ch===16){const bend=((b<<7)|a)-8192;post({t:'bend',semis:bend/8192*2});}
-   else log('Genegeerd: kanaal of bericht niet toegewezen.');
- }
- function sendNote(on){sendBytes([on?0x9f:0x8f,69,on?100:0]);}
- function applyPatch(){ if(post({t:'patch',patch:{...patch}})) $('paramStatus').textContent='Cutoff: '+Math.round(patch.cutoff)+' Hz · Resonance: '+fmt(patch.res); }
- function relative(value){ return value<64?value:value-128; }
- function handleCC(cc,value,ch){
-   if(ch!==16){log('CC genegeerd: kanaal '+ch+'; mapping verwacht kanaal 16.');return;}
-   if(!patch){log('CC ontvangen maar niet toegepast: start eerst de AudioWorklet.');return;}
-   if(cc>=16&&cc<=22){
-     const delta=relative(value);
-     if(cc===16){ patch.cutoff=Math.max(20,Math.min(18000,patch.cutoff+delta*10)); log('CC 16 relative '+delta+' → cutoff '+Math.round(patch.cutoff)+' Hz'); applyPatch(); }
-     else if(cc===17){ patch.res=Math.max(0,Math.min(.96,patch.res+delta*.01)); log('CC 17 relative '+delta+' → resonance '+fmt(patch.res)); applyPatch(); }
-     else log('CC '+cc+' relative '+delta+' ontvangen (nog niet toegewezen aan een parameter).');
+     log((on?'Note On':'Note Off')+' · key '+(a-53)+' · MIDI '+a+' · kanaal 16');
      return;
    }
-   if(cc===7){masterMsb=value; setMaster();return;}
-   if(cc===39){masterLsb=value; setMaster();return;}
-   log('CC '+cc+' value '+value+' op kanaal '+ch);
+   if(cmd===160&&ch===16&&a>=53&&a<=79){log('Poly-aftertouch · key '+(a-53)+' · pressure '+b);return;}
+   if((cmd===144||cmd===128)&&ch===15&&a<14){
+     const down=cmd===144&&b>0;
+     const names=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
+     log('Knop '+names[a]+' ('+a+') '+(down?'INGEDRUKT':'losgelaten')+' · kanaal 15');
+     return;
+   }
+   if(cmd===176&&ch===15){handlePanelCC(a,b);return;}
+   if(cmd===224&&ch===16){const bend=((b<<7)|a)-8192;post({t:'bend',semis:bend/8192*2});return;}
+   log('Genegeerd: geen RemoteFM1 panel-event voor dit kanaal/bericht.');
  }
- function setMaster(){
-   if(masterMsb===null||masterLsb===null){log('14-bit master wacht op zowel CC 7 (MSB) als CC 39 (LSB).');return;}
-   const value=(masterMsb*128+masterLsb)/16383;
-   patch.master=value;
-   post({t:'patch',patch:{...patch}});
-   $('masterStatus').textContent='Master: '+(value*100).toFixed(1)+'% · 14-bit '+(masterMsb*128+masterLsb);
-   log('14-bit master CC 7/39 → '+(value*100).toFixed(1)+'%');
+ function sendNote(on){sendBytes([on?0x9f:0x8f,69,on?100:0]);}
+ function applyPatch(){ if(post({t:'patch',patch:{...patch}})) $('paramStatus').textContent='Cutoff: '+Math.round(patch.cutoff)+' Hz · Resonance: '+fmt(patch.res)+' · LFO: '+fmt(patch.lfoHz)+' Hz'; }
+ function handlePanelCC(cc,value){
+   if(!patch){log('Panel-CC ontvangen maar niet toegepast: start eerst de AudioWorklet.');return;}
+   if(cc>=16&&cc<=22){
+     const delta=value-64;
+     if(delta===0){log('Encoder CC '+cc+': nul-delta genegeerd.');return;}
+     const index=cc-16;
+     const names=['Cutoff','Resonance','LFO rate','Attack','Decay','Sustain','Release'];
+     switch(index){
+       case 0: patch.cutoff=Math.max(20,Math.min(18000,patch.cutoff+delta*10));break;
+       case 1: patch.res=Math.max(0,Math.min(.96,patch.res+delta*.01));break;
+       case 2: patch.lfoHz=Math.max(.05,Math.min(40,patch.lfoHz+delta*.1));break;
+       case 3: patch.attack=Math.max(.0005,Math.min(10,patch.attack+delta*.01));break;
+       case 4: patch.decay=Math.max(.001,Math.min(10,patch.decay+delta*.01));break;
+       case 5: patch.sustain=Math.max(0,Math.min(1,patch.sustain+delta*.01));break;
+       case 6: patch.release=Math.max(.001,Math.min(10,patch.release+delta*.01));break;
+     }
+     log('Encoder '+(index+1)+' · CC '+cc+' · delta '+(delta>0?'+':'')+delta+' → '+names[index]);
+     applyPatch();return;
+   }
+   if(cc===7){masterMsb=value;log('MASTER MSB ontvangen; wacht op CC 39 LSB.');return;}
+   if(cc===39){
+     if(masterMsb===null){log('MASTER LSB zonder voorafgaande MSB genegeerd.');return;}
+     const v14=(masterMsb<<7)|value;masterMsb=null;
+     const adc=v14>>4, normalized=adc/1023;
+     patch.master=normalized;post({t:'patch',patch:{...patch}});
+     $('masterStatus').textContent='Master: '+(normalized*100).toFixed(1)+'% · ADC '+adc+'/1023';
+     log('MASTER CC 7/39 gepaard → ADC '+adc);return;
+   }
+   log('Niet toegewezen panel-CC '+cc+' value '+value);
  }
  $('start').addEventListener('click',async()=>{
    if(ctx && ctx.state==='running') return;
@@ -124,10 +156,15 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
  $('stop').addEventListener('click',async()=>{if(ctx){if(worklet){post({t:'panic'});worklet.disconnect();worklet=null;}await ctx.close();ctx=null;status('Audio gestopt.');$('start').disabled=false;log('AudioContext gesloten.');}});
  $('on').addEventListener('click',()=>sendNote(true));
  $('off').addEventListener('click',()=>sendNote(false));
- $('cutPlus').addEventListener('click',()=>sendBytes([0xbf,16,5]));
- $('cutMinus').addEventListener('click',()=>sendBytes([0xbf,16,123]));
- $('resPlus').addEventListener('click',()=>sendBytes([0xbf,17,3]));
- $('master').addEventListener('click',()=>{const v=Math.round(.8*16383);sendBytes([0xbf,7,(v>>7)&127]);sendBytes([0xbf,39,v&127]);});
+ $('playPress').addEventListener('click',()=>sendBytes([0x9e,12,127]));
+ $('playRelease').addEventListener('click',()=>sendBytes([0x8e,12,0]));
+ $('recPress').addEventListener('click',()=>sendBytes([0x9e,13,127]));
+ $('recRelease').addEventListener('click',()=>sendBytes([0x8e,13,0]));
+ $('cutPlus').addEventListener('click',()=>sendBytes([0xbe,16,69]));
+ $('cutMinus').addEventListener('click',()=>sendBytes([0xbe,16,59]));
+ $('resPlus').addEventListener('click',()=>sendBytes([0xbe,17,67]));
+ $('lfoPlus').addEventListener('click',()=>sendBytes([0xbe,18,66]));
+ $('master').addEventListener('click',()=>{const v=Math.round(.8*16383);sendBytes([0xbe,7,(v>>7)&127]);sendBytes([0xbe,39,v&127]);});
  $('midi').addEventListener('click',async()=>{
    if(!navigator.requestMIDIAccess){$('midiStatus').textContent='WebMIDI niet beschikbaar in deze browser (iOS Safari ondersteunt dit doorgaans niet).';log('WebMIDI API ontbreekt.');return;}
    try{
