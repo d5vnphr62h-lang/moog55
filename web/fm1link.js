@@ -5,7 +5,7 @@
 'use strict';
 const FM1LINK = (() => {
  const BUTTONS=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
- const DEFAULT_CFG={encoders:['select','presets','algorithm','k1','k2','k3','k4'],mode:'rel',keyBase:53};
+ const DEFAULT_CFG={encoders:['select','presets','k1','k2','k3','k4','algorithm'],mode:'rel',keyBase:53};
  const L={cfg:Object.assign({},DEFAULT_CFG),last:{},log:[],ports:[],onEvent:()=>{},onChange:()=>{},access:null,master:[0,0],session:null,selected:null,connected:false,status:'idle'};
  try{const x=localStorage.getItem('m55.fm1link');if(x)Object.assign(L.cfg,JSON.parse(x));}catch(e){}
  const save=()=>{try{localStorage.setItem('m55.fm1link',JSON.stringify(L.cfg));}catch(e){}};
@@ -73,7 +73,7 @@ const FM1LINK = (() => {
    const frame=b[0]|(b[1]<<8),status=b[2];L.session.lastAck=frame;
    if(status&1)log('TILES decodefout frame '+frame);
    if(status&2){L.session.screenCache=null;log('FM-1 schermbuffer gereset');}
-   L.session.frameInFlight=false;L.session.nextFrame= (frame+1)&0xffff;
+   L.session.frameInFlight=false;L.session.frameSentAt=0;L.session.nextFrame= (frame+1)&0xffff;
    if(L.session.pendingImage)L.session.pendingImage=true;
  }
  function scan(){
@@ -100,7 +100,7 @@ const FM1LINK = (() => {
    scan();L.access.onstatechange=scan;
    const candidate=L.ports.find(p=>p.fm1&&p.output&&p.state==='connected');
    if(!candidate)return {ok:false,reason:'no-fm1',ports:L.ports};
-   L.selected=candidate;L.session={state:S().create({keepaliveMs:3000}),sync:R().createState(),touchSentAt:0,touchRequestedVelocity:true,touchRequestedPressure:true,touchFlags:0,frame:1,frameInFlight:false,nextFrame:1,lastAck:0,screenCache:null,pendingImage:false,lastScreenAt:0,lastLedsAt:0};
+   L.selected=candidate;L.session={state:S().create({keepaliveMs:3000}),sync:R().createState(),touchSentAt:0,lastLedsAt:0,frameSentAt:0,touchRequestedVelocity:true,touchRequestedPressure:true,touchFlags:0,frame:1,frameInFlight:false,nextFrame:1,lastAck:0,screenCache:null,pendingImage:false,lastScreenAt:0,lastLedsAt:0};
    L.session.state.requestedTouch=3;L.status='FM-1 gevonden; HELLO verzenden';L.connected=false;
    sendFrame(S().helloRequest());log('HELLO verzonden naar '+candidate.name);
    if(L.timer)clearInterval(L.timer);
@@ -108,7 +108,7 @@ const FM1LINK = (() => {
      if(!L.session)return;
      const ev=S().tick(L.session.state,sendFrame,performance.now());
      for(const x of ev){if(x.type==='session-lost'){panic('PANEL_R timeout');L.connected=false;L.status='timeout';}}
-     if(L.session.state.state==='active')sendLeds();
+     if(L.session.state.state==='active'){sendLeds();if(L.session.frameInFlight&&L.session.frameSentAt&&performance.now()-L.session.frameSentAt>2500){L.session.frameInFlight=false;L.session.screenCache=null;L.session.frameSentAt=0;log('FRAME_ACK timeout; full screen resend');}}
    },100);
    return {ok:true,ports:L.ports,status:L.status};
  }
@@ -119,6 +119,7 @@ const FM1LINK = (() => {
  }
  function sendLeds(state){
    if(!L.connected||!L.session)return false;
+   if(performance.now()-L.session.lastLedsAt<900)return false;
    const lit=Array(11).fill(0),mid=Array(11).fill(0),dim=Array(11).fill(0),faint=Array(11).fill(0);
    // RemoteFM1's documented matrix layout: ids 0..13 buttons, 14..40 keys.
    const map=[[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],[5,11,4,10,3,9,2,8,-1,-1,-1],[34,35,36,37,38,40,39,13,7,6,12],[23,24,25,26,27,28,29,30,31,32,33],[0,1,15,14,17,16,19,18,20,21,22],[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]];
@@ -126,7 +127,7 @@ const FM1LINK = (() => {
    const p=L.session.panel||null,keys=p?p.keys:0,buttons=p?p.buttons:0;
    for(let k=0;k<27;k++)set((keys&(1<<k))?lit:faint,14+k);
    for(let b=0;b<14;b++)set((buttons&(1<<b))?lit:dim,b);
-   const body=[...lit,...mid,...dim,...faint,0];sendFrame(S().encode(0x11,body));L.session.lastLedsAt=performance.now();return true;
+   const body=[...lit,...mid,...dim,...faint,(state&&state.play)?1:0];sendFrame(S().encode(0x11,body));L.session.lastLedsAt=performance.now();return true;
  }
  function pushScreen(ctx){
    if(!L.connected||!L.session||!ctx||!ctx.canvas||!ctx.getImageData)return false;
@@ -146,7 +147,7 @@ const FM1LINK = (() => {
      if(dirty)changed.push({x:px,y:py,payload:pix});
    }
    if(!changed.length)return false;
-   const frame=L.session.nextFrame;L.session.frameInFlight=true;
+   const frame=L.session.nextFrame;L.session.frameInFlight=true;L.session.frameSentAt=now;
    for(let i=0;i<changed.length;i++){
      const t=changed[i],body=[frame&255,frame>>8,i===changed.length-1?1:0,1,t.x,t.y,16,16,0,...t.payload];
      if(!sendFrame(S().encode(0x12,body))){L.session.frameInFlight=false;return false;}
@@ -154,7 +155,22 @@ const FM1LINK = (() => {
    return true;
  }
  function decode(d,cfg,state){
-   const e=P().decode(d,state||{});return eventToUi(e);
+   cfg=cfg||L.cfg;state=state||{};
+   const st=d[0],cmd=st&0xf0,ch=(st&15)+1,a=d[1],b=d[2]||0;
+   if(cmd===0x90||cmd===0x80){
+     const on=cmd===0x90&&b>0;
+     if(ch===16){const k=a-cfg.keyBase;return k>=0&&k<=26?{type:'key',on,note:a,vel:b||100,k}:{type:'unknown',why:'key out of 0..26'};}
+     if(ch===15)return a<BUTTONS.length?{type:'btn',name:BUTTONS[a],on}:{type:'unknown',why:'button id'};
+     return {type:'note',on,note:a,vel:b,ch};
+   }
+   if(cmd===0xb0){
+     if(a>=16&&a<=22){const e=a-16,name=cfg.encoders[e];let delta;if(cfg.mode==='rel')delta=b-64;else{const prev=state['e'+e];delta=prev==null?0:b-prev;state['e'+e]=b;}return {type:'enc',e,name,delta,raw:b,mode:cfg.mode};}
+     if(a===7){state.m=[b,state.m?state.m[1]:0];return {type:'master',value:(b*128+(state.m[1]||0))/16383};}
+     if(a===39){state.m=[state.m?state.m[0]:0,b];return {type:'master',value:(state.m[0]*128+b)/16383};}
+     if(a===1)return {type:'modwheel',value:b/127,ch};
+   }
+   if(cmd===0xe0)return {type:'bend',value:(((b<<7)|a)-8192)/8192,ch};
+   return {type:'other',status:st};
  }
  function handle(d,name){const ev=decodeMidi(Array.from(d));log((name||'MIDI')+' '+(ev.type||'event'));return ev;}
  return {decode,handle,connect,disconnect,pushScreen,sendLeds,state:L,save, BUTTONS,DEFAULT_CFG};
