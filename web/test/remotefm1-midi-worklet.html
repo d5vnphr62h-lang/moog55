@@ -65,19 +65,29 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
  const $ = id => document.getElementById(id);
  const logEl = $('log');
  let ctx = null, worklet = null, gain = null, patch = null, midiAccess = null;
- let masterMsb = 0, masterLsb = 0;
+ let masterMsb = null, masterLsb = null;
  const encLast = Object.create(null);
  const fmt = n => Number(n).toFixed(3);
  function log(s){ const stamp = new Date().toLocaleTimeString(); logEl.textContent += '\n'+stamp+'  '+s; logEl.scrollTop=logEl.scrollHeight; }
  function status(s){ $('audioStatus').textContent=s; }
  function post(m){ if(!worklet){log('NIET VERWERKT: AudioWorklet is niet gestart.');return false;} worklet.port.postMessage(m); return true; }
- function sendNote(on){
-   const msg={t:on?'on':'off',note:69,vel:on?100:0};
-   if(post(msg)) log((on?'Note On':'Note Off')+' · A4 / MIDI 69 · kanaal 16 (MIDI status '+(on?'0x9F':'0x8F')+')');
+ function sendBytes(bytes, source='test'){
+   const d=bytes, cmd=d[0]&240, ch=(d[0]&15)+1, a=d[1], b=d[2]||0;
+   log(source+' MIDI '+d.map(x=>x.toString(16).padStart(2,'0')).join(' '));
+   if((cmd===144||cmd===128)&&ch===16){
+     const on=cmd===144&&b>0;
+     post({t:on?'on':'off',note:a,vel:on?b:0});
+     log((on?'Note On':'Note Off')+' · kanaal 16 · note '+a);
+   } else if(cmd===176&&ch===16) handleCC(a,b,ch);
+   else if(cmd===224&&ch===16){const bend=((b<<7)|a)-8192;post({t:'bend',semis:bend/8192*2});}
+   else log('Genegeerd: kanaal of bericht niet toegewezen.');
  }
+ function sendNote(on){sendBytes([on?0x9f:0x8f,69,on?100:0]);}
  function applyPatch(){ if(post({t:'patch',patch:{...patch}})) $('paramStatus').textContent='Cutoff: '+Math.round(patch.cutoff)+' Hz · Resonance: '+fmt(patch.res); }
  function relative(value){ return value<64?value:value-128; }
  function handleCC(cc,value,ch){
+   if(ch!==16){log('CC genegeerd: kanaal '+ch+'; mapping verwacht kanaal 16.');return;}
+   if(!patch){log('CC ontvangen maar niet toegepast: start eerst de AudioWorklet.');return;}
    if(cc>=16&&cc<=22){
      const delta=relative(value);
      if(cc===16){ patch.cutoff=Math.max(20,Math.min(18000,patch.cutoff+delta*10)); log('CC 16 relative '+delta+' → cutoff '+Math.round(patch.cutoff)+' Hz'); applyPatch(); }
@@ -90,6 +100,7 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
    log('CC '+cc+' value '+value+' op kanaal '+ch);
  }
  function setMaster(){
+   if(masterMsb===null||masterLsb===null){log('14-bit master wacht op zowel CC 7 (MSB) als CC 39 (LSB).');return;}
    const value=(masterMsb*128+masterLsb)/16383;
    patch.master=value;
    post({t:'patch',patch:{...patch}});
@@ -122,9 +133,7 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
    try{
      midiAccess=await navigator.requestMIDIAccess({sysex:false});
      const scan=()=>{const inputs=[...midiAccess.inputs.values()];$('midiStatus').textContent=inputs.length?inputs.map(x=>x.name+' ('+x.state+')').join(' · '):'Geen MIDI-input gevonden.';inputs.forEach(input=>{input.onmidimessage=e=>{const d=e.data,cmd=d[0]&240,ch=(d[0]&15)+1,a=d[1],b=d[2]||0;log('MIDI IN '+[...d].map(x=>x.toString(16).padStart(2,'0')).join(' '));
-       if((cmd===144||cmd===128)&&ch===16){const on=cmd===144&&b>0;post({t:on?'on':'off',note:a,vel:on?b:0});log((on?'Note On':'Note Off')+' kanaal 16 · note '+a);}
-       else if(cmd===176)handleCC(a,b,ch);
-       else if(cmd===224){const bend=((b<<7)|a)-8192;post({t:'bend',semis:bend/8192*2});}
+       sendBytes([...d], 'WebMIDI');
      };});};
      midiAccess.onstatechange=scan;scan();log('WebMIDI toegang verleend.');
    }catch(e){$('midiStatus').textContent='WebMIDI fout: '+e.message;log('WEBMIDI-FOUT: '+e.message);}
