@@ -29,7 +29,8 @@
  function parseHelloR(body){
    const b=bytes(body);if(b.length!==67)return {ok:false,error:'length',actual:b.length};
    const u16=o=>b[o]|(b[o+1]<<8);
-   return {ok:true,protocol:b[16],firmware:String.fromCharCode(...b.slice(17,25)).replace(/\0.*$/,''),transports:b[25],screenWidth:u16(51),screenHeight:u16(53),caps:u16(55),maxFrames:b[57],session:!!b[58],hostId:!!(u16(55)&CAP.HOST_ID),touch:!!(u16(55)&CAP.TOUCH)};
+   const sxq=u16(29),transports=b[25];
+   return {ok:true,protocol:b[16],firmware:String.fromCharCode(...b.slice(17,25)).replace(/\0.*$/,''),transports,sxq16:sxq,bluetooth:sxq<=256&&!!(transports&0x10),screenWidth:u16(51),screenHeight:u16(53),caps:u16(55),maxFrames:b[57],session:!!b[58],hostId:!!(u16(55)&CAP.HOST_ID),touch:!!(u16(55)&CAP.TOUCH)};
  }
  function create(opts={}){
    const hostId=(opts.hostId>>>0)||0x4D353501, keepalive=opts.keepaliveMs||3000;
