@@ -4,15 +4,12 @@ on:
     paths:
       - "web/fm1link.js"
       - "web/remote-fm1-session.js"
-      - "web/fm1link.js"
-      - "web/remote-fm1-session.js"
+      - "web/m55-worklet.js"
       - "web/remote-fm1-panel.js"
       - "tools/build_standalone.py"
       - "web/remote-fm1-panel-sync.js"
       - "tests/fm1link.test.js"
-      - "tests/fm1link.test.js"
       - "tests/remotefm1-panel*.test.js"
-      - "tests/remotefm1-session.test.js"
       - "tests/remotefm1-session.test.js"
       - ".github/workflows/remotefm1-tests.yml"
   push:
@@ -26,6 +23,7 @@ on:
       - "tools/build_standalone.py"
       - "web/remote-fm1-panel-sync.js"
       - "tests/remotefm1-panel*.test.js"
+      - "tests/m55-worklet.test.js"
       - ".github/workflows/remotefm1-tests.yml"
 jobs:
   panel-protocol:
@@ -35,6 +33,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test M55 AudioWorklet DSP engine
+        run: node tests/m55-worklet.test.js
       - name: Test MIDI panel decoder
         run: node tests/remotefm1-panel.test.js
       - name: Test PANEL_R parser and reconciliation
