@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>M55 Pocket + RemoteFM1 — MIDI/Worklet test</title>
+<style>
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#111318;color:#edf0f4}
+*{box-sizing:border-box}body{margin:0;padding:20px;max-width:760px;margin-inline:auto}
+h1{font-size:1.35rem;margin:0 0 5px}p{color:#b6beca;margin:.35rem 0 1rem}
+small{color:#aab3c0}.panel{background:#1b2029;border:1px solid #343c49;border-radius:12px;padding:15px;margin:14px 0}
+.actions{display:flex;flex-wrap:wrap;gap:9px}
+button{border:1px solid #657181;border-radius:8px;padding:11px 14px;background:#293342;color:#fff;font:inherit}
+button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.45}
+.status{font-variant-numeric:tabular-nums;color:#c6d1df}
+#log{height:220px;overflow:auto;white-space:pre-wrap;background:#090b0f;border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,monospace;color:#c7e4d1}
+.tag{display:inline-block;padding:2px 7px;border-radius:5px;background:#303846;color:#d8e0ea;font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>M55 Pocket + RemoteFM1 Testpagina</h1>
+<p>16 december 2026 · AudioWorklet en RemoteFM1 MIDI-events</p>
+<p><span class="tag">Note Ch 16</span> <span class="tag">Relatieve CC 16–22</span> <span class="tag">14-bit CC 7/39</span></p>
+
+<section class="panel">
+<h2>1. Audio engine</h2>
+<div class="actions"><button id="start" class="primary">Start AudioContext &amp; Worklet</button><button id="stop">Stop audio</button></div>
+<p id="audioStatus" class="status">Audio niet gestart.</p>
+</section>
+
+<section class="panel">
+<h2>2. MIDI-noten · kanaal 16</h2>
+<div class="actions"><button id="on">Note A4 On (Ch 16)</button><button id="off">Note A4 Off (Ch 16)</button></div>
+<p class="status">A4 = MIDI 69 · Note On velocity 100 · Note Off velocity 0</p>
+</section>
+
+<section class="panel">
+<h2>3. Relatieve controllers</h2>
+<div class="actions"><button id="cutPlus">Cutoff +5 (CC 16)</button><button id="cutMinus">Cutoff −5 (CC 16)</button><button id="resPlus">Resonance +3 (CC 17)</button></div>
+<p id="paramStatus" class="status">Cutoff: — · Resonance: —</p>
+</section>
+
+<section class="panel">
+<h2>4. 14-bit master</h2>
+<div class="actions"><button id="master">Master ~80% (CC 7/39)</button></div>
+<p id="masterStatus" class="status">Master: —</p>
+</section>
+
+<section class="panel">
+<h2>5. WebMIDI</h2>
+<div class="actions"><button id="midi" class="primary">Probeer WebMIDI</button></div>
+<p id="midiStatus" class="status">Nog niet verbonden.</p>
+</section>
+
+<section class="panel">
+<h2>Log</h2>
+<div id="log" role="log" aria-live="polite">Klaar om te starten...</div>
+</section>
+
+<script src="../m55-worklet.js"></script>
+<script>
+(() => {
+ 'use strict';
+ const $ = id => document.getElementById(id);
+ const logEl = $('log');
+ let ctx = null, worklet = null, gain = null, patch = null, midiAccess = null;
+ let masterMsb = 0, masterLsb = 0;
+ const encLast = Object.create(null);
+ const fmt = n => Number(n).toFixed(3);
+ function log(s){ const stamp = new Date().toLocaleTimeString(); logEl.textContent += '\n'+stamp+'  '+s; logEl.scrollTop=logEl.scrollHeight; }
+ function status(s){ $('audioStatus').textContent=s; }
+ function post(m){ if(!worklet){log('NIET VERWERKT: AudioWorklet is niet gestart.');return false;} worklet.port.postMessage(m); return true; }
+ function sendNote(on){
+   const msg={t:on?'on':'off',note:69,vel:on?100:0};
+   if(post(msg)) log((on?'Note On':'Note Off')+' · A4 / MIDI 69 · kanaal 16 (MIDI status '+(on?'0x9F':'0x8F')+')');
+ }
+ function applyPatch(){ if(post({t:'patch',patch:{...patch}})) $('paramStatus').textContent='Cutoff: '+Math.round(patch.cutoff)+' Hz · Resonance: '+fmt(patch.res); }
+ function relative(value){ return value<64?value:value-128; }
+ function handleCC(cc,value,ch){
+   if(cc>=16&&cc<=22){
+     const delta=relative(value);
+     if(cc===16){ patch.cutoff=Math.max(20,Math.min(18000,patch.cutoff+delta*10)); log('CC 16 relative '+delta+' → cutoff '+Math.round(patch.cutoff)+' Hz'); applyPatch(); }
+     else if(cc===17){ patch.res=Math.max(0,Math.min(.96,patch.res+delta*.01)); log('CC 17 relative '+delta+' → resonance '+fmt(patch.res)); applyPatch(); }
+     else log('CC '+cc+' relative '+delta+' ontvangen (nog niet toegewezen aan een parameter).');
+     return;
+   }
+   if(cc===7){masterMsb=value; setMaster();return;}
+   if(cc===39){masterLsb=value; setMaster();return;}
+   log('CC '+cc+' value '+value+' op kanaal '+ch);
+ }
+ function setMaster(){
+   const value=(masterMsb*128+masterLsb)/16383;
+   patch.master=value;
+   post({t:'patch',patch:{...patch}});
+   $('masterStatus').textContent='Master: '+(value*100).toFixed(1)+'% · 14-bit '+(masterMsb*128+masterLsb);
+   log('14-bit master CC 7/39 → '+(value*100).toFixed(1)+'%');
+ }
+ $('start').addEventListener('click',async()=>{
+   if(ctx && ctx.state==='running') return;
+   try{
+     if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('AudioContext niet beschikbaar');ctx=new AC({latencyHint:'interactive'});}
+     await ctx.resume();
+     await ctx.audioWorklet.addModule('../m55-worklet.js');
+     worklet=new AudioWorkletNode(ctx,'m55-processor',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
+     gain=ctx.createGain();gain.gain.value=.35;worklet.connect(gain);gain.connect(ctx.destination);
+     patch=M55.defaultPatch();worklet.port.onmessage=e=>{if(e.data&&e.data.t==='meter'){}};
+     worklet.port.postMessage({t:'patch',patch});
+     status('Audio actief · '+ctx.sampleRate+' Hz · AudioWorklet geladen.');
+     $('start').disabled=true;log('AudioContext gestart ('+ctx.sampleRate+' Hz); m55-processor geregistreerd.');
+   }catch(e){status('Fout: '+e.message);log('AUDIOFOUT: '+e.stack);}
+ });
+ $('stop').addEventListener('click',async()=>{if(ctx){if(worklet){post({t:'panic'});worklet.disconnect();worklet=null;}await ctx.close();ctx=null;status('Audio gestopt.');$('start').disabled=false;log('AudioContext gesloten.');}});
+ $('on').addEventListener('click',()=>sendNote(true));
+ $('off').addEventListener('click',()=>sendNote(false));
+ $('cutPlus').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}handleCC(16,5,16);});
+ $('cutMinus').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}handleCC(16,123,16);});
+ $('resPlus').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}handleCC(17,3,16);});
+ $('master').addEventListener('click',()=>{if(!patch){log('Start eerst de AudioWorklet.');return;}const v=Math.round(.8*16383);handleCC(7,(v>>7)&127,16);handleCC(39,v&127,16);});
+ $('midi').addEventListener('click',async()=>{
+   if(!navigator.requestMIDIAccess){$('midiStatus').textContent='WebMIDI niet beschikbaar in deze browser (iOS Safari ondersteunt dit doorgaans niet).';log('WebMIDI API ontbreekt.');return;}
+   try{
+     midiAccess=await navigator.requestMIDIAccess({sysex:false});
+     const scan=()=>{const inputs=[...midiAccess.inputs.values()];$('midiStatus').textContent=inputs.length?inputs.map(x=>x.name+' ('+x.state+')').join(' · '):'Geen MIDI-input gevonden.';inputs.forEach(input=>{input.onmidimessage=e=>{const d=e.data,cmd=d[0]&240,ch=(d[0]&15)+1,a=d[1],b=d[2]||0;log('MIDI IN '+[...d].map(x=>x.toString(16).padStart(2,'0')).join(' '));
+       if((cmd===144||cmd===128)&&ch===16){const on=cmd===144&&b>0;post({t:on?'on':'off',note:a,vel:on?b:0});log((on?'Note On':'Note Off')+' kanaal 16 · note '+a);}
+       else if(cmd===176)handleCC(a,b,ch);
+       else if(cmd===224){const bend=((b<<7)|a)-8192;post({t:'bend',semis:bend/8192*2});}
+     };});};
+     midiAccess.onstatechange=scan;scan();log('WebMIDI toegang verleend.');
+   }catch(e){$('midiStatus').textContent='WebMIDI fout: '+e.message;log('WEBMIDI-FOUT: '+e.message);}
+ });
+})();
+</script>
+</body>
+</html>
