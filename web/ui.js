@@ -225,7 +225,7 @@
   FM1LINK.state.onEvent = (ev) => {
     if (!ev) return;
     if (ev.type === 'panic') { releaseAll(); if (A.ready) A.panic(); return; }
-    if (ev.type === 'aftertouch') { /* Worklet poly-aftertouch is added in the next DSP slice. */ return; }
+    if (ev.type === 'aftertouch') { if (A.ready) A.pressure(ev.note, ev.pressure / 127); return; }
     if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
     if (ev.type === 'btn') { if (!ev.on) return; if (ev.name === 'OCT-') setOct(-1); else if (ev.name === 'OCT+') setOct(1); else if (BTN_FN[ev.name]) pressFn(BTN_FN[ev.name]); return; }
     if (ev.type === 'enc') {
@@ -293,7 +293,7 @@
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
-    if (FM1LINK.state.connected) { FM1LINK.pushScreen(g2); FM1LINK.sendLeds(); }
+    if (FM1LINK.state.connected) { FM1LINK.pushScreen(g2); FM1LINK.sendLeds({play:S.ctl.SEQ||S.ctl.S960}); }
     $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
