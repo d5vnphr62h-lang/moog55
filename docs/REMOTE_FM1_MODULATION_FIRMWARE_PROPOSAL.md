@@ -9,7 +9,7 @@
 
 Stop met het opnieuw bouwen van FM-1-infrastructuur. Onderzoek en hergebruik de bewezen RemoteFM1-protocol- en hostcomponenten waar licenties en platformen dat toelaten, terwijl M55 een eigen, complete Moog-georiënteerde modulatie-engine behoudt die uiteindelijk als echte, herstelbaar flashbare firmware op de M-VAVE FM-1 kan draaien.
 
-Dit document is het gedeelde werkcontract voor Claude, Gemini, ChatGPT/Codex, Copilot en menselijke ontwikkelaars. Lees ook `README.md`, `HANDOVER.md`, `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md` en Issue #4.
+Dit document is het gedeelde werkcontract voor Claude, Gemini, ChatGPT/Codex, Copilot en menselijke ontwikkelaars. De primaire RemoteFM1-bronindex en protocolcorrecties staan in [docs/REMOTEFM1_SOURCE_INDEX_AND_PROTOCOL_AUDIT.md](REMOTEFM1_SOURCE_INDEX_AND_PROTOCOL_AUDIT.md); lees die vóór protocolimplementatie. Lees ook `README.md`, `HANDOVER.md`, `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md` en Issue #4.
 
 ## 2. Niet-onderhandelbare productdoelen
 
