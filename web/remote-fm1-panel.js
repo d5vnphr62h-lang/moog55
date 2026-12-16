@@ -39,5 +39,6 @@
     }
     return {type:'ignored',reason:'not-panel-message'};
   }
-  root.RemoteFM1Panel={decode,BUTTONS:BUTTONS.slice(),KEY_FIRST,KEY_LAST,KEY_CH,PANEL_CH};\n  if(typeof module!=='undefined'&&module.exports) module.exports=root.RemoteFM1Panel;
+  root.RemoteFM1Panel={decode,BUTTONS:BUTTONS.slice(),KEY_FIRST,KEY_LAST,KEY_CH,PANEL_CH};
+  if(typeof module!=='undefined'&&module.exports) module.exports=root.RemoteFM1Panel;
 })(typeof globalThis!=='undefined'?globalThis:this);
