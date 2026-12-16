@@ -7,7 +7,7 @@ const FM1LINK = (() => {
  const BUTTONS=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
  const DEFAULT_CFG={encoders:['select','presets','k1','k2','k3','k4','algorithm'],mode:'rel',keyBase:53};
  const L={cfg:Object.assign({},DEFAULT_CFG),last:{},log:[],ports:[],onEvent:()=>{},onChange:()=>{},access:null,master:[0,0],session:null,selected:null,connected:false,status:'idle'};
- try{const x=localStorage.getItem('m55.fm1link');if(x)Object.assign(L.cfg,JSON.parse(x));}catch(e){}
+ try{const x=localStorage.getItem('m55.fm1link');if(x){const saved=JSON.parse(x);const old=['select','presets','algorithm','k1','k2','k3','k4'];if(JSON.stringify(saved.encoders)===JSON.stringify(old))saved.encoders=DEFAULT_CFG.encoders.slice();Object.assign(L.cfg,saved);}}catch(e){}
  const save=()=>{try{localStorage.setItem('m55.fm1link',JSON.stringify(L.cfg));}catch(e){}};
  const S=()=>window.RemoteFM1Session, P=()=>window.RemoteFM1Panel, R=()=>window.RemoteFM1PanelSync;
  const log=(s)=>{L.log.push(new Date().toLocaleTimeString()+' '+s);if(L.log.length>30)L.log.shift();L.onChange();};
@@ -60,7 +60,7 @@ const FM1LINK = (() => {
        const events=R().reconcile(L.session.sync,p,performance.now());
        for(const ev of events)dispatch(ev);
        L.session.touchFlags=p.flags&6;
-       if(p.velocity!==L.session.touchRequestedVelocity||p.pressure!==L.session.touchRequestedPressure){
+       if(L.session.state.hello.touch&&(p.velocity!==L.session.touchRequestedVelocity||p.pressure!==L.session.touchRequestedPressure)){
          if(performance.now()-L.session.touchSentAt>300){sendFrame(S().encode(S().CMD.TOUCH,[L.session.state.requestedTouch]));L.session.touchSentAt=performance.now();}
        }
        L.session.panel=p;updateStatusFromPanel(p);
