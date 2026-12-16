@@ -227,3 +227,17 @@ Build and test one end-to-end feature before expanding the module count:
 This audit describes the clean GitHub baseline and the published release
 bundle. Uncommitted local adapter/core experiments from this session are not
 included in the baseline inventory or this audit-only change.
+
+## Collaboration and change ownership
+
+- Use focused branches and pull requests as the shared review channel; leave
+  actionable feedback on the relevant PR or issue so all collaborators can see
+  it.
+- Before editing an existing file, inspect its current diff and history. Do not
+  overwrite another collaborator's uncommitted work or replace an implementation
+  without explaining the reason.
+- When a change modifies a collaborator-authored file, identify the affected
+  paths and behavior in the PR description, preserve existing attribution and
+  license notices, and request review from the author when identifiable.
+- Do not infer authorship from a file's style or comments. Use Git history or
+  explicit collaborator confirmation.
