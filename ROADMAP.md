@@ -17,7 +17,7 @@ Doel: dezelfde klank in C als in JS, met paritytests, zodat de firmware niet "ie
 |---|---|---|
 | B1 | v0.3.1 + fixes (C++17-header, filterverzadiging, voice-steal) | 🟢 engine-c/ (patch uit review/m55_dsp_fixes.patch toegepast) |
 | B2 | D5 filterkalibratie + D6 BLEP/BLAMP in C, `calibrated`-vlag, parity met JS (<5e-3; gemeten 3,3e-4) | 🟢 |
-| B3 | JS-only extra's naar C: glide, mix[3], noiseMix, EXT1/EXT2, LFO-vorm/-pitch/-amp, pitch bend, getimede events, 8 stemmen | ⬜ volgende stap; elk met parity-scenario |
+| B3 | JS-only extra's naar C: glide, mix[3], noiseMix, EXT1/EXT2, LFO-vorm/-pitch/-amp, pitch bend | 🟢 `engine-c/` + `tests/parity_v3.js` (scenario 3–5, max diff 2,4e-4 / 6,8e-4 / 6,5e-3 op één blok-LFO-rand-sample); ABI veranderd (m55_patch_t groter, `mix[]` moet gezet worden). ⬜ getimede events: blijven een host/worklet-zaak (in de firmware komt de MIDI-tijd uit de SoC-callback) |
 | B4 | libm vervangen (`tanhf`, `expf`, `powf`, `tanf`, `sinf`, `fmodf`) door benaderingen à la `third_party/synth/dsp_math.h` van de SDK; fout meten t.o.v. libm | ⬜ |
 | B5 | Transport in C: ARP, patroonsequencer 16×16, Moog 960 (de logica uit web/transport.js, met dezelfde testscenario's) | ⬜ |
 | B6 | Patchdata uit patches/*.json → gegenereerde C-tabellen (één bron, geen handwerk); screen-model (modules/kabels) uit dezelfde data | ⬜ |

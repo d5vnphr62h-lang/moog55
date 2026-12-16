@@ -1,0 +1,14 @@
+# engine-c — M55 C-engine v2 (stap 1–2)
+Doel: dezelfde klank als `web/m55-worklet.js`, in C11, als basis voor de FM-1-firmware.
+
+Verschil met `dsp-c/` (de ongewijzigde referentie v0.3.1):
+- fixes uit `review/m55_dsp_fixes.patch`: C++17-header, filterverzadiging (D1), voice-steal (D2);
+- **D5** gekalibreerd filter (`e->calibrated`, standaard aan): nominale cutoff = echte -6 dB/pool-hoek, zelfoscillatie bij res ~0,96;
+- **D6** 4-punts band-limiting (zaag/blok) + BLAMP (driehoek);
+- **extra's uit JS**: `glide_s`, `mix[3]`, `noise_mix`, `lfo_wave/lfo_pitch/lfo_amp`, bronnen `EXT1/EXT2`, events `M55_EVT_BEND` en `M55_EVT_EXT`.
+
+**ABI-wijziging:** `m55_patch_t` is groter en `m55_note_to_freq_1v_oct` neemt een `float` noot. Patches die je zelf opbouwt moeten `mix[0..2]` zetten (1.0 = oud gedrag); `m55_engine_init` doet dat voor de standaardpatch. `calibrated=false` geeft het v0.3.1-filter/oscillatorgedrag terug (parity-test met JS `cal=false`).
+
+Nog niet: libm-vervangers (tanhf/expf/powf/tanf/sinf), transport (ARP/SEQ/960) in C, 44,1 kHz/128-blok-integratie met de FM-1 SDK, meting op de SoC. Zie `../ROADMAP.md` B4–B7.
+
+Tests: `sh ../tests/run_all.sh` (stap 11–12). Sanitizers: `./run_sanitizers.sh`.

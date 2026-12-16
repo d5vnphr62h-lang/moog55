@@ -85,9 +85,9 @@ bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t type) {
         case M55_SIG_CV:
             /* LFO is global; voice-derived sources use voice 0 as the documented global modulation tap. */
             if (dst == M55_DST_LFO_RATE) return src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT ||
-                src == M55_SRC_VCF_OUT || src == M55_SRC_TRIG1 || src == M55_SRC_VCO1_OUT ||
+                src == M55_SRC_VCF_OUT || src == M55_SRC_TRIG1 || src == M55_SRC_EXT1 || src == M55_SRC_EXT2 || src == M55_SRC_VCO1_OUT ||
                 src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT;
-            return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_VCF_OUT) &&
+            return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_VCF_OUT || src == M55_SRC_EXT1 || src == M55_SRC_EXT2) &&
                    (dst == M55_DST_VCO1_1V_OCT || dst == M55_DST_VCO2_1V_OCT || dst == M55_DST_VCO3_1V_OCT || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
         case M55_SIG_GATE:
         case M55_SIG_TRIGGER:
@@ -111,6 +111,12 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.vcf_cutoff_hz = clamp_finite(p.vcf_cutoff_hz, 20.0f, 18000.0f, 1000.0f);
     p.vcf_resonance = clamp_finite(p.vcf_resonance, 0.0f, 0.96f, 0.0f);
     p.vca_base_gain = clamp_finite(p.vca_base_gain, 0.0f, 1.0f, 0.0f);
+    p.lfo_wave = (uint8_t)clamp_finite((float)p.lfo_wave, 0.0f, 3.0f, 0.0f);
+    p.lfo_pitch = clamp_finite(p.lfo_pitch, 0.0f, 1.0f, 0.0f);
+    p.lfo_amp = clamp_finite(p.lfo_amp, 0.0f, 1.0f, 0.0f);
+    p.glide_s = clamp_finite(p.glide_s, 0.0f, 2.0f, 0.0f);
+    p.noise_mix = clamp_finite(p.noise_mix, 0.0f, 2.0f, 0.0f);
+    for (int i = 0; i < 3; ++i) p.mix[i] = clamp_finite(p.mix[i], 0.0f, 1.0f, 1.0f);
     if (p.cable_count > M55_MAX_CABLES) p.cable_count = M55_MAX_CABLES;
     for (int i = 0; i < 3; ++i) {
         if ((int)p.vco_wave[i] < 0 || p.vco_wave[i] >= M55_WAVE_COUNT) p.vco_wave[i] = M55_WAVE_SAW;
@@ -130,9 +136,9 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     return p;
 }
 
-float m55_note_to_freq_1v_oct(uint8_t note, int8_t octave, float cents, float cv_octaves, float base_hz) {
+float m55_note_to_freq_1v_oct(float note, int8_t octave, float cents, float cv_octaves, float base_hz) {
     const float base = (isfinite(base_hz) && base_hz > 1.0f && base_hz < 10000.0f) ? base_hz : 440.0f;
-    const float semitones = ((float)note - 69.0f) + clamp_finite((float)octave, -4.0f, 4.0f, 0.0f) * 12.0f + clamp_finite(cents, -100.0f, 100.0f, 0.0f);
+    const float semitones = (note - 69.0f) + clamp_finite((float)octave, -4.0f, 4.0f, 0.0f) * 12.0f + clamp_finite(cents, -100.0f, 100.0f, 0.0f);
     const float hz = base * exp2f(semitones / 12.0f + clamp_finite(cv_octaves, -8.0f, 8.0f, 0.0f));
     return clamp_finite(hz, 0.01f, 20000.0f, 440.0f);
 }
@@ -170,11 +176,15 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
         }
     }
     m55_voice_t *v = &e->voices[index];
-    if (v->env_stage == M55_ENV_IDLE) {
+    const bool was_idle = v->env_stage == M55_ENV_IDLE;
+    if (was_idle) {
         reset_filter(v);
         memset(v->phase, 0, sizeof(v->phase));
         memset(v->prev_osc_sample, 0, sizeof(v->prev_osc_sample));
     }
+    /* glide: mono glides from the last pitch, poly only when a voice is stolen */
+    if (!(p->glide_s > 0.0f) || !v->pitch_set || (p->poly_mode && was_idle)) v->pitch = (float)note;
+    v->pitch_set = true;
     v->active_note = note;
     v->velocity = (float)velocity / 127.0f;
     v->gate = true;
@@ -271,6 +281,7 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
         p.vco_wave[i] = i == 0 ? M55_WAVE_SAW : (i == 1 ? M55_WAVE_TRIANGLE : M55_WAVE_SINE);
         p.vco_base_hz[i] = 440.0f; p.vco_pw[i] = 0.5f; p.vco_fm_index[i] = 0.25f;
     }
+    p.mix[0] = p.mix[1] = p.mix[2] = 1.0f;
     p.lfo_rate_hz = 4.0f; p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = 0.01f; p.env_decay_s = 0.2f; p.env_sustain = 0.7f; p.env_release_s = 0.25f;
     p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f;
@@ -289,8 +300,13 @@ bool m55_engine_try_set_patch(m55_engine_t *e, const m55_patch_t *p) {
 }
 void m55_engine_set_patch(m55_engine_t *e, const m55_patch_t *p) { (void)m55_engine_try_set_patch(e, p); }
 bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
-    if (!e || (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF)) return false;
-    if (event.note > 127u || (event.type == M55_EVT_NOTE_ON && event.velocity > 127u)) return false;
+    if (!e) return false;
+    if (event.type == M55_EVT_BEND) { if (!isfinite(event.value)) return false; }
+    else if (event.type == M55_EVT_EXT) { if (event.param_id > 1u || !isfinite(event.value)) return false; }
+    else {
+        if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF) return false;
+        if (event.note > 127u || (event.type == M55_EVT_NOTE_ON && event.velocity > 127u)) return false;
+    }
     const unsigned head = atomic_load_explicit(&e->evt_head, memory_order_relaxed);
     const unsigned tail = atomic_load_explicit(&e->evt_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_EVENT_QUEUE_CAP;
@@ -320,6 +336,8 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 if (event.velocity == 0u) note_off(e, p, event.note);
                 else note_on(e, p, event.note, event.velocity);
             } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note);
+            else if (event.type == M55_EVT_BEND) e->bend = clamp_finite(event.value, -24.0f, 24.0f, 0.0f);
+            else if (event.type == M55_EVT_EXT) e->ext[event.param_id & 1u] = clamp_finite(event.value, -1.0f, 1.0f, 0.0f);
         }
 
         float lfo_mod = 0.0f;
@@ -332,6 +350,8 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
             else if (cable->src == M55_SRC_LFO_OUT) source = e->lfo_prev_sample;
             else if (cable->src == M55_SRC_VCF_OUT) source = e->voices[0].vcf_out_prev;
             else if (cable->src == M55_SRC_TRIG1) source = e->voices[0].trig_samples_rem ? 1.0f : 0.0f;
+            else if (cable->src == M55_SRC_EXT1) source = e->ext[0];
+            else if (cable->src == M55_SRC_EXT2) source = e->ext[1];
             else if (cable->src == M55_SRC_VCO1_OUT) source = e->voices[0].prev_osc_sample[0];
             else if (cable->src == M55_SRC_VCO2_OUT) source = e->voices[0].prev_osc_sample[1];
             else if (cable->src == M55_SRC_VCO3_OUT) source = e->voices[0].prev_osc_sample[2];
@@ -339,7 +359,13 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         }
         const float lfo_hz = clamp_finite(p->lfo_rate_hz + lfo_mod, 0.05f, 40.0f, 4.0f);
         e->lfo_phase = wrap_phase(e->lfo_phase + lfo_hz * dt);
-        const float lfo = sinf(2.0f * (float)M_PI * e->lfo_phase);
+        float lfo;
+        switch (p->lfo_wave) {
+            case 1: lfo = 1.0f - 4.0f * fabsf(e->lfo_phase - 0.5f); break;
+            case 2: lfo = 2.0f * e->lfo_phase - 1.0f; break;
+            case 3: lfo = e->lfo_phase < 0.5f ? 1.0f : -1.0f; break;
+            default: lfo = sinf(2.0f * (float)M_PI * e->lfo_phase); break;
+        }
         e->lfo_prev_sample = lfo;
         const float noise = noise_sample(e, p->noise_mode);
         float mix = 0.0f;
@@ -368,6 +394,8 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                     case M55_SRC_NOISE: source = noise; break;
                     case M55_SRC_VCF_OUT: source = v->vcf_out_prev; break;
                     case M55_SRC_TRIG1: source = trigger; break;
+                    case M55_SRC_EXT1: source = e->ext[0]; break;
+                    case M55_SRC_EXT2: source = e->ext[1]; break;
                     default: continue;
                 }
                 const float value = source * cable->amount;
@@ -382,21 +410,25 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                     default: break;
                 }
             }
+            if (p->glide_s > 0.0f) v->pitch += ((float)v->active_note - v->pitch) * (1.0f - expf(-dt * 4.0f / p->glide_s));
+            else v->pitch = (float)v->active_note;
+            const float pm = lfo * p->lfo_pitch * 0.5f;
             float oscillator_sum = 0.0f;
             for (int osc_index = 0; osc_index < 3; ++osc_index) {
-                float frequency = m55_note_to_freq_1v_oct(v->active_note, p->octave_shift, p->vco_fine_cents[osc_index], cv[osc_index], p->vco_base_hz[osc_index]);
+                float frequency = m55_note_to_freq_1v_oct(v->pitch + e->bend, p->octave_shift, p->vco_fine_cents[osc_index], cv[osc_index] + pm, p->vco_base_hz[osc_index]);
                 frequency = clamp_finite(frequency + fm[osc_index], 0.01f, 0.45f * fs, 440.0f);
                 const float phase_step = frequency / fs;
                 const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], p->vco_pw[osc_index], e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
                 v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
-                oscillator_sum += sample;
+                oscillator_sum += sample * p->mix[osc_index];
             }
-            oscillator_sum /= 3.0f;
+            oscillator_sum = (oscillator_sum + p->noise_mix * noise) / 3.0f;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = ladder_filter(v, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
             float gain = clamp_finite(p->vca_base_gain * env * v->velocity + gain_mod, 0.0f, 1.5f, 0.0f);
             if (p->vca_exponential) gain *= gain;
+            if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             mix += filtered * gain;
         }
         const float normalized = active ? mix / sqrtf((float)active) : 0.0f;
