@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 M55 Pocket contributors
+ * Independently authored RemoteFM1 panel-protocol adapter.
+ */
 (function(root){
   'use strict';
   const KEY_CH=16, PANEL_CH=15, KEY_FIRST=53, KEY_LAST=79;
