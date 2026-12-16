@@ -2,9 +2,13 @@ name: RemoteFM1 protocol tests
 on:
   pull_request:
     paths:
+      - "web/fm1link.js"
+      - "web/remote-fm1-session.js"
       - "web/remote-fm1-panel.js"
       - "web/remote-fm1-panel-sync.js"
+      - "tests/fm1link.test.js"
       - "tests/remotefm1-panel*.test.js"
+      - "tests/remotefm1-session.test.js"
       - ".github/workflows/remotefm1-tests.yml"
   push:
     branches:
@@ -29,4 +33,6 @@ jobs:
         run: node tests/remotefm1-panel-sync.test.js
       - name: Test RemoteFM1 session and SysEx framing
         run: node tests/remotefm1-session.test.js
+      - name: Test FM-1 legacy MIDI API compatibility
+        run: node tests/fm1link.test.js
 
