@@ -36,6 +36,7 @@ jobs:
           mkdir -p _site/test
           cp web/test/remotefm1-midi-worklet.html _site/test/remotefm1-midi-worklet.html
           cp web/m55-worklet.js _site/m55-worklet.js
+          cp web/remote-fm1-panel.js _site/remote-fm1-panel.js
           cp /dev/null _site/.nojekyll
 
       - name: Upload Pages artifact
