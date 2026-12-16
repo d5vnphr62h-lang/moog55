@@ -162,7 +162,7 @@ const M55 = (() => {
 
   function newVoice() {
     return { phase: [0, 0, 0], prevOsc: [0, 0, 0], envLevel: 0, relStart: 0, stage: ENV.IDLE, note: 0, vel: 0, gate: false,
-             trigRem: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0 };
+             trigRem: 0, pressure: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0 };
   }
 
   class Engine {
@@ -183,7 +183,7 @@ const M55 = (() => {
       this.patch = np;
     }
     panic() {
-      for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
+      for (const v of this.voices) { v.gate = false; v.pressure = 0; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
     }
     noteOn(note, velocity) {
       const p = this.patch;
@@ -208,16 +208,17 @@ const M55 = (() => {
       /* glide (portamento): mono glides from the last pitch, poly only when a voice is stolen */
       if (!(p.glide > 0) || !v.pitchSet || (p.poly && v.stage === ENV.IDLE)) v.pitch = note;
       v.pitchSet = true;
-      v.note = note; v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
+      v.note = note; v.vel = velocity / 127; v.pressure = 0; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
     }
+    setPressure(note, pressure) { for (const v of this.voices) if (v.gate && v.note === note) v.pressure = clampF(+pressure, 0, 1, 0); }
     noteOff(note) {
       const count = this.patch.poly ? MAX_VOICES : 1;
       for (let i = 0; i < count; i++) {
         const v = this.voices[i];
         if (v.gate && v.note === note) {
-          v.gate = false;
+          v.gate = false; v.pressure = 0;
           if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; }
         }
       }
@@ -338,7 +339,7 @@ const M55 = (() => {
           sum = (sum + p.noiseMix * noise) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = clampF(p.vcaGain * env * v.vel + gainMod, 0, 1.5, 0);
+          let gain = clampF(p.vcaGain * env * v.vel * (1 + 0.5 * v.pressure) + gainMod, 0, 1.5, 0);
           if (p.vcaExp) gain *= gain;
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           mix += filtered * gain;
@@ -372,6 +373,7 @@ if (typeof registerProcessor === 'function') {
       else if (m.t === 'off') en.noteOff(m.note);
       else if (m.t === 'patch') en.setPatch(m.patch);
       else if (m.t === 'bend') en.setBend(m.semis);
+      else if (m.t === 'pressure') en.setPressure(m.note, m.value);
       else if (m.t === 'ext') en.setExt(m.i, m.v);
       else if (m.t === 'panic') { en.panic(); this.queue.length = 0; }
     }
