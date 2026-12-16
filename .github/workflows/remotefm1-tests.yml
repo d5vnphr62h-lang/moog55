@@ -27,3 +27,6 @@ jobs:
         run: node tests/remotefm1-panel.test.js
       - name: Test PANEL_R parser and reconciliation
         run: node tests/remotefm1-panel-sync.test.js
+      - name: Test RemoteFM1 session and SysEx framing
+        run: node tests/remotefm1-session.test.js
+
