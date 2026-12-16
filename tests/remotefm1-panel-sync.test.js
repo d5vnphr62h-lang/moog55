@@ -37,7 +37,7 @@ const stale={...p2,keys:0,enc:[3,0,10,0,0,0,-32768],master:700};
 ev=S.reconcile(state,stale,280);
 assert.strictEqual(ev.length,0);
 ev=S.reconcile(state,stale,311);
-assert.deepStrictEqual(ev.map(x=>x.type),['encoder','master']); // key still down in panel snapshot? p2 says key0 up, MIDI set it down; after settle should correct too
+assert.deepStrictEqual(ev.map(x=>x.type),['key','encoder','master']);
 // Correct the expected key correction on the next settled snapshot.
 assert.strictEqual(state.keys&1,0);
 console.log('PANEL_R parser/reconciliation tests passed');
