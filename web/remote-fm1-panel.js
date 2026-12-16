@@ -5,7 +5,7 @@
 (function(root){
   'use strict';
   const KEY_CH=16, PANEL_CH=15, KEY_FIRST=53, KEY_LAST=79;
-  const BUTTONS=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
+  const BUTTONS=['OCT-','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
   function decode(bytes,state){
     state=state||{};
     const d=Array.from(bytes||[]);
