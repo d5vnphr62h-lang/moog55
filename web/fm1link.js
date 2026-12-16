@@ -4,7 +4,7 @@
  */
 'use strict';
 const FM1LINK = (() => {
- const BUTTONS=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
+ const BUTTONS=['OCT-','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
  const DEFAULT_CFG={encoders:['select','presets','k1','k2','k3','k4','algorithm'],mode:'rel',keyBase:53};
  const L={cfg:Object.assign({},DEFAULT_CFG),last:{},log:[],ports:[],onEvent:()=>{},onChange:()=>{},access:null,master:[0,0],session:null,selected:null,connected:false,status:'idle'};
  try{const x=localStorage.getItem('m55.fm1link');if(x){const saved=JSON.parse(x);const old=['select','presets','algorithm','k1','k2','k3','k4'];if(JSON.stringify(saved.encoders)===JSON.stringify(old))saved.encoders=DEFAULT_CFG.encoders.slice();Object.assign(L.cfg,saved);}}catch(e){}
