@@ -108,7 +108,7 @@ const FM1LINK = (() => {
      if(!L.session)return;
      const ev=S().tick(L.session.state,sendFrame,performance.now());
      for(const x of ev){if(x.type==='session-lost'){panic('PANEL_R timeout');L.connected=false;L.status='timeout';}}
-     if(L.session.state.state==='active'){sendLeds();if(L.session.frameInFlight&&L.session.frameSentAt&&performance.now()-L.session.frameSentAt>2500){L.session.frameInFlight=false;L.session.screenCache=null;L.session.frameSentAt=0;log('FRAME_ACK timeout; full screen resend');}}
+     if(L.session.state.state==='active'){sendLeds();if(L.session.frameInFlight&&L.session.frameSentAt&&performance.now()-L.session.frameSentAt>(L.session.frameTimeoutMs||2500)){L.session.frameInFlight=false;L.session.screenCache=null;L.session.frameSentAt=0;log('FRAME_ACK timeout; full screen resend');}}
    },100);
    return {ok:true,ports:L.ports,status:L.status};
  }
@@ -147,11 +147,15 @@ const FM1LINK = (() => {
      if(dirty)changed.push({x:px,y:py,payload:pix});
    }
    if(!changed.length)return false;
-   const frame=L.session.nextFrame;L.session.frameInFlight=true;L.session.frameSentAt=now;
+   const frame=L.session.nextFrame, output=outputs();
+   const bluetooth=!!L.session.state.hello.bluetooth;
+   const interval=bluetooth?95:2;
+   L.session.frameInFlight=true;L.session.frameSentAt=now;
    for(let i=0;i<changed.length;i++){
      const t=changed[i],body=[frame&255,frame>>8,i===changed.length-1?1:0,1,t.x,t.y,16,16,0,...t.payload];
-     if(!sendFrame(S().encode(0x12,body))){L.session.frameInFlight=false;return false;}
+     try{output.send(S().encode(0x12,body),now+i*interval);}catch(e){L.session.frameInFlight=false;L.session.screenCache=null;log('TILES TX-fout '+e.message);return false;}
    }
+   L.session.frameTimeoutMs=Math.max(2500,changed.length*interval+2500);
    return true;
  }
  function decode(d,cfg,state){
