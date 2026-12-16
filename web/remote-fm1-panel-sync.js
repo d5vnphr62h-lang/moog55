@@ -36,7 +36,7 @@
      const want=(r.keys>>>k)&1, have=(s.keys>>>k)&1;
      if(want!==have&&settled(s.lastKey[k],now,s.settleMs)){
        if(want)s.keys|=(1<<k);else s.keys&=~(1<<k);
-       events.push({type:'key',key:k,note:53+k,on:!!want,velocity:(r.velocity?100:null),source:'resync'});
+       events.push({type:'key',key:k,note:53+k,on:!!want,velocity:(r.velocity?null:100),source:'resync'});
      }
    }
    for(let k=0;k<NBTNS;k++){
