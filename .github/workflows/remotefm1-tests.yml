@@ -5,6 +5,7 @@ on:
       - "web/fm1link.js"
       - "web/remote-fm1-session.js"
       - "web/m55-worklet.js"
+      - "web/module-graph.js"
       - "web/remote-fm1-panel.js"
       - "web/m55-worklet.js"
       - "web/test/remotefm1-midi-worklet.html"
@@ -12,6 +13,7 @@ on:
       - "web/remote-fm1-panel-sync.js"
       - "tests/fm1link.test.js"
       - "tests/m55-worklet.test.js"
+      - "tests/module-graph.test.js"
       - "web/test/remotefm1-midi-worklet.html"
       - "tests/remotefm1-panel*.test.js"
       - "tests/remotefm1-session.test.js"
@@ -37,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test M55 module graph schema
+        run: node tests/module-graph.test.js
       - name: Test M55 AudioWorklet DSP engine
         run: node tests/m55-worklet.test.js
       - name: Test MIDI panel decoder
