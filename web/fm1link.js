@@ -74,7 +74,7 @@ const FM1LINK = (() => {
    if(status&1)log('TILES decodefout frame '+frame);
    if(status&2){L.session.screenCache=null;log('FM-1 schermbuffer gereset');}
    L.session.frameInFlight=false;L.session.frameSentAt=0;L.session.nextFrame= (frame+1)&0xffff;
-   if(L.session.pendingImage)L.session.pendingImage=true;
+   /* The next render pass compares against screenCache; a reset ACK clears that cache above. */
  }
  function scan(){
    L.ports=[];let candidates=[];
@@ -100,7 +100,7 @@ const FM1LINK = (() => {
    scan();L.access.onstatechange=scan;
    const candidate=L.ports.find(p=>p.fm1&&p.output&&p.state==='connected');
    if(!candidate)return {ok:false,reason:'no-fm1',ports:L.ports};
-   L.selected=candidate;L.session={state:S().create({keepaliveMs:3000}),sync:R().createState(),touchSentAt:0,lastLedsAt:0,frameSentAt:0,touchRequestedVelocity:true,touchRequestedPressure:true,touchFlags:0,frame:1,frameInFlight:false,nextFrame:1,lastAck:0,screenCache:null,pendingImage:false,lastScreenAt:0,lastLedsAt:0};
+   L.selected=candidate;L.session={state:S().create({keepaliveMs:3000}),sync:R().createState(),touchSentAt:0,frameSentAt:0,touchRequestedVelocity:true,touchRequestedPressure:true,touchFlags:0,frame:1,frameInFlight:false,nextFrame:1,lastAck:0,screenCache:null,pendingImage:false,lastScreenAt:0,lastLedsAt:0};
    L.session.state.requestedTouch=3;L.status='FM-1 gevonden; HELLO verzenden';L.connected=false;
    sendFrame(S().helloRequest());log('HELLO verzonden naar '+candidate.name);
    if(L.timer)clearInterval(L.timer);
