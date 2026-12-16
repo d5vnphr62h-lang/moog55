@@ -74,6 +74,24 @@ De audio callback / AudioWorklet mag nooit afhankelijk worden van een USB/BLE-pr
 - RemoteFM1 firmware op de fysieke FM-1 is een voorwaarde voor de RemoteFM1-remote-protocolroute. Dat is niet hetzelfde als M55 standalone firmware.
 - RemoteFM1-audio-over-Bluetooth is een optionele hostfunctie met eigen firmware/capability-eisen; behandel dit niet als vervanging voor de native M55-audio-engine of als gegarandeerde low-latency audioverbinding.
 
+
+### 3.4 RemoteFM1 is óók al een AUv3-instrument voor GarageBand
+
+Dit is een expliciete hoofdroute voor M55 Pocket en mag niet worden weggelaten uit het ontwerp.
+
+De RemoteFM1-app bestaat niet alleen als remote bediening of browserhost: de officiële iOS/iPadOS-app biedt ook een AUv3-instrument dat als instrument in GarageBand, Logic Pro, AUM en andere AUv3-hosts kan worden geladen. De App Store-beschrijving vermeldt dat de AUv3-instantie MIDI van de host ontvangt, met de hostklok kan synchroniseren en per instantie snapshots van het firmwaregeheugen met het muziekproject bewaart. Zie de RemoteFM1 App Store-vermelding (https://apps.apple.com/es/app/remotefm1/id6827935496) en de RemoteFM1-repository (https://github.com/Quixotic7/RemoteFM1).
+
+**Voorkeursroute voor GarageBand:**
+1. Onderzoek eerst hoe M55 als ondersteunde RemoteFM1-firmware kan worden aangeboden en geladen in de bestaande RemoteFM1-AUv3.
+2. Gebruik GarageBand als AUv3-host: GarageBand levert MIDI-noten en hosttransport/klok; RemoteFM1 voert de M55-firmware uit en levert de audio terug aan de instrumenttrack.
+3. Behoud de mogelijkheid om een fysieke FM-1 via de door RemoteFM1 ondersteunde USB- of BLE-verbinding als bedieningspaneel te gebruiken, voor zover de iOS-app en de gekozen firmware/capabilities dat ondersteunen.
+4. Verifieer projectherstel: een GarageBand-project moet de juiste M55-instantie en bijbehorende firmware-state/snapshot terughalen.
+5. Test dit op een echte iPhone/iPad met GarageBand: laden, MIDI-noten, audio-uitvoer, meerdere instanties, klok/sync, state save/restore, latency en langdurige stabiliteit.
+
+**Belangrijke technische onderzoeksvraag:** RemoteFM1 documenteert dat de iOS-app .rfm1-firmwares uitvoert; de repository beschrijft .rfm1 als firmwarecode gebouwd naar WebAssembly, terwijl de host ook native cores en andere firmwarepakketten kent. Onderzoek daarom of M55 via de gepubliceerde firmware-author workflow (RemoteFM1Metadata.json en de ondersteunde build/releaseketen) als .rfm1 kan worden gebouwd en door de bestaande AUv3 kan worden geladen. Verifieer de exacte API, audio-interface, MIDI/clock-events, geheugenlimieten, DSP-prestaties en licenties. Ga er niet van uit dat een willekeurige HTML-webplayer, C-binary of .fwsc-bestand automatisch als AUv3-instrument werkt.
+
+**Architectuurkeuze:** bouw niet meteen een tweede, eigen AUv3-plugin als eerste stap. De bestaande RemoteFM1-AUv3 is de voorkeursintegratie zolang de M55-engine er aantoonbaar in kan draaien met volledige audio- en modulatiefunctionaliteit. Een aparte native M55-AUv3 blijft een fallback als de firmware-author/API-route technisch of licentieel niet volstaat. Dit staat los van het uiteindelijke doel: native, flashbare standalone M55-firmware op de FM-1.
+
 ## 4. De Moog-modulatie is een kernvereiste, geen latere luxe
 
 De huidige M55 Pocket is een werkende eerste synth, maar Issue #4 documenteert dat de huidige graph en modulecatalogus nog geen volledige modulaire System 55-architectuur vormen. Deze beperking moet expliciet worden opgelost vóór we het project als volledige System 55-emulatie beschouwen.
@@ -219,7 +237,7 @@ Houd drie hosts gescheiden van de engine:
 
 1. **Webplayer:** huidige standalone Pages build, browser touch en waar ondersteund RemoteFM1.
 2. **Native FM-1 firmware:** eigen SDK/board-adapter, zelfde C-engine en patchdata.
-3. **iOS/AUv3:** apart native hostonderzoek; audio via AUv3 audio unit en MIDI via host-ondersteunde MIDI-in/out. GarageBand-record/transportgedrag moet op echte host worden getest. MIDI CC is geen gegarandeerd REC-commando.
+3. **GarageBand/AUv3:** eerst de bestaande RemoteFM1-AUv3 als instrumenthost voor M55 onderzoeken en gebruiken als dit haalbaar is. GarageBand levert host-MIDI en hostklok; de AUv3 levert synth-audio terug en moet firmware-state per project kunnen bewaren/herstellen. Alleen wanneer M55 niet als ondersteunde RemoteFM1-firmware in de AUv3 kan draaien, ontwerpen we een afzonderlijke native M55-AUv3. Test GarageBand-transport en opnamegedrag op echte iOS/iPadOS-hosts; MIDI CC is geen gegarandeerd REC-commando.
 
 Een engine-interface moet ten minste ondersteunen:
 - create/destroy engine instance;
