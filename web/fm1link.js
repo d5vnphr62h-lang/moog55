@@ -168,7 +168,7 @@ const FM1LINK = (() => {
      return {type:'note',on,note:a,vel:b,ch};
    }
    if(cmd===0xb0){
-     if(a>=16&&a<=22){const e=a-16,name=cfg.encoders[e];let delta;if(cfg.mode==='rel')delta=b-64;else{const prev=state['e'+e];delta=prev==null?0:b-prev;state['e'+e]=b;}return {type:'enc',e,name,delta,raw:b,mode:cfg.mode};}
+     if(a>=16&&a<=22){const e=a-16,name=cfg.encoders[e];let delta;if(cfg.mode==='rel')delta=b<64?b:b-128;else{const prev=state['e'+e];delta=prev==null?0:b-prev;state['e'+e]=b;}return {type:'enc',e,name,delta,raw:b,mode:cfg.mode};}
      if(a===7){state.m=[b,state.m?state.m[1]:0];return {type:'master',value:(b*128+(state.m[1]||0))/16383};}
      if(a===39){state.m=[state.m?state.m[0]:0,b];return {type:'master',value:(state.m[0]*128+b)/16383};}
      if(a===1)return {type:'modwheel',value:b/127,ch};
