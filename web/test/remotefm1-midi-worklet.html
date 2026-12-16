@@ -20,7 +20,7 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
 </head>
 <body>
 <h1>M55 Pocket + RemoteFM1 Testpagina</h1>
-<p>Testomgeving · AudioWorklet en MIDI-invoer (protocolmapping voorlopig te verifiëren)</p>
+<p>Testomgeving · AudioWorklet en RemoteFM1 panel-mode MIDI (bronmapping geverifieerd; sessie/SysEx nog niet gekoppeld)</p>
 <p><span class="tag">Toetsen: ch.16</span> <span class="tag">Knoppen/encoders/master: ch.15</span> <span class="tag">Panel-mode protocol v2</span></p>
 
 <section class="panel">
@@ -48,15 +48,14 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
 </section>
 
 <section class="panel">
-<h2>5. 14-bit master</h2>
-<div class="actions"><button id="cutPlus">Cutoff +5 (CC 16)</button><button id="cutMinus">Cutoff −5 (CC 16)</button><button id="resPlus">Resonance +3 (CC 17)</button></div>
-<p id="paramStatus" class="status">Cutoff: — · Resonance: —</p>
+<h2>5. 14-bit MASTER · kanaal 15</h2>
+<div class="actions"><button id="master">Test MASTER ~80% (CC 7/39)</button></div>
+<p id="masterStatus" class="status">Master: —</p>
 </section>
 
 <section class="panel">
 <h2>6. WebMIDI</h2>
-<div class="actions"><button id="master">Master ~80% (CC 7/39)</button></div>
-<p id="masterStatus" class="status">Master: —</p>
+<p class="status">Browserondersteuning afhankelijk van platform; iOS Safari biedt doorgaans geen WebMIDI.</p>
 </section>
 
 <section class="panel">
@@ -71,6 +70,7 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
 </section>
 
 <script src="../m55-worklet.js"></script>
+<script src="../remote-fm1-panel.js"></script>
 <script>
 (() => {
  'use strict';
@@ -78,45 +78,29 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
  const logEl = $('log');
  let ctx = null, worklet = null, gain = null, patch = null, midiAccess = null;
  let masterMsb = null, masterLsb = null;
- const encLast = Object.create(null);
  const fmt = n => Number(n).toFixed(3);
  function log(s){ const stamp = new Date().toLocaleTimeString(); logEl.textContent += '\n'+stamp+'  '+s; logEl.scrollTop=logEl.scrollHeight; }
  function status(s){ $('audioStatus').textContent=s; }
  function post(m){ if(!worklet){log('NIET VERWERKT: AudioWorklet is niet gestart.');return false;} worklet.port.postMessage(m); return true; }
+ const panelState={masterMsb:null};
  function sendBytes(bytes, source='test'){
+   const event=RemoteFM1Panel.decode(bytes,panelState);
    const d=Array.from(bytes||[]);
-   if(!d.length || d.some(x=>!Number.isInteger(x)||x<0||x>255)){log(source+' MIDI ongeldig bericht genegeerd.');return;}
-   const st=d[0], cmd=st&240, ch=(st&15)+1, a=d[1], b=d[2]||0;
-   const total=(cmd===192||cmd===208)?2:3;
-   if(d.length<total || st<128){log(source+' MIDI ongeldig/onvolledig bericht genegeerd.');return;}
-   log(source+' MIDI '+d.map(x=>x.toString(16).padStart(2,'0')).join(' '));
-   if((cmd===144||cmd===128)&&ch===16&&a>=53&&a<=79){
-     const on=cmd===144&&b>0;
-     post({t:on?'on':'off',note:a,vel:on?b:0});
-     log((on?'Note On':'Note Off')+' · key '+(a-53)+' · MIDI '+a+' · kanaal 16');
-     return;
+   log(source+' MIDI '+d.map(x=>Number(x).toString(16).padStart(2,'0')).join(' '));
+   if(event.type==='invalid'){log('Ongeldig MIDI-pakket: '+event.reason);return;}
+   if(event.type==='key'){
+     post({t:event.on?'on':'off',note:event.note,vel:event.velocity});
+     log((event.on?'Note On':'Note Off')+' · key '+event.key+' · note '+event.note+' · ch16');return;
    }
-   if(cmd===160&&ch===16&&a>=53&&a<=79){log('Poly-aftertouch · key '+(a-53)+' · pressure '+b);return;}
-   if((cmd===144||cmd===128)&&ch===15&&a<14){
-     const down=cmd===144&&b>0;
-     const names=['OCT−','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
-     log('Knop '+names[a]+' ('+a+') '+(down?'INGEDRUKT':'losgelaten')+' · kanaal 15');
-     return;
+   if(event.type==='poly-aftertouch'){log('Poly-aftertouch · key '+event.key+' · pressure '+event.pressure);return;}
+   if(event.type==='button'){
+     log('Knop '+event.name+' ('+event.index+') '+(event.on?'INGEDRUKT':'losgelaten')+' · ch15');return;
    }
-   if(cmd===176&&ch===15){handlePanelCC(a,b);return;}
-   if(cmd===224&&ch===16){const bend=((b<<7)|a)-8192;post({t:'bend',semis:bend/8192*2});return;}
-   log('Genegeerd: geen RemoteFM1 panel-event voor dit kanaal/bericht.');
- }
- function sendNote(on){sendBytes([on?0x9f:0x8f,69,on?100:0]);}
- function applyPatch(){ if(post({t:'patch',patch:{...patch}})) $('paramStatus').textContent='Cutoff: '+Math.round(patch.cutoff)+' Hz · Resonance: '+fmt(patch.res)+' · LFO: '+fmt(patch.lfoHz)+' Hz'; }
- function handlePanelCC(cc,value){
-   if(!patch){log('Panel-CC ontvangen maar niet toegepast: start eerst de AudioWorklet.');return;}
-   if(cc>=16&&cc<=22){
-     const delta=value-64;
-     if(delta===0){log('Encoder CC '+cc+': nul-delta genegeerd.');return;}
-     const index=cc-16;
+   if(event.type==='encoder'){
+     if(!patch){log('Encoder ontvangen maar niet toegepast: start eerst de AudioWorklet.');return;}
      const names=['Cutoff','Resonance','LFO rate','Attack','Decay','Sustain','Release'];
-     switch(index){
+     const delta=event.delta;
+     switch(event.index){
        case 0: patch.cutoff=Math.max(20,Math.min(18000,patch.cutoff+delta*10));break;
        case 1: patch.res=Math.max(0,Math.min(.96,patch.res+delta*.01));break;
        case 2: patch.lfoHz=Math.max(.05,Math.min(40,patch.lfoHz+delta*.1));break;
@@ -125,20 +109,20 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
        case 5: patch.sustain=Math.max(0,Math.min(1,patch.sustain+delta*.01));break;
        case 6: patch.release=Math.max(.001,Math.min(10,patch.release+delta*.01));break;
      }
-     log('Encoder '+(index+1)+' · CC '+cc+' · delta '+(delta>0?'+':'')+delta+' → '+names[index]);
-     applyPatch();return;
+     applyPatch();
+     log('Encoder '+(event.index+1)+' · CC '+event.cc+' · delta '+(delta>0?'+':'')+delta+' → '+names[event.index]);return;
    }
-   if(cc===7){masterMsb=value;log('MASTER MSB ontvangen; wacht op CC 39 LSB.');return;}
-   if(cc===39){
-     if(masterMsb===null){log('MASTER LSB zonder voorafgaande MSB genegeerd.');return;}
-     const v14=(masterMsb<<7)|value;masterMsb=null;
-     const adc=v14>>4, normalized=adc/1023;
-     patch.master=normalized;post({t:'patch',patch:{...patch}});
-     $('masterStatus').textContent='Master: '+(normalized*100).toFixed(1)+'% · ADC '+adc+'/1023';
-     log('MASTER CC 7/39 gepaard → ADC '+adc);return;
+   if(event.type==='master-pending'){log('MASTER MSB ontvangen; wacht op CC 39 LSB.');return;}
+   if(event.type==='master'){
+     if(!patch){log('MASTER ontvangen maar niet toegepast: start eerst de AudioWorklet.');return;}
+     patch.master=event.value;post({t:'patch',patch:{...patch}});
+     $('masterStatus').textContent='Master: '+(event.value*100).toFixed(1)+'% · ADC '+event.adc+'/1023 · v14 '+event.v14;
+     log('MASTER-paar → ADC '+event.adc+'/1023');return;
    }
-   log('Niet toegewezen panel-CC '+cc+' value '+value);
+   if(event.type==='ignored')log('Genegeerd: '+event.reason);
  }
+ function sendNote(on){sendBytes([on?0x9f:0x8f,69,on?100:0]);}
+ function applyPatch(){ if(post({t:'patch',patch:{...patch}})) $('paramStatus').textContent='Cutoff: '+Math.round(patch.cutoff)+' Hz · Resonance: '+fmt(patch.res)+' · LFO: '+fmt(patch.lfoHz)+' Hz'; }
  $('start').addEventListener('click',async()=>{
    if(ctx && ctx.state==='running') return;
    try{
