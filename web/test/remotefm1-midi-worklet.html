@@ -60,7 +60,7 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
 </section>
 
 <section class="panel">
-<h2>7. WebMIDI</h2>
+<h2>WebMIDI-verbinding</h2>
 <div class="actions"><button id="midi" class="primary">Probeer WebMIDI</button></div>
 <p id="midiStatus" class="status">Nog niet verbonden.</p>
 </section>
@@ -87,8 +87,8 @@ button.primary{background:#7d3148;border-color:#a04a64}button:disabled{opacity:.
    const d=Array.from(bytes||[]);
    if(!d.length || d.some(x=>!Number.isInteger(x)||x<0||x>255)){log(source+' MIDI ongeldig bericht genegeerd.');return;}
    const st=d[0], cmd=st&240, ch=(st&15)+1, a=d[1], b=d[2]||0;
-   const need=(cmd===192||cmd===208)?2:1;
-   if(d.length<need+1 || (cmd!==248 && st<128)){log(source+' MIDI ongeldig/onvolledig bericht genegeerd.');return;}
+   const total=(cmd===192||cmd===208)?2:3;
+   if(d.length<total || st<128){log(source+' MIDI ongeldig/onvolledig bericht genegeerd.');return;}
    log(source+' MIDI '+d.map(x=>x.toString(16).padStart(2,'0')).join(' '));
    if((cmd===144||cmd===128)&&ch===16&&a>=53&&a<=79){
      const on=cmd===144&&b>0;
