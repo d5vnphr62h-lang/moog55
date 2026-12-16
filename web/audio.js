@@ -79,6 +79,7 @@ const A = (() => {
   a.noteOff = (note, when) => a.post({ t: 'off', note }, when);
   a.ext = (i, v, when) => a.post({ t: 'ext', i, v }, when);
   a.bend = (semis) => a.post({ t: 'bend', semis });
+  a.pressure = (note, value) => a.post({ t: 'pressure', note, value });
   a.panic = () => a.post({ t: 'panic' });
 
   a.setFx = function (fx) {
