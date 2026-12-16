@@ -22,7 +22,7 @@ const M55MODEL = (() => {
     VCO2: { name: 'OSC 2',     type: '921B', col: 1, row: 1 },
     VCO3: { name: 'OSC 3',     type: '921B', col: 1, row: 2 },
     NOISE:{ name: 'NOISE',     type: '903A', col: 1, row: 3 },
-    MIX:  { name: 'MIXER',     type: '984',  col: 2, row: 1 },
+    MIX:  { name: 'MIXER',     type: 'CP3A',  col: 2, row: 1 },
     LFO:  { name: 'LFO',       type: '921LF', col: 3, row: 0 },   /* a 921 in its low range; not a separate System 55 module */
     VCF:  { name: 'FILTER',    type: '904A', col: 3, row: 1 },
     EG:   { name: 'ENVELOPE',  type: '911*', col: 3, row: 2 },   /* * = modelled as ADSR, not the 911 contour */
