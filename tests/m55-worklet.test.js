@@ -18,7 +18,7 @@ test('invalid patch cables are rejected by the DSP sanitizer', () => {
   p.cables = [
     {src:M55.SRC.EG1,dst:M55.DST.VCF_CUT,type:M55.SIG.CV,amount:0.5,enabled:true},
     {src:999,dst:M55.DST.VCA,type:M55.SIG.CV,amount:1,enabled:true},
-    {src:M55.SRC.LFO,dst:M55.DST.VCA,type:M55.SIG.TRIGGER,amount:1,enabled:true}
+    {src:M55.SRC.NOISE,dst:M55.DST.VCA,type:M55.SIG.TRIGGER,amount:1,enabled:true}
   ];
   const clean = M55.sanitizePatch(p);
   assert.strictEqual(clean.cables.length, 1);
