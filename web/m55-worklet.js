@@ -183,7 +183,7 @@ const M55 = (() => {
       this.patch = np;
     }
     panic() {
-      for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
+      for (const v of this.voices) { v.gate = false; v.pressure = 0; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
     }
     noteOn(note, velocity) {
       const p = this.patch;
