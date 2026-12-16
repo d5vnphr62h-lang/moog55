@@ -4,7 +4,7 @@
  */
 (function(root){
  'use strict';
- const CMD={HELLO:0x01,SESSION:0x10,PANEL_REQ:0x13,TOUCH:0x14,HELLO_R:0x41,ACK:0x46,PANEL_R:0x53};
+ const CMD={HELLO:0x01,SESSION:0x10,LEDS:0x11,TILES:0x12,PANEL_REQ:0x13,TOUCH:0x14,HELLO_R:0x41,ACK:0x46,FRAME_ACK:0x52,PANEL_R:0x53};
  const CAP={HOST_ID:0x8000,TOUCH:0x0400};
  function bytes(a){return Array.from(a||[]);}
  function pack7(input){
