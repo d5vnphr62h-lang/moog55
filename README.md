@@ -10,4 +10,4 @@ Moog System 55-geïnspireerde synth als webapp met een **FM-1-paneel** (27 piano
 - **Routekaart en afspraken voor alle AI's:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`. **C-engine v2 (firmware-richting):** `engine-c/` (fixes + filterkalibratie + band-limited VCO, parity met JS); `dsp-c/` is de ongewijzigde referentie v0.3.1.
 - **Overdracht:** `HANDOVER.md` en `feedback/`.
 
-Status: **alleen getest op host en in headless Chromium; nog niet op echte telefoons of op FM-1-hardware.**
+Status: **host- en CI-tests beschikbaar; RemoteFM1 bidirectionele sessie, TOUCH, RGB565-scherm en LED-terugkoppeling zijn in de browserbranch geïntegreerd maar nog niet op echte FM-1-hardware of in GarageBand gevalideerd.**
