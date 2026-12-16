@@ -1,7 +1,7 @@
 /* M55 Pocket — RemoteFM1 PANEL_R state reconciliation.
  * Protocol fields are implemented from RemoteFM1 protocol v2 (proto/rfm1.h,
  * docs/PROTOCOL.md §2 and host/include/rfm/panel.h). This is an independent adapter.
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: MPL-2.0
  */
 (function(root){
  'use strict';
@@ -36,7 +36,7 @@
      const want=(r.keys>>>k)&1, have=(s.keys>>>k)&1;
      if(want!==have&&settled(s.lastKey[k],now,s.settleMs)){
        if(want)s.keys|=(1<<k);else s.keys&=~(1<<k);
-       events.push({type:'key',key:k,note:53+k,on:!!want,velocity:0,source:'resync'});
+       events.push({type:'key',key:k,note:53+k,on:!!want,velocity:(r.velocity?100:null),source:'resync'});
      }
    }
    for(let k=0;k<NBTNS;k++){
