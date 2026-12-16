@@ -1,0 +1,19 @@
+// Decoder of the FM-1 hardware messages (map from RemoteFM1 notes; NOT verified on hardware)
+const L = require('../web/fm1link.js'), assert = require('assert'); let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
+const cfg = () => ({ encoders: ['select', 'presets', 'algorithm', 'k1', 'k2', 'k3', 'k4'], mode: 'abs', keyBase: 53 });
+t('keys: channel 16, note 53 = key 0 (F3), 79 = key 26; 80 rejected', () => {
+  assert.deepStrictEqual(L.decode([0x9f, 53, 100], cfg(), {}), { type: 'key', on: true, note: 53, vel: 100, k: 0 });
+  assert.strictEqual(L.decode([0x8f, 79, 0], cfg(), {}).on, false); assert.strictEqual(L.decode([0x9f, 80, 100], cfg(), {}).type, 'unknown');
+  assert.strictEqual(L.decode([0x9f, 60, 0], cfg(), {}).on, false, 'velocity 0 = off');
+});
+t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
+t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
+  const st = {}; assert.strictEqual(L.decode([0xbf, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbf, 19, 63], cfg(), st).delta, 3);
+  assert.strictEqual(L.decode([0xbf, 19, 61], cfg(), st).delta, -2); assert.strictEqual(L.decode([0xbf, 19, 61], cfg(), st).name, 'k1');
+  const c = cfg(); c.mode = 'rel'; assert.strictEqual(L.decode([0xbf, 16, 2], c, {}).delta, 2); assert.strictEqual(L.decode([0xbf, 16, 126], c, {}).delta, -2);
+});
+t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
+  const st = {}; L.decode([0xb0, 7, 127], cfg(), st); const m = L.decode([0xb0, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);
+  assert.strictEqual(L.decode([0xe0, 0, 64], cfg(), {}).value, 0); assert.strictEqual(L.decode([0x90, 60, 90], cfg(), {}).type, 'note');
+});
+console.log(`\n${pass} tests passed`);

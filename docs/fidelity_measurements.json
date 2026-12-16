@@ -1,0 +1,256 @@
+{
+ "pitchTracking": [
+  {
+   "note": 45,
+   "expected": 110,
+   "measured": 110,
+   "cents": 0
+  },
+  {
+   "note": 57,
+   "expected": 220,
+   "measured": 220,
+   "cents": 0
+  },
+  {
+   "note": 69,
+   "expected": 440,
+   "measured": 440,
+   "cents": 0
+  },
+  {
+   "note": 81,
+   "expected": 880,
+   "measured": 880,
+   "cents": 0
+  },
+  {
+   "note": 93,
+   "expected": 1760,
+   "measured": 1760,
+   "cents": 0
+  }
+ ],
+ "filterSlope": [
+  {
+   "hz": 500,
+   "db": -3.94
+  },
+  {
+   "hz": 1000,
+   "db": -12.19
+  },
+  {
+   "hz": 2000,
+   "db": -28.08
+  },
+  {
+   "hz": 4000,
+   "db": -49.39
+  },
+  {
+   "hz": 8000,
+   "db": -73.04
+  }
+ ],
+ "filterRes": [
+  {
+   "res": 0,
+   "peakDbAtFc": -12.19,
+   "passbandDb": 0
+  },
+  {
+   "res": 0.5,
+   "peakDbAtFc": -7.17,
+   "passbandDb": -9.95
+  },
+  {
+   "res": 0.8,
+   "peakDbAtFc": -4.64,
+   "passbandDb": -12.98
+  },
+  {
+   "res": 0.9,
+   "peakDbAtFc": -4.09,
+   "passbandDb": -13.8
+  },
+  {
+   "res": 0.96,
+   "peakDbAtFc": -3.82,
+   "passbandDb": -12.22
+  }
+ ],
+ "selfOsc": {
+  "rmsLast500ms": 0,
+  "note": "zonder ingang, res 0.96",
+  "afterNoiseBurstRmsLast500ms": 0.0348,
+  "dominantHz": [
+   [
+    800,
+    0.00013
+   ],
+   [
+    900,
+    0.000233
+   ],
+   [
+    1000,
+    0.001
+   ],
+   [
+    1100,
+    0.000458
+   ],
+   [
+    1250,
+    0.000148
+   ]
+  ]
+ },
+ "envAttack": [
+  {
+   "set": 0.01,
+   "t90": 0.009
+  },
+  {
+   "set": 0.1,
+   "t90": 0.09
+  },
+  {
+   "set": 0.5,
+   "t90": 0.45
+  },
+  {
+   "set": 2,
+   "t90": 1.8
+  }
+ ],
+ "envRelease": [
+  {
+   "set": 0.05,
+   "to_minus60dB": 0.05
+  },
+  {
+   "set": 0.5,
+   "to_minus60dB": 0.499
+  },
+  {
+   "set": 2,
+   "to_minus60dB": 1.998
+  }
+ ],
+ "envDecay": [
+  {
+   "set": 0.1,
+   "to_sustain_plus1pct": 0.099
+  },
+  {
+   "set": 1,
+   "to_sustain_plus1pct": 0.986
+  }
+ ],
+ "waveNames": [
+  "sine?",
+  "tri?",
+  "saw?",
+  "square?",
+  "pulse?"
+ ],
+ "harm": {
+  "wave0": [
+   0,
+   0.005,
+   0,
+   0
+  ],
+  "wave1": [
+   0,
+   0.109,
+   0,
+   0.038
+  ],
+  "wave2": [
+   0.497,
+   0.328,
+   0.242,
+   0.19
+  ],
+  "wave3": [
+   0,
+   0.328,
+   0,
+   0.19
+  ]
+ },
+ "aliasDb_priemfrequenties": {
+  "443": {
+   "wave1": {
+    "v06_2punts": -68.9,
+    "v07_4punts": -105.7
+   },
+   "wave2": {
+    "v06_2punts": -52.7,
+    "v07_4punts": -61.9
+   },
+   "wave3": {
+    "v06_2punts": -54.3,
+    "v07_4punts": -63.1
+   }
+  },
+  "997": {
+   "wave1": {
+    "v06_2punts": -58.2,
+    "v07_4punts": -95.3
+   },
+   "wave2": {
+    "v06_2punts": -49,
+    "v07_4punts": -58.9
+   },
+   "wave3": {
+    "v06_2punts": -50.6,
+    "v07_4punts": -59.4
+   }
+  },
+  "1999": {
+   "wave1": {
+    "v06_2punts": -48.9,
+    "v07_4punts": -86
+   },
+   "wave2": {
+    "v06_2punts": -45.6,
+    "v07_4punts": -56.7
+   },
+   "wave3": {
+    "v06_2punts": -47.2,
+    "v07_4punts": -56.4
+   }
+  },
+  "4999": {
+   "wave1": {
+    "v06_2punts": -35.4,
+    "v07_4punts": -68.1
+   },
+   "wave2": {
+    "v06_2punts": -38.5,
+    "v07_4punts": -48.4
+   },
+   "wave3": {
+    "v06_2punts": -38.9,
+    "v07_4punts": -45.1
+   }
+  }
+ },
+ "lfoRangeHz": [
+  0.05,
+  40
+ ],
+ "vcoRangeHz": [
+  1,
+  10000
+ ],
+ "cutoffRangeHz": [
+  20,
+  18000
+ ],
+ "fmCableEffect": "exp (volt/oct) via amount: see engine"
+}

@@ -1,0 +1,8 @@
+tests/build/
+*.o
+engine-c/test_m55_dsp_regression
+engine-c/test_m55_dsp_asan_ubsan
+engine-c/test_spsc_tsan
+dsp-c/test_m55_dsp_regression
+dsp-c/test_m55_dsp_asan_ubsan
+.DS_Store

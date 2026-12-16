@@ -1,0 +1,65 @@
+#ifndef M55_DSP_H
+#define M55_DSP_H
+
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdatomic.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define M55_MAX_VOICES 8
+#define M55_MAX_CABLES 12
+#define M55_EVENT_QUEUE_CAP 128u
+#define M55_PATCH_QUEUE_CAP 8u
+#define M55_LIN_FM_MAX_HZ 240.0f
+#define M55_VCF_MOD_OCTAVES 4.0f
+
+typedef enum { M55_WAVE_SINE, M55_WAVE_TRIANGLE, M55_WAVE_SAW, M55_WAVE_RECT, M55_WAVE_COUNT } m55_wave_t;
+typedef enum { M55_NOISE_WHITE, M55_NOISE_PINK, M55_NOISE_COUNT } m55_noise_mode_t;
+typedef enum { M55_ENV_IDLE, M55_ENV_ATTACK, M55_ENV_DECAY, M55_ENV_SUSTAIN, M55_ENV_RELEASE } m55_env_stage_t;
+typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_COUNT } m55_src_t;
+typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_COUNT } m55_dst_t;
+typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
+typedef enum { M55_EVT_NOTE_ON=1, M55_EVT_NOTE_OFF=2, M55_EVT_PARAM=3 } m55_evt_type_t;
+
+typedef struct { m55_evt_type_t type; uint8_t note, velocity; uint16_t param_id; float value; } m55_event_t;
+typedef struct { uint8_t src, dst; m55_sig_type_t sig_type; float amount; bool enabled; } m55_cable_t;
+typedef struct {
+    char name[16]; bool poly_mode; int8_t octave_shift; float master_gain;
+    m55_wave_t vco_wave[3]; float vco_base_hz[3], vco_fine_cents[3], vco_pw[3], vco_fm_index[3];
+    float lfo_rate_hz; m55_noise_mode_t noise_mode;
+    float env_attack_s, env_decay_s, env_sustain, env_release_s;
+    float vcf_cutoff_hz, vcf_resonance; bool vca_exponential; float vca_base_gain;
+    uint8_t cable_count; m55_cable_t cables[M55_MAX_CABLES];
+} m55_patch_t;
+typedef struct {
+    float phase[3], prev_osc_sample[3], env_level, release_start_level;
+    m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate;
+    uint32_t trig_samples_rem, age; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
+} m55_voice_t;
+typedef struct {
+    float sample_rate; m55_patch_t current_patch;
+    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; atomic_uint patch_head, patch_tail;
+    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+    m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
+    float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
+} m55_engine_t;
+
+void m55_engine_init(m55_engine_t *eng, float sample_rate);
+/* Both queues are SPSC: exactly one producer and one audio-thread consumer. */
+bool m55_engine_try_set_patch(m55_engine_t *eng, const m55_patch_t *patch);
+void m55_engine_set_patch(m55_engine_t *eng, const m55_patch_t *patch);
+bool m55_engine_push_event(m55_engine_t *eng, m55_event_t evt);
+uint32_t m55_engine_get_dropped_events(const m55_engine_t *eng);
+uint32_t m55_engine_get_dropped_patches(const m55_engine_t *eng);
+bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t sig_type);
+float m55_note_to_freq_1v_oct(uint8_t midi_note, int8_t octave_shift, float fine_cents, float cv_octaves, float base_hz);
+void m55_engine_render_f32(m55_engine_t *eng, float *out_mono, size_t num_frames);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

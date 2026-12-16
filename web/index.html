@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>M55 Pocket – FM-1 layout</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070809">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="M55 Pocket">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button></div>
+<div id="stage">
+    <div class="fm1-chassis" role="application" aria-label="M-VAVE FM-1 System 55">
+      <div class="top-deck">
+        <div class="left-bank">
+          <div class="left-knob-row">
+            <div class="knob-unit">
+              <div class="knob-label">MASTER</div>
+              <div class="knob-cap" data-enc="master" title="Master Volume"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">SELECT</div>
+              <div class="knob-cap" data-enc="select" title="Selecteer stap / patch-regel"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+          </div>
+
+          <div class="left-knob-row">
+            <div class="knob-unit">
+              <div class="knob-label">PRESETS</div>
+              <div class="knob-cap" data-enc="presets" title="Wissel patch preset"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">ALGORITHM</div>
+              <div class="knob-cap" data-enc="algorithm" title="Patch route / algoritme"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+          </div>
+
+          <div class="oct-row">
+            <button id="btn-oct-down" class="mint-btn oct-btn" type="button">OCT-</button>
+            <button id="btn-oct-up" class="mint-btn oct-btn" type="button">OCT+</button>
+          </div>
+        </div>
+
+        <div class="screen-well">
+          <canvas id="tft" width="240" height="240"></canvas>
+        </div>
+
+        <div class="right-bank">
+          <div class="right-knob-row">
+            <div class="knob-unit">
+              <div class="knob-label">KNOB1</div>
+              <div class="knob-cap" data-enc="k1"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">KNOB2</div>
+              <div class="knob-cap" data-enc="k2"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">KNOB3</div>
+              <div class="knob-cap" data-enc="k3"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">KNOB4</div>
+              <div class="knob-cap" data-enc="k4"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+          </div>
+
+          <div class="mint-matrix-plate">
+            <button class="mint-btn" data-fn="FX" type="button">FX</button>
+            <button class="mint-btn" data-fn="SEL" type="button">SEL</button>
+            <button class="mint-btn" data-fn="ENV" type="button">ENV</button>
+            <button class="mint-btn" data-fn="LFO" type="button">LFO</button>
+            <button class="mint-btn" data-fn="EDIT" type="button">EDIT</button>
+            <button class="mint-btn" data-fn="GLO" type="button">GLO</button>
+            <button class="mint-btn active" data-fn="HOME" type="button">HOME</button>
+            <button class="mint-btn" data-fn="SAVE" type="button">SAVE</button>
+            <button class="mint-btn" data-fn="ARP" type="button">ARP</button>
+            <button class="mint-btn" data-fn="SEQ" type="button">SEQ</button>
+            <button class="mint-btn" data-fn="PLAY" type="button">
+              <span class="play-stop-stack"><span>PLAY</span><span>STOP</span></span>
+            </button>
+            <button class="mint-btn" data-fn="REC" type="button">REC</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="keybed-well">
+        <div class="keybed-inner" id="keybed">
+          <div class="white-keys" id="white-keys"></div>
+          <div class="black-keys-layer" id="black-keys"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div id="start" role="button" tabindex="0" aria-label="Tik om audio te starten"><div><h1>M55 POCKET</h1><p id="start-status" aria-live="polite">Tik om audio te starten</p><small>iPhone: zet de stille-modus-schakelaar uit · draai het toestel (portret wordt automatisch gedraaid)</small></div></div>
+<div id="mon"></div><div id="err"></div><div id="probe"></div>
+<script src="m55-worklet.js"></script>
+<script src="model.js"></script>
+<script src="patches.js"></script>
+<script src="transport.js"></script>
+<script src="audio.js"></script>
+<script src="lcd.js"></script>
+<script src="fm1link.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

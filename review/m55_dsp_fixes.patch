@@ -1,0 +1,67 @@
+--- a/m55_dsp.h
++++ b/m55_dsp.h
+@@ -4,7 +4,13 @@
+ #include <stdint.h>
+ #include <stdbool.h>
+ #include <stddef.h>
++#ifdef __cplusplus
++#include <atomic>
++typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
++#else
+ #include <stdatomic.h>
++typedef atomic_uint m55_atomic_uint;
++#endif
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -42,8 +48,8 @@
+ } m55_voice_t;
+ typedef struct {
+     float sample_rate; m55_patch_t current_patch;
+-    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; atomic_uint patch_head, patch_tail;
+-    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
++    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; m55_atomic_uint patch_head, patch_tail;
++    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
+     float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
+ } m55_engine_t;
+--- a/m55_dsp.c
++++ b/m55_dsp.c
+@@ -141,9 +141,13 @@
+         for (int i = 0; i < M55_MAX_VOICES; ++i) {
+             if (!e->voices[i].gate && e->voices[i].env_stage == M55_ENV_IDLE) { index = i; break; }
+         }
+-        if (index < 0) {
+-            index = 0;
+-            for (int i = 1; i < M55_MAX_VOICES; ++i) if (age_is_older(e->voices[i].age, e->voices[index].age)) index = i;
++        if (index < 0) { /* prefer the oldest voice that is already releasing, else the oldest held one */
++            for (int i = 0; i < M55_MAX_VOICES; ++i)
++                if (!e->voices[i].gate && (index < 0 || age_is_older(e->voices[i].age, e->voices[index].age))) index = i;
++            if (index < 0) {
++                index = 0;
++                for (int i = 1; i < M55_MAX_VOICES; ++i) if (age_is_older(e->voices[i].age, e->voices[index].age)) index = i;
++            }
+         }
+     }
+     m55_voice_t *v = &e->voices[index];
+@@ -155,8 +159,7 @@
+     v->active_note = note;
+     v->velocity = (float)velocity / 127.0f;
+     v->gate = true;
+-    v->env_stage = M55_ENV_ATTACK;
+-    v->env_level = 0.0f;
++    v->env_stage = M55_ENV_ATTACK; /* env_level continues (no click); idle voices are already 0 */
+     v->release_start_level = 0.0f;
+     v->trig_samples_rem = (uint32_t)fmaxf(1.0f, floorf(0.001f * e->sample_rate + 0.5f));
+     v->age = ++e->voice_clock;
+@@ -207,7 +210,9 @@
+ }
+ static float ladder_filter(m55_voice_t *v, float input, float cutoff, float resonance, float sample_rate) {
+     const float internal_rate = sample_rate * 2.0f;
+-    const float fc = clamp_finite(cutoff, 20.0f, 0.45f * internal_rate, 1000.0f);
++    /* explicit integrator: keep g <= 0.7 or the stages saturate (seen at fs=22.05k, fc=18k) */
++    const float fc_max = fminf(0.45f * internal_rate, (internal_rate / (float)M_PI) * atanf(0.7f));
++    const float fc = clamp_finite(cutoff, 20.0f, fc_max, 1000.0f);
+     const float g = tanf((float)M_PI * fc / internal_rate);
+     const float k = clamp_finite(resonance * 3.85f, 0.0f, 3.85f, 0.0f);
+     const float x[2] = { 0.5f * (v->vcf_in_prev + input), input };

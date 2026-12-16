@@ -1,0 +1,111 @@
+// Behaviour tests for the JS engine incl. the four deliberate deviations D1-D4 from the C reference.
+const M = require('../web/m55-worklet.js'); const assert = require('assert');
+const { SRC, DST, SIG, WAVE, ENV } = M;
+function mk(fs = 48000, patch) { const e = new M.Engine(fs); const p = Object.assign(M.defaultPatch(), patch || {}); e.setPatch(p); return e; }
+function run(e, n) { const o = new Float32Array(n); e.render(o, n); return o; }
+let pass = 0; const t = (name, fn) => { fn(); pass++; console.log('ok  -', name); };
+
+t('D1 filter stays inside clamp at fs=22050/32000/48000/96000, cutoff 18k, res 0.96', () => {
+  for (const fs of [22050, 32000, 48000, 96000]) for (const res of [0, 0.5, 0.96]) {
+    const e = mk(fs, { poly: false, cutoff: 18000, res, wave: [2, 2, 2], sustain: 1, cables: [] });
+    e.noteOn(60, 127); let hits = 0, mx = 0;
+    for (let b = 0; b < 200; b++) { run(e, 64); for (const x of e.voices[0].s) { mx = Math.max(mx, Math.abs(x)); if (Math.abs(x) >= 1.999) hits++; } }
+    assert.strictEqual(hits, 0, `saturated at fs=${fs} res=${res} max=${mx}`);
+  }
+});
+t('D2 steal prefers releasing voice over a held one', () => {
+  const e = mk(48000, { poly: true, release: 2, cables: [] });
+  for (let n = 50; n < 58; n++) { e.noteOn(n, 100); run(e, 1); }
+  e.noteOff(57); run(e, 1); e.noteOn(90, 100); run(e, 1);
+  assert.strictEqual(e.voices[7].note, 90, 'voice 7 (releasing) must be stolen');
+  assert.strictEqual(e.voices[0].note, 50, 'held note 50 must survive');
+});
+t('D2 with all voices held: oldest held is stolen (wrap-safe ages)', () => {
+  const e = mk(48000, { poly: true, cables: [] });
+  for (let n = 50; n < 58; n++) { e.noteOn(n, 100); run(e, 1); }
+  e.clock = 0xFFFFFFFE; e.voices.forEach((v, i) => v.age = (0xFFFFFFF5 + i) >>> 0);
+  e.noteOn(81, 100); assert.strictEqual(e.voices[0].note, 81);
+});
+t('D3 steal/retrigger does not jump envelope level to 0', () => {
+  const e = mk(48000, { poly: false, attack: 0.5, sustain: 0.8, cables: [] });
+  e.noteOn(60, 100); run(e, 4800); const before = e.voices[0].envLevel; assert(before > 0.1);
+  e.noteOn(64, 100); assert.ok(Math.abs(e.voices[0].envLevel - before) < 1e-9, 'level must continue');
+});
+t('D4 poly->mono and panic release all gates', () => {
+  const e = mk(48000, { poly: true, cables: [] });
+  e.noteOn(60, 100); e.noteOn(64, 100); e.noteOn(67, 100); run(e, 10);
+  const q = M.defaultPatch(); q.poly = false; e.setPatch(q);
+  assert(e.voices.every(v => !v.gate), 'gates still open after mode switch');
+  e.noteOn(72, 100); e.panic(); assert(!e.voices[0].gate);
+});
+t('output always finite and within [-1,1] with every legal cable at amount 1', () => {
+  const cables = [];
+  for (let s = 0; s < SRC.COUNT; s++) for (let d = 0; d < DST.COUNT; d++) { const ty = M.cableType(s, d); if (ty >= 0) cables.push({ src: s, dst: d, type: ty, amount: 1, enabled: true }); }
+  assert(cables.length > 12);
+  for (let k = 0; k + 12 <= cables.length + 11; k += 12) {
+    const e = mk(48000, { poly: true, res: 0.96, cables: cables.slice(k, k + 12) }); e.setExt(0, 1); e.setExt(1, -1);
+    for (let n = 40; n < 70; n += 5) e.noteOn(n, 127);
+    const o = run(e, 48000); for (const x of o) assert(Number.isFinite(x) && Math.abs(x) <= 1);
+  }
+});
+t('every legal cable has a measurable effect vs. no cable (same start state)', () => {
+  const dead = [];
+  for (let s = 0; s < SRC.COUNT; s++) for (let d = 0; d < DST.COUNT; d++) {
+    const ty = M.cableType(s, d); if (ty < 0) continue;
+    const base = { poly: false, wave: [2, 3, 2], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
+    const a = mk(48000, base), b = mk(48000, wc); a.setExt(0, 0.8); a.setExt(1, -0.6); b.setExt(0, 0.8); b.setExt(1, -0.6); a.noteOn(60, 100); b.noteOn(60, 100);
+    const x = run(a, 6000), y = run(b, 6000); let diff = 0; for (let i = 0; i < 6000; i++) diff += (x[i] - y[i]) ** 2;
+    if (Math.sqrt(diff / 6000) < 1e-6) dead.push(`${s}->${d}`);
+    /* LFO_RATE changes only LFO phase, which is observable only through LFO-fed cables: check phase instead */
+    if (d === DST.LFO_RATE && Math.abs(a.lfoPhase - b.lfoPhase) > 1e-6) dead.pop();
+  }
+  console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
+  assert.strictEqual(dead.length, 0);
+});
+t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
+
+t('glide: mono pitch moves gradually, glide=0 jumps', () => {
+  const e = mk(48000, { poly: false, glide: 0.5, cables: [] });
+  e.noteOn(60, 100); run(e, 4800); e.noteOff(60); run(e, 2400); e.noteOn(72, 100); run(e, 480);
+  const mid = e.voices[0].pitch; assert(mid > 60.5 && mid < 71.5, 'mid-glide pitch ' + mid);
+  run(e, 48000); assert(Math.abs(e.voices[0].pitch - 72) < 0.05);
+  const f = mk(48000, { poly: false, glide: 0, cables: [] }); f.noteOn(60, 100); run(f, 100); f.noteOn(72, 100); run(f, 10);
+  assert.strictEqual(f.voices[0].pitch, 72);
+});
+t('mix[] scales VCO level; noiseMix feeds noise through the filter', () => {
+  const rms = (o) => Math.sqrt(o.reduce((a, x) => a + x * x, 0) / o.length);
+  const a = mk(48000, { poly: false, cables: [], sustain: 1, mix: [1, 1, 1] }); a.noteOn(60, 100); run(a, 4800);
+  const b = mk(48000, { poly: false, cables: [], sustain: 1, mix: [0.5, 0.5, 0.5] }); b.noteOn(60, 100); run(b, 4800);
+  const ra = rms(run(a, 9600)), rb = rms(run(b, 9600)); assert(rb < ra * 0.8 && rb > ra * 0.3, `${ra} ${rb}`);
+  const n = mk(48000, { poly: false, cables: [], sustain: 1, mix: [0, 0, 0], noiseMix: 1.5, cutoff: 8000 }); n.noteOn(60, 100); run(n, 4800);
+  assert(rms(run(n, 9600)) > 0.01, 'noise must be audible with all VCOs at 0');
+  const z = mk(48000, { poly: false, cables: [], sustain: 1, mix: [0, 0, 0], noiseMix: 0 }); z.noteOn(60, 100); run(z, 4800);
+  assert(rms(run(z, 9600)) < 1e-6, 'silent when nothing is mixed');
+});
+
+console.log(`\n${pass} tests passed`);
+
+// D5 calibration: nominal cutoff = real corner of a 4-pole ladder; resonance can self-oscillate
+(function () {
+  const rms = (a) => { let t = 0; for (const x of a) t += x * x; return Math.sqrt(t / a.length); };
+  const flat = { poly: false, cables: [], attack: 0.0005, decay: 0.001, sustain: 1, release: 0.01, vcaExp: false, vcaGain: 1, master: 1, cutoff: 1000, mix: [1, 0, 0], wave: [0, 0, 0] };
+  const gain = (f, res) => { const e = mk(48000, Object.assign({}, flat, { res, baseHz: [f, f, f] })); e.noteOn(69, 127); run(e, 9600); return rms(run(e, 24000)); };
+  t('D5 filter: -12 dB (+-1.5) at the nominal cutoff, 24 dB/oct above it', () => {
+    const r = gain(100, 0), at = 20 * Math.log10(gain(1000, 0) / r), up = 20 * Math.log10(gain(4000, 0) / gain(2000, 0));
+    assert(Math.abs(at + 12) < 1.5, 'corner ' + at); assert(Math.abs(up + 24) < 3, 'slope ' + up);
+  });
+  t('D5 filter: res 0.96 self-oscillates near the cutoff after a noise burst, res 0 does not', () => {
+    const ring = (res) => { const p = Object.assign({}, flat, { res, mix: [0, 0, 0], noiseMix: 1, release: 5 }); const e = mk(48000, p); e.noteOn(69, 127); run(e, 2400); p.noiseMix = 0; e.setPatch(Object.assign(M.defaultPatch(), p)); const o = run(e, 48000); return rms(o.subarray(24000)); };
+    assert(ring(0.96) > 0.005, 'no self-oscillation'); assert(ring(0) < 1e-6);
+  });
+})();
+console.log(pass + ' tests passed (incl. D5, D6)');
+
+// D6: band-limiting must beat the 2-point polyBLEP (cal=false) at 2 kHz, for every non-sine wave
+(function () {
+  const FS = 48000, flat = { poly: false, cables: [], attack: 0.0005, decay: 0.001, sustain: 1, release: 0.01, vcaExp: false, vcaGain: 1, master: 1, cutoff: 18000, res: 0, mix: [1, 0, 0] };
+  const gz = (a, f) => { const w = 2 * Math.PI * f / FS; let re = 0, im = 0; for (let i = 0; i < a.length; i++) { re += a[i] * Math.cos(w * i); im += a[i] * Math.sin(w * i); } return 2 * Math.hypot(re, im) / a.length; };
+  const alias = (w, f0, cal) => { const e = new M.Engine(FS); e.cal = cal; e.setPatch(Object.assign(M.defaultPatch(), flat, { wave: [w, 0, 0], baseHz: [f0, 440, 440] })); e.noteOn(69, 127); run(e, 9600); const a = run(e, FS); let tot = 0; for (const x of a) tot += x * x; tot /= a.length; let h = 0; for (let k = 1; k * f0 < FS / 2; k++) { const m = gz(a, k * f0); h += m * m / 2; } return 10 * Math.log10(Math.max(tot - h, 1e-12) / tot); };
+  for (const [w, nm, need] of [[1, 'triangle', 20], [2, 'saw', 6], [3, 'rect', 6]])
+    t(`D6 ${nm}: aliasing at 1999 Hz at least ${need} dB lower than the 2-point version`, () => { const a = alias(w, 1999, true), b = alias(w, 1999, false); assert(b - a >= need, `${nm}: new ${a.toFixed(1)} old ${b.toFixed(1)}`); });
+})();

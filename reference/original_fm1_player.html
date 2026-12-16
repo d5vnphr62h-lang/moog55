@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>M-VAVE FM-1 — Moog System 55 Web Player</title>
+<style>
+  :root {
+    --mint: #89d8c1;
+    --mint-hi: #a9ead7;
+    --mint-lo: #5aa993;
+    --mint-ink: #11241f;
+    --label: #cfd5dc;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070809;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #e6ecf2;
+  }
+
+  #viewport {
+    position: fixed;
+    inset: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #topbar {
+    position: fixed;
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  #topbar .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .hud-btn {
+    background: rgba(20, 23, 27, 0.88);
+    color: #d7e2ec;
+    border: 1px solid #353b44;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+
+  .hud-btn.active {
+    background: var(--mint);
+    color: var(--mint-ink);
+    border-color: var(--mint-hi);
+  }
+
+  #rotate-banner {
+    display: none;
+    background: rgba(137, 216, 193, 0.14);
+    border: 1px solid rgba(137, 216, 193, 0.45);
+    color: var(--mint-hi);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  @media (orientation: portrait) and (max-width: 900px) {
+    #rotate-banner {
+      display: inline-flex;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 540px) {
+    #topbar.auto-hide {
+      opacity: 0.15;
+      transition: opacity 0.2s ease;
+    }
+    #topbar.auto-hide:hover,
+    #topbar.auto-hide:focus-within {
+      opacity: 1;
+    }
+  }
+
+  #stage {
+    width: 1200px;
+    height: 675px;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+
+  .fm1-chassis {
+    width: 1200px;
+    height: 675px;
+    border-radius: 36px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #24282e 0%, #16181c 52%, #0e1012 100%);
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.85),
+      inset 0 2px 3px rgba(255, 255, 255, 0.14),
+      inset 0 -4px 10px rgba(0, 0, 0, 0.85);
+    border: 2px solid #2b3038;
+    padding: 26px 34px 28px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .top-deck {
+    height: 368px;
+    display: grid;
+    grid-template-columns: 274px 294px 1fr;
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .left-bank {
+    height: 368px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .left-knob-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    justify-items: center;
+  }
+
+  .oct-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    padding: 0 8px;
+  }
+
+  .screen-well {
+    width: 294px;
+    height: 356px;
+    margin-top: 4px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #07080a 0%, #101216 100%);
+    box-shadow:
+      inset 0 3px 10px rgba(0, 0, 0, 0.95),
+      0 1px 0 rgba(255, 255, 255, 0.08);
+    border: 2px solid #090a0c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  #tft {
+    width: 256px;
+    height: 256px;
+    border-radius: 6px;
+    background: #06090d;
+    box-shadow: 0 0 0 2px #1a2028;
+    image-rendering: pixelated;
+    display: block;
+  }
+
+  .right-bank {
+    height: 368px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .right-knob-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 12px;
+    justify-items: center;
+    padding: 0 8px;
+  }
+
+  .mint-matrix-plate {
+    background: #0b0c0e;
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.9),
+      0 1px 0 rgba(255, 255, 255, 0.07);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: repeat(2, 68px);
+    gap: 10px;
+  }
+
+  .knob-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 108px;
+  }
+
+  .knob-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: var(--label);
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .knob-cap {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    position: relative;
+    cursor: ns-resize;
+    touch-action: none;
+    background:
+      radial-gradient(circle at 35% 30%, #3a3f47 0%, #1d2024 58%, #0d0e11 100%);
+    box-shadow:
+      0 8px 14px rgba(0, 0, 0, 0.75),
+      0 0 0 4px #0b0c0e,
+      inset 0 1px 2px rgba(255, 255, 255, 0.22);
+  }
+
+  .knob-cap::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #282c32 0%, #141619 100%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .knob-rotor {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .knob-dot {
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: #eef3f8;
+    box-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+  }
+
+  .mint-btn {
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--mint-hi) 0%, var(--mint) 65%, var(--mint-lo) 100%);
+    color: var(--mint-ink);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.08;
+    cursor: pointer;
+    box-shadow:
+      0 4px 0 #397565,
+      0 6px 10px rgba(0, 0, 0, 0.55),
+      inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    transition: transform 0.05s ease, filter 0.08s ease;
+  }
+
+  .mint-btn:active,
+  .mint-btn.pressed {
+    transform: translateY(2px);
+    box-shadow:
+      0 2px 0 #397565,
+      0 3px 5px rgba(0, 0, 0, 0.55);
+  }
+
+  .mint-btn.active {
+    background: linear-gradient(180deg, #d7fff2 0%, #a5f3dc 65%, #6ec7ae 100%);
+    box-shadow:
+      0 0 14px rgba(137, 216, 193, 0.75),
+      0 3px 0 #397565,
+      inset 0 1px 2px #ffffff;
+  }
+
+  .oct-btn {
+    height: 52px;
+    font-size: 14px;
+  }
+
+  .play-stop-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  .play-stop-stack span:first-child {
+    border-bottom: 1.5px solid var(--mint-ink);
+    padding-bottom: 2px;
+    margin-bottom: 2px;
+  }
+
+  .keybed-well {
+    height: 230px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #74c4ad 0%, #89d8c1 14%, #6db9a3 100%);
+    padding: 8px 10px 10px 10px;
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.45),
+      0 6px 16px rgba(0, 0, 0, 0.7);
+    position: relative;
+  }
+
+  .keybed-inner {
+    width: 100%;
+    height: 100%;
+    background: #101316;
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .white-keys {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .white-key {
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #98e3cd 0%, #84d3bc 75%, #65b39d 100%);
+    box-shadow:
+      inset 0 2px 2px rgba(255, 255, 255, 0.55),
+      inset 0 -4px 6px rgba(19, 53, 44, 0.35);
+    position: relative;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .white-key::after {
+    content: "";
+    position: absolute;
+    left: 24%;
+    right: 24%;
+    bottom: 14px;
+    height: 54px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(17, 36, 31, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+  }
+
+  .white-key.active {
+    background: linear-gradient(180deg, #cffcf0 0%, #aaf2dd 85%, #7ec9b4 100%);
+    transform: translateY(2px);
+  }
+
+  .black-keys-layer {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    height: 106px;
+    pointer-events: none;
+  }
+
+  .black-key {
+    position: absolute;
+    top: 0;
+    height: 102px;
+    width: 5.15%;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    border: 3px solid #101316;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #9de6d1 0%, #7ecdb6 75%, #5ba892 100%);
+    box-shadow:
+      0 5px 8px rgba(0, 0, 0, 0.7),
+      inset 0 1px 1px rgba(255, 255, 255, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .black-key .slot {
+    width: 7px;
+    height: 24px;
+    border-radius: 4px;
+    background: #14221e;
+    margin-bottom: 6px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+  }
+
+  .black-key .sub {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: var(--mint-ink);
+    line-height: 1;
+  }
+
+  .black-key.active {
+    background: linear-gradient(180deg, #d7fff4 0%, #a6f2dc 85%, #77c4ae 100%);
+    transform: translateX(-50%) translateY(2px);
+  }
+
+  .key-dot {
+    position: absolute;
+    top: 104px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #12211d;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="topbar">
+    <div class="bar-group">
+      <button id="btn-audio" class="hud-btn active" type="button">Audio Aan</button>
+      <button id="btn-full" class="hud-btn" type="button">Volledig Scherm</button>
+      <button id="btn-midi" class="hud-btn" type="button">Web MIDI</button>
+    </div>
+    <div id="rotate-banner">Draai telefoon horizontaal voor volledig FM-1 scherm</div>
+  </div>
+
+  <div id="stage">
+    <div class="fm1-chassis" role="application" aria-label="M-VAVE FM-1 System 55">
+      <div class="top-deck">
+        <div class="left-bank">
+          <div class="left-knob-row">
+            <div class="knob-unit">
+              <div class="knob-label">MASTER</div>
+              <div class="knob-cap" data-enc="master" title="Master Volume"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">SELECT</div>
+              <div class="knob-cap" data-enc="select" title="Selecteer stap / patch-regel"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+          </div>
+
+          <div class="left-knob-row">
+            <div class="knob-unit">
+              <div class="knob-label">PRESETS</div>
+              <div class="knob-cap" data-enc="presets" title="Wissel patch preset"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">ALGORITHM</div>
+              <div class="knob-cap" data-enc="algorithm" title="Patch route / algoritme"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+          </div>
+
+          <div class="oct-row">
+            <button id="btn-oct-down" class="mint-btn oct-btn" type="button">OCT-</button>
+            <button id="btn-oct-up" class="mint-btn oct-btn" type="button">OCT+</button>
+          </div>
+        </div>
+
+        <div class="screen-well">
+          <canvas id="tft" width="240" height="240"></canvas>
+        </div>
+
+        <div class="right-bank">
+          <div class="right-knob-row">
+            <div class="knob-unit">
+              <div class="knob-label">KNOB1</div>
+              <div class="knob-cap" data-enc="k1"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">KNOB2</div>
+              <div class="knob-cap" data-enc="k2"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">KNOB3</div>
+              <div class="knob-cap" data-enc="k3"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+            <div class="knob-unit">
+              <div class="knob-label">KNOB4</div>
+              <div class="knob-cap" data-enc="k4"><div class="knob-rotor"><div class="knob-dot"></div></div></div>
+            </div>
+          </div>
+
+          <div class="mint-matrix-plate">
+            <button class="mint-btn" data-fn="FX" type="button">FX</button>
+            <button class="mint-btn" data-fn="SEL" type="button">SEL</button>
+            <button class="mint-btn" data-fn="ENV" type="button">ENV</button>
+            <button class="mint-btn" data-fn="LFO" type="button">LFO</button>
+            <button class="mint-btn" data-fn="EDIT" type="button">EDIT</button>
+            <button class="mint-btn" data-fn="GLO" type="button">GLO</button>
+            <button class="mint-btn active" data-fn="HOME" type="button">HOME</button>
+            <button class="mint-btn" data-fn="SAVE" type="button">SAVE</button>
+            <button class="mint-btn" data-fn="ARP" type="button">ARP</button>
+            <button class="mint-btn" data-fn="SEQ" type="button">SEQ</button>
+            <button class="mint-btn" data-fn="PLAY" type="button">
+              <span class="play-stop-stack"><span>PLAY</span><span>STOP</span></span>
+            </button>
+            <button class="mint-btn" data-fn="REC" type="button">REC</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="keybed-well">
+        <div class="keybed-inner" id="keybed">
+          <div class="white-keys" id="white-keys"></div>
+          <div class="black-keys-layer" id="black-keys"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const stage = document.getElementById("stage");
+  const topbar = document.getElementById("topbar");
+
+  function fitChassis() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scale = Math.min(vw / 1200, vh / 675);
+    stage.style.transform = `scale(${scale.toFixed(5)})`;
+    if (vw > vh && vh <= 540) {
+      topbar.classList.add("auto-hide");
+    } else {
+      topbar.classList.remove("auto-hide");
+    }
+  }
+  window.addEventListener("resize", fitChassis);
+  window.addEventListener("orientationchange", () => setTimeout(fitChassis, 80));
+  fitChassis();
+
+  document.getElementById("btn-full").addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock("landscape").catch(() => {});
+        }
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (_) {}
+    setTimeout(fitChassis, 100);
+  });
+
+  const WAVES = ["sawtooth", "triangle", "square", "sine", "custom"];
+  const WAVE_LABELS = ["SAW", "TRI", "RECT", "SINE", "WT_USR"];
+  const ARP_MODES = ["UP", "DN", "UP/DN", "RND"];
+  const SOURCES = ["VCO1_OUT", "VCO2_OUT", "VCO3_OUT", "LFO_OUT", "EG1_OUT", "NOISE"];
+  const DESTS = ["VCO1_FM", "VCO2_FM", "VCF_CUT", "VCA_GAIN", "VCO1_1V", "LFO_RATE"];
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+  function midiToName(midi) {
+    const n = Math.max(0, Math.min(127, Math.round(midi)));
+    return `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
+  }
+
+  const WT_LEN = 64;
+  function buildUserWavetable(h1, h2, h3, shapeSkew) {
+    const table = new Float32Array(WT_LEN);
+    for (let i = 0; i < WT_LEN; i++) {
+      const phase = (i / WT_LEN) * Math.PI * 2;
+      const skewed = phase + shapeSkew * Math.sin(phase);
+      const val =
+        h1 * Math.sin(skewed) +
+        h2 * Math.sin(2 * skewed + 0.4) +
+        h3 * Math.sin(3 * skewed - 0.7);
+      table[i] = Math.max(-1, Math.min(1, val / Math.max(0.25, h1 + h2 + h3)));
+    }
+    return table;
+  }
+
+  function makeDefaultSeq() {
+    const notes = [48, 55, 60, 62, 60, 55, 53, 55, 48, 55, 60, 65, 63, 62, 60, 55];
+    const gates = [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1];
+    return notes.map((note, idx) => ({
+      note,
+      gate: gates[idx] === 1,
+      acc: idx % 4 === 0
+    }));
+  }
+
+  const PRESETS = [
+    {
+      name: "M55_SEQ_MOD",
+      vcoFreq: [1.0, 1.005, 0.5],
+      vcoWave: [4, 0, 1],
+      wtHarm: [1.0, 0.55, 0.35, 0.25],
+      cutoff: 1550,
+      res: 0.44,
+      attack: 0.01,
+      decay: 0.22,
+      sustain: 0.58,
+      release: 0.24,
+      lfoRate: 4.2,
+      vcaGain: 0.82,
+      fmIndex: 170,
+      cables: [
+        { src: "EG1_OUT", dst: "VCF_CUT", type: "CV", amount: 0.62, on: true },
+        { src: "VCO2_OUT", dst: "VCO1_FM", type: "AUD", amount: 0.24, on: true },
+        { src: "LFO_OUT", dst: "VCA_GAIN", type: "CV", amount: 0.12, on: true }
+      ]
+    },
+    {
+      name: "M55_WT_HARMON",
+      vcoFreq: [1.0, 2.0, 0.5],
+      vcoWave: [4, 4, 3],
+      wtHarm: [1.0, 0.82, 0.64, 0.45],
+      cutoff: 2150,
+      res: 0.34,
+      attack: 0.03,
+      decay: 0.32,
+      sustain: 0.68,
+      release: 0.35,
+      lfoRate: 5.5,
+      vcaGain: 0.80,
+      fmIndex: 230,
+      cables: [
+        { src: "EG1_OUT", dst: "VCF_CUT", type: "CV", amount: 0.55, on: true },
+        { src: "VCO2_OUT", dst: "VCO1_FM", type: "AUD", amount: 0.38, on: true },
+        { src: "LFO_OUT", dst: "VCF_CUT", type: "CV", amount: 0.16, on: true }
+      ]
+    },
+    {
+      name: "M55_ARP_LADDER",
+      vcoFreq: [1.0, 1.5, 2.0],
+      vcoWave: [0, 2, 4],
+      wtHarm: [1.0, 0.4, 0.75, -0.2],
+      cutoff: 1120,
+      res: 0.62,
+      attack: 0.006,
+      decay: 0.16,
+      sustain: 0.38,
+      release: 0.22,
+      lfoRate: 6.2,
+      vcaGain: 0.85,
+      fmIndex: 140,
+      cables: [
+        { src: "EG1_OUT", dst: "VCF_CUT", type: "CV", amount: 0.72, on: true },
+        { src: "LFO_OUT", dst: "VCA_GAIN", type: "CV", amount: 0.28, on: true },
+        { src: "VCO3_OUT", dst: "VCO2_FM", type: "AUD", amount: 0.26, on: true }
+      ]
+    }
+  ];
+
+  const state = {
+    page: "SEQ",
+    presetIdx: 0,
+    octave: 0,
+    poly: true,
+    glide: 0.0,
+    master: 0.78,
+    selectedRow: 0,
+    patchOffset: 0,
+    arpOn: false,
+    arpModeIdx: 0,
+    arpBpm: 128,
+    arpGate: 0.55,
+    arpOctaves: 1,
+    arpStep: 0,
+    arpDir: 1,
+    seqOn: false,
+    seqRec: false,
+    seqBpm: 124,
+    seqStep: 0,
+    seqSelectedStep: 0,
+    seqSteps: makeDefaultSeq(),
+    ...JSON.parse(JSON.stringify(PRESETS[0]))
+  };
+
+  while (state.cables.length < 12) {
+    state.cables.push({ src: "LFO_OUT", dst: "VCF_CUT", type: "CV", amount: 0.0, on: false });
+  }
+
+  let actx = null;
+  let masterGainNode = null;
+  let lfoOsc = null;
+  let lfoVcaGain = null;
+  let lfoFilterGain = null;
+  let userPeriodicWave = null;
+  const activeVoices = new Map();
+  const heldPhysicalNotes = [];
+
+  function rebuildPeriodicWave() {
+    if (!actx) return;
+    const [h1, h2, h3, skew] = state.wtHarm;
+    const real = new Float32Array(9);
+    const imag = new Float32Array(9);
+    real[0] = 0;
+    imag[0] = 0;
+    imag[1] = h1;
+    imag[2] = h2;
+    imag[3] = h3;
+    real[2] = skew * 0.35;
+    imag[4] = Math.abs(skew) * 0.25;
+    userPeriodicWave = actx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+
+  function applyOscWave(osc, waveIdx) {
+    const mode = WAVES[waveIdx] || "sawtooth";
+    if (mode === "custom" && userPeriodicWave) {
+      osc.setPeriodicWave(userPeriodicWave);
+    } else {
+      osc.type = mode === "custom" ? "sawtooth" : mode;
+    }
+  }
+
+  function ensureAudio() {
+    if (!actx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      actx = new AudioCtx();
+      masterGainNode = actx.createGain();
+      masterGainNode.gain.value = state.master * 0.42;
+      masterGainNode.connect(actx.destination);
+
+      lfoOsc = actx.createOscillator();
+      lfoOsc.type = "sine";
+      lfoOsc.frequency.value = state.lfoRate;
+
+      lfoVcaGain = actx.createGain();
+      lfoFilterGain = actx.createGain();
+      lfoOsc.connect(lfoVcaGain);
+      lfoOsc.connect(lfoFilterGain);
+      lfoOsc.start();
+      rebuildPeriodicWave();
+      syncGlobalAudio();
+    }
+    if (actx.state === "suspended") {
+      actx.resume();
+    }
+  }
+
+  function cableAmount(src, dst) {
+    let sum = 0;
+    for (let i = 0; i < 12; i++) {
+      const c = state.cables[i];
+      if (c && c.on && c.src === src && c.dst === dst) sum += c.amount;
+    }
+    return Math.max(-1, Math.min(1, sum));
+  }
+
+  function syncGlobalAudio() {
+    if (!actx) return;
+    rebuildPeriodicWave();
+    const now = actx.currentTime;
+    masterGainNode.gain.setTargetAtTime(state.master * 0.42, now, 0.012);
+    lfoOsc.frequency.setTargetAtTime(state.lfoRate, now, 0.015);
+    lfoVcaGain.gain.setTargetAtTime(cableAmount("LFO_OUT", "VCA_GAIN") * 0.35, now, 0.015);
+    lfoFilterGain.gain.setTargetAtTime(cableAmount("LFO_OUT", "VCF_CUT") * 1800, now, 0.015);
+
+    activeVoices.forEach((v) => {
+      v.vcf1.frequency.setTargetAtTime(state.cutoff, now, 0.015);
+      v.vcf2.frequency.setTargetAtTime(state.cutoff, now, 0.015);
+      v.vcf1.Q.setTargetAtTime(0.6 + state.res * 16, now, 0.015);
+      v.vcf2.Q.setTargetAtTime(0.6 + state.res * 16, now, 0.015);
+      v.fm2to1.gain.setTargetAtTime(cableAmount("VCO2_OUT", "VCO1_FM") * state.fmIndex, now, 0.015);
+      v.fm3to2.gain.setTargetAtTime(cableAmount("VCO3_OUT", "VCO2_FM") * state.fmIndex, now, 0.015);
+      v.oscs.forEach((osc, idx) => {
+        applyOscWave(osc, state.vcoWave[idx]);
+        osc.frequency.setTargetAtTime(v.baseHz * state.vcoFreq[idx], now, 0.015);
+      });
+    });
+  }
+
+  function midiToHz(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function noteOn(midiNote, velocityScale = 1.0) {
+    ensureAudio();
+    if (!state.poly && activeVoices.size > 0) {
+      Array.from(activeVoices.keys()).forEach((n) => noteOff(n, true));
+    }
+    if (activeVoices.has(midiNote)) noteOff(midiNote, true);
+
+    const now = actx.currentTime;
+    const baseHz = midiToHz(midiNote + state.octave * 12);
+
+    const oscs = [0, 1, 2].map((i) => {
+      const o = actx.createOscillator();
+      applyOscWave(o, state.vcoWave[i]);
+      o.frequency.setValueAtTime(baseHz * state.vcoFreq[i], now);
+      return o;
+    });
+
+    const fm2to1 = actx.createGain();
+    fm2to1.gain.value = cableAmount("VCO2_OUT", "VCO1_FM") * state.fmIndex;
+    oscs[1].connect(fm2to1);
+    fm2to1.connect(oscs[0].frequency);
+
+    const fm3to2 = actx.createGain();
+    fm3to2.gain.value = cableAmount("VCO3_OUT", "VCO2_FM") * state.fmIndex;
+    oscs[2].connect(fm3to2);
+    fm3to2.connect(oscs[1].frequency);
+
+    const mixer = actx.createGain();
+    mixer.gain.value = 0.34;
+    oscs.forEach((o) => o.connect(mixer));
+
+    const vcf1 = actx.createBiquadFilter();
+    const vcf2 = actx.createBiquadFilter();
+    vcf1.type = "lowpass";
+    vcf2.type = "lowpass";
+    vcf1.frequency.setValueAtTime(state.cutoff, now);
+    vcf2.frequency.setValueAtTime(state.cutoff, now);
+    vcf1.Q.setValueAtTime(0.6 + state.res * 16, now);
+    vcf2.Q.setValueAtTime(0.6 + state.res * 16, now);
+
+    lfoFilterGain.connect(vcf1.frequency);
+    lfoFilterGain.connect(vcf2.frequency);
+
+    const egCutDepth = cableAmount("EG1_OUT", "VCF_CUT") * 4200 * velocityScale;
+    [vcf1.frequency, vcf2.frequency].forEach((param) => {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(state.cutoff, now);
+      param.linearRampToValueAtTime(
+        Math.max(40, Math.min(18000, state.cutoff + egCutDepth)),
+        now + Math.max(0.004, state.attack)
+      );
+      param.linearRampToValueAtTime(
+        Math.max(40, Math.min(18000, state.cutoff + egCutDepth * state.sustain)),
+        now + Math.max(0.004, state.attack) + Math.max(0.008, state.decay)
+      );
+    });
+
+    const vca = actx.createGain();
+    const peakGain = Math.max(0.05, Math.min(1.0, state.vcaGain * velocityScale));
+    vca.gain.setValueAtTime(0.0001, now);
+    vca.gain.linearRampToValueAtTime(peakGain, now + Math.max(0.004, state.attack));
+    vca.gain.linearRampToValueAtTime(
+      Math.max(0.0001, peakGain * state.sustain),
+      now + Math.max(0.004, state.attack) + Math.max(0.008, state.decay)
+    );
+    lfoVcaGain.connect(vca.gain);
+
+    mixer.connect(vcf1);
+    vcf1.connect(vcf2);
+    vcf2.connect(vca);
+    vca.connect(masterGainNode);
+
+    oscs.forEach((o) => o.start(now));
+    activeVoices.set(midiNote, { oscs, vcf1, vcf2, vca, fm2to1, fm3to2, baseHz });
+    drawScreen();
+  }
+
+  function noteOff(midiNote, immediate = false) {
+    const v = activeVoices.get(midiNote);
+    if (!v || !actx) return;
+    activeVoices.delete(midiNote);
+    const now = actx.currentTime;
+    const rel = immediate ? 0.012 : Math.max(0.015, state.release);
+    v.vca.gain.cancelScheduledValues(now);
+    v.vca.gain.setValueAtTime(Math.max(0.0001, v.vca.gain.value), now);
+    v.vca.gain.exponentialRampToValueAtTime(0.0001, now + rel);
+    [v.vcf1.frequency, v.vcf2.frequency].forEach((p) => {
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(p.value, now);
+      p.linearRampToValueAtTime(state.cutoff, now + rel);
+    });
+    v.oscs.forEach((o) => {
+      try { o.stop(now + rel + 0.02); } catch (_) {}
+    });
+    drawScreen();
+  }
+
+  let clockTimer = null;
+  let lastArpPlayedNote = null;
+  let lastSeqPlayedNote = null;
+
+  function buildArpPool() {
+    const baseList = heldPhysicalNotes.length > 0 ? [...heldPhysicalNotes] : [60, 64, 67];
+    baseList.sort((a, b) => a - b);
+    const pool = [];
+    for (let oct = 0; oct < state.arpOctaves; oct++) {
+      baseList.forEach((n) => pool.push(n + oct * 12));
+    }
+    return pool;
+  }
+
+  function tickClock() {
+    if (!state.seqOn && !state.arpOn) return;
+
+    if (state.seqOn) {
+      if (lastSeqPlayedNote !== null) {
+        noteOff(lastSeqPlayedNote, false);
+        lastSeqPlayedNote = null;
+      }
+      const stepObj = state.seqSteps[state.seqStep];
+      if (stepObj && stepObj.gate) {
+        const vel = stepObj.acc ? 1.18 : 0.92;
+        noteOn(stepObj.note, vel);
+        lastSeqPlayedNote = stepObj.note;
+        const stepMs = (60 / state.seqBpm) * 250;
+        setTimeout(() => {
+          if (lastSeqPlayedNote === stepObj.note) {
+            noteOff(stepObj.note, false);
+            lastSeqPlayedNote = null;
+          }
+        }, Math.max(40, stepMs * 0.65));
+      }
+      state.seqStep = (state.seqStep + 1) % 16;
+    }
+
+    if (state.arpOn) {
+      if (lastArpPlayedNote !== null) {
+        noteOff(lastArpPlayedNote, false);
+        lastArpPlayedNote = null;
+      }
+      const pool = buildArpPool();
+      if (pool.length > 0) {
+        const mode = ARP_MODES[state.arpModeIdx];
+        let idx = 0;
+        if (mode === "UP") {
+          idx = state.arpStep % pool.length;
+        } else if (mode === "DN") {
+          idx = (pool.length - 1) - (state.arpStep % pool.length);
+        } else if (mode === "RND") {
+          idx = Math.floor(Math.random() * pool.length);
+        } else {
+          idx = state.arpStep % pool.length;
+        }
+        const n = pool[idx];
+        noteOn(n, 0.96);
+        lastArpPlayedNote = n;
+        const arpMs = (60 / state.arpBpm) * 250;
+        setTimeout(() => {
+          if (lastArpPlayedNote === n) {
+            noteOff(n, false);
+            lastArpPlayedNote = null;
+          }
+        }, Math.max(35, arpMs * state.arpGate));
+        state.arpStep++;
+      }
+    }
+
+    drawScreen();
+  }
+
+  function rescheduleClock() {
+    if (clockTimer) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    }
+    if (!state.seqOn && !state.arpOn) {
+      if (lastSeqPlayedNote !== null) { noteOff(lastSeqPlayedNote, true); lastSeqPlayedNote = null; }
+      if (lastArpPlayedNote !== null) { noteOff(lastArpPlayedNote, true); lastArpPlayedNote = null; }
+      drawScreen();
+      return;
+    }
+    const activeBpm = state.seqOn ? state.seqBpm : state.arpBpm;
+    const intervalMs = Math.max(60, Math.round((60 / activeBpm) * 250));
+    clockTimer = setInterval(tickClock, intervalMs);
+  }
+
+  const whiteKeysEl = document.getElementById("white-keys");
+  const blackKeysEl = document.getElementById("black-keys");
+  const keyElements = new Map();
+
+  const WHITE_NOTES = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74];
+  WHITE_NOTES.forEach((note) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "white-key";
+    btn.dataset.note = String(note);
+    whiteKeysEl.appendChild(btn);
+    keyElements.set(note, btn);
+  });
+
+  const BLACK_DEFS = [
+    { note: 49, pos: 6.25, label: "OP1" },
+    { note: 51, pos: 12.5, label: "OP2" },
+    { note: 54, pos: 18.75, label: "OP3" },
+    { note: 56, pos: 31.25, label: "OP4" },
+    { note: 58, pos: 37.5, label: "OP5" },
+    { note: 61, pos: 50.0, label: "OP6" },
+    { note: 63, pos: 56.25, label: "PIT" },
+    { note: 66, pos: 62.5, label: "GLD" },
+    { note: 68, pos: 75.0, label: "MONO" },
+    { note: 70, pos: 81.25, label: "POLY" },
+    { note: 73, pos: 93.75, label: "" }
+  ];
+
+  BLACK_DEFS.forEach((def) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "black-key";
+    btn.style.left = `${def.pos}%`;
+    btn.dataset.note = String(def.note);
+    btn.innerHTML = `<span class="slot"></span><span class="sub">${def.label}</span>`;
+    blackKeysEl.appendChild(btn);
+    keyElements.set(def.note, btn);
+  });
+
+  [25.0, 43.75, 68.75, 87.5].forEach((dotPos) => {
+    const dot = document.createElement("div");
+    dot.className = "key-dot";
+    dot.style.left = `${dotPos}%`;
+    blackKeysEl.appendChild(dot);
+  });
+
+  function triggerKeyDown(note) {
+    const el = keyElements.get(note);
+    if (el) el.classList.add("active");
+    if (!heldPhysicalNotes.includes(note)) heldPhysicalNotes.push(note);
+
+    if (state.seqRec) {
+      const st = state.seqSteps[state.seqSelectedStep];
+      st.note = note;
+      st.gate = true;
+      state.seqSelectedStep = (state.seqSelectedStep + 1) % 16;
+      drawScreen("REC STEP");
+    }
+
+    if (!state.arpOn) {
+      noteOn(note);
+    } else {
+      ensureAudio();
+      drawScreen();
+    }
+  }
+
+  function triggerKeyUp(note) {
+    const el = keyElements.get(note);
+    if (el) el.classList.remove("active");
+    const pos = heldPhysicalNotes.indexOf(note);
+    if (pos !== -1) heldPhysicalNotes.splice(pos, 1);
+    if (!state.arpOn) {
+      noteOff(note);
+    }
+  }
+
+  keyElements.forEach((el, note) => {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      triggerKeyDown(note);
+    });
+    el.addEventListener("pointerup", () => triggerKeyUp(note));
+    el.addEventListener("pointercancel", () => triggerKeyUp(note));
+  });
+
+  const QWERTY_MAP = {
+    KeyZ: 48, KeyS: 49, KeyX: 50, KeyD: 51, KeyC: 52, KeyV: 53, KeyG: 54,
+    KeyB: 55, KeyH: 56, KeyN: 57, KeyJ: 58, KeyM: 59,
+    KeyQ: 60, Digit2: 61, KeyW: 62, Digit3: 63, KeyE: 64, KeyR: 65, Digit5: 66,
+    KeyT: 67, Digit6: 68, KeyY: 69, Digit7: 70, KeyU: 71, KeyI: 72, Digit9: 73, KeyO: 74
+  };
+  const heldCodes = new Set();
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat || !(e.code in QWERTY_MAP)) return;
+    heldCodes.add(e.code);
+    triggerKeyDown(QWERTY_MAP[e.code]);
+  });
+  window.addEventListener("keyup", (e) => {
+    if (!(e.code in QWERTY_MAP)) return;
+    heldCodes.delete(e.code);
+    triggerKeyUp(QWERTY_MAP[e.code]);
+  });
+
+  const knobAngles = {
+    master: 95,
+    select: -110,
+    presets: -90,
+    algorithm: -40,
+    k1: 10,
+    k2: -25,
+    k3: 40,
+    k4: 75
+  };
+
+  function renderKnobAngles() {
+    document.querySelectorAll(".knob-cap").forEach((cap) => {
+      const id = cap.dataset.enc;
+      const rotor = cap.querySelector(".knob-rotor");
+      if (rotor) rotor.style.transform = `rotate(${knobAngles[id] || 0}deg)`;
+    });
+  }
+
+  function applyEncoderDelta(id, delta) {
+    ensureAudio();
+    knobAngles[id] = Math.max(-145, Math.min(145, (knobAngles[id] || 0) + delta * 180));
+
+    if (id === "master") {
+      state.master = Math.max(0, Math.min(1, state.master + delta));
+    } else if (id === "presets") {
+      if (Math.abs(delta) > 0.04) {
+        const dir = delta > 0 ? 1 : -1;
+        state.presetIdx = (state.presetIdx + dir + PRESETS.length) % PRESETS.length;
+        const p = JSON.parse(JSON.stringify(PRESETS[state.presetIdx]));
+        Object.assign(state, p);
+        while (state.cables.length < 12) {
+          state.cables.push({ src: "LFO_OUT", dst: "VCF_CUT", type: "CV", amount: 0.0, on: false });
+        }
+      }
+    } else if (id === "select") {
+      if (Math.abs(delta) > 0.04) {
+        const dir = delta > 0 ? 1 : -1;
+        if (state.page === "SEQ") {
+          state.seqSelectedStep = (state.seqSelectedStep + dir + 16) % 16;
+        } else {
+          state.selectedRow = (state.selectedRow + dir + 12) % 12;
+          if (state.selectedRow < state.patchOffset) state.patchOffset = state.selectedRow;
+          if (state.selectedRow >= state.patchOffset + 4) state.patchOffset = state.selectedRow - 3;
+        }
+      }
+    } else if (id === "algorithm") {
+      const slot = state.cables[state.selectedRow];
+      if (Math.abs(delta) > 0.04) {
+        const dir = delta > 0 ? 1 : -1;
+        const nextDst = (DESTS.indexOf(slot.dst) + dir + DESTS.length) % DESTS.length;
+        slot.dst = DESTS[nextDst];
+        slot.on = true;
+      }
+    } else {
+      if (state.page === "SEQ") {
+        const st = state.seqSteps[state.seqSelectedStep];
+        if (id === "k1" && Math.abs(delta) > 0.03) {
+          st.note = Math.max(36, Math.min(84, st.note + (delta > 0 ? 1 : -1)));
+          st.gate = true;
+        }
+        if (id === "k2" && Math.abs(delta) > 0.04) {
+          st.gate = delta > 0;
+        }
+        if (id === "k3" && Math.abs(delta) > 0.04) {
+          st.acc = delta > 0;
+        }
+        if (id === "k4") {
+          state.seqBpm = Math.max(60, Math.min(200, Math.round(state.seqBpm + delta * 80)));
+          rescheduleClock();
+        }
+      } else if (state.page === "ARP") {
+        if (id === "k1" && Math.abs(delta) > 0.04) {
+          state.arpModeIdx = (state.arpModeIdx + (delta > 0 ? 1 : 3)) % ARP_MODES.length;
+        }
+        if (id === "k2") {
+          state.arpBpm = Math.max(60, Math.min(220, Math.round(state.arpBpm + delta * 90)));
+          rescheduleClock();
+        }
+        if (id === "k3") {
+          state.arpGate = Math.max(0.15, Math.min(0.95, state.arpGate + delta));
+        }
+        if (id === "k4" && Math.abs(delta) > 0.04) {
+          state.arpOctaves = delta > 0 ? 2 : 1;
+        }
+      } else if (state.page === "VCO") {
+        if (id === "k1") state.wtHarm[1] = Math.max(-1, Math.min(1.5, state.wtHarm[1] + delta * 1.5));
+        if (id === "k2") state.wtHarm[2] = Math.max(-1, Math.min(1.5, state.wtHarm[2] + delta * 1.5));
+        if (id === "k3") state.wtHarm[3] = Math.max(-0.9, Math.min(0.9, state.wtHarm[3] + delta * 1.2));
+        if (id === "k4") state.fmIndex = Math.max(0, Math.min(400, state.fmIndex + delta * 300));
+      } else if (state.page === "ENV") {
+        if (id === "k1") state.attack = Math.max(0.005, Math.min(2.5, state.attack + delta * 1.2));
+        if (id === "k2") state.decay = Math.max(0.01, Math.min(2.5, state.decay + delta * 1.2));
+        if (id === "k3") state.sustain = Math.max(0, Math.min(1.0, state.sustain + delta));
+        if (id === "k4") state.release = Math.max(0.01, Math.min(3.0, state.release + delta * 1.5));
+      } else if (state.page === "LFO") {
+        if (id === "k1") state.lfoRate = Math.max(0.1, Math.min(30, state.lfoRate + delta * 12));
+        if (id === "k2") {
+          state.cables[2].src = "LFO_OUT";
+          state.cables[2].dst = "VCA_GAIN";
+          state.cables[2].on = true;
+          state.cables[2].amount = Math.max(-1, Math.min(1, state.cables[2].amount + delta));
+        }
+        if (id === "k3") {
+          state.cables[3].src = "LFO_OUT";
+          state.cables[3].dst = "VCF_CUT";
+          state.cables[3].on = true;
+          state.cables[3].amount = Math.max(-1, Math.min(1, state.cables[3].amount + delta));
+        }
+        if (id === "k4") state.cutoff = Math.max(60, Math.min(14000, state.cutoff * Math.pow(2, delta * 2.5)));
+      } else if (state.page === "PATCH") {
+        const slot = state.cables[state.selectedRow];
+        if (id === "k1" && Math.abs(delta) > 0.04) {
+          const dir = delta > 0 ? 1 : -1;
+          slot.src = SOURCES[(SOURCES.indexOf(slot.src) + dir + SOURCES.length) % SOURCES.length];
+          slot.on = true;
+        }
+        if (id === "k2" && Math.abs(delta) > 0.04) {
+          const dir = delta > 0 ? 1 : -1;
+          slot.dst = DESTS[(DESTS.indexOf(slot.dst) + dir + DESTS.length) % DESTS.length];
+          slot.on = true;
+        }
+        if (id === "k3") {
+          slot.amount = Math.max(-1, Math.min(1, slot.amount + delta));
+          slot.on = Math.abs(slot.amount) > 0.02;
+        }
+        if (id === "k4" && Math.abs(delta) > 0.04) {
+          slot.on = delta > 0;
+        }
+      } else if (state.page === "GLO") {
+        if (id === "k1" && Math.abs(delta) > 0.04) state.poly = delta > 0;
+        if (id === "k2") state.glide = Math.max(0, Math.min(0.5, state.glide + delta * 0.4));
+        if (id === "k3" && Math.abs(delta) > 0.04) {
+          state.vcoWave[0] = (state.vcoWave[0] + (delta > 0 ? 1 : WAVES.length - 1)) % WAVES.length;
+        }
+        if (id === "k4") state.master = Math.max(0, Math.min(1, state.master + delta));
+      } else {
+        if (id === "k1") state.cutoff = Math.max(60, Math.min(14000, state.cutoff * Math.pow(2, delta * 2.5)));
+        if (id === "k2") state.res = Math.max(0, Math.min(0.95, state.res + delta));
+        if (id === "k3") state.vcoFreq[1] = Math.max(0.25, Math.min(4.0, state.vcoFreq[1] + delta * 1.5));
+        if (id === "k4") state.vcaGain = Math.max(0.05, Math.min(1.0, state.vcaGain + delta));
+      }
+    }
+
+    syncGlobalAudio();
+    renderKnobAngles();
+    drawScreen();
+  }
+
+  document.querySelectorAll(".knob-cap").forEach((cap) => {
+    const id = cap.dataset.enc;
+    let dragging = false;
+    let lastY = 0;
+
+    cap.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      dragging = true;
+      lastY = e.clientY;
+      cap.setPointerCapture(e.pointerId);
+    });
+    cap.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dy = lastY - e.clientY;
+      lastY = e.clientY;
+      applyEncoderDelta(id, dy / 140);
+    });
+    cap.addEventListener("pointerup", () => { dragging = false; });
+    cap.addEventListener("pointercancel", () => { dragging = false; });
+    cap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      applyEncoderDelta(id, -e.deltaY / 900);
+    }, { passive: false });
+  });
+
+  const fnButtons = document.querySelectorAll("[data-fn]");
+  function refreshFnButtons() {
+    fnButtons.forEach((b) => {
+      const fn = b.dataset.fn;
+      let isAct = false;
+      if (fn === state.page) isAct = true;
+      if (fn === "FX" && state.page === "VCO") isAct = true;
+      if (fn === "EDIT" && state.page === "PATCH") isAct = true;
+      if (fn === "ARP" && state.arpOn) isAct = true;
+      if (fn === "SEQ" && state.seqOn) isAct = true;
+      if (fn === "REC" && state.seqRec) isAct = true;
+      b.classList.toggle("active", isAct);
+    });
+  }
+
+  function setActivePage(pageName) {
+    state.page = pageName;
+    refreshFnButtons();
+    drawScreen();
+  }
+
+  fnButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      ensureAudio();
+      const fn = btn.dataset.fn;
+      if (["HOME", "ENV", "LFO", "GLO"].includes(fn)) {
+        setActivePage(fn);
+      } else if (fn === "FX") {
+        setActivePage("VCO");
+      } else if (fn === "EDIT") {
+        setActivePage("PATCH");
+      } else if (fn === "SEL") {
+        if (state.page === "SEQ") {
+          state.seqSelectedStep = (state.seqSelectedStep + 1) % 16;
+        } else {
+          state.selectedRow = (state.selectedRow + 1) % 12;
+          if (state.selectedRow < state.patchOffset) state.patchOffset = state.selectedRow;
+          if (state.selectedRow >= state.patchOffset + 4) state.patchOffset = state.selectedRow - 3;
+        }
+        drawScreen();
+      } else if (fn === "SAVE") {
+        PRESETS[state.presetIdx] = JSON.parse(JSON.stringify({
+          name: state.name,
+          vcoFreq: state.vcoFreq,
+          vcoWave: state.vcoWave,
+          wtHarm: state.wtHarm,
+          cutoff: state.cutoff,
+          res: state.res,
+          attack: state.attack,
+          decay: state.decay,
+          sustain: state.sustain,
+          release: state.release,
+          lfoRate: state.lfoRate,
+          vcaGain: state.vcaGain,
+          fmIndex: state.fmIndex,
+          cables: state.cables
+        }));
+        drawScreen("SAVED");
+      } else if (fn === "ARP") {
+        state.arpOn = !state.arpOn;
+        setActivePage("ARP");
+        rescheduleClock();
+      } else if (fn === "SEQ") {
+        if (state.page !== "SEQ") {
+          setActivePage("SEQ");
+        } else {
+          state.seqOn = !state.seqOn;
+          state.seqStep = 0;
+          refreshFnButtons();
+          rescheduleClock();
+        }
+      } else if (fn === "PLAY") {
+        if (state.seqOn || state.arpOn) {
+          state.seqOn = false;
+          state.arpOn = false;
+          state.seqStep = 0;
+          refreshFnButtons();
+          rescheduleClock();
+        } else {
+          state.seqOn = true;
+          state.seqStep = 0;
+          setActivePage("SEQ");
+          rescheduleClock();
+        }
+      } else if (fn === "REC") {
+        state.seqRec = !state.seqRec;
+        if (state.seqRec) setActivePage("SEQ");
+        else refreshFnButtons();
+        drawScreen(state.seqRec ? "REC ARMED" : "");
+      }
+    });
+  });
+
+  document.getElementById("btn-oct-down").addEventListener("click", () => {
+    state.octave = Math.max(-2, state.octave - 1);
+    drawScreen();
+  });
+  document.getElementById("btn-oct-up").addEventListener("click", () => {
+    state.octave = Math.min(2, state.octave + 1);
+    drawScreen();
+  });
+
+  document.getElementById("btn-audio").addEventListener("click", () => {
+    ensureAudio();
+    drawScreen();
+  });
+
+  document.getElementById("btn-midi").addEventListener("click", async () => {
+    const btn = document.getElementById("btn-midi");
+    if (!navigator.requestMIDIAccess) {
+      btn.textContent = "Geen WebMIDI";
+      return;
+    }
+    try {
+      const access = await navigator.requestMIDIAccess();
+      let count = 0;
+      access.inputs.forEach((input) => {
+        count++;
+        input.onmidimessage = (msg) => {
+          const [status, d1, d2] = msg.data;
+          const cmd = status & 0xf0;
+          if (cmd === 0x90 && d2 > 0) triggerKeyDown(d1);
+          else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) triggerKeyUp(d1);
+          else if (cmd === 0xb0) {
+            const norm = (d2 - 64) / 64;
+            if (d1 === 1 || d1 === 74) applyEncoderDelta("k1", norm * 0.25);
+            else if (d1 === 71) applyEncoderDelta("k2", norm * 0.25);
+          }
+        };
+      });
+      btn.classList.add("active");
+      btn.textContent = count > 0 ? `MIDI (${count})` : "MIDI Klaar";
+    } catch (_) {
+      btn.textContent = "MIDI Geweigerd";
+    }
+  });
+
+  const canvas = document.getElementById("tft");
+  const ctx = canvas.getContext("2d");
+
+  function drawScreen(flashBadge = "") {
+    ctx.fillStyle = "#070b10";
+    ctx.fillRect(0, 0, 240, 240);
+
+    ctx.fillStyle = "#101a24";
+    ctx.fillRect(0, 0, 240, 24);
+    ctx.fillStyle = "#89d8c1";
+    ctx.font = "bold 11px monospace";
+    ctx.fillText(`FM-1/M55 ${state.page}`, 8, 16);
+    ctx.fillStyle = state.seqRec ? "#ff7b7b" : "#9fb3c8";
+    ctx.fillText(
+      state.seqRec ? "REC STEP" : `BPM:${state.seqOn ? state.seqBpm : state.arpBpm} ${state.arpOn ? "ARP" : ""}`,
+      138,
+      16
+    );
+
+    ctx.fillStyle = "#e6f2ff";
+    ctx.font = "bold 11px monospace";
+    const selObj = state.seqSteps[state.seqSelectedStep];
+    ctx.fillText(
+      `ST:${String(state.seqSelectedStep + 1).padStart(2, "0")} ${midiToName(selObj.note)} ${selObj.gate ? "GATE" : "MUTE"}`,
+      8,
+      39
+    );
+    if (flashBadge) {
+      ctx.fillStyle = "#89d8c1";
+      ctx.fillText(flashBadge, 174, 39);
+    }
+
+    const knobs = getKnobReadouts();
+    for (let i = 0; i < 4; i++) {
+      const x = 6 + i * 58;
+      ctx.fillStyle = "#0e1620";
+      ctx.fillRect(x, 46, 54, 40);
+      ctx.strokeStyle = "#223447";
+      ctx.strokeRect(x + 0.5, 46.5, 53, 39);
+
+      ctx.fillStyle = "#7fb8a8";
+      ctx.font = "bold 9px monospace";
+      ctx.fillText(knobs[i].label, x + 4, 58);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(knobs[i].val, x + 4, 72);
+
+      ctx.fillStyle = "#1a2836";
+      ctx.fillRect(x + 4, 78, 46, 4);
+      ctx.fillStyle = "#89d8c1";
+      ctx.fillRect(x + 4, 78, Math.round(46 * Math.max(0, Math.min(1, knobs[i].norm))), 4);
+    }
+
+    ctx.fillStyle = "#89d8c1";
+    ctx.font = "bold 10px monospace";
+    ctx.fillText(`SEQ 16-STEP (${state.seqOn ? "RUN" : "STOP"})`, 8, 100);
+    ctx.fillStyle = "#7a93ab";
+    ctx.fillText(`WT:${WAVE_LABELS[state.vcoWave[0]]}`, 176, 100);
+
+    for (let s = 0; s < 16; s++) {
+      const col = s % 8;
+      const row = Math.floor(s / 8);
+      const sx = 6 + col * 28.8;
+      const sy = 106 + row * 38;
+      const st = state.seqSteps[s];
+      const isPlayhead = state.seqOn && ((state.seqStep + 15) % 16) === s;
+      const isSelected = s === state.seqSelectedStep;
+
+      ctx.fillStyle = isPlayhead ? "#275447" : (st.gate ? "#101d29" : "#0b0f14");
+      ctx.fillRect(sx, sy, 26.5, 34);
+      ctx.strokeStyle = isSelected ? "#a9ead7" : (isPlayhead ? "#89d8c1" : "#1f3040");
+      ctx.lineWidth = isSelected ? 1.5 : 1;
+      ctx.strokeRect(sx + 0.5, sy + 0.5, 25.5, 33);
+      ctx.lineWidth = 1;
+
+      ctx.fillStyle = st.gate ? "#e9f5ff" : "#566a7e";
+      ctx.font = "bold 9px monospace";
+      ctx.fillText(midiToName(st.note), sx + 3, sy + 13);
+
+      ctx.fillStyle = st.gate ? (st.acc ? "#ffd166" : "#89d8c1") : "#364656";
+      ctx.fillText(st.gate ? (st.acc ? "ACC" : "ON") : "--", sx + 3, sy + 27);
+    }
+
+    const wt = buildUserWavetable(state.wtHarm[0], state.wtHarm[1], state.wtHarm[2], state.wtHarm[3]);
+    ctx.fillStyle = "#0c131b";
+    ctx.fillRect(6, 188, 228, 45);
+    ctx.strokeStyle = "#1d2d3d";
+    ctx.strokeRect(6.5, 188.5, 227, 44);
+
+    ctx.strokeStyle = "#89d8c1";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < WT_LEN; i++) {
+      const px = 10 + (i / (WT_LEN - 1)) * 220;
+      const py = 210.5 - wt[i] * 17;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+
+  function getKnobReadouts() {
+    if (state.page === "SEQ") {
+      const st = state.seqSteps[state.seqSelectedStep];
+      return [
+        { label: "NOTE", val: midiToName(st.note), norm: (st.note - 36) / 48 },
+        { label: "GATE", val: st.gate ? "ON" : "OFF", norm: st.gate ? 1 : 0 },
+        { label: "ACC", val: st.acc ? "YES" : "NO", norm: st.acc ? 1 : 0 },
+        { label: "BPM", val: `${state.seqBpm}`, norm: (state.seqBpm - 60) / 140 }
+      ];
+    }
+    if (state.page === "ARP") {
+      return [
+        { label: "MODE", val: ARP_MODES[state.arpModeIdx], norm: (state.arpModeIdx + 1) / ARP_MODES.length },
+        { label: "BPM", val: `${state.arpBpm}`, norm: (state.arpBpm - 60) / 160 },
+        { label: "GATE", val: `${Math.round(state.arpGate * 100)}%`, norm: state.arpGate },
+        { label: "OCT", val: `${state.arpOctaves}OCT`, norm: state.arpOctaves / 2 }
+      ];
+    }
+    if (state.page === "VCO") {
+      return [
+        { label: "H2", val: `${state.wtHarm[1].toFixed(2)}`, norm: (state.wtHarm[1] + 1) / 2.5 },
+        { label: "H3", val: `${state.wtHarm[2].toFixed(2)}`, norm: (state.wtHarm[2] + 1) / 2.5 },
+        { label: "SKEW", val: `${state.wtHarm[3].toFixed(2)}`, norm: (state.wtHarm[3] + 0.9) / 1.8 },
+        { label: "FM", val: `${Math.round(state.fmIndex)}Hz`, norm: state.fmIndex / 400 }
+      ];
+    }
+    if (state.page === "ENV") {
+      return [
+        { label: "ATK", val: `${Math.round(state.attack * 1000)}ms`, norm: state.attack / 2.5 },
+        { label: "DEC", val: `${Math.round(state.decay * 1000)}ms`, norm: state.decay / 2.5 },
+        { label: "SUS", val: `${Math.round(state.sustain * 100)}%`, norm: state.sustain },
+        { label: "REL", val: `${Math.round(state.release * 1000)}ms`, norm: state.release / 3 }
+      ];
+    }
+    if (state.page === "LFO") {
+      return [
+        { label: "RATE", val: `${state.lfoRate.toFixed(1)}Hz`, norm: state.lfoRate / 30 },
+        { label: ">VCA", val: `${Math.round(state.cables[2].amount * 100)}%`, norm: (state.cables[2].amount + 1) / 2 },
+        { label: ">VCF", val: `${Math.round(state.cables[3].amount * 100)}%`, norm: (state.cables[3].amount + 1) / 2 },
+        { label: "CUT", val: `${Math.round(state.cutoff)}`, norm: Math.min(1, state.cutoff / 14000) }
+      ];
+    }
+    if (state.page === "PATCH") {
+      const slot = state.cables[state.selectedRow];
+      return [
+        { label: "SRC", val: slot.src.slice(0, 6), norm: (SOURCES.indexOf(slot.src) + 1) / SOURCES.length },
+        { label: "DST", val: slot.dst.slice(0, 6), norm: (DESTS.indexOf(slot.dst) + 1) / DESTS.length },
+        { label: "AMT", val: `${Math.round(slot.amount * 100)}%`, norm: (slot.amount + 1) / 2 },
+        { label: "STAT", val: slot.on ? "ON" : "OFF", norm: slot.on ? 1 : 0 }
+      ];
+    }
+    if (state.page === "GLO") {
+      return [
+        { label: "MODE", val: state.poly ? "POLY" : "MONO", norm: state.poly ? 1 : 0 },
+        { label: "GLID", val: `${Math.round(state.glide * 1000)}ms`, norm: state.glide / 0.5 },
+        { label: "WAVE", val: WAVE_LABELS[state.vcoWave[0]], norm: (state.vcoWave[0] + 1) / WAVES.length },
+        { label: "MSTR", val: `${Math.round(state.master * 100)}%`, norm: state.master }
+      ];
+    }
+    return [
+      { label: "CUT", val: `${Math.round(state.cutoff)}`, norm: Math.min(1, state.cutoff / 14000) },
+      { label: "RES", val: `${Math.round(state.res * 100)}%`, norm: state.res },
+      { label: "VCO2", val: `${state.vcoFreq[1].toFixed(2)}x`, norm: state.vcoFreq[1] / 4 },
+      { label: "VCA", val: `${Math.round(state.vcaGain * 100)}%`, norm: state.vcaGain }
+    ];
+  }
+
+  renderKnobAngles();
+  refreshFnButtons();
+  drawScreen();
+})();
+</script>
+</body>
+</html>
