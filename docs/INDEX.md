@@ -45,6 +45,13 @@ This index separates the current project instructions from technical references,
 - [C-engine/licence audit](https://github.com/d5vnphr62h-lang/moog55/blob/review/claude-handover-audit/docs/LICENSING_AND_CODE_AUDIT_2026-12-17.md) — PR #15.
 - [Earlier code/licence audit](https://github.com/d5vnphr62h-lang/moog55/blob/review/claude-handover-license-audit/docs/CODE_AND_LICENSE_AUDIT_2026-12-17.md) — PR #14.
 
+## Gemini and Drive handoff
+
+- [Gemini start guide](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/GEMINI_START_HERE.md) — project contract and mobile handoff instructions.
+- [Single-file mobile handoff](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/GEMINI_MOBILE_HANDOFF.md) — static snapshot for Gemini on iPhone.
+- [Recovered prior-chat ideas](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/PRIOR_CHAT_IDEAS_BACKLOG.md) — recorded earlier requirements and implementation priorities; shared chat transcripts still need direct review.
+- [Drive folder guide](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/GEMINI_DRIVE_FOLDER_README.md) — proposed folder contents and iPhone upload route.
+
 ## Gemini on iPhone
 
 - [Gemini start guide](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/GEMINI_START_HERE.md) — current collaboration contract and mobile upload route; PR #17.
