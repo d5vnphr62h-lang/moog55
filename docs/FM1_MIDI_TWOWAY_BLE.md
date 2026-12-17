@@ -1,7 +1,7 @@
 # Physical FM-1 ↔ M55 Pocket: USB-C and BLE-MIDI transport
 
 **Status date:** 2026-12-17  
-**Implementation branch:** `claude/midi-twoway-fm1-2026-12-17`  
+**Implementation branch:** `feature/fm1-transport-rebased-mainline-2026-12-17`  
 **Scope:** browser-side MIDI transport for the existing M55 Pocket player. No firmware flashing, no RemoteFM1 SysEx implementation and no hardware claims.
 
 ## 1. Findings: three separate firmware/protocol families
@@ -77,10 +77,10 @@ The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the de
 - restricts TEST-NOOT to the selected output only when it is classified as an FM-1, and sends Note Off to the same captured output ID;
 - labels USB/BLE inferred from a port name with a question mark (for example `USB?` / `BLE?`), because Web MIDI itself does not reliably identify the transport;
 - optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default and is disabled unless an FM-1 output is selected;
-- optionally routes virtual keyboard notes and M55 sequencer/arpeggiator notes to the selected FM-1 output. The **MIDI OUT** switch is off by default and uses the separately configurable Note Channel; that channel must match an enabled V16 Voice MIDI Ch. Incoming physical notes are not echoed back to avoid a MIDI feedback loop;
+- optionally routes virtual keyboard notes and M55 sequencer/arpeggiator notes to the selected FM-1 output. The **MIDI OUT** switch is off by default and uses the separately configurable Note Channel (`noteOutChannel`); that channel must match an enabled V16 Voice MIDI Ch. Incoming physical notes are not echoed back to avoid a MIDI feedback loop;
 - releases held external MIDI notes when the selected input is switched or disconnected. When the selected output reconnects, it sends All Notes Off on the configured Note Channel and clears the 27 key LEDs if LED mirroring is enabled.
 
-Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured. MIDI-learn stores the selected ABS/REL/REL64 encoder mode at learn time; choose the desired mode before learning an encoder.
+Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured. The encoder-mode selector controls stock MIDI-learn's `learnMode` in STOCK profile and the RemoteFM1 decoder's `mode` in REMOTE FM1 profile. A learned encoder mapping stores the selected mode at learn time.
 
 ## 4. Two-way behavior and current limits
 
