@@ -88,3 +88,13 @@ Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreve
 5. Bouw pas daarna een lege FM-1-app en vervolgens de M55-adapter; geen flash zonder aparte toestemming, stock-back-up en bewezen herstelpad.
 
 **PR #37 is softwarematig samengevoegd, maar de fm1-base targetbuild, firmware-artifact, fysieke FM-1-test en luistervalidatie zijn niet uitgevoerd.**
+
+
+## 8. Host CI status (2026-12-17)
+
+A repository workflow now exists at `.github/workflows/ci.yml`. It runs `sh tests/run_all.sh` on pushes to `main` and pull requests targeting `main`.
+
+- Main push run `50175038828`: **success**.
+- PR #38 host-validation run `50175111530`: **success**, including the new FM1LINK integration tests and the current `run_all.sh` cleanup trap.
+
+These are host-side C/JavaScript test results. They do not establish fm1-base target-build success, USB-C/BLE-MIDI compatibility, iOS Web MIDI support, or physical FM-1 operation.
