@@ -25,6 +25,17 @@ SPDX-License-Identifier: MPL-2.0
 
 For documentation, patch data, screenshots and other non-code assets, record the chosen licence and provenance separately where appropriate. Do not assume a source-code licence automatically clears third-party artwork, trademarks, historical Moog documentation, screenshots or sound recordings.
 
+### Provenance blocker: original FM-1 webplayer UI
+
+The preserved source file `reference/original/fm1-system55-webplayer.original.html` has no explicit copyright or licence notice. The repository's `review/ORIGINAL_PLAYER_AUDIT.md` records that the HTML/CSS were reused verbatim in `web/index.html` and `web/style.css`. The original file was supplied to the project, but supply alone does not establish authorship or redistribution rights.
+
+**Do not treat the verbatim-derived portions of `web/index.html` and `web/style.css` as M55-authored MPL-2.0 code until provenance is confirmed.** Before merging the root MPL-2.0 `LICENSE` or publishing a release, either:
+1. confirm that the owner authored/owns the original player and has the right to license those portions under MPL-2.0; or
+2. identify and comply with the actual upstream licence/permission; or
+3. replace the verbatim-derived HTML/CSS with a clean, independently authored FM-1 interface while retaining the hardware layout requirements.
+
+This is a distribution/licensing gate, not a reason to stop independent DSP, module-graph or firmware-platform work.
+
 ## 2. RemoteFM1: file-level reuse only
 
 RemoteFM1 is **not** uniformly GPL. Its own `LICENSING.md` identifies a defined set of MPL-2.0 files (including `proto/rfm1.h`, `firmware/`, selected portable host-core files and selected web MIDI-map files) and a larger set of GPL-3.0-only files. The source audit for this project also records that older revisions of some portable files were GPL-3.0-only.
@@ -103,6 +114,7 @@ No dependency is “open source” merely because it appears on the Firmware Hub
 
 Before a public M55 release:
 - root `LICENSE` is MPL-2.0 and matches M55-authored source headers;
+- provenance/redistribution rights for the original FM-1 webplayer UI have been confirmed or the verbatim-derived HTML/CSS have been replaced;
 - every reused RemoteFM1 file is pinned and in its MPL-licensed path/revision;
 - GPL-3.0-only code is excluded from the MPL core or separately isolated under its actual licence;
 - all third-party notices and binary SDK conditions are included;
