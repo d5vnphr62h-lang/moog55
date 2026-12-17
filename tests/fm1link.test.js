@@ -43,12 +43,12 @@ t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the 
   assert.strictEqual(L.validEncoderOrder(['select', 'select', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder order must not contain duplicates');
   const k = cfg(); L.addLearned(k, { src: 'cc', ch: 16, num: 17, name: 'k2', mode: 'rel64' }); assert.strictEqual(L.decode([0xbf, 17, 66], k, {}).name, 'k2', 'learned wins on a channel that normally carries other messages');
 });
-t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () => {
+t('MIDI output: bytes, no crash without ports, safe single-FM-1 default and explicit broadcast', () => {
   assert.deepStrictEqual(L.bytesFor('on', 1, 60, 100), [0x90, 60, 100]); assert.deepStrictEqual(L.bytesFor('cc', 16, 7, 127), [0xbf, 7, 127]); assert.deepStrictEqual(L.bytesFor('pc', 3, 5), [0xc2, 5]);
   L.state.outs = []; assert.strictEqual(L.send([0x90, 60, 100]), 0);
   const got = []; L.state.outs = [{ name: 'FM-1', fm1: true, state: 'connected', port: { send: (b) => got.push(['fm1', b]) } }, { name: 'IAC', fm1: false, state: 'connected', port: { send: (b) => got.push(['iac', b]) } }];
-  assert.strictEqual(L.send([0xb0, 7, 9], true), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 7, 9]]]); assert.strictEqual(L.send([0xb0, 7, 9]), 2);
-  got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100, true), 1); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
+  assert.strictEqual(L.send([0xb0, 7, 9], true), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 7, 9]]]); assert.strictEqual(L.send([0xb0, 7, 9]), 1, 'default routes to one FM-1 output only'); assert.strictEqual(L.send([0xb0, 7, 9], false), 2, 'broadcast requires explicit false');
+  got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100), 1, 'noteOn defaults to one FM-1 output'); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
