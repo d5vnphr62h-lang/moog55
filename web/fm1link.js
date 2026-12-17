@@ -14,7 +14,7 @@
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', keyBase: 53, keyLedMirror: false, keyLedChannel: 1 };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {} };
+  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputReconnect: () => {} };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
 
@@ -120,6 +120,8 @@ const FM1LINK = (() => {
   }
   function refreshPorts() {
     if (!L.access) return;
+    const previousSelectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || ''));
+    const wasOutputConnected = !!previousSelectedOut && previousSelectedOut.state !== 'disconnected';
     const inputs = []; L.access.inputs.forEach(inp => inputs.push(inp));
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
     L.ports = inputs.map(inp => ({ id: portId(inp), name: escapeHTML(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
@@ -130,6 +132,8 @@ const FM1LINK = (() => {
       L.boundHandler = (m) => handle(m.data, selected.name);
       selected.onmidimessage = L.boundHandler; L.boundInput = selected;
     }
+    const selectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');
+    if (!wasOutputConnected && selectedOut) L.onOutputReconnect();
     L.onChange();
   }
   function selectInput(id) {
