@@ -98,3 +98,26 @@ Beoordeel de bestaande geïsoleerde prototypes voor 911-envelope, 984-mixer en 9
 - De gekozen licentiekoers voor nieuwe eigen M55-code is MPL-2.0, maar de root-LICENSE wordt niet geplaatst voordat provenance en hergebruikgrenzen zijn vastgesteld.
 
 **Kort samengevat:** ChatGPT integreert en bouwt. Claude reviewt concrete implementaties en firmware-readiness. Gemini doet onafhankelijke, afgebakende audits en levert alleen feedback; Gemini schrijft niets in de repository.
+
+
+## 4. Maintainer status update — 2026-12-17
+
+### ChatGPT integration work
+- Consolidated PR #36 and its 911 review-fix PR #37; merged the combined change to `main` as `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`.
+- Closed the duplicate/older standalone module proposals #26–#28 and the superseded PR #36. Their history remains available; unique ideas not included in the integrated patch model are documented in the closure comments.
+- Added the compatibility-safe next-step design at `docs/911_EG_A_EG_B_INTEGRATION_PLAN.md`.
+- Added GitHub Actions host validation at `.github/workflows/ci.yml`; main and PR #38 host-suite runs completed successfully.
+- Implemented MIDI-learn validation/escaping, FM-1-only TEST-NOOT routing, Uint8Array support and regression tests on PR #38. PR #38 remains draft pending the transport research and hardware verification plan.
+
+### Claude current assignment
+- Research USB-C and BLE-MIDI connectivity between physical FM-1 and virtual FM-1.
+- Verify stock firmware v16/protocol evidence, distinguish browser/platform capability from hardware-confirmed facts, and propose a single transport adapter.
+- A small isolated implementation is permitted only where protocol evidence is sufficient. No merge, firmware flash or license change.
+
+### Gemini boundary
+- Audit and feedback only. No implementation branches, code edits, commits, PRs, merges or license changes.
+
+### Maintainer constraints
+- No firmware flash without explicit owner approval, stock backup and proven recovery route.
+- No root `LICENSE` or SPDX headers until original UI provenance is resolved and the replacement UI is independently authored.
+- No claim of physical USB/BLE, iOS Web MIDI or FM-1 compatibility without real-device verification.
