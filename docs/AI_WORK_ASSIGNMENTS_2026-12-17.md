@@ -109,10 +109,9 @@ Beoordeel de bestaande geïsoleerde prototypes voor 911-envelope, 984-mixer en 9
 - Added GitHub Actions host validation at `.github/workflows/ci.yml`; main and PR #38 host-suite runs completed successfully.
 - Implemented MIDI-learn validation/escaping, FM-1-only TEST-NOOT routing, Uint8Array support and regression tests on PR #38. PR #38 remains draft pending the transport research and hardware verification plan.
 
-### Claude current assignment
-- Research USB-C and BLE-MIDI connectivity between physical FM-1 and virtual FM-1.
-- Verify stock firmware v16/protocol evidence, distinguish browser/platform capability from hardware-confirmed facts, and propose a single transport adapter.
-- A small isolated implementation is permitted only where protocol evidence is sufficient. No merge, firmware flash or license change.
+### Claude transport assignment — superseded
+- The original USB-C/BLE-MIDI investigation requested from Claude in PR #38 has been taken over and implemented by ChatGPT at the owner's instruction.
+- Claude should not duplicate the transport research or modify the same transport files. A later independent review may be requested after ChatGPT completes the adapter and CI pass.
 
 ### Gemini boundary
 - Audit and feedback only. No implementation branches, code edits, commits, PRs, merges or license changes.
