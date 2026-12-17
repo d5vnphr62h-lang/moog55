@@ -52,6 +52,7 @@ t('MIDI output: bytes, no crash without ports, safe single-FM-1 default and expl
   const got = []; L.state.outs = [{ name: 'FM-1', fm1: true, state: 'connected', port: { send: (b) => got.push(['fm1', b]) } }, { name: 'IAC', fm1: false, state: 'connected', port: { send: (b) => got.push(['iac', b]) } }];
   assert.strictEqual(L.send([0xb0, 7, 9], true), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 7, 9]]]); assert.strictEqual(L.send([0xb0, 7, 9]), 1, 'default routes to one FM-1 output only'); assert.strictEqual(L.send([0xb0, 7, 9], false), 2, 'broadcast requires explicit false');
   got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100), 1, 'noteOn defaults to one FM-1 output'); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
+  got.length = 0; assert.strictEqual(L.allNotesOff(1), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 123, 0]]], 'all-notes-off is routed only to one FM-1 output');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
