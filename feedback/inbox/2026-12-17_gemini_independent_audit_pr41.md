@@ -30,12 +30,12 @@ Historical source PR #38: https://github.com/d5vnphr62h-lang/moog55/pull/38
 1. `web/fm1link.js`
    - Decoder voor FM-1 toetsen (kanaal 16, noten 53–79), functieknoppen (kanaal 15), encoders (CC16–22) en MASTER (CC7/39), volgens de RemoteFM1-mapping; die mapping is niet op stock V16-hardware bevestigd.
    - MIDI-learn voor CC/noot naar encoder- of knopdoel.
-   - MIDI-uitgangsfuncties `send`, `noteOn`, `noteOff`, `cc`.
+   - MIDI-uitgangsfuncties `send`, `noteOn`, `noteOff`, `cc`, `allNotesOff`; default route is one recognized FM-1 output.
    - Outputport scan en `statechange` refresh.
    - Validatie van learned targets, opgeslagen mappings en encoder-volgorde; escaping van dynamische monitorwaarden.
 2. `web/ui.js`
-   - FM-1 MIDI-monitor, portlijst, learnbediening, testnoot en bediening van de virtuele M55 via binnenkomende MIDI-events.
-   - TEST-NOOT is FM-1-only gerouteerd.
+   - FM-1 MIDI-monitor, portlijst, learnbediening, testnoot, optionele MIDI OUT-schakelaar voor virtuele toetsen plus sequencer/arp-noten, en bediening van de virtuele M55 via binnenkomende MIDI-events.
+   - MIDI OUT staat standaard UIT; als AAN stuurt hij noten op kanaal 1 naar maximaal één als FM-1 herkende uitgang; uitschakelen stuurt CC123 All Notes Off.
 3. `tests/fm1link.test.js`
    - Decoder- en unit-tests, inclusief veiligheidscontroles.
 4. `tests/fm1link.integration.test.js`
@@ -87,7 +87,7 @@ Lees de huidige branch-snapshot van deze bestanden waar aanwezig, en vergelijk z
 6. Is TEST-NOOT werkelijk beperkt tot het bedoelde apparaat, en wordt Note Off gegarandeerd verstuurd als er een fout optreedt of de pagina wordt verborgen?
 
 ### B. Functionele MIDI-richting
-1. Wat is werkelijk al aangesloten van virtuele FM-1/M55 → fysieke FM-1? Wordt alleen TEST-NOOT verstuurd, of worden virtuele toetsen, sequencer, arp en bedieningsevents ook doorgestuurd? Controleer callsites in de volledige code.
+1. Wat is werkelijk al aangesloten van virtuele FM-1/M55 → fysieke FM-1? Controleer dat MIDI OUT alleen bij expliciete AAN-status virtuele toetsen en sequencer/arp-noten stuurt; encoder-/knop-CC-thru is nog niet aangesloten. Controleer callsites in de volledige code.
 2. Worden uitgaande noten op een kanaal/poort gestuurd dat stock FM-1 V16 accepteert? Maak onderscheid tussen FM-1 als MIDI-controller en FM-1 als MIDI-soundmodule.
 3. Worden incoming events op de juiste manier naar 27 toetsen F3–G5, functietoetsen, encoders en MASTER vertaald?
 4. Is er een echte expliciete poortselectie nodig in de UI, in plaats van broadcast naar alle outputs?
