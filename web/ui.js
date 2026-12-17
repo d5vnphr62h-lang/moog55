@@ -214,6 +214,13 @@
   /* ---------- real FM-1 (USB-C / Bluetooth MIDI) as hardware panel + generic MIDI keyboard ---------- */
   const mon = $('#mon');
   const BTN_FN = { 'FX': 'FX', 'SEL': 'SEL', 'ENV': 'ENV', 'LFO': 'LFO', 'EDIT': 'EDIT', 'GLO': 'GLO', 'HOME': 'HOME', 'SAVE': 'SAVE', 'ARP': 'ARP', 'SEQ': 'SEQ', 'PLAY': 'PLAY', 'REC': 'REC' };
+  let testNoteActive = null, testNoteTimer = null;
+  function releaseTestNote() {
+    if (!testNoteActive) return;
+    if (testNoteTimer) clearTimeout(testNoteTimer);
+    FM1LINK.noteOff(testNoteActive.channel, 60, true, testNoteActive.outputId);
+    testNoteActive = null; testNoteTimer = null;
+  }
   function drawMon() {
     const L = FM1LINK.state, c = L.cfg;
     const options = (ports, selected, emptyLabel) => '<option value="">' + emptyLabel + '</option>' +
@@ -238,9 +245,10 @@
       ' <button id="mon-test" type="button"' + (selectedFm1 ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedFm1 ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
       '<br>leer: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
       '<pre>' + L.log.slice(-8).join('\n') + '</pre>';
-    $('#mon-x').onclick = () => { mon.style.display = 'none'; };
+    $('#mon-x').onclick = () => { releaseTestNote(); mon.style.display = 'none'; };
     $('#mon-in').onchange = (e) => { FM1LINK.selectInput(e.target.value); drawMon(); };
     $('#mon-out').onchange = (e) => {
+      releaseTestNote();
       const old = c.outputId;
       if (S.midiOut && old) FM1LINK.allNotesOff(c.noteChannel, old);
       if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, old);
@@ -274,7 +282,7 @@
       FM1LINK.save(); drawMon();
     };
     $('#mon-mode').onclick = () => { c[modeKey] = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[modeValue] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
-    $('#mon-test').onclick = () => { const outId = FM1LINK.state.cfg.outputId; FM1LINK.noteOn(c.noteChannel, 60, 100, true, outId); setTimeout(() => FM1LINK.noteOff(c.noteChannel, 60, true, outId), 300); };
+    $('#mon-test').onclick = () => { releaseTestNote(); const outId = c.outputId, channel = c.noteChannel; if (FM1LINK.noteOn(channel, 60, 100, true, outId)) { testNoteActive = { outputId: outId, channel }; testNoteTimer = setTimeout(releaseTestNote, 300); } };
     $('#mon-midiout').onclick = () => { if (!selectedFm1) return; FM1LINK.allNotesOff(c.noteChannel, c.outputId); S.midiOut = !S.midiOut; flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
     $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1'); if (t) { if (!FM1LINK.learn(t)) flash('ONGELDIGE LEERDOELNAAM', 2200); } };
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
@@ -387,7 +395,7 @@
   $('#start').addEventListener('keydown', startAudio);
   window.M55START = startAudio;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
