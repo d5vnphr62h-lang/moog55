@@ -36,7 +36,7 @@ Keep M55 Pocket in one repository for now. Split a component into another reposi
 ## 3. Known organisation problems
 
 1. **Several root-level handover documents overlap.** `HANDOVER.md`, `ROADMAP.md`, `COPILOT_TAKEN.md` and `FEEDBACK_AAN_ALLE_AIS.md` are useful entry points, but the handover is an older v0.5 snapshot while README describes v0.7. Establish one current project-status page and mark older handovers as historical rather than silently deleting them.
-2. **The docs area lacks a single navigation index.** Add a central index linking the canonical architecture, hardware, fidelity, licence and contributor documents.
+2. **The docs area now has a central navigation index.** `docs/INDEX.md` groups project instructions, System 55 architecture, FM-1 firmware, patch preservation, reviews and the Gemini iPhone handoff.
 3. **Review and feedback are separate but not consistently explained.** Keep code-review artefacts under `review/`; incoming AI reports under `feedback/inbox/`; owner-verified tests under `feedback/results/`.
 4. **Generated and source files coexist.** Keep `dist/` as a build output required by Pages, but make `web/`, `engine-c/`, `patches/` and `tools/` the editable sources.
 5. **The repository has stacked pull requests.** PR #16 is based on PR #13's branch; PR #17 is based on PR #16; PR #15 is also based on PR #13. Review those in dependency order. Do not merge a child PR into `main` before its base is merged or deliberately retargeted.
