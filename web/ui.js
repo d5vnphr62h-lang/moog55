@@ -231,7 +231,6 @@
         (p.fm1 ? '★ ' : '· ') + p.hint + ' ' + p.name + ' (' + p.state + ')</option>').join('');
     const channelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.keyLedChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
     const noteChannelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.noteChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
-    const selectedOutput = c.outputId && (L.outs || []).some(o => o.id === c.outputId && o.state !== 'disconnected');
     const selectedFm1 = !!selectedFm1OutputId();
     mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' +
       '<label>IN (één bron): <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
