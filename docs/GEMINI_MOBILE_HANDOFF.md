@@ -3,7 +3,7 @@
 **Snapshot branch:** `docs/gemini-start-here-and-system55-catalog`  
 **Repository:** https://github.com/d5vnphr62h-lang/moog55  
 **Generated:** 2026-12-17  
-**Purpose:** One Markdown file to attach to Gemini on an iPhone when full GitHub repository import is unavailable. Static snapshot, not a live mirror. On iPhone, attach it from Files or Google Drive in Gemini; full GitHub repository import remains desktop-only.
+**Purpose:** One Markdown file to attach to Gemini on an iPhone when full GitHub repository import is unavailable. Static snapshot, not a live mirror. On iPhone, attach it from Files or Google Drive in Gemini; full GitHub repository import remains desktop-only. For Drive attachments, Keep Activity must be on and Google Workspace must be connected to Gemini Apps; work/school accounts may require administrator approval.
 
 ## Authority update — 2026-12-17
 
