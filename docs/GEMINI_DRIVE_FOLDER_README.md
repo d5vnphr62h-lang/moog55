@@ -8,12 +8,12 @@ Use this folder structure:
 
 ```
 Moog 55 — Gemini Handoff/
-├── 00_START_HERE.md
-├── 01_GEMINI_MOBILE_HANDOFF.md
-├── 02_PRIOR_CHAT_IDEAS_BACKLOG.md
-├── 03_SYSTEM55_1974_CATALOG.md
-├── 04_LICENSING_POLICY.md
-└── 05_REPOSITORY_MAP.md
+├── GEMINI_START_HERE.md
+├── GEMINI_MOBILE_HANDOFF.md
+├── PRIOR_CHAT_IDEAS_BACKLOG.md
+├── SYSTEM55_1974_CATALOG.md
+├── LICENSING_POLICY.md
+└── REPOSITORY_MAP.md
 ```
 
 Recommended source files:
@@ -24,9 +24,17 @@ Recommended source files:
 5. `docs/LICENSING_POLICY.md` — MPL-2.0 project policy and upstream licence boundaries (available on PR #18 branch).
 6. `docs/REPOSITORY_MAP.md` — repository structure and PR dependencies (available on PR #18 branch).
 
+Direct source links:
+- [GEMINI_START_HERE.md](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/GEMINI_START_HERE.md)
+- [GEMINI_MOBILE_HANDOFF.md](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/GEMINI_MOBILE_HANDOFF.md)
+- [PRIOR_CHAT_IDEAS_BACKLOG.md](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/PRIOR_CHAT_IDEAS_BACKLOG.md)
+- [SYSTEM55_1974_CATALOG.md](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/SYSTEM55_1974_CATALOG.md)
+- [LICENSING_POLICY.md](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/LICENSING_POLICY.md)
+- [REPOSITORY_MAP.md](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/REPOSITORY_MAP.md)
+
 ## How Gemini should use this folder
 
-- Read `00_START_HERE.md` first.
+- Read `GEMINI_START_HERE.md` first.
 - Treat the handoff files as a dated snapshot, not as the live source of truth.
 - Before proposing code changes, inspect the linked live GitHub repository and relevant PRs.
 - Do not edit the Drive copy and assume GitHub changed. Any implementation must be made in a focused GitHub feature branch and reviewed through a PR.
