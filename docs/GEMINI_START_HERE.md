@@ -94,7 +94,7 @@ The owner delegated the project-licence choice on 2026-12-17. **M55-authored cor
 
 RemoteFM1 is mixed-licensed. Reuse only files explicitly identified as MPL-2.0 at a pinned, eligible upstream commit, retaining their original headers and notices. Do not copy GPL-3.0-only RemoteFM1 website, host or documentation code into the MPL core. Implement protocol facts independently. The preferred future FM-1 firmware base is `charlesvestal/fm1-base` (MPL-2.0, beta); do not enable its GPL-3.0-only Ableton Link component in an MPL build. Keep M-VAVE SDK/APP integration isolated under its exact GPLv3 linking exception and separate SDK terms.
 
-See [the licensing policy in PR #18](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/LICENSING_POLICY.md) and [PR #18](https://github.com/d5vnphr62h-lang/moog55/pull/18). Never remove upstream copyright, SPDX or licence notices.
+One additional release blocker: the original FM-1 webplayer HTML has no explicit licence notice, and the audit says its HTML/CSS were reused verbatim in `web/index.html` and `web/style.css`. Do not classify those copied portions as M55-owned MPL-2.0 until the owner confirms rights or the code is replaced/cleared. See [the licensing policy in PR #18](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/LICENSING_POLICY.md). Never remove upstream copyright, SPDX or licence notices.
 
 ## 7. Collaboration protocol
 
