@@ -77,3 +77,24 @@ Maak één reviewdocument met:
 - Plaats de review als tekst in je antwoord aan de gebruiker; geen repo-write.
 
 De relevante bronbestanden staan in de repository. Begin bij de actuele `main` en de volledige diffs van PR #26, #27 en #28.
+
+## Aanvulling 2026-12-17 — PR #36 is nu beschikbaar
+
+Review ook de draft PR:
+https://github.com/d5vnphr62h-lang/moog55/pull/36
+
+Branch: `feature/system55-911-integration`.
+
+Deze PR extraheert de 984 vierkanaals-som en 902 gain law als herbruikbare C11-modules en gebruikt overeenkomstige scalar helpers in de AudioWorklet. De bestaande gainkalibratie (`/3` na de mixer), VCA-modulatievolgorde en exponentiële respons zijn bewust behouden.
+
+Controleer specifiek:
+- Of de 984-module semantisch overeenkomt met de huidige drie VCO-levels plus 903A-noise input.
+- Of de oude en nieuwe renderpaden wiskundig equivalent zijn voor normale, eindige inputwaarden.
+- Of de 902-helper de oude lineaire/exponentiële gainwet exact behoudt, inclusief velocity, modulation en gain ceiling.
+- Of C/JS parity-, regression- en sanitizer buildcommando's alle nieuwe C-modulebestanden correct linken.
+- Of de nieuwe unit tests de juiste randgevallen dekken.
+- Of de module-API's geschikt zijn voor de latere FM-1-adapter zonder heapallocaties of verborgen toestand.
+
+De GitHub-repository heeft voor deze PR momenteel geen workflow runs gerapporteerd. De tests zijn toegevoegd maar nog niet lokaal uitgevoerd; markeer ze dus als niet-gevalideerd.
+
+Geef daarnaast een concreet, minimaal voorstel voor de volgende stap: twee onafhankelijke 911-contourgeneratoren per voice (EG-A voor 904A-filter-CV en EG-B voor 902-VCA), met behoud van legacy patchcompatibiliteit. Schrijf zelf geen code of repositorybestanden.
