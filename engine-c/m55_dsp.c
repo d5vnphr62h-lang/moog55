@@ -423,11 +423,15 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
                 oscillator_sum += sample * p->mix[osc_index];
             }
-            oscillator_sum = (oscillator_sum + p->noise_mix * noise) / 3.0f;
+            oscillator_sum = m55_984_process_sample(
+                v->prev_osc_sample[0] * p->mix[0],
+                v->prev_osc_sample[1] * p->mix[1],
+                v->prev_osc_sample[2] * p->mix[2],
+                noise * p->noise_mix) / 3.0f;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = ladder_filter(v, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
-            float gain = clamp_finite(p->vca_base_gain * env * v->velocity + gain_mod, 0.0f, 1.5f, 0.0f);
-            if (p->vca_exponential) gain *= gain;
+            const float gain = m55_902_gain(
+                p->vca_base_gain, env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             mix += filtered * gain;
         }
