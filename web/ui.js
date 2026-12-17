@@ -353,6 +353,18 @@
     releaseTestNote();
     for (const [id, e] of keyDown) if (!e.virtualKey) releaseNote(id);
   };
+  FM1LINK.state.onOutputDisconnect = () => {
+    const outputId = FM1LINK.state.cfg.outputId;
+    if (testNoteActive && testNoteActive.outputId === outputId) {
+      if (testNoteTimer) clearTimeout(testNoteTimer);
+      testNoteActive = null; testNoteTimer = null;
+    }
+    midiOutSeqNotes.clear();
+    for (const e of keyDown.values()) {
+      if (e.midiOutPortId === outputId) e.midiOut = false;
+      if (e.keyLed && e.keyLed.outputId === outputId) e.keyLed = null;
+    }
+  };
   FM1LINK.state.onOutputReconnect = () => {
     releaseTestNote();
     const outputId = selectedFm1OutputId(), cfg = FM1LINK.state.cfg;
