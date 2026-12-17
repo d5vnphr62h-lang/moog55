@@ -72,9 +72,9 @@
   function pressNote(id, phys, vel, routeMidi) {
     if (keyDown.has(id)) return;
     const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
-    const e = { phys, note, direct: false, midiOut: !!routeMidi && S.midiOut && !S.patch.arp.on }; keyDown.set(id, e);
+    const e = { phys, note, direct: false, virtualKey: !!routeMidi, midiOut: !!routeMidi && S.midiOut && !S.patch.arp.on }; keyDown.set(id, e);
     const linkCfg = FM1LINK.state.cfg;
-    if (linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
+    if (routeMidi && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
     if (S.rec && S.mode === 'SEQ' && S.patch.seq.kind === '960') {
@@ -244,7 +244,7 @@
       FM1LINK.selectOutput(e.target.value);
       if (c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
-        for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, c.keyLedChannel, c.outputId);
+        for (const e of keyDown.values()) if (e.virtualKey && e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, c.keyLedChannel, c.outputId);
       }
       drawMon();
     };
