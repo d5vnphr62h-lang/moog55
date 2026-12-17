@@ -344,7 +344,7 @@ const M55 = (() => {
             fr = clampF(fr + fms[o], 0.01, 0.45 * fs, 440);
             const step = fr / fs;
             const smp = oscillator(v.phase[o], step, p.wave[o], p.pw[o]);
-            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step); sum += smp * p.mix[o];
+            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step);
           }
           sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
