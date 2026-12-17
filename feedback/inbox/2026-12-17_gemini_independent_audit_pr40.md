@@ -10,14 +10,13 @@ Voer een onafhankelijke, grondige code- en architectuuraudit uit van de tweerich
 - PR #40 (current rebased implementation): https://github.com/d5vnphr62h-lang/moog55/pull/40
 Historical source PR #38: https://github.com/d5vnphr62h-lang/moog55/pull/38
 - Branch: `feature/midi-io-safety-rebased-2026-12-17`
-- Snapshot bij aanmaak van deze opdracht: `fced5c2ba833ea1cab178318263876418957a5e7`
+- PR-aanmaak snapshot: `9984c72e76c18435a829add4899b2fd5712162e8`; actuele code-head na veilige single-port output en bundelcorrectie: `40c32ff4b53e66dd4c0490b32ec3d84b0827688e`.
 - Base: `main`
-- PR-status: open; draft=true; mergeable=false
-- Branchvergelijking: 23 commits ahead en 8 commits behind main.
+- PR-status: open; draft=true; mergeable=true (laatste GitHub-metadata na branch-update)
+- Branchvergelijking: 16 commits ahead en 0 commits behind main bij laatste compare vóór de laatste twee commits.
 - De volledige PR-diff en alle gewijzigde bestanden zijn via de PR-link beschikbaar. Beoordeel de volledige diff van PR #40 en vergelijk de eerdere PR #38 voor de geschiedenis; PR #40 is opnieuw op de actuele `main` toegepast om verouderde UI-/DSP-bestanden niet terug te zetten.
 
-## Alle gewijzigde bestanden in PR #38
-- `.github/workflows/ci.yml`
+## Alle gewijzigde bestanden in PR #40
 - `dist/m55-pocket.html`
 - `docs/FM1_MIDI_TWOWAY_BLE.md`
 - `feedback/inbox/2026-12-17_chatgpt-midi-safety-fixes.md`
@@ -45,7 +44,7 @@ Historical source PR #38: https://github.com/d5vnphr62h-lang/moog55/pull/38
 5. `tests/run_all.sh`
    - Integreert de MIDI-tests in de repositorytests.
 6. `dist/m55-pocket.html`
-   - Gegenereerde standalone HTML-bundel. Deze is opnieuw gegenereerd uit de canonieke `web/`-bestanden in commit `9793916c3d8a68267f4def56c46b7ebb57909040`.
+   - Gegenereerde standalone HTML-bundel. Deze is opnieuw gegenereerd uit de canonieke `web/`-bestanden; de UI-scriptinhoud is exact gesynchroniseerd met `web/ui.js`.
 7. `docs/FM1_MIDI_TWOWAY_BLE.md`
    - Huidige transport-/firmwarebeperkingen, meetprotocol en keuzeroutes.
 8. `feedback/inbox/2026-12-17_chatgpt-midi-safety-fixes.md`
@@ -70,7 +69,7 @@ Lees de huidige branch-snapshot van deze bestanden waar aanwezig, en vergelijk z
 `docs/PROTOCOL.md` en `docs/BUTTON-LABELS.md` zijn in de huidige branch niet aanwezig; neem niet aan dat die bestaan.
 
 ## Verificatiestatus die je moet respecteren
-- De GitHub Actions-run voor PR #38 op commit `308659d3ec8e4e1eae1c79d00096294f5cc0a97a` slaagde: de volledige `sh tests/run_all.sh`-job rapporteerde success. Een latere commit heeft de standalone-bundel opnieuw gegenereerd en de CI-bundelcontrole toegevoegd; controleer de meest recente PR-run zelf voordat je een eindconclusie geeft.
+- De GitHub Actions-run voor de oorspronkelijke PR #38 op commit `308659d3ec8e4e1eae1c79d00096294f5cc0a97a` slaagde voor de volledige `sh tests/run_all.sh`-job. Voor PR #40 is de volledige run nog niet bevestigd; controleer de meest recente workflow-run en met name de stap `Rebuild standalone player and verify committed bundle`.
 - Een eerdere geïsoleerde harness van ChatGPT meldde 8/8 FM1LINK unit-tests en de integratietest geslaagd. Dat is niet hetzelfde als browser- of hardwarevalidatie.
 - Er is geen fysieke FM-1, USB-C, BLE-MIDI, Android of iPhone test uitgevoerd.
 - Er is geen bewijs dat stock firmware V16 encoderbewegingen of MASTER als MIDI uitstuurt.
@@ -112,7 +111,7 @@ Lees de huidige branch-snapshot van deze bestanden waar aanwezig, en vergelijk z
 
 ### E. Publicatie en testbaarheid voor externe tester
 1. `.github/workflows/pages.yml` deployt uitsluitend op push naar `main` (of handmatige workflow_dispatch). Het bouwt `dist/m55-pocket.html` vanuit `web/` en publiceert als `_site/index.html`.
-2. Bevestig dat wijzigingen in PR #38 de bestaande GitHub Pages-site-URL niet veranderen. De gebruiker heeft die URL al aan een Android-/computergebruiker gestuurd; de URL moet identiek blijven na merge en volgende releases.
+2. Bevestig dat wijzigingen in PR #40 de bestaande GitHub Pages-site-URL niet veranderen. De gebruiker heeft die URL al aan een Android-/computergebruiker gestuurd; de URL moet identiek blijven na merge en volgende releases.
 3. Controleer of de PWA/service-worker en standalone build geen cache- of stale-version-problemen introduceren.
 4. Maak een minimale externe testchecklist voor Android Chrome + USB-C en Android BLE-MIDI, met exacte stappen en ruwe MIDI-data die de tester moet terugrapporteren.
 
