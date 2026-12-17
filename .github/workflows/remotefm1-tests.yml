@@ -13,6 +13,7 @@ on:
       - "tests/fm1link.test.js"
       - "tests/m55-worklet.test.js"
       - "tests/module-graph.test.js"
+      - "tests/module-graph-runtime.test.js"
       - "tests/remotefm1-panel*.test.js"
       - "tests/remotefm1-session.test.js"
       - ".github/workflows/remotefm1-tests.yml"
@@ -20,6 +21,7 @@ on:
     branches:
       - main
       - "test/remotefm1-midi-worklet"
+      - "feature/module-graph-runtime-slice"
     paths:
       - "web/fm1link.js"
       - "web/remote-fm1-session.js"
@@ -42,6 +44,8 @@ jobs:
           node-version: 20
       - name: Test M55 module graph schema
         run: node tests/module-graph.test.js
+      - name: Test executable module graph DSP slice
+        run: node tests/module-graph-runtime.test.js
       - name: Test M55 AudioWorklet DSP engine
         run: node tests/m55-worklet.test.js
       - name: Test MIDI panel decoder
