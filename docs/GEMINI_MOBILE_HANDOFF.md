@@ -12,7 +12,7 @@
 - Preferred future firmware base: `charlesvestal/fm1-base` (MPL-2.0, beta); pin its exact commit and BSP submodule before use. Do not enable GPL-only Ableton Link in an MPL build.
 - M-VAVE `fm1_open` is reference material, not the preferred base; its APP is GPLv3 with a specific SDK linking exception and the binary engine SDK has separate terms.
 - Repository map and licensing decision are documented in [PR #18](https://github.com/d5vnphr62h-lang/moog55/pull/18). The snapshot branch does not yet include PR #18's files.
-- Current repository inventory at audit: one accessible M55 repository, 13 branches, 9 open PRs; see [repository map](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/REPOSITORY_MAP.md).
+- Current repository inventory at audit: one accessible M55 repository, 13 branches, 10 open PRs; see [repository map](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/REPOSITORY_MAP.md).
 
 
 
@@ -966,3 +966,40 @@ Nog niet: libm-vervangers (tanhf/expf/powf/tanf/sinf), transport (ARP/SEQ/960) i
 Tests: `sh ../tests/run_all.sh` (stap 11–12). Sanitizers: `./run_sanitizers.sh`.
 
 ```
+
+
+---
+
+# Recovered prior-chat ideas — 2026-12-17
+
+See the complete working backlog: [docs/PRIOR_CHAT_IDEAS_BACKLOG.md](PRIOR_CHAT_IDEAS_BACKLOG.md).
+
+The owner supplied two unique ChatGPT share URLs (one was duplicated). Those share pages could not be read by the available retrieval channel in this pass. This section therefore records only earlier decisions already present in project context; it is not a claim that the linked transcripts were fully reviewed.
+
+## Binding carry-forward requirements
+- Project is Moog Modular System 55 on M-VAVE FM-1 only. Roland S-760 is explicitly excluded; Floot is a visual reference only.
+- Keep the 240×240 logical LCD, landscape-first FM-1 layout, eight encoders, physical button map, mini-display feedback and exactly 27 musical keys F3–G5 / MIDI 53–79 (16 white, 11 black). Keys remain musical input, never menu navigation.
+- Reuse the accepted M-VAVE 50 Pocket FM-1 panel template across FM-1 projects; adapt functions per project while retaining the hardware layout.
+- Both standalone FM-1 firmware and iPhone-hosted operation are desired, sharing one M55 DSP core but using distinct target adapters.
+- Internal memory only; no SD card. Preserve all 13 existing patches.
+- Browser player, native iOS/AUv3 and physical firmware are distinct targets; no parity or compatibility claim without separate builds/tests.
+
+## Previously prioritised features
+- System 55 sound authenticity and correct module behaviour.
+- Working arpeggiator.
+- Sequencer write/record, playback, save/load and transport.
+- Functional virtual patch cables that change DSP routing.
+- Two-way RemoteFM1-compatible panel state over BLE and USB.
+- MIDI/audio and DAW integration, with native AUv3/GarageBand as a separate validation target.
+- Reliable iPhone test-tone and browser audio-start workflow.
+
+## Technical implementation priorities
+1. 921A→921B internal bank association; frequency/width buses are internal wiring, not user patch cables.
+2. 911 switch-state/S-TRIGGER envelope: T1→Emax, T2→Esus, hold while switch closed, T3 release after opening.
+3. Correct 921B FM/PWM/sync; replace the 904A one-pole placeholder with a documented 4-pole ladder model; add 904B and 914.
+4. Implement 903A, 960/961/962, 992–995 and remaining trigger/CV semantics.
+5. Remove audio-callback allocations and unbounded per-sample work; make event handling bounded and NOTE_OFF-safe.
+6. Implement clocked arp/sequencer and test timing/state persistence.
+7. Validate BLE, USB-MIDI, USB audio, iPhone-host and AUv3 independently on real targets.
+
+Treat these as recovered prior decisions and proposed implementation work, not as evidence of completed functionality. Use the linked backlog for sequencing, acceptance criteria and explicit exclusions.
