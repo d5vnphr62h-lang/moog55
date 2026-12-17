@@ -35,7 +35,7 @@ t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
   assert.strictEqual(L.decode([0xbe, 18, 60], c, {}).name, 'presets'); assert.strictEqual(L.decode([0xbe, 17, 64 + 63], c, {}).name, 'algorithm');
 });
 t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the RemoteFM1 map, relearn replaces', () => {
-  L.state.cfg.mode = 'abs';
+  L.state.cfg.learnMode = 'abs';
   const c = cfg(); assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').name, 'k1');
   assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').mode, 'abs', 'learn stores selected absolute mode'); assert.strictEqual(L.learnFrom([0x80, 60, 0], 'ARP'), null, 'note off is not learnable');
   assert.strictEqual(L.learnFrom([0xf8], 'k1'), null); assert.strictEqual(L.learnFrom([0xb0, 1, 5], 'nope'), null);
