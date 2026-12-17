@@ -65,3 +65,9 @@ Opmerking: de fabrikant van de FM-1 is **M-VAVE** (niet "M5"). De officiële SDK
 - **Web MIDI:** MDN https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API and browser support https://caniuse.com/midi. The API requires a secure context and permission; Safari on iOS is unsupported. Web MIDI does not expose a reliable transport-kind field, so USB/BLE labels derived from port names are hints only.
 
 No stock V16 panel-event capture or USB/BLE test has been performed on the owner's physical FM-1. See `docs/FM1_MIDI_TWOWAY_BLE.md` for the transport matrix and test protocol.
+
+
+### Stock V16 MIDI control addendum
+
+- M-VAVE official FM-1 V16 release notes (2026-10-21): https://forum.m-vave.com/topic/23. The release notes document external FX control on Effect Ch via CC70–93; CC1/2/4 modulation; CC7 master volume; CC11 expression; CC121 expression reset; and external keyboard LED control using Note On/Off notes 0–26 on Effect Ch. The notes explicitly state these LED messages do not trigger the synth.
+- This is inbound control of the stock FM-1, not evidence that the physical encoders or buttons transmit MIDI. M55 Pocket's optional key-LED mirror is ordinary MIDI, not RemoteFM1 SysEx.
