@@ -42,7 +42,8 @@ The repository owner currently has one repository visible under the GitHub accou
 14. `docs/MODULE_GRAPH_RUNTIME_SLICE.md)
 15. `docs/SYSTEM55_1974_CATALOG.md` (source-checked catalogue added in this documentation branch)
 16. `docs/GEMINI_START_HERE.md` (this collaboration guide)
-17. `docs/GEMINI_MOBILE_SOURCE_BUNDLE.md` is an older static RemoteFM1-only snapshot; do not treat it as the full current source tree.
+17. `docs/GEMINI_MOBILE_HANDOFF.md` is the consolidated mobile attachment with the key graph source and project guidance.
+18. `docs/GEMINI_MOBILE_SOURCE_BUNDLE.md` is an older static RemoteFM1-only snapshot; do not treat it as the full current source tree.
 
 Also inspect the actual implementation and tests. Documentation is not proof that a feature is implemented.
 
