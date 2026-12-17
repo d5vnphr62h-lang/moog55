@@ -3,8 +3,9 @@
  * on screen is a real connection. Live values (envelope, LFO, gate, sequencer step) come from the worklet meter. */
 'use strict';
 const LCD = (() => {
-  const C = { bg: '#050c0a', fg: '#c9f5e6', mint: '#89d8c1', dim: '#2b4f45', dim2: '#17302a', box: '#0b1b17', hi: '#e9fff7',
-              AUDIO: '#dcebe6', CV: '#5cc8ff', GATE: '#ffb454', TRIGGER: '#ff78b4', warn: '#ff6b5e' };
+  const C = { bg: '#07080a', fg: '#eef1f4', orange: '#e87d1e', orangeHi: '#ff9d3b', ochre: '#d99b43', ochreDark: '#2b1d10',
+              dim: '#5c4328', dim2: '#2b1d10', box: '#120e0b', hi: '#ff9d3b',
+              AUDIO: '#e87d1e', CV: '#e5a93c', GATE: '#c7b8a1', TRIGGER: '#b87324', warn: '#ff6b5e' };
   const F = (px, b) => `${b ? 'bold ' : ''}${px}px ui-monospace, Menlo, Consolas, monospace`;
   const COLX = [5, 52, 99, 146, 193], BOXW = 38;
   const Mo = () => M55MODEL;
@@ -41,13 +42,13 @@ const LCD = (() => {
   function box(ctx, mod, gm, st) {
     const m = Mo().MODULES[mod], g = gm(mod), on = st.hl.has(mod), dim = st.hl.size && !on;
     ctx.globalAlpha = dim ? 0.62 : 1;
-    ctx.fillStyle = on ? C.mint : C.box; ctx.strokeStyle = on ? C.hi : C.dim; ctx.lineWidth = on ? 1.5 : 1;
+    ctx.fillStyle = on ? C.orange : C.box; ctx.strokeStyle = on ? C.orangeHi : C.dim; ctx.lineWidth = on ? 1.5 : 1;
     ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = on ? '#08201a' : C.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = on ? '#1a1008' : C.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (st.mini) { ctx.font = F(8, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + g.h / 2 + 0.5); }
     else {
       ctx.font = F(9, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + 8);
-      ctx.font = F(7); ctx.fillStyle = on ? '#14463a' : '#6fae9d'; ctx.fillText(m.type, g.x + g.w / 2, g.y + 17);
+      ctx.font = F(7); ctx.fillStyle = on ? '#3b2512' : C.ochre; ctx.fillText(m.type, g.x + g.w / 2, g.y + 17);
     }
     /* live read-outs inside the box */
     const L = st.live;
@@ -69,10 +70,10 @@ const LCD = (() => {
       const lv = Math.min(1, Math.abs(v.live[c.live] === undefined ? 0 : v.live[c.live]) * Math.min(1, Math.abs(c.amount) * 1.2));
       const sel = v.cableSel && v.cableSel.from === c.from && v.cableSel.to === c.to;
       ctx.globalAlpha = sel ? 1 : (v.hl.size && !touched ? 0.28 : 0.45 + 0.55 * lv);
-      ctx.strokeStyle = sel ? C.hi : C[c.type]; ctx.lineWidth = sel ? 2.4 : (c.kind === 'normal' || c.kind === 'ctl' ? 0.9 : 1.4) + 1.2 * lv;
+      ctx.strokeStyle = sel ? C.orangeHi : C[c.type]; ctx.lineWidth = sel ? 2.4 : (c.kind === 'normal' || c.kind === 'ctl' ? 0.9 : 1.4) + 1.2 * lv;
       ctx.setLineDash(c.kind === 'ctl' ? [2, 2] : c.kind === 'depth' ? [4, 2] : []);
       ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.setLineDash([]);
-      const e = pts[pts.length - 1]; ctx.fillStyle = sel ? C.hi : C[c.type]; ctx.beginPath(); ctx.arc(e[0], e[1], mini ? 1.4 : 2, 0, 7); ctx.fill();
+      const e = pts[pts.length - 1]; ctx.fillStyle = sel ? C.orangeHi : C[c.type]; ctx.beginPath(); ctx.arc(e[0], e[1], mini ? 1.4 : 2, 0, 7); ctx.fill();
       ctx.globalAlpha = 1;
     }
     for (const m of mods) box(ctx, m, gm, st);
@@ -83,7 +84,7 @@ const LCD = (() => {
     switch (kind) { case 0: return Math.sin(2 * Math.PI * ph); case 1: return 4 * Math.abs(ph - 0.5) - 1; case 2: return 2 * ph - 1; default: return ph < pw ? 1 : -1; }
   }
   function gWave(ctx, kind, pw, x, y, w, h, cycles, lvl) {
-    ctx.strokeStyle = C.mint; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 1.5; ctx.beginPath();
     for (let i = 0; i <= w; i++) { const ph = ((i / w) * cycles) % 1, yy = y + h / 2 - waveShape(kind, ph, pw) * (h / 2 - 3) * (lvl == null ? 1 : lvl); i ? ctx.lineTo(x + i, yy) : ctx.moveTo(x, yy); }
     ctx.stroke();
   }
@@ -91,13 +92,13 @@ const LCD = (() => {
     const A = Math.log10(p.attack * 1000) / 4, D = Math.log10(p.decay * 1000) / 4, R = Math.log10(p.release * 1000) / 4;
     const tot = A + D + 0.35 + R, sx = (w - 8) / tot, y0 = y + h - 4, ys = y0 - p.sustain * (h - 10), yt = y + 4;
     const pts = [[x + 4, y0], [x + 4 + A * sx, yt], [x + 4 + (A + D) * sx, ys], [x + 4 + (A + D + .35) * sx, ys], [x + 4 + tot * sx, y0]];
-    ctx.strokeStyle = C.mint; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
     ctx.setLineDash([2, 2]); ctx.strokeStyle = C.dim; ctx.beginPath(); ctx.moveTo(x + 4, ys); ctx.lineTo(x + w - 4, ys); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = C.CV; ctx.fillRect(x + w - 6, y0 - env * (h - 8), 3, env * (h - 8) + 1);
     ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left'; ctx.fillText('A', pts[1][0] - 2, yt + 9); ctx.fillText('D', pts[2][0] - 2, ys - 3); ctx.fillText('R', pts[4][0] - 8, y0 - 3);
   }
   function gFilter(ctx, p, x, y, w, h) {
-    ctx.strokeStyle = C.mint; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6; ctx.beginPath();
     const k = p.res * 4.5;               /* same scale as the engine (D5): linear 4-pole ladder with feedback k */
     for (let i = 0; i <= w; i++) {
       const f = 20 * Math.pow(900, i / w), r = f / p.cutoff;
@@ -111,7 +112,7 @@ const LCD = (() => {
     const bw = w / items.length;
     items.forEach((it, i) => {
       const bx = x + i * bw + 4, bh = (h - 20) * it.v;
-      ctx.fillStyle = C.dim2; ctx.fillRect(bx, y + 4, bw - 8, h - 20); ctx.fillStyle = it.c || C.mint; ctx.fillRect(bx, y + 4 + (h - 20) - bh, bw - 8, bh);
+      ctx.fillStyle = C.dim2; ctx.fillRect(bx, y + 4, bw - 8, h - 20); ctx.fillStyle = it.c || C.orange; ctx.fillRect(bx, y + 4 + (h - 20) - bh, bw - 8, bh);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'center'; ctx.fillText(it.l, bx + (bw - 8) / 2, y + h - 6);
     });
   }
@@ -121,17 +122,17 @@ const LCD = (() => {
       const st = s.steps[i], bx = x + 4 + i * cw, inLen = i < s.len, play = v.live.stepIdx === i && v.live.stepKind === 'SEQ' && v.ctl.SEQ, cur = v.cursor === i;
       const bh = st.g ? 6 + (st.n - 24) / 72 * (h - 26) : 3;
       ctx.globalAlpha = inLen ? 1 : 0.3;
-      ctx.fillStyle = play ? C.TRIGGER : st.g ? (st.a ? C.GATE : C.mint) : C.dim; ctx.fillRect(bx + 1, y + h - 12 - bh, cw - 2, bh);
-      if (cur) { ctx.strokeStyle = C.hi; ctx.lineWidth = 1.3; ctx.strokeRect(bx, y + 1, cw, h - 11); }
+      ctx.fillStyle = play ? C.TRIGGER : st.g ? (st.a ? C.GATE : C.orange) : C.dim; ctx.fillRect(bx + 1, y + h - 12 - bh, cw - 2, bh);
+      if (cur) { ctx.strokeStyle = C.orangeHi; ctx.lineWidth = 1.3; ctx.strokeRect(bx, y + 1, cw, h - 11); }
       ctx.globalAlpha = 1; ctx.fillStyle = C.fg; ctx.font = F(6); ctx.textAlign = 'center'; ctx.fillText(String(i + 1), bx + cw / 2, y + h - 3);
     }
-    ctx.textAlign = 'left'; ctx.font = F(8, 1); ctx.fillStyle = C.hi;
+    ctx.textAlign = 'left'; ctx.font = F(8, 1); ctx.fillStyle = C.orangeHi;
     const st = s.steps[v.cursor]; ctx.fillText(`P${String(sq.pat + 1).padStart(2, '0')} STEP ${v.cursor + 1}  ${st.g ? Mo().noteName(st.n) : 'REST'}${st.a ? ' ACC' : ''}${v.rec ? '  ●REC' : ''}`, x + 4, y + 8);
   }
   function gS960(ctx, v, x, y, w, h) {
     const c = v.patch.s960, cw = (w - 26) / 8, L = v.live, run = v.ctl.S960 && L.stepKind === 'S960' && L.stepIdx >= 0;
     const pos = run ? L.stepIdx : -1, pcol = pos % 8, prow = Math.floor(pos / 8);
-    ctx.textAlign = 'left'; ctx.font = F(8, 1); ctx.fillStyle = C.hi;
+    ctx.textAlign = 'left'; ctx.font = F(8, 1); ctx.fillStyle = C.orangeHi;
     ctx.fillText(`960  CHAIN ${8 * c.chain}  ${c.clock.toFixed(1)}Hz  0V=${Mo().noteName(c.root)}${c.r3t ? '  R3=TIME' : ''}`, x + 4, y + 9);
     for (let r = 0; r < 3; r++) {
       const ry = y + 14 + r * 19; ctx.fillStyle = C.fg; ctx.font = F(7); ctx.fillText(`${r + 1}·${c.ranges[r]}V`, x + 3, ry + 11);
@@ -139,8 +140,8 @@ const LCD = (() => {
         const bx = x + 24 + k * cw, hgt = 3 + c.rows[r][k] / c.ranges[r] * 13, st = c.stage[k];
         ctx.fillStyle = C.dim2; ctx.fillRect(bx, ry, cw - 2, 16);
         const playing = run && pcol === k && (c.chain === 1 || r === (c.chain > 1 ? prow : 0) || r > 0);
-        ctx.fillStyle = st === 1 ? C.dim : playing ? C.TRIGGER : r === 0 ? C.mint : r === 1 ? C.CV : C.GATE; ctx.fillRect(bx, ry + 16 - hgt, cw - 2, hgt);
-        if (v.row === r && v.cursor % 8 === k) { ctx.strokeStyle = C.hi; ctx.lineWidth = 1.3; ctx.strokeRect(bx - .5, ry - .5, cw - 1, 17); }
+        ctx.fillStyle = st === 1 ? C.dim : playing ? C.TRIGGER : r === 0 ? C.orange : r === 1 ? C.CV : C.GATE; ctx.fillRect(bx, ry + 16 - hgt, cw - 2, hgt);
+        if (v.row === r && v.cursor % 8 === k) { ctx.strokeStyle = C.orangeHi; ctx.lineWidth = 1.3; ctx.strokeRect(bx - .5, ry - .5, cw - 1, 17); }
       }
     }
     ctx.font = F(7); ctx.fillStyle = C.fg; ctx.textAlign = 'center';
@@ -149,23 +150,23 @@ const LCD = (() => {
   function gArp(ctx, v, x, y, w, h) {
     const a = v.patch.arp, TR = M55TRANSPORT, held = v.held;
     const pat = TR.arpPattern(held, a.mode, a.oct);
-    ctx.textAlign = 'left'; ctx.font = F(9, 1); ctx.fillStyle = a.on ? C.hi : C.dim; ctx.fillText(`${a.on ? 'ARP ON' : 'ARP OFF'}  ${a.mode}  x${a.oct}oct  ${a.rate}`, x + 4, y + 12);
+    ctx.textAlign = 'left'; ctx.font = F(9, 1); ctx.fillStyle = a.on ? C.orangeHi : C.dim; ctx.fillText(`${a.on ? 'ARP ON' : 'ARP OFF'}  ${a.mode}  x${a.oct}oct  ${a.rate}`, x + 4, y + 12);
     ctx.font = F(8); ctx.fillStyle = C.fg; ctx.fillText(held.length ? 'held: ' + held.map(Mo().noteName).join(' ') : 'houd toetsen vast', x + 4, y + 26);
     const per = Math.min(10, pat.length), px = x + 4;
     for (let i = 0; i < Math.min(pat.length, 24); i++) {
       const bx = px + i * ((w - 8) / Math.min(24, Math.max(8, pat.length))), by = y + h - 8 - ((pat[i] - Math.min(...pat)) / Math.max(12, Math.max(...pat) - Math.min(...pat))) * (h - 44);
       const play = v.ctl.ARP && v.live.stepKind === 'ARP' && (v.live.stepIdx % pat.length) === i;
-      ctx.fillStyle = play ? C.TRIGGER : C.mint; ctx.fillRect(bx, by, Math.max(3, (w - 8) / Math.max(8, pat.length) - 2), 4);
+      ctx.fillStyle = play ? C.TRIGGER : C.orange; ctx.fillRect(bx, by, Math.max(3, (w - 8) / Math.max(8, pat.length) - 2), 4);
     }
   }
   function gScope(ctx, sc, x, y, w, h) {
-    ctx.strokeStyle = C.mint; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 1.2; ctx.beginPath();
     for (let i = 0; i < 256; i++) { const xx = x + i / 255 * w, yy = y + h / 2 - sc[i] * h * 1.4; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
     ctx.stroke();
   }
   function graphFor(ctx, v, x, y, w, h) {
     const p = v.patch.params, mod = v.focus, L = v.live;
-    ctx.fillStyle = '#071410'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = C.dim2; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+    ctx.fillStyle = C.box; ctx.fillRect(x, y, w, h); ctx.strokeStyle = C.dim2; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
     if (/^VCO/.test(mod)) { const n = +mod[3] - 1; gWave(ctx, p.wave[n], p.pw[n], x + 4, y + 4, w - 8, h - 8, 3, p.mix[n]); }
     else if (mod === 'EG') gAdsr(ctx, p, x, y, w, h, L.env);
     else if (mod === 'LFO') { gWave(ctx, p.lfoWave, .5, x + 4, y + 4, w - 8, h - 8, 2); ctx.fillStyle = C.CV; ctx.fillRect(x + w - 7, y + h / 2 - L.lfo * (h / 2 - 4) - 1, 4, 3); }
@@ -175,35 +176,35 @@ const LCD = (() => {
     else if (mod === 'S960') gS960(ctx, v, x, y, w, h);
     else if (mod === 'FX') gBars(ctx, [{ l: 'DRIVE', v: v.patch.fx.drive }, { l: 'DLY', v: v.patch.fx.dly.mix }, { l: 'REV', v: v.patch.fx.rev.mix }], x, y, w, h);
     else if (mod === 'MIX') gBars(ctx, [...p.mix.map((m, i) => ({ l: 'VCO' + (i + 1), v: m })), { l: 'NOISE', v: Math.min(1, p.noiseMix / 2) }], x, y, w, h);
-    else if (mod === 'VCA') { ctx.strokeStyle = C.mint; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 60, g = (p.vcaExp ? u * u : u) * p.vcaGain; const xx = x + 10 + u * (w - 20), yy = y + h - 8 - g * (h - 16); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left'; ctx.fillText('EG -> gain (' + (p.vcaExp ? 'EXP' : 'LIN') + ')', x + 6, y + 9); }
+    else if (mod === 'VCA') { ctx.strokeStyle = C.orange; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 60, g = (p.vcaExp ? u * u : u) * p.vcaGain; const xx = x + 10 + u * (w - 20), yy = y + h - 8 - g * (h - 16); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left'; ctx.fillText('EG -> gain (' + (p.vcaExp ? 'EXP' : 'LIN') + ')', x + 6, y + 9); }
     else gScope(ctx, L.scope, x + 2, y, w - 4, h);
   }
 
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
-    ctx.fillStyle = C.mint; ctx.fillRect(0, 0, 240, 16); ctx.fillStyle = '#06241c'; ctx.font = F(10, 1); ctx.textAlign = 'left';
+    ctx.fillStyle = C.box; ctx.fillRect(0, 0, 240, 16); ctx.strokeStyle = C.dim; ctx.strokeRect(0.5, 0.5, 239, 15); ctx.fillStyle = C.orangeHi; ctx.font = F(10, 1); ctx.textAlign = 'left';
     ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
-    ctx.strokeStyle = '#06241c'; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
+    ctx.strokeStyle = 'C.ochreDark'; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
   function bottomBar(ctx, v) {
-    ctx.fillStyle = C.dim2; ctx.fillRect(0, 224, 240, 16); ctx.fillStyle = C.mint; ctx.font = F(9, 1); ctx.textAlign = 'left';
+    ctx.fillStyle = C.dim2; ctx.fillRect(0, 224, 240, 16); ctx.fillStyle = C.orange; ctx.font = F(9, 1); ctx.textAlign = 'left';
     ctx.fillText(`${v.mode}${v.pages > 1 ? ` ${v.page + 1}/${v.pages}` : ''}`, 4, 235);
     ctx.fillStyle = v.msg ? C.GATE : C.fg; ctx.font = F(8); ctx.textAlign = 'center'; ctx.fillText(v.msg || '', 120, 235);
-    ctx.textAlign = 'right'; ctx.fillStyle = C.mint; ctx.font = F(9, 1);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.ochre; ctx.font = F(9, 1);
     ctx.fillText(`${v.patch.params.poly ? 'POLY' : 'MONO'}${v.ctl.SEQ ? ' ▶SEQ' : v.ctl.S960 ? ' ▶960' : v.ctl.ARP ? ' ▶ARP' : ''}${v.rec ? ' ●' : ''}`, 236, 235);
   }
   function strip(ctx, v) {
     const y = 166, cw = 60;
     for (let i = 0; i < 4; i++) {
-      const k = v.knobs[i], x = 1 + i * cw; ctx.fillStyle = (v.touched === i) ? '#16382f' : '#0a1a16'; ctx.fillRect(x + 1, y, cw - 2, 56);
-      ctx.strokeStyle = v.touched === i ? C.mint : C.dim2; ctx.strokeRect(x + 1.5, y + .5, cw - 3, 55);
+      const k = v.knobs[i], x = 1 + i * cw; ctx.fillStyle = (v.touched === i) ? C.ochreDark : C.box; ctx.fillRect(x + 1, y, cw - 2, 56);
+      ctx.strokeStyle = v.touched === i ? C.orangeHi : C.dim; ctx.strokeRect(x + 1.5, y + .5, cw - 3, 55);
       ctx.textAlign = 'left';
       if (!k) { ctx.fillStyle = C.dim; ctx.font = F(8); ctx.fillText('K' + (i + 1), x + 5, y + 12); ctx.fillText('—', x + 5, y + 34); continue; }
-      ctx.fillStyle = '#7fbfae'; ctx.font = F(7); ctx.fillText(k.mod, x + 5, y + 10);
+      ctx.fillStyle = C.ochre; ctx.font = F(7); ctx.fillText(k.mod, x + 5, y + 10);
       ctx.fillStyle = C.fg; ctx.font = F(8, 1); ctx.fillText(k.label.slice(0, 8), x + 5, y + 21);
-      ctx.fillStyle = C.hi; ctx.font = F(k.text.length > 6 ? 10 : 13, 1); ctx.fillText(k.text, x + 5, y + 38);
-      ctx.fillStyle = C.dim2; ctx.fillRect(x + 5, y + 46, cw - 12, 4); ctx.fillStyle = C.mint; ctx.fillRect(x + 5, y + 46, (cw - 12) * Math.min(1, Math.max(0, k.norm)), 4);
+      ctx.fillStyle = C.orangeHi; ctx.font = F(k.text.length > 6 ? 10 : 13, 1); ctx.fillText(k.text, x + 5, y + 38);
+      ctx.fillStyle = C.ochreDark; ctx.fillRect(x + 5, y + 46, cw - 12, 4); ctx.fillStyle = C.orange; ctx.fillRect(x + 5, y + 46, (cw - 12) * Math.min(1, Math.max(0, k.norm)), 4);
     }
   }
   function list(ctx, v) {
