@@ -7,7 +7,7 @@
 
 ## Authority update — 2026-12-17
 
-- M55-authored core code: **MPL-2.0** (owner delegated the licence choice).
+- M55-authored core code: **MPL-2.0** (owner delegated the licence choice). This does not automatically cover the verbatim-derived portions of `web/index.html` and `web/style.css`; the original supplied HTML has no explicit licence, so confirm rights or replace/clear those portions before distribution.
 - RemoteFM1 reuse remains file/commit-specific: only eligible files explicitly marked MPL-2.0; preserve their notices. GPL-3.0-only RemoteFM1 files are not copied into the MPL core.
 - Preferred future firmware base: `charlesvestal/fm1-base` (MPL-2.0, beta); pin its exact commit and BSP submodule before use. Do not enable GPL-only Ableton Link in an MPL build.
 - M-VAVE `fm1_open` is reference material, not the preferred base; its APP is GPLv3 with a specific SDK linking exception and the binary engine SDK has separate terms.
