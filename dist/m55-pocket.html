@@ -2609,7 +2609,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       if (S.midiOut && old) FM1LINK.allNotesOff(c.noteChannel, old);
       if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, old);
       FM1LINK.selectOutput(e.target.value);
-      if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
+      if (c.keyLedMirror) {
+        for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
+        for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, c.keyLedChannel, c.outputId);
+      }
       drawMon();
     };
     $('#mon-note-ch').onchange = (e) => { const old = c.noteChannel, next = Math.max(1, Math.min(16, Number(e.target.value) || 1)); if (S.midiOut) FM1LINK.allNotesOff(old); c.noteChannel = next; FM1LINK.save(); drawMon(); };
@@ -2625,7 +2628,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       const old = c.keyLedChannel, next = Math.max(1, Math.min(16, Number(e.target.value) || 1));
       if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, old, c.outputId);
       c.keyLedChannel = next;
-      if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, next, c.outputId);
+      if (c.keyLedMirror) {
+        for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, next, c.outputId);
+        for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, next, c.outputId);
+      }
       FM1LINK.save(); drawMon();
     };
     $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
@@ -2637,7 +2643,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   }
   FM1LINK.state.onChange = () => { const active = document.activeElement; if (mon.style.display === 'block' && (!active || (active.id !== 'mon-in' && active.id !== 'mon-out' && active.id !== 'mon-led-ch' && active.id !== 'mon-note-ch'))) drawMon(); };
   FM1LINK.state.onDisconnect = () => { releaseAll(); };
-  FM1LINK.state.onOutputReconnect = () => { if (S.midiOut) FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel); if (FM1LINK.state.cfg.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId); };
+  FM1LINK.state.onOutputReconnect = () => { if (S.midiOut) FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel); if (FM1LINK.state.cfg.keyLedMirror) {
+    for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
+    for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
+  } };
   FM1LINK.state.onEvent = (ev) => {
     if (!ev) return;
     if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
