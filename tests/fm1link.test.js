@@ -69,6 +69,12 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.send([0xb0, 7, 9], 'all'), 2, 'broadcast requires an explicit all-target argument');
   got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-fm1'), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 123, 0]]], 'all-notes-off targets only the selected FM-1 output');
   got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-iac'), 0); assert.deepStrictEqual(got, [], 'FM-1 All Notes Off must not target an unrelated MIDI output');
+  got.length = 0;
+  L.state.cfg.outputId = 'out-iac';
+  assert.strictEqual(L.noteOn(2, 64, 88, true, 'out-fm1'), 1, 'captured FM-1 route can be addressed independently of current selection');
+  L.state.cfg.outputId = 'out-fm1';
+  assert.strictEqual(L.noteOff(2, 64, true, 'out-fm1'), 1, 'Note Off can use captured output and channel after selection changes');
+  assert.deepStrictEqual(got, [['fm1', [0x91, 64, 88]], ['fm1', [0x81, 64, 0]]], 'captured route pairing never leaks to the newly selected non-FM-1 port');
   got.length = 0; assert.strictEqual(L.sendKeyLed(0, true, 16), 1); assert.deepStrictEqual(got, [['fm1', [0x9f, 0, 127]]], 'stock V16 key LED on uses note 0 on Effect Ch');
   got.length = 0; assert.strictEqual(L.sendKeyLed(26, false, 16), 1); assert.deepStrictEqual(got, [['fm1', [0x8f, 26, 0]]], 'stock V16 key LED off uses Note Off 26');
   assert.strictEqual(L.sendKeyLed(27, true, 16), 0, 'key LED index is bounded to 0..26');
