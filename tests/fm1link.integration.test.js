@@ -76,7 +76,6 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(FM1LINK.selectInput('in-b'), true, 'switching input is explicit');
     assert.deepStrictEqual(lostInputs, ['in-a'], 'switching selected input notifies UI to release held notes');
     assert.strictEqual(inputA.onmidimessage, null, 'previous input is detached when selection changes');
-    assert.strictEqual(inputLostCount, 1, 'input-loss callback fires when the selected input changes');
     assert.strictEqual(typeof inputB.onmidimessage, 'function', 'only newly selected input is attached');
     assert.strictEqual(FM1LINK.selectOutput('out-c'), true, 'BLE output can be selected explicitly');
     sent.length = 0;
@@ -89,15 +88,12 @@ const FM1LINK = require('../web/fm1link.js');
     inputs.delete('in-b'); access.onstatechange({});
     assert.strictEqual(inputB.onmidimessage, null, 'disconnected selected input is detached');
     assert.strictEqual(FM1LINK.state.cfg.inputId, selectedInputId, 'selection is retained for reconnect without silently switching to USB');
-    assert.strictEqual(inputLostCount, 2, 'input-loss callback fires when the selected input disconnects');
-    bleOut.state = 'disconnected'; access.onstatechange({});
-    assert.strictEqual(outputReadyCount, 0, 'output-ready callback does not fire while selected output is disconnected');
-    bleOut.state = 'connected'; access.onstatechange({});
-    assert.strictEqual(outputReadyCount, 1, 'output-ready callback fires when the selected output reconnects');
     assert.deepStrictEqual(lostInputs, ['in-a', 'in-b'], 'disconnecting selected input notifies UI to release held notes');
-    FM1LINK.selectOutput('out-c'); bleOut.state = 'disconnected'; access.onstatechange({});
+    FM1LINK.selectOutput('out-c');
+    bleOut.state = 'disconnected'; access.onstatechange({});
+    assert.deepStrictEqual(readyOutputs, [], 'output-ready callback does not fire while selected output is disconnected');
     bleOut.state = 'connected'; access.onstatechange({});
-    assert(readyOutputs.includes('out-c'), 'selected output reconnect notifies UI to clear stuck notes/LEDs');
+    assert.deepStrictEqual(readyOutputs, ['out-c'], 'selected output reconnect notifies UI to clear stuck notes/LEDs');
 
     console.log('FM1LINK integration tests passed');
   } finally {
