@@ -29,7 +29,7 @@ Keep M55 Pocket in one repository for now. Split a component into another reposi
 | `feedback/results/` | Accepted test results and owner/device evidence | Do not mix unverified third-party reports into this folder. |
 | `review/` | Audit findings, diffs and historical review material | Review material is not production source. |
 | `review/patches_v0.6/` | Earlier patch snapshots | These 13 files differ from the current `patches/` files. They are historical snapshots, not redundant duplicates; do not delete or overwrite them. |
-| `reference/` | External/reference material | Keep provenance, source URL, commit/version and licence alongside copied material. |
+| `reference/` | External/reference material | Keep provenance, source URL, commit/version and licence alongside copied material; canonical original player copy is documented in `reference/README.md`. |
 | `feedback/` | Collaboration and test feedback | Keep the inbox separate from verified results. |
 | `.github/` | CI, deployment and contributor instructions | Every workflow must state exactly what it builds/tests and on which target. |
 
@@ -41,6 +41,7 @@ Keep M55 Pocket in one repository for now. Split a component into another reposi
 4. **Generated and source files coexist.** Keep `dist/` as a build output required by Pages, but make `web/`, `engine-c/`, `patches/` and `tools/` the editable sources.
 5. **The repository has stacked pull requests.** PR #16 is based on PR #13's branch; PR #17 is based on PR #16; PR #15 is also based on PR #13. Review those in dependency order. Do not merge a child PR into `main` before its base is merged or deliberately retargeted.
 6. **Old patch snapshots are not duplicates.** The SHA-1 blob IDs of all 13 files in `review/patches_v0.6/` differ from their current counterparts in `patches/`. Retain both generations until an explicit archive policy exists.
+7. **One exact duplicate reference file was removed in this PR.** `reference/original_fm1_player.html` had the same blob SHA as `reference/original/fm1-system55-webplayer.original.html`; the latter is the canonical preserved copy. The audit found no repository references to the duplicate path.
 
 ## 4. Branch and pull-request inventory
 
