@@ -35,8 +35,8 @@ const FM1LINK = require('../web/fm1link.js');
     inputA.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) });
     assert(FM1LINK.state.log.some(line => line.includes('FM-1 &lt;sv')), 'monitor log must not reintroduce raw port markup');
 
-    assert.strictEqual(FM1LINK.noteOn(1, 60, 100, true), 1, 'test note should target one FM-1 output');
-    assert.deepStrictEqual(sent, [['fm1', [0x90, 60, 100]]], 'test note must not reach unrelated MIDI outputs');
+    assert.strictEqual(FM1LINK.noteOn(1, 60, 100), 1, 'default output should target one FM-1 port only');
+    assert.deepStrictEqual(sent, [['fm1', [0x90, 60, 100]]], 'default output must not broadcast to unrelated ports or duplicate USB/BLE FM-1 ports');
 
     // A device appearing after permission grant must be visible after statechange.
     inputs.set('in-b', { name: '<b>Second Input</b>', state: 'connected', onmidimessage: null });
