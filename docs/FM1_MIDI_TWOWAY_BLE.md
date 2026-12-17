@@ -1,7 +1,7 @@
 # Physical FM-1 ↔ M55 Pocket: USB-C and BLE-MIDI transport
 
 **Status date:** 2026-12-17  
-**Implementation branch:** `feature/fm1-midi-port-select-led-2026-12-17`  
+**Implementation status:** merged into `main` through PRs #42 and #38  
 **Scope:** browser-side MIDI transport for the existing M55 Pocket player. No firmware flashing, no RemoteFM1 SysEx implementation and no hardware claims.
 
 ## 1. Findings: three separate firmware/protocol families
@@ -119,34 +119,11 @@ No firmware flash is part of this test. No recovery procedure is assumed. Do not
 - Web MIDI browser support data: https://caniuse.com/midi
 - Android Bluetooth MIDI service implementation and UUIDs: https://android.googlesource.com/platform/frameworks/base/+/master/media/packages/BluetoothMidiService/src/com/android/bluetoothmidiservice/BluetoothMidiDevice.java
 
-## 7. Host verification (2026-12-17)
+## 7. Host and deployment verification (2026-12-17)
 
-GitHub Actions run #39 (`50177207416`) on an earlier transport slice completed successfully. The profile split and optional key-LED mirror were added afterwards; their latest validation is recorded in the PR and must pass a new Actions run before merge:
-- standalone bundle rebuilt from the source files and matched the committed `dist/m55-pocket.html` exactly;
-- complete `sh tests/run_all.sh` completed with exit 0;
-- FM1LINK unit and integration tests passed on run #39 for explicit input/output selection, disconnect handling, and USB/BLE duplicate prevention. Additional tests cover stock-profile decoding, explicit port selection, disconnect/reconnect, and V16 key-LED messages;
-- C-engine regression tests, 911 contour tests, sanitizers, C++17 header check and C/JS parity checks passed.
-- the optional headless Chromium UI smoke test was skipped because Playwright is not installed on the runner.
+- PR #38 follow-up run #113 (`50181836277`) **passed**: standalone bundle rebuilt and matched the committed file; complete `sh tests/run_all.sh` passed, including C/JS parity, 911 tests, sanitizers, C++17 header and FM1LINK unit/integration tests.
+- Main push run #114 (`50182021823`) **passed** the same standalone rebuild and full host suite after merge.
+- GitHub Pages deployment run #33 (`50182021777`) **succeeded**. The Pages workflow was not changed: it still deploys `dist/m55-pocket.html` as `_site/index.html` on pushes to `main`. Therefore the existing Pages address remains the deployment target; no new site or URL was created.
+- The optional Playwright UI smoke test was skipped because Playwright is not installed on the runner.
 
-**Evidence boundary:** CI validates host-side code and mocks. It does not prove the owner's stock V16 panel output, BLE advertisement, iOS browser support, USB host compatibility, or physical FM-1 behavior.
-
-
-## MIDI OUT note channel and key LED channel
-
-The **NOTE CH** selector controls the channel used by the virtual keyboard, sequencer and arpeggiator when MIDI OUT is enabled. Set it to the FM-1's GLO → Note Channel. The separate **EFFECT CH** selector is used only for the V16 key LED mirror. MIDI OUT is off by default; changing the selected output while MIDI OUT is active sends All Notes Off to the previous output before switching. USB and BLE are never merged into one input stream.
-
-
-## 8. Android tester checklist (10–15 minutes)
-
-Use the existing published M55 Pocket URL in current Android Chrome. Do not flash or change FM-1 firmware.
-
-1. **USB-C first:** power on the FM-1, connect it to the Android phone using a known data-capable USB-C/OTG cable. Open the page, tap FM-1 / MIDI, grant MIDI permission, and record the exact input/output port names shown.
-2. **Select ports explicitly:** choose the FM-1 USB input and output. Confirm STOCK MIDI profile. Set NOTE CH to the FM-1 GLO → Note Channel; set EFFECT CH to the FM-1 GLO → Effect Channel.
-3. **Input test:** with MIDI OUT off, press/release several physical FM-1 keys. Confirm the virtual M55 responds once per press/release and no duplicate notes occur. Also test the FM-1 arpeggiator or sequencer if practical.
-4. **Output test:** switch MIDI OUT on. Tap several virtual M55 keys, then play the virtual sequencer/arpeggiator. Confirm the FM-1 internal synth receives the notes and releases them. Switch MIDI OUT off; confirm no notes remain stuck (CC123 All Notes Off).
-5. **LED test:** enable KEY LED MIRROR. Press and release virtual keys; confirm the corresponding FM-1 key LEDs light and clear. Disable mirror and confirm all 27 LEDs clear.
-6. **BLE separately:** disconnect USB, pair the FM-1 through Android Bluetooth settings, reconnect in the MIDI monitor and explicitly select the BLE input/output. Repeat the input and output tests.
-7. **Reconnect/dual-port check:** if both USB and BLE are visible, leave only one selected input and output. Disconnect the selected route and reconnect it. Confirm the page does not silently switch to the other route and that held notes/LEDs are cleared.
-8. **Return data:** send a screenshot of the MIDI monitor, exact port names, which tests passed/failed, and the last 20 raw MIDI log lines. Include Android version and Chrome version.
-
-Do not assume that a missing USB or BLE port means the FM-1 is defective: Android OTG power, cable data support, pairing state and the browser's Web MIDI permission can all affect enumeration. Test USB and BLE separately before simultaneous visibility.
+**Evidence boundary:** CI validates host-side code and mocked Web MIDI behavior. It does not prove the owner's stock V16 panel output, BLE advertisement, iOS browser support, USB host compatibility, or physical FM-1 behavior. Physical Android/USB/BLE testing remains outstanding.
