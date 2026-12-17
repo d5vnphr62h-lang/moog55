@@ -133,7 +133,7 @@ GitHub Actions run #39 (`50177207416`) on an earlier transport slice completed s
 
 ## MIDI OUT note channel and key LED channel
 
-The **NOTE CH** selector controls the channel used by the virtual keyboard, sequencer and arpeggiator when MIDI OUT is enabled. Set it to the FM-1's GLO → Note Channel. The separate **EFFECT CH** selector is used only for the V16 key LED mirror. MIDI OUT is off by default; changing the selected output while MIDI OUT is active sends All Notes Off to the previous output before switching. USB and BLE are never merged into one input stream.
+The **NOTE CH** selector controls the channel used by the virtual keyboard, sequencer and arpeggiator when MIDI OUT is enabled. Set it to the FM-1's GLO → Note Channel. The separate **EFFECT CH** selector is used only for the V16 key LED mirror. MIDI OUT is off by default and is enabled only when the selected output is recognized as an FM-1. Changing the selected output while MIDI OUT is active sends All Notes Off to the previous output before switching. Each held key/test note captures its output ID and channel so Note Off is sent to the same route as Note On. USB and BLE are never merged into one input stream.
 
 
 ## 8. Android tester checklist (10–15 minutes)
