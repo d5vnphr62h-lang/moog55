@@ -185,7 +185,7 @@ const LCD = (() => {
     ctx.fillStyle = C.box; ctx.fillRect(0, 0, 240, 16); ctx.strokeStyle = C.dim; ctx.strokeRect(0.5, 0.5, 239, 15); ctx.fillStyle = C.orangeHi; ctx.font = F(10, 1); ctx.textAlign = 'left';
     ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
-    ctx.strokeStyle = 'C.ochreDark'; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
+    ctx.strokeStyle = C.ochreDark; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
   function bottomBar(ctx, v) {
     ctx.fillStyle = C.dim2; ctx.fillRect(0, 224, 240, 16); ctx.fillStyle = C.orange; ctx.font = F(9, 1); ctx.textAlign = 'left';
