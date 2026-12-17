@@ -122,6 +122,7 @@ const FM1LINK = (() => {
   const noteOn = (ch, note, vel, onlyFm1) => send(bytesFor('on', ch, note, vel == null ? 100 : vel), onlyFm1 !== false), noteOff = (ch, note, onlyFm1) => send(bytesFor('off', ch, note), onlyFm1 !== false), cc = (ch, num, val, onlyFm1) => send(bytesFor('cc', ch, num, val), onlyFm1 !== false);
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, bytesFor, escapeHTML };
+  const allNotesOff = (ch) => cc(ch == null ? 1 : ch, 123, 0);
+  return { decode, handle, connect, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, bytesFor, escapeHTML };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
