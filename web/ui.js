@@ -82,7 +82,7 @@
     } else if (S.rec && S.mode === 'SEQ') {
       const st = S.patch.seq.patterns[S.patch.seq.pat].steps[S.cursor]; st.n = clamp(note, 24, 96); st.g = 1; S.cursor = (S.cursor + 1) % Math.max(1, S.patch.seq.patterns[S.patch.seq.pat].len);
     }
-    if (!S.patch.arp.on) { e.direct = true; A.noteOn(note, vel || 100); if (e.midiOut) FM1LINK.noteOn(1, note, vel || 100); }
+    if (!S.patch.arp.on) { e.direct = true; A.noteOn(note, vel || 100); if (e.midiOut) FM1LINK.noteOn(FM1LINK.state.cfg.noteChannel, note, vel || 100); }
   }
   function releaseNote(id) {
     const e = keyDown.get(id); if (!e) return; keyDown.delete(id);
@@ -263,7 +263,7 @@
     };
     $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
     $('#mon-test').onclick = () => { const outId = FM1LINK.state.cfg.outputId; FM1LINK.noteOn(c.noteChannel, 60, 100, true, outId); setTimeout(() => FM1LINK.noteOff(c.noteChannel, 60, true, outId), 300); };
-    $('#mon-midiout').onclick = () => { if (!c.outputId) return; S.midiOut = !S.midiOut; if (!S.midiOut) FM1LINK.allNotesOff(1); flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
+    $('#mon-midiout').onclick = () => { if (!c.outputId) return; S.midiOut = !S.midiOut; if (!S.midiOut) FM1LINK.allNotesOff(c.noteChannel); flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
     $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1'); if (t) { if (!FM1LINK.learn(t)) flash('ONGELDIGE LEERDOELNAAM', 2200); } };
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
     $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (FM1LINK.validEncoderOrder(l)) { c.encoders = l; FM1LINK.save(); drawMon(); } else flash('ONGELDIGE ENCODER-VOLGORDE', 2200); } };
