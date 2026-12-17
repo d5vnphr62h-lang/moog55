@@ -1,0 +1,58 @@
+#include "m55_911.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+
+static float run(m55_911_state_t *s, const m55_911_params_t *p, bool gate, bool trig, int n, float dt) {
+    float y = 0.0f;
+    for (int i = 0; i < n; ++i) { y = m55_911_process(s, p, gate, trig, dt); assert(isfinite(y) && y >= 0.0f && y <= 1.0f); }
+    return y;
+}
+int main(void) {
+    const float dt = 0.001f;
+    const m55_911_params_t p = { .delay_s=0.010f, .attack_s=0.020f, .decay_s=0.030f, .sustain=0.4f, .release_s=0.050f };
+    m55_911_state_t a, b;
+    m55_911_init(&a); m55_911_init(&b);
+
+    assert(run(&a, &p, true, false, 5, dt) == 0.0f);
+    assert(a.stage == M55_911_DELAY);
+    (void)run(&a, &p, true, false, 10, dt);
+    assert(a.stage == M55_911_ATTACK);
+    assert(run(&a, &p, true, false, 10, dt) > 0.0f);
+    assert(a.level < 1.0f);
+    (void)run(&a, &p, true, false, 10, dt);
+    assert(a.stage == M55_911_DECAY && fabsf(a.level - 1.0f) < 1e-6f);
+    (void)run(&a, &p, true, false, 30, dt);
+    assert(a.stage == M55_911_SUSTAIN && fabsf(a.level - 0.4f) < 1e-6f);
+
+    (void)run(&a, &p, false, false, 1, dt);
+    assert(a.stage == M55_911_RELEASE);
+    (void)run(&a, &p, false, false, 25, dt);
+    assert(a.level > 0.0f && a.level < 0.4f);
+    (void)run(&a, &p, false, false, 30, dt);
+    assert(a.stage == M55_911_IDLE && a.level == 0.0f);
+
+    /* A trigger edge retriggers only its own generator while gate remains high. */
+    (void)run(&a, &p, true, false, 70, dt);
+    assert(a.stage == M55_911_SUSTAIN);
+    (void)run(&a, &p, true, true, 1, dt);
+    assert(a.stage == M55_911_DELAY && a.elapsed_s == dt);
+    (void)run(&a, &p, true, true, 5, dt); /* held trigger is not a repeated edge */
+    assert(a.stage == M55_911_DELAY);
+
+    /* Two instances have independent timing and levels (EG-A / EG-B). */
+    const m55_911_params_t fast = { .delay_s=0, .attack_s=0.005f, .decay_s=0.005f, .sustain=0.8f, .release_s=0.01f };
+    (void)run(&a, &fast, true, false, 8, dt);
+    (void)run(&b, &p, true, false, 8, dt);
+    assert(a.level > b.level);
+    assert(a.stage != b.stage || fabsf(a.level - b.level) > 0.01f);
+
+    /* Zero-time segments and invalid dt/parameters stay finite and bounded. */
+    m55_911_init(&a);
+    const m55_911_params_t instant = {0,0,0,1,0};
+    (void)run(&a, &instant, true, false, 4, dt);
+    assert(a.level == 1.0f && a.stage == M55_911_SUSTAIN);
+    (void)m55_911_process(&a, &instant, false, false, NAN);
+    puts("911 contour tests passed");
+    return 0;
+}
