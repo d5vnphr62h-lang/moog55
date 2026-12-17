@@ -37,7 +37,7 @@
     flash(p.origin.status);
   }
   const tr = new TR.Transport({
-    now: () => A.now(), noteOn: (n, v, w) => { A.noteOn(n, v, w); if (S.midiOut) FM1LINK.noteOn(1, n, v); }, noteOff: (n, w) => { A.noteOff(n, w); if (S.midiOut) FM1LINK.noteOff(1, n); },
+    now: () => A.now(), noteOn: (n, v, w) => { A.noteOn(n, v, w); if (S.midiOut) FM1LINK.noteOn(FM1LINK.state.cfg.noteOutChannel, n, v, true); }, noteOff: (n, w) => { A.noteOff(n, w); if (S.midiOut) FM1LINK.noteOff(FM1LINK.state.cfg.noteOutChannel, n, true); },
     getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.patch.s960, transpose: S.oct * 12 }),
     ext: (i, v, w) => A.ext(i, v, w), onHalt: () => { S.ctl.S960 = false; S.ctl.SEQ = false; flash('STOP (960)'); },
     onStep: (st) => S.stepQ.push(st), rand: Math.random,
@@ -72,7 +72,8 @@
   function pressNote(id, phys, vel, routeMidi) {
     if (keyDown.has(id)) return;
     const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
-    const e = { phys, note, direct: false, midiOut: !!routeMidi && S.midiOut && !S.patch.arp.on }; keyDown.set(id, e);
+    const midiCfg = FM1LINK.state.cfg;
+    const e = { phys, note, direct: false, midiOut: !!routeMidi && S.midiOut && !S.patch.arp.on, midiOutChannel: midiCfg.noteOutChannel, midiOutPortId: midiCfg.outputId }; keyDown.set(id, e);
     const linkCfg = FM1LINK.state.cfg;
     if (linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) {
       const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId;
@@ -85,14 +86,14 @@
     } else if (S.rec && S.mode === 'SEQ') {
       const st = S.patch.seq.patterns[S.patch.seq.pat].steps[S.cursor]; st.n = clamp(note, 24, 96); st.g = 1; S.cursor = (S.cursor + 1) % Math.max(1, S.patch.seq.patterns[S.patch.seq.pat].len);
     }
-    if (!S.patch.arp.on) { e.direct = true; A.noteOn(note, vel || 100); if (e.midiOut) FM1LINK.noteOn(1, note, vel || 100); }
+    if (!S.patch.arp.on) { e.direct = true; A.noteOn(note, vel || 100); if (e.midiOut) FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, true, e.midiOutPortId); }
   }
   function releaseNote(id) {
     const e = keyDown.get(id); if (!e) return; keyDown.delete(id);
     if (e.keyLed) FM1LINK.sendKeyLed(e.keyLed.index, false, e.keyLed.channel, e.keyLed.outputId);
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
-    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(1, e.note);
+    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
   const noteAt = (x, y) => { const el = document.elementFromPoint(x, y), k = el && el.closest && el.closest('[data-note]'); return k ? +k.dataset.note : null; };
