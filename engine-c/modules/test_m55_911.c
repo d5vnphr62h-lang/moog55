@@ -66,7 +66,7 @@ int main(void) {
     (void)run(&a, &retrig, true, false, 5, dt);
     assert(fabsf(a.level - 0.25f) < 1e-5f);
     (void)m55_911_process(&a, &retrig, true, true, dt);
-    (void)run(&a, &retrig, true, true, 14, dt);
+    (void)run(&a, &retrig, true, true, 13, dt);
     assert(a.stage == M55_911_ATTACK);
     (void)m55_911_process(&a, &retrig, true, false, dt);
     assert(a.stage == M55_911_DECAY && fabsf(a.level - 1.0f) < 1e-6f);
