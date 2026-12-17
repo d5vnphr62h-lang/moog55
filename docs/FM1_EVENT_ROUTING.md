@@ -60,7 +60,7 @@ Rules:
 2. A Note Off may release only the matching owner's note on the route captured at Note On.
 3. A sequencer Note Off must not silence a same-pitch note held by the local keyboard or external MIDI.
 4. Output/channel changes must clean up the old route before changing configuration. Future Note Off events must not be redirected to the new route.
-5. Disconnect, STOP and PANIC must release the affected owners/routes deterministically. Cleanup must not send a broad CC123 to unrelated MIDI devices or channels.
+5. Input and selected-output disconnect, STOP and PANIC must invalidate or release the affected owners/routes deterministically; a disconnected output must not retain stale route ownership until a later reconnect. Cleanup must not send a broad CC123 to unrelated MIDI devices or channels.
 6. Repeated same-pitch notes require a defined overlap policy. The web transport currently schedules gates by pitch; the external MIDI adapter therefore keeps a FIFO of successful route captures per pitch. A future unified router should replace this adapter-local bookkeeping with explicit owner tokens.
 
 The current PR #45 code work hardens the webplayer's existing sequencer and virtual-key paths. It is not yet a full cross-source ownership implementation inside the DSP engine.
