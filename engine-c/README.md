@@ -24,7 +24,7 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 
 ## 911 five-stage contour primitive (new)
 
-- `modules/m55_911.c/.h` implements delay, attack, decay, sustain and release with caller-owned state.
+- `modules/m55_911.c/.h` implements linear delay, attack, decay, sustain and release with caller-owned state. It is a 911-inspired first slice, not yet a historically accurate RC-curve model.
 - Gate rising starts a contour; gate falling releases it; a rising trigger retriggers while the gate is held.
 - Each 911 instance has independent state. The API is allocation-free and processes one sample per call; callers can keep separate EG-A and EG-B instances per voice.
 - The matching scalar implementation is exported by the AudioWorklet for JS tests. This commit adds the module and parity-oriented behavior tests; it does not yet switch the production render path or alter legacy patch behavior. EG-A/EG-B routing is the next integration step.
