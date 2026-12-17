@@ -41,6 +41,7 @@ int main(void) {
     assert(a.stage == M55_911_DELAY);
 
     /* Two instances have independent timing and levels (EG-A / EG-B). */
+    m55_911_init(&a); m55_911_init(&b);
     const m55_911_params_t fast = { .delay_s=0, .attack_s=0.005f, .decay_s=0.005f, .sustain=0.8f, .release_s=0.01f };
     (void)run(&a, &fast, true, false, 8, dt);
     (void)run(&b, &p, true, false, 8, dt);
