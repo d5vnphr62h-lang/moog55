@@ -49,7 +49,7 @@ const FM1LINK = (() => {
     const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1;
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
-    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
+    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.mode };
     if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
