@@ -2305,7 +2305,8 @@ const FM1LINK = (() => {
   const noteOn = (ch, note, vel, onlyFm1) => send(bytesFor('on', ch, note, vel == null ? 100 : vel), onlyFm1 !== false), noteOff = (ch, note, onlyFm1) => send(bytesFor('off', ch, note), onlyFm1 !== false), cc = (ch, num, val, onlyFm1) => send(bytesFor('cc', ch, num, val), onlyFm1 !== false);
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, bytesFor, escapeHTML };
+  const allNotesOff = (ch) => cc(ch == null ? 1 : ch, 123, 0);
+  return { decode, handle, connect, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, bytesFor, escapeHTML };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 
@@ -2329,7 +2330,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   const S = {
     idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
-    acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false,
+    acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
@@ -2350,7 +2351,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     flash(p.origin.status);
   }
   const tr = new TR.Transport({
-    now: () => A.now(), noteOn: (n, v, w) => A.noteOn(n, v, w), noteOff: (n, w) => A.noteOff(n, w),
+    now: () => A.now(), noteOn: (n, v, w) => { A.noteOn(n, v, w); if (S.midiOut) FM1LINK.noteOn(1, n, v); }, noteOff: (n, w) => { A.noteOff(n, w); if (S.midiOut) FM1LINK.noteOff(1, n); },
     getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.patch.s960, transpose: S.oct * 12 }),
     ext: (i, v, w) => A.ext(i, v, w), onHalt: () => { S.ctl.S960 = false; S.ctl.SEQ = false; flash('STOP (960)'); },
     onStep: (st) => S.stepQ.push(st), rand: Math.random,
@@ -2382,10 +2383,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   });
   [25, 43.75, 68.75, 87.5].forEach(p => { const d = document.createElement('div'); d.className = 'key-dot'; d.style.left = p + '%'; $('#black-keys').appendChild(d); });
 
-  function pressNote(id, phys, vel) {
+  function pressNote(id, phys, vel, routeMidi) {
     if (keyDown.has(id)) return;
     const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
-    const e = { phys, note, direct: false }; keyDown.set(id, e);
+    const e = { phys, note, direct: false, midiOut: !!routeMidi && S.midiOut }; keyDown.set(id, e);
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
     if (S.rec && S.mode === 'SEQ' && S.patch.seq.kind === '960') {
@@ -2393,27 +2394,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     } else if (S.rec && S.mode === 'SEQ') {
       const st = S.patch.seq.patterns[S.patch.seq.pat].steps[S.cursor]; st.n = clamp(note, 24, 96); st.g = 1; S.cursor = (S.cursor + 1) % Math.max(1, S.patch.seq.patterns[S.patch.seq.pat].len);
     }
-    if (!S.patch.arp.on) { e.direct = true; A.noteOn(note, vel || 100); }
+    if (!S.patch.arp.on) { e.direct = true; A.noteOn(note, vel || 100); if (e.midiOut) FM1LINK.noteOn(1, note, vel || 100); }
   }
   function releaseNote(id) {
     const e = keyDown.get(id); if (!e) return; keyDown.delete(id);
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
-    if (e.direct) A.noteOff(e.note);
+    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(1, e.note);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
   const noteAt = (x, y) => { const el = document.elementFromPoint(x, y), k = el && el.closest && el.closest('[data-note]'); return k ? +k.dataset.note : null; };
   const kb = $('#keybed'), ptr = new Map();
-  kb.addEventListener('pointerdown', (e) => { e.preventDefault(); kb.setPointerCapture(e.pointerId); const n = noteAt(e.clientX, e.clientY); if (n == null) return; ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n); });
+  kb.addEventListener('pointerdown', (e) => { e.preventDefault(); kb.setPointerCapture(e.pointerId); const n = noteAt(e.clientX, e.clientY); if (n == null) return; ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n, 100, true); });
   kb.addEventListener('pointermove', (e) => {
     if (!ptr.has(e.pointerId)) return; const n = noteAt(e.clientX, e.clientY);
-    if (n != null && n !== ptr.get(e.pointerId)) { releaseNote('p' + e.pointerId); ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n); }
+    if (n != null && n !== ptr.get(e.pointerId)) { releaseNote('p' + e.pointerId); ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n, 100, true); }
   });
   const up = (e) => { if (ptr.has(e.pointerId)) { releaseNote('p' + e.pointerId); ptr.delete(e.pointerId); } };
   kb.addEventListener('pointerup', up); kb.addEventListener('pointercancel', up); kb.addEventListener('lostpointercapture', up);
   kb.addEventListener('contextmenu', e => e.preventDefault());
   const KEYMAP = 'awsedftgyhujkolp;\''; const kbHeld = new Set();
-  addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const i = KEYMAP.indexOf(e.key); if (i < 0) return; kbHeld.add(e.key); pressNote('k' + e.key, clamp(60 + i, 53, 79)); });
+  addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const i = KEYMAP.indexOf(e.key); if (i < 0) return; kbHeld.add(e.key); pressNote('k' + e.key, clamp(60 + i, 53, 79), 100, true); });
   addEventListener('keyup', (e) => { if (kbHeld.delete(e.key)) releaseNote('k' + e.key); });
 
   /* ---------- pages / knob assignment ---------- */
@@ -2529,11 +2530,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     mon.innerHTML = `<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>` +
       (L.ports.length ? L.ports.map(p => `${p.fm1 ? '★' : '·'} ${p.name} (${p.state})`).join('<br>') : 'geen MIDI-ingang gevonden') +
       `<br>encoder-modus: <button id="mon-mode" type="button">${({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[c.mode] || c.mode}</button> volgorde: <button id="mon-order" type="button">${c.encoders.join(',')}</button>` +
-      `<br>uit: ${(L.outs || []).length ? L.outs.map(o => `${o.fm1 ? '★' : '·'} ${o.name}`).join(', ') : 'geen MIDI-uitgang'} <button id="mon-test" type="button">TEST-NOOT</button>` +
+      `<br>uit: ${(L.outs || []).length ? L.outs.map(o => `${o.fm1 ? '★' : '·'} ${o.name}`).join(', ') : 'geen MIDI-uitgang'} <button id="mon-test" type="button">TEST-NOOT</button> <button id="mon-out" type="button">MIDI OUT: ${S.midiOut ? 'AAN' : 'UIT'}</button>` +
       `<br>leer: <button id="mon-learn" type="button">${L.learnTarget ? 'wacht op ' + L.learnTarget + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN'}</button> <button id="mon-unlearn" type="button">WIS (${(c.learned || []).length})</button>` +      `<pre>${L.log.slice(-8).join('\n')}</pre>`;
     $('#mon-x').onclick = () => { mon.style.display = 'none'; };
     $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
-    $('#mon-test').onclick = () => { FM1LINK.noteOn(1, 60, 100, true); setTimeout(() => FM1LINK.noteOff(1, 60, true), 300); };
+    $('#mon-test').onclick = () => { FM1LINK.noteOn(1, 60, 100); setTimeout(() => FM1LINK.noteOff(1, 60), 300); };
+    $('#mon-out').onclick = () => { S.midiOut = !S.midiOut; if (!S.midiOut) FM1LINK.allNotesOff(1); flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
     $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1'); if (t) { if (!FM1LINK.learn(t)) flash('ONGELDIGE LEERDOELNAAM', 2200); } };
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
     $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (FM1LINK.validEncoderOrder(l)) { c.encoders = l; FM1LINK.save(); drawMon(); } else flash('ONGELDIGE ENCODER-VOLGORDE', 2200); } };
