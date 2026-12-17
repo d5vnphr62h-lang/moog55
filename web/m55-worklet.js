@@ -105,8 +105,9 @@ const M55 = (() => {
 
   /* System 55 module primitives; scalar arguments avoid per-sample allocations. */
   function mixer984(in1, in2, in3, in4) {
-    return (isf(in1) ? in1 : 0) + (isf(in2) ? in2 : 0) +
-           (isf(in3) ? in3 : 0) + (isf(in4) ? in4 : 0);
+    const sum = (isf(in1) ? in1 : 0) + (isf(in2) ? in2 : 0) +
+                (isf(in3) ? in3 : 0) + (isf(in4) ? in4 : 0);
+    return isf(sum) ? sum : 0;
   }
   function vca902(baseGain, envelope, velocity, modulation, exponential) {
     let gain = clampF(baseGain * envelope * velocity + modulation, 0, 1.5, 0);
