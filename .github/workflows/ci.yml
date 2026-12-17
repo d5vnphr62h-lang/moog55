@@ -27,5 +27,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Rebuild standalone player and verify committed bundle
+        run: |
+          python3 tools/build_standalone.py
+          git diff --exit-code -- dist/m55-pocket.html
+
       - name: Run complete host test suite
         run: sh tests/run_all.sh
