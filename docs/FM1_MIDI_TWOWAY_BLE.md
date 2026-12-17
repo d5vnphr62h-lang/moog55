@@ -78,6 +78,14 @@ The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the de
 
 Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured.
 
+### Mainline MIDI route hardening — PR #45 draft
+
+The follow-up implementation is being carried onto a fresh branch based on current `main`; the older PR #44 branch is not being merged as-is because it is stale and its standalone bundle failed the source-rebuild check. The new implementation captures the selected FM-1 output ID and Note Channel for each successful virtual-key Note On and pairs Note Off with that captured route. Sequencer/arpeggiator output keeps a per-pitch queue of successful route captures so a later configuration change cannot redirect a release to a different output. Output changes, Note Channel changes, MIDI OUT disable and selected-output reconnect perform scoped cleanup.
+
+The FM-1-only output restriction and FM-1-only CC123 behavior remain enforced. The implementation deliberately does not import PR #44's change that would allow All Notes Off to target a non-FM-1 output. The stock V16 key-LED mirror remains profile-gated and separate from musical note routing. See [FM-1 / M55 event routing contract](FM1_EVENT_ROUTING.md) for the next-stage ownership, echo-prevention, real-time and RESYNC design.
+
+This is host-side browser routing code. The central cross-platform event router, simultaneous USB/BLE output, AUv3 adapter, firmware adapter and physical hardware validation are not implemented by this follow-up.
+
 ## 4. Two-way behavior and current limits
 
 **Stock V16 (manufacturer-documented):**
