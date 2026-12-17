@@ -308,3 +308,17 @@ M-VAVE's FM1 Open is another distinct firmware/development project with its own 
 - https://forum.m-vave.com/topic/4
 
 **Practical baseline until the user's installed version is known:** do not flash. Ask the user to check the exact firmware shown on the FM-1 or updater. If the goal is to preserve normal stock FM-1 operation while testing M55 Pocket in Chrome, leave the current stock firmware untouched. Treat RemoteFM1 as a separate iOS/AUv3 firmware-host/control-surface experiment; verify its supported firmware list and connection mode before assuming it can bridge to the browser player.
+
+
+## 16. Repository updates made in this handoff session
+
+These changes have been pushed as separate branches / PRs. None has been merged into `main`.
+
+- **PR #33 — LCD palette:** https://github.com/d5vnphr62h-lang/moog55/pull/33  
+  Branch `ui/moog-wood-lcd-palette-2026-12-17`; head `503c96cd50165d1d13044ef18c75786c31e3e64f`. Two files: `web/lcd.js`, `web/style.css`. Palette-only UI change. Live status at 2026-12-17: open, not merged, mergeable true.
+- **PR #34 — this handoff note:** https://github.com/d5vnphr62h-lang/moog55/pull/34  
+  Branch `docs/complete-chat-handoff-2026-12-17`; latest content commit after firmware clarification: `a6ef787e230218327946e099e339a5a761877f91`. One documentation file: `docs/CHAT_HANDOFF_2026-12-17.md`. Live status at 2026-12-17: open, not merged, mergeable true.
+- **PR #35 — POSIX host benchmark fix:** https://github.com/d5vnphr62h-lang/moog55/pull/35  
+  Branch `fix/posix-clock-feature-macro-c-perf`; commit `5745e92379930d896b4880f200f6bf6fe85a9a70`. One file: `tests/c_perf.c`, adding `_POSIX_C_SOURCE 199309L` and a comment explaining the POSIX dependency. This reproduces the minimal two-line fix from Gemini's Stage 1 report. Gemini's strict-build and benchmark results are reported results, not independently rerun by the maintainer in this PR. Live status at 2026-12-17: open, not merged; mergeability should be rechecked.
+
+No other code, firmware, DSP, patch data or license files were changed in this handoff session. The public GitHub Pages deployment remains the previously verified main deployment until changes are merged and a new deployment succeeds.
