@@ -293,3 +293,18 @@ Treat these as user-reported observations only. Next useful diagnostic is to ask
 - Do not invent firmware versions, SDK capabilities, licenses, test results or repository changes.
 - Avoid re-proposing rejected paths: no SD-card dependency, no generic desktop UI, no repurposing musical keys for menus, no copying Roland/Moog firmware or copyrighted sound libraries, no GPL contamination of MPL core, no modifying frozen DSP-C without explicit agreement.
 - Do not merge PRs, flash firmware or rewrite licenses without the user's explicit approval.
+
+
+## 15. Firmware / RemoteFM1 clarification verified 2026-12-17
+
+The official M-VAVE product/download page lists **PC Firmware: FM-1 Version V16 · 2026_10_21**. M-VAVE's release note describes V16 as eight timbral parts with 20 total synthesis voices shared across the parts (not 20 voices per part). Official source links:
+- https://www.m-vave.com/product?id=fm-1
+- https://forum.m-vave.com/topic/23
+
+**RemoteFM1 is a separate host-side app**, not the same thing as installing M-VAVE V16 on the physical FM-1. Its App Store description says it runs supported open-source FM-1 firmware on iPhone/iPad/Mac (standalone or AUv3), and that a real FM-1 can connect over BLE or USB and act as a control surface with mirrored screens/buttons/LEDs. It does not say it runs the stock V16 firmware, nor does it promise arbitrary control of the M55 Pocket webplayer:
+- https://apps.apple.com/us/app/remotefm1/id6827935496
+
+M-VAVE's FM1 Open is another distinct firmware/development project with its own browser workbench and SDK. The official forum announcement describes its firmware, source and workbench separately from stock firmware:
+- https://forum.m-vave.com/topic/4
+
+**Practical baseline until the user's installed version is known:** do not flash. Ask the user to check the exact firmware shown on the FM-1 or updater. If the goal is to preserve normal stock FM-1 operation while testing M55 Pocket in Chrome, leave the current stock firmware untouched. Treat RemoteFM1 as a separate iOS/AUv3 firmware-host/control-surface experiment; verify its supported firmware list and connection mode before assuming it can bridge to the browser player.
