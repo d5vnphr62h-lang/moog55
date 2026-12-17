@@ -430,7 +430,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 noise * p->noise_mix) / 3.0f;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = ladder_filter(v, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
-            const float gain = m55_902_gain(
+            float gain = m55_902_gain(
                 p->vca_base_gain, env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             mix += filtered * gain;
