@@ -116,7 +116,9 @@ const M55 = (() => {
     const gateRise = !!gate && !s.gatePrev, trigRise = !!trigger && !s.triggerPrev, gateFall = !gate && s.gatePrev;
     s.gatePrev = !!gate; s.triggerPrev = !!trigger;
     if (gateRise || (trigRise && gate)) { s.elapsed = 0; s.segmentStart = s.level; s.stage = d > 0 ? ENV911.DELAY : ENV911.ATTACK; }
-    if (gateFall && s.stage !== ENV911.IDLE && s.stage !== ENV911.RELEASE) {
+    if (gateFall && s.stage === ENV911.DELAY && s.level <= 0.000001) {
+      s.level = 0; s.elapsed = 0; s.stage = ENV911.IDLE;
+    } else if (gateFall && s.stage !== ENV911.IDLE && s.stage !== ENV911.RELEASE) {
       s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE;
     }
     switch (s.stage) {
@@ -126,7 +128,7 @@ const M55 = (() => {
         break;
       case ENV911.ATTACK:
         if (a <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; }
-        else { s.elapsed += step; const t = clampF(s.elapsed / a, 0, 1, 1); s.level = s.segmentStart + (1 - s.segmentStart) * t; if (t >= 1) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } }
+        else { const attackDuration = a * (1 - s.segmentStart); if (attackDuration <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } else { s.elapsed += step; const t = clampF(s.elapsed / attackDuration, 0, 1, 1); s.level = s.segmentStart + (1 - s.segmentStart) * t; if (t >= 1) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } } }
         break;
       case ENV911.DECAY:
         if (dc <= 0) { s.level = sus; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; s.elapsed = 0; if (!gate) s.releaseStart = s.level; }
