@@ -17,6 +17,7 @@ This index separates the current project instructions from technical references,
 - [System 55 fidelity](SYSTEM55_FIDELITY.md) — current digital approximation and measurements.
 - [System 55 gaps](SYSTEM55_GAP.md) — known differences and unimplemented modules.
 - [References](REFERENCES.md) — external sources and historical references.
+- [Reference archive](../reference/README.md) — canonical preserved original FM-1 player snapshot.
 - [Fidelity measurements](fidelity_measurements.json) — machine-readable measurement data.
 - [1974 module catalogue](https://github.com/d5vnphr62h-lang/moog55/blob/docs/gemini-start-here-and-system55-catalog/docs/SYSTEM55_1974_CATALOG.md) — source-checked original System 55 complement; PR #17.
 - [Module graph runtime slice](https://github.com/d5vnphr62h-lang/moog55/blob/feature/module-graph-runtime-slice/docs/MODULE_GRAPH_RUNTIME_SLICE.md) — experimental graph implementation; PR #16.
