@@ -182,7 +182,7 @@ const LCD = (() => {
 
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
-    ctx.fillStyle = C.accent; ctx.fillRect(0, 0, 240, 16); ctx.fillStyle = '#06241c'; ctx.font = F(10, 1); ctx.textAlign = 'left';
+    ctx.fillStyle = '#493225'; ctx.fillRect(0, 0, 240, 16); ctx.fillStyle = '#FFF0D5'; ctx.font = F(10, 1); ctx.textAlign = 'left';
     ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
     ctx.strokeStyle = '#E8DDC9'; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
@@ -197,7 +197,7 @@ const LCD = (() => {
   function strip(ctx, v) {
     const y = 166, cw = 60;
     for (let i = 0; i < 4; i++) {
-      const k = v.knobs[i], x = 1 + i * cw; ctx.fillStyle = (v.touched === i) ? '#16382f' : '#0a1a16'; ctx.fillRect(x + 1, y, cw - 2, 56);
+      const k = v.knobs[i], x = 1 + i * cw; ctx.fillStyle = (v.touched === i) ? '#3A2A20' : '#171310'; ctx.fillRect(x + 1, y, cw - 2, 56);
       ctx.strokeStyle = v.touched === i ? C.accent : C.dim2; ctx.strokeRect(x + 1.5, y + .5, cw - 3, 55);
       ctx.textAlign = 'left';
       if (!k) { ctx.fillStyle = C.dim; ctx.font = F(8); ctx.fillText('K' + (i + 1), x + 5, y + 12); ctx.fillText('—', x + 5, y + 34); continue; }
