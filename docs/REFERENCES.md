@@ -53,3 +53,15 @@ Opmerking: de fabrikant van de FM-1 is **M-VAVE** (niet "M5"). De officiële SDK
 ## 6. Historische patchbron
 - Polyphony, oktober 1976, rubriek Patches: https://www.muzines.co.uk/articles/patches/8948 (gelezen 2026-12-14). **Noemt geen synthmodel**; de Choir-patch noemt een "4730"-VCF (geen Moog-naam). Daarom: instellingen HISTORICAL, vertaling naar System 55 = reconstructie.
 - Jarre (Bob Moog Foundation) en Karn Evil 9 (Sound On Sound): door de gebruiker genoemd, **geen URL aangeleverd, niet gecontroleerd**.
+
+
+## 7. Stock V16 and transport evidence (checked 2026-12-17)
+
+- **Stock firmware V16:** M-VAVE's official FM-1 product page lists V16 (2026-10-21) and advertises USB Type-C, BLE-MIDI and 3.5 mm MIDI IN as simultaneously active. Product page: https://www.m-vave.com/product?id=fm-1
+- **Manufacturer manual:** https://manuals.plus/m/fed77eccf0549da2237168c69eb42e9a00fb34239d9440cbeae1bbc9143dd9ea.pdf. Section 09 documents standard USB-MIDI, BLE-MIDI, MIDI IN, physical keyboard/arp/sequencer note output, and note/pitch-bend/CC/DX7 voice-bank SysEx input. It does not document panel encoder/button/MASTER MIDI output.
+- **Important firmware distinction:** https://github.com/m-vave/fm1_open is the separate FM1 Open V14 firmware line. Its source is not stock V16 and must not be used to assert stock V16 behavior.
+- **RemoteFM1:** https://github.com/Quixotic7/RemoteFM1/blob/main/proto/rfm1.h and https://github.com/Quixotic7/RemoteFM1/blob/main/docs/PROTOCOL.md define a separate custom-firmware panel protocol (keys ch16 notes 53–79, buttons ch15 notes 0–13, encoders CC16–22 rel64, MASTER CC7/39, optional SysEx LED/screen protocol). These mappings are not presumed to apply to stock V16.
+- **BLE-MIDI standard:** MIDI Association specification page https://midi.org/midi-over-bluetooth-low-energy-ble-midi. Standard GATT service and characteristic UUIDs are documented by Android's MIDI service source: service `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`, characteristic `7772E5DB-3868-4112-A1A9-F2669D106BF3`. A physical FM-1 advertisement still needs to be captured to confirm its actual service.
+- **Web MIDI:** MDN https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API and browser support https://caniuse.com/midi. The API requires a secure context and permission; Safari on iOS is unsupported. Web MIDI does not expose a reliable transport-kind field, so USB/BLE labels derived from port names are hints only.
+
+No stock V16 panel-event capture or USB/BLE test has been performed on the owner's physical FM-1. See `docs/FM1_MIDI_TWOWAY_BLE.md` for the transport matrix and test protocol.
