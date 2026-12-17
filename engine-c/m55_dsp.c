@@ -421,7 +421,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], p->vco_pw[osc_index], e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
                 v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
-                oscillator_sum += sample * p->mix[osc_index];
+                /* 984 input is assembled from the oscillator taps below. */
             }
             oscillator_sum = m55_984_process_sample(
                 v->prev_osc_sample[0] * p->mix[0],
