@@ -94,7 +94,7 @@
   kb.addEventListener('pointerdown', (e) => { e.preventDefault(); kb.setPointerCapture(e.pointerId); const n = noteAt(e.clientX, e.clientY); if (n == null) return; ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n, 100, true); });
   kb.addEventListener('pointermove', (e) => {
     if (!ptr.has(e.pointerId)) return; const n = noteAt(e.clientX, e.clientY);
-    if (n != null && n !== ptr.get(e.pointerId)) { releaseNote('p' + e.pointerId); ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n); }
+    if (n != null && n !== ptr.get(e.pointerId)) { releaseNote('p' + e.pointerId); ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n, 100, true); }
   });
   const up = (e) => { if (ptr.has(e.pointerId)) { releaseNote('p' + e.pointerId); ptr.delete(e.pointerId); } };
   kb.addEventListener('pointerup', up); kb.addEventListener('pointercancel', up); kb.addEventListener('lostpointercapture', up);
