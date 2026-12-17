@@ -7,3 +7,6 @@ $CC $CFLAGS -I. m55_dsp.c modules/m55_984.c modules/m55_902.c test_m55_dsp_regre
 
 $CC $CFLAGS -Imodules modules/m55_984.c modules/m55_902.c modules/test_m55_902_984.c -lm -o test_m55_902_984
 ./test_m55_902_984
+
+$CC $CFLAGS -Imodules modules/m55_911.c modules/test_m55_911.c -lm -o test_m55_911
+./test_m55_911
