@@ -119,3 +119,15 @@ console.log(pass + ' tests passed (incl. D5, D6)');
   for (const [w, nm, need] of [[1, 'triangle', 20], [2, 'saw', 6], [3, 'rect', 6]])
     t(`D6 ${nm}: aliasing at 1999 Hz at least ${need} dB lower than the 2-point version`, () => { const a = alias(w, 1999, true), b = alias(w, 1999, false); assert(b - a >= need, `${nm}: new ${a.toFixed(1)} old ${b.toFixed(1)}`); });
 })();
+
+// System 55 module primitives: 984 four-input summing stage and 902 gain law.
+t('984 mixer sums four independently levelled inputs and ignores non-finite inputs', () => {
+  assert(Math.abs(M.mixer984(0.1, 0.2, -0.3, 0.4) - 0.4) < 1e-12);
+  assert(Math.abs(M.mixer984(NaN, 0.2, 0.3, 0.4) - 0.9) < 1e-12);
+});
+t('902 VCA preserves linear/exponential laws, modulation order and gain ceiling', () => {
+  assert(Math.abs(M.vca902(0.8, 0.5, 1, 0, false) - 0.4) < 1e-12);
+  assert(Math.abs(M.vca902(0.8, 0.5, 1, 0, true) - 0.16) < 1e-12);
+  assert.strictEqual(M.vca902(1, 1, 1, 0.75, false), 1.5);
+  assert.strictEqual(M.vca902(NaN, 1, 1, 0, false), 0);
+});
