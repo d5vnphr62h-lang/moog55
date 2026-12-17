@@ -131,3 +131,33 @@ t('902 VCA preserves linear/exponential laws, modulation order and gain ceiling'
   assert.strictEqual(M.vca902(1, 1, 1, 0.75, false), 1.5);
   assert.strictEqual(M.vca902(NaN, 1, 1, 0, false), 0);
 });
+
+t('911 contour: delay, attack, decay, sustain and release stages', () => {
+  const p = { delay: 0.010, attack: 0.020, decay: 0.030, sustain: 0.4, release: 0.050 };
+  const a = M.new911State();
+  for (let i = 0; i < 5; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.DELAY); assert.strictEqual(a.level, 0);
+  for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.ATTACK);
+  for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
+  assert(a.level > 0 && a.level < 1);
+  for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.DECAY);
+  for (let i = 0; i < 30; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.SUSTAIN); assert(Math.abs(a.level - 0.4) < 1e-9);
+  M.process911(a, p, false, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.RELEASE);
+  for (let i = 0; i < 55; i++) M.process911(a, p, false, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.IDLE); assert.strictEqual(a.level, 0);
+});
+t('911 contour instances are independent and trigger edges retrigger once', () => {
+  const a = M.new911State(), b = M.new911State();
+  const pa = { delay: 0, attack: 0.005, decay: 0.005, sustain: 0.8, release: 0.01 };
+  const pb = { delay: 0.01, attack: 0.02, decay: 0.03, sustain: 0.4, release: 0.05 };
+  for (let i = 0; i < 8; i++) { M.process911(a, pa, true, false, 0.001); M.process911(b, pb, true, false, 0.001); }
+  assert(a.level > b.level);
+  M.process911(b, pb, true, true, 0.001);
+  assert.strictEqual(b.stage, M.ENV911.DELAY);
+  for (let i = 0; i < 4; i++) M.process911(b, pb, true, true, 0.001);
+  assert.strictEqual(b.stage, M.ENV911.DELAY);
+});
