@@ -88,8 +88,9 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(disconnectCount, 2, 'disconnecting selected input triggers release callback');
 
     // A selected output reconnects under the same ID; the adapter signals the UI to clear stale notes/LEDs.
-    fm1Out.state = 'disconnected'; access.onstatechange({});
-    fm1Out.state = 'connected'; access.onstatechange({});
+    outputs.delete('out-c'); access.onstatechange({});
+    outputs.set('out-c', { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) });
+    access.onstatechange({});
     assert.strictEqual(outputReconnectCount, 1, 'selected output reconnect is surfaced');
 
     console.log('FM1LINK integration tests passed');
