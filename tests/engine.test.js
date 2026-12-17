@@ -137,12 +137,12 @@ t('911 contour: delay, attack, decay, sustain and release stages', () => {
   const a = M.new911State();
   for (let i = 0; i < 5; i++) M.process911(a, p, true, false, 0.001);
   assert.strictEqual(a.stage, M.ENV911.DELAY); assert.strictEqual(a.level, 0);
-  for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
+  for (let i = 0; i < 5; i++) M.process911(a, p, true, false, 0.001);
   assert.strictEqual(a.stage, M.ENV911.ATTACK);
   for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
   assert(a.level > 0 && a.level < 1);
   for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
-  assert.strictEqual(a.stage, M.ENV911.DECAY);
+  assert.strictEqual(a.stage, M.ENV911.DECAY); assert(Math.abs(a.level - 1) < 1e-9);
   for (let i = 0; i < 30; i++) M.process911(a, p, true, false, 0.001);
   assert.strictEqual(a.stage, M.ENV911.SUSTAIN); assert(Math.abs(a.level - 0.4) < 1e-9);
   M.process911(a, p, false, false, 0.001);
@@ -160,4 +160,21 @@ t('911 contour instances are independent and trigger edges retrigger once', () =
   assert.strictEqual(b.stage, M.ENV911.DELAY);
   for (let i = 0; i < 4; i++) M.process911(b, pb, true, true, 0.001);
   assert.strictEqual(b.stage, M.ENV911.DELAY);
+});
+
+t('911 cancels an empty delay on gate-off and shortens retrigger attack from current level', () => {
+  const p = { delay: 0.01, attack: 0.02, decay: 0.01, sustain: 0.5, release: 0.01 };
+  const s = M.new911State();
+  for (let i = 0; i < 3; i++) M.process911(s, p, true, false, 0.001);
+  M.process911(s, p, false, false, 0.001);
+  assert.strictEqual(s.stage, M.ENV911.IDLE);
+  const q = { delay: 0, attack: 0.02, decay: 0.01, sustain: 0.5, release: 0.01 };
+  const x = M.new911State();
+  for (let i = 0; i < 5; i++) M.process911(x, q, true, false, 0.001);
+  assert(Math.abs(x.level - 0.25) < 1e-9);
+  M.process911(x, q, true, true, 0.001);
+  for (let i = 0; i < 13; i++) M.process911(x, q, true, true, 0.001);
+  assert.strictEqual(x.stage, M.ENV911.ATTACK);
+  M.process911(x, q, true, false, 0.001);
+  assert.strictEqual(x.stage, M.ENV911.DECAY);
 });
