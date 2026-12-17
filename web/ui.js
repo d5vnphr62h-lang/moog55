@@ -248,6 +248,7 @@
       if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, old);
       FM1LINK.selectOutput(e.target.value);
       if (S.midiOut && !selectedFm1OutputId()) { S.midiOut = false; midiOutSeqNotes.clear(); flash('MIDI OUT UIT'); }
+      else if (S.midiOut) FM1LINK.allNotesOff(c.noteChannel, c.outputId);
       if (c.keyLedMirror && !selectedFm1OutputId()) { c.keyLedMirror = false; FM1LINK.save(); }
       if (c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
