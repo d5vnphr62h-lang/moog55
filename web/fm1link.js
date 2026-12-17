@@ -7,20 +7,48 @@
  *            PRESETS, KNOB1-4 follows RemoteFM1's role order (docs/BUTTON-LABELS.md); the matrix index itself is unverified on hardware.
  *            Modes: 'rel64' (default), 'abs', 'rel' (two's complement, legacy).
  *   MASTER   CC7 (MSB) / CC39 (LSB)
- * The player does not send anything back to the FM-1 yet (LED/screen SysEx formats were not readable).
+ * Output (send, noteOn, cc) and MIDI learn exist; LED/screen SysEx (RemoteFM1 LEDS 0x11 / TILES 0x12) is NOT implemented (see docs/FM1_MIDI_TWOWAY_BLE.md).
  * Browser support: Chrome/Edge on Android and desktop (USB + paired BLE-MIDI). iOS Safari: no Web MIDI. */
 'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', keyBase: 53 };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0] };
+  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
+
+  /* MIDI learn (for firmware whose controller messages are unknown, e.g. stock FM-1 v16): cfg.learned = [{ src:'cc'|'note', ch:1..16, num:0..127, name, mode:'abs'|'rel64'|'rel' }].
+     name = an encoder name (select, algorithm, presets, k1..k4) or a button name (BUTTONS). A learned entry wins over the built-in RemoteFM1 map. */
+  const ENC_NAMES = ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'];
+  function matchLearned(cfg, cmd, ch, num) {
+    const l = cfg && cfg.learned; if (!l || !l.length) return null;
+    const src = cmd === 0xb0 ? 'cc' : (cmd === 0x90 || cmd === 0x80) ? 'note' : null; if (!src) return null;
+    return l.find(m => m.src === src && m.ch === ch && m.num === num) || null;
+  }
+  function applyLearned(m, cmd, b, state) {
+    if (m.src === 'note') return { type: 'btn', name: m.name, on: cmd === 0x90 && b > 0, learned: true };
+    if (BUTTONS.includes(m.name)) return { type: 'btn', name: m.name, on: b > 0, learned: true };
+    let delta; const mode = m.mode || 'abs';
+    if (mode === 'rel64') delta = b - 64; else if (mode === 'rel') delta = b < 64 ? b : b - 128;
+    else { const k = 'L' + m.ch + ':' + m.num, prev = state[k]; delta = prev == null ? 0 : b - prev; state[k] = b; }
+    return { type: 'enc', e: -1, name: m.name, delta, raw: b, mode, learned: true };
+  }
+  /* what to store for the next incoming message while learning `target`; null = not learnable (e.g. note off, system, clock) */
+  function learnFrom(d, target) {
+    const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1; if (!target) return null;
+    const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
+    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
+    if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
+    if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
+    return null;
+  }
+  function addLearned(cfg, m) { cfg.learned = (cfg.learned || []).filter(x => !(x.src === m.src && x.ch === m.ch && x.num === m.num) && x.name !== m.name).concat([m]); return cfg.learned; }
 
   /* pure decoder: bytes -> event | null (testable in Node) */
   function decode(d, cfg, state) {
     cfg = cfg || L.cfg; state = state || L.last;
     const st = d[0], cmd = st & 0xf0, ch = (st & 15) + 1, a = d[1], b = d[2];
+    const lm = matchLearned(cfg, cmd, ch, a); if (lm) return applyLearned(lm, cmd, b, state);
     if (cmd === 0x90 || cmd === 0x80) {
       const on = cmd === 0x90 && b > 0;
       if (ch === 16) { const k = a - cfg.keyBase; return (k >= 0 && k <= 26) ? { type: 'key', on, note: a, vel: b || 100, k } : { type: 'unknown', why: 'key out of 0..26' }; }
@@ -49,6 +77,7 @@ const FM1LINK = (() => {
     return `${hex}  ${ev ? ev.type + (ev.name ? ':' + ev.name : '') + (ev.note != null ? ' ' + ev.note : '') + (ev.delta != null ? ' d=' + ev.delta : '') : ''}`;
   }
   function handle(d, portName) {
+    if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
     const ev = decode(d);
     L.log.push((portName ? portName.slice(0, 8) + ' ' : '') + describe(d, ev)); if (L.log.length > 14) L.log.shift();
     L.onChange(); L.onEvent(ev, d); return ev;
@@ -62,9 +91,19 @@ const FM1LINK = (() => {
         inp.onmidimessage = (m) => handle(m.data, inp.name); });
       L.onChange();
     };
-    L.access.onstatechange = scan; scan();
+    const scanOut = () => { L.outs = []; L.access.outputs.forEach(o => L.outs.push({ name: o.name, state: o.state, fm1: /fm-?1|m-?vave/i.test(o.name || ''), port: o })); L.onChange(); };
+    const prev = scan; L.access.onstatechange = () => { prev(); scanOut(); }; scan(); scanOut();
     return { ok: true, ports: L.ports };
   }
-  return { decode, handle, connect, state: L, save, BUTTONS, DEFAULT_CFG };
+  /* ---- output (web player -> FM-1 / any MIDI port). Whether the FM-1's firmware ACTS on it is firmware-specific (docs/FM1_MIDI_TWOWAY_BLE.md). ---- */
+  function bytesFor(kind, ch, a, b) { const c = (ch - 1) & 15; return kind === 'on' ? [0x90 | c, a & 127, b & 127] : kind === 'off' ? [0x80 | c, a & 127, 0] : kind === 'cc' ? [0xb0 | c, a & 127, b & 127] : [0xc0 | c, a & 127]; }
+  function send(bytes, onlyFm1) {
+    let n = 0; (L.outs || []).forEach(o => { if (o.state === 'disconnected' || (onlyFm1 && !o.fm1)) return; try { o.port.send(bytes); n++; } catch (e) { L.log.push('SEND ERR ' + e.message); } });
+    L.log.push('OUT ' + bytes.map(x => x.toString(16).padStart(2, '0')).join(' ') + ' -> ' + n + ' port(en)'); if (L.log.length > 14) L.log.shift(); L.onChange(); return n;
+  }
+  const noteOn = (ch, note, vel) => send(bytesFor('on', ch, note, vel == null ? 100 : vel)), noteOff = (ch, note) => send(bytesFor('off', ch, note)), cc = (ch, num, val) => send(bytesFor('cc', ch, num, val));
+  function learn(target) { L.learnTarget = target || null; L.onChange(); }
+  function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
+  return { decode, handle, connect, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, bytesFor };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
