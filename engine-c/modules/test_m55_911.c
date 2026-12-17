@@ -16,7 +16,7 @@ int main(void) {
 
     assert(run(&a, &p, true, false, 5, dt) == 0.0f);
     assert(a.stage == M55_911_DELAY);
-    (void)run(&a, &p, true, false, 10, dt);
+    (void)run(&a, &p, true, false, 5, dt);
     assert(a.stage == M55_911_ATTACK);
     assert(run(&a, &p, true, false, 10, dt) > 0.0f);
     assert(a.level < 1.0f);
@@ -54,6 +54,23 @@ int main(void) {
     (void)run(&a, &instant, true, false, 4, dt);
     assert(a.level == 1.0f && a.stage == M55_911_SUSTAIN);
     (void)m55_911_process(&a, &instant, false, false, NAN);
+    /* Releasing during an initial delay must not hold an empty release stage. */
+    m55_911_init(&a);
+    (void)run(&a, &p, true, false, 3, dt);
+    (void)m55_911_process(&a, &p, false, false, dt);
+    assert(a.stage == M55_911_IDLE && a.level == 0.0f);
+
+    /* A retrigger from a partial level preserves the legacy remaining-distance attack time. */
+    m55_911_init(&a);
+    const m55_911_params_t retrig = {0, 0.020f, 0.010f, 0.5f, 0.010f};
+    (void)run(&a, &retrig, true, false, 5, dt);
+    assert(fabsf(a.level - 0.25f) < 1e-5f);
+    (void)m55_911_process(&a, &retrig, true, true, dt);
+    (void)run(&a, &retrig, true, true, 14, dt);
+    assert(a.stage == M55_911_ATTACK);
+    (void)m55_911_process(&a, &retrig, true, false, dt);
+    assert(a.stage == M55_911_DECAY && fabsf(a.level - 1.0f) < 1e-6f);
+
     puts("911 contour tests passed");
     return 0;
 }
