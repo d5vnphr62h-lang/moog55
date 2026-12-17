@@ -1,58 +1,131 @@
-# Tweerichtings-MIDI tussen webspeler en fysieke FM-1 (Bluetooth en USB)
+# Physical FM-1 ↔ M55 Pocket: USB-C and BLE-MIDI transport
 
-Datum 2026-12-17, branch `claude/midi-twoway-fm1-2026-12-17`. Labels: 🟢 echt uitgevoerd (host-test), 🔵 in bron/documentatie gelezen, ❓ onbekend tot een meting op de FM-1. **Niets hiervan is op een echte FM-1, iPhone of Android getest.**
+**Status date:** 2026-12-17  
+**Maintainer branch:** `feature/fm1-transport-maintainer-rebase-2026-12-17` (to be moved onto PR #38 after host validation)  
+**Scope:** browser-side MIDI transport for the existing M55 Pocket player. No firmware flashing, no RemoteFM1 SysEx implementation and no hardware claims.
 
-## 1. Waarom het nu eenrichtingsverkeer is
-Opstelling van de eigenaar: iPhone, Safari, webspeler; geluid komt uit de FM-1-speaker; FM-1-knoppen bedienen de webspeler niet.
-1. **iOS Safari heeft geen Web MIDI** 🔵 (caniuse noemt Safari niet; de eigen documentatie meldt het ook). De `FM-1 / MIDI`-knop kan daar dus niets zien, wat de FM-1 ook stuurt. Het geluid via de FM-1-speaker is een audioroute, geen MIDI.
-2. **De standaardfirmware (V16) stuurt waarschijnlijk geen knopbewegingen als MIDI** ❓. De open M-VAVE-bron (`m-vave/fm1_open`, 🔵 README en `app/midi_router.c`) beschrijft: invoer via DIN/USB/BLE, uitvoer via USB/BLE van de **sequencer/arp-noten per track** (kanaal instelbaar) en optioneel de **fysieke toetsen** (KEY OUT). Er staat geen encoder-naar-CC-uitvoer in. V16 zelf is niet als open bron gepubliceerd (alleen V15), dus dit moet gemeten worden.
-3. **Onze `fm1link.js` leest het RemoteFM1-protocol** (toetsen kanaal 16, knoppen kanaal 15, encoders CC16-22 als `64+d`, MASTER CC7/39). Dat stuurt alleen de **RemoteFM1-firmware** (🔵 `proto/rfm1.h`), niet de standaardfirmware.
+## 1. Findings: three separate firmware/protocol families
 
-Conclusie: met standaardfirmware V16 komen hooguit toetsnoten binnen; knoppen en encoders vragen ofwel een meting plus MIDI-learn (nu aanwezig), ofwel de RemoteFM1-firmware.
+### A. M-VAVE stock firmware (owner reports V16)
 
-## 2. Wat de FM-1 kan ontvangen (webspeler naar FM-1) 🔵
-Standaardfirmware: noten, Program Change en CC op de track-kanalen (1-7 en 10), plus MIDI-klok. Daarmee bedien je **de eigen klanken van de FM-1**, niet de M55-engine, en zeker niet het FM-1-scherm of de LEDs. Spiegelen van de virtuele FM-1 naar het echte scherm en de LEDs bestaat alleen in RemoteFM1 (SysEx `LEDS 0x11`, `TILES 0x12`, `SESSION 0x10`; Web MIDI met `sysex: true`). Dat is nog niet gebouwd (taak R4).
-Let op dubbel geluid: stuurt de webspeler noten naar de FM-1 terwijl die zijn eigen synth speelt en de iPhone ook via de FM-1 klinkt, dan hoor je twee bronnen. Zet LOCAL/track op uit of stuur niet.
+M-VAVE's product page currently lists stock FM-1 firmware V16 (2026-10-21) and advertises USB Type-C, Bluetooth BLE-MIDI and 3.5 mm MIDI IN as simultaneously available interfaces. The retrieved manufacturer user manual describes USB as a standard USB-MIDI device, BLE-MIDI for iOS/Android/Mac/Windows devices, and lists the MIDI behavior as follows. The PDF copy does not identify a firmware version, so treat these as general FM-1 documentation rather than a V16-specific protocol guarantee:
+- receives Note On/Off, Pitch Bend, Control Change and Yamaha DX7 voice-bank SysEx;
+- sends Note On/Off with velocity from the physical keyboard, arpeggiator or sequencer, on the configured Note Channel.
 
-## 3. Bluetooth-MIDI: wie ziet de FM-1?
-| Omgeving | Web MIDI | BLE-MIDI naar FM-1 |
-|---|---|---|
-| iPhone Safari | nee 🔵 | n.v.t. |
-| iPhone met "Web MIDI Browser" (App Store, Takashi Mizuhiki) of "MIDIWeb Browser" | ja volgens hun beschrijving; de eerste noemt Bluetooth MIDI expliciet | ❓ niet getest |
-| Android Chrome | Chrome Android 80+ 🔵 | ❓ BLE-MIDI moet eerst door het OS/een app gekoppeld zijn; niet getest |
-| Desktop Chrome/Edge | ja 🔵 | ❓ via OS-koppeling (macOS Bluetooth-MIDI-configuratie); niet getest |
-| USB-C | ja op desktop/Android | ❓ de FM-1 als USB-MIDI-apparaat; niet getest |
-Bandbreedte: RemoteFM1 meet ca. 5,5 KB/s voor SysEx over BLE en ca. 830 KB/s via USB-bulk 🔵. Schermspiegeling hoort dus bij USB; BLE volstaat voor noten en CC.
-Chrome vraagt sinds versie 124 een toestemming voor Web MIDI 🔵; `fm1link.connect()` roept `requestMIDIAccess` aan na een klik, dat is dus in orde.
+The manual does **not** document stock-firmware transmission of encoder turns, MASTER movement or function-button presses as MIDI. This makes the current RemoteFM1 panel-event decoder unsuitable as a presumed stock-V16 map. It remains a hypothesis that stock V16 sends only notes for physical panel activity; confirm by capturing raw MIDI from a real V16 unit before enabling panel-control mappings by default.
 
-## 4. Wat nu in de code zit (tests aanwezig; verificatiestatus onderaan)
-- **MIDI-uitgang:** `FM1LINK.noteOn/noteOff/cc/send` kan naar alle of alleen als FM-1 herkende poorten sturen. De MIDI-uitgang is standaard FM-1-only en kiest maximaal één als FM-1 herkende uitgang om onbedoelde broadcast en dubbele USB/BLE-noten te voorkomen. Alleen een expliciete `onlyFm1=false` maakt broadcast mogelijk. TEST-NOOT gebruikt de veilige standaard; onbekende poortnamen krijgen geen testnoot.
-- **MIDI-learn:** `FM1LINK.learn('k1')` of via de monitor: het eerstvolgende CC (voor encoders) of de eerstvolgende noot/CC (voor knoppen) wordt gekoppeld; alleen vooraf toegestane encoder-/knopnamen worden geaccepteerd. Een geleerde encoder slaat de op dat moment geselecteerde modus (ABS/REL/REL64) op; wijzig de modus dus vóór het leren, of wis en leer opnieuw. Opgeslagen mappings en encoder-volgorde worden gevalideerd. Web MIDI `Uint8Array`-berichten worden ondersteund; poortnamen en logregels worden ge-escaped voordat de monitor ze toont.
-- **Tests:** unit tests en `tests/fm1link.integration.test.js` voor MIDI-learn, Uint8Array, outputselectie, port scans, statechange, permissies en escaping. De unit- en integratietests zijn in een geïsoleerde JavaScript-harness uitgevoerd; de volledige `sh tests/run_all.sh` is na de laatste veiligheidswijzigingen nog niet opnieuw uitgevoerd.
-- **Niet gebouwd:** LED/scherm-SysEx naar de FM-1, een iOS-route zonder externe browser-app, automatische profielherkenning.
+The public M-VAVE source repository is a separate **FM1 Open V14** firmware line, not the proprietary stock V16 image. Its README and `app/midi_router.c` document standard MIDI input/output routing, but cannot prove the behavior of stock V16. The stock V16 binary is not treated as source code and has not been reverse-engineered in this task.
 
-## 5. Meetprotocol (10 minuten, op Android Chrome of desktop Chrome met de FM-1 via USB-C; daarna Bluetooth)
-1. Open de webspeler, tik `FM-1 / MIDI`, geef toestemming. Controleer dat een poort met ★ of de naam "FM-1" verschijnt (zo niet: noteer de exacte poortnamen).
-2. Draai elke encoder een klik rechtsom en een klik linksom; druk elke functieknop; druk een paar toetsen; verplaats MASTER. Noteer per actie de ruwe regel uit de monitor (bv. `bf 66 41`).
-3. Vul de tabel in (kopieer naar `feedback/inbox/<datum>_fm1-v16-midi-meting.md`):
+### B. RemoteFM1 firmware (separate custom firmware)
 
-| Actie | Ruwe bytes | Kanaal | Aantal berichten per klik | Opmerking |
-|---|---|---|---|---|
-| SELECT rechtsom |  |  |  |  |
-| ALGORITHM / PRESETS / K1-K4 |  |  |  |  |
-| MASTER |  |  |  |  |
-| elke functieknop |  |  |  |  |
-| toets (F3, G5) |  |  |  |  |
-4. Ontvang je niets bij de encoders: noteer "niets", dat is het antwoord (standaardfirmware stuurt geen encoders). Ontvang je iets: gebruik `KNOP/TOETS LEREN` per bediening en bewaar de ruwe regels.
-5. Herhaal over Bluetooth (FM-1 eerst koppelen in de OS/app-instellingen). Noteer of poortnaam, vertraging en verloren berichten verschillen.
-6. Iphone: installeer een browser met Web MIDI (zie tabel), open dezelfde pagina, herhaal stap 1-3. Safari blijft zonder MIDI.
+The RemoteFM1 protocol is a different, documented control protocol. Its `proto/rfm1.h` defines:
+- 27 keys: MIDI channel 16, notes 53–79 (F3–G5);
+- 14 buttons: MIDI channel 15, note IDs 0–13;
+- seven encoders: channel 15, CC16–22, relative value 64 + detents;
+- MASTER: CC7 / CC39, 14-bit;
+- optional RemoteFM1 SysEx commands for sessions, LEDs and 240×240 screen tiles.
 
-## 6. Keuzes na de meting
-- **A. Standaardfirmware, MIDI-learn:** snelst; alleen wat V16 daadwerkelijk stuurt. Geen terugkoppeling naar scherm/LEDs.
-- **B. RemoteFM1-firmware op de FM-1:** echte tweerichtingsbesturing (alle knoppen, encoders, MASTER en later scherm/LEDs) en dezelfde firmware werkt met hun iOS-app/AUv3. **Voorwaarde:** een geteste terugweg naar V16. De open bron noemt alleen "terug naar origineel V15" 🔵; houd het V16-pakket van M-VAVE bewaard en test herstel voordat je iets flasht. Dit bestand beveelt geen flash aan.
-- **C. Eigen M55-firmware** (fm1-base): later, zie `docs/FIRMWARE_READINESS_2026-12-17.md`.
+RemoteFM1 protocol documentation describes SysEx framing over USB-MIDI and BLE-MIDI, plus a vendor-specific USB bulk interface for higher-throughput screen transfers. RemoteFM1 0.2+ advertises Bluetooth MIDI support. These capabilities apply **only when the unit is running a compatible RemoteFM1 firmware build**; they must not be attributed to stock V16.
 
+The repository's existing `FM1LINK.decode()` key/button/encoder map is the RemoteFM1 map and is now available only after explicitly selecting the RemoteFM1 profile. Stock MIDI is the default profile: it treats channel 15/16 notes as ordinary MIDI notes, not as RemoteFM1 buttons or keys. MIDI-learn can map other observed stock-firmware messages, but it cannot create messages the stock firmware does not transmit.
 
-## 7. Repository CI
+### C. Other third-party firmware
 
-The repository now has `.github/workflows/ci.yml`. Pushes to `main` and pull requests targeting `main` run `sh tests/run_all.sh` on Ubuntu with Node.js 22. This validates host-side C/JavaScript behavior only; it does not prove USB, BLE, iOS or physical FM-1 compatibility.
+The MIDIMON and MIDI-bridge projects demonstrate that custom FM-1 firmware can expose BLE peripheral and central roles, and in some builds can switch USB between device and host modes. These are third-party firmware capabilities, not proof that stock V16 supports USB-host mode or exposes the same port topology. No code or firmware from those projects is being copied into this repository.
+
+## 2. Transport capability matrix
+
+| Host environment | USB-C class-compliant MIDI | BLE-MIDI | Status for this project |
+|---|---|---|---|
+| Desktop Chrome / Edge | Web MIDI can enumerate OS MIDI ports | Paired BLE-MIDI ports can be exposed through the OS MIDI stack | Expected route; still needs a real FM-1 test |
+| Android Chrome | Web MIDI is supported by Chrome Android | Works only if Android exposes the paired BLE-MIDI device as a MIDI port | Expected route; OS/device test required |
+| iPhone/iPad Safari | Web MIDI is not supported | Not available through Web MIDI | Unsupported in the current browser player |
+| Chrome or another browser on iOS | Do not infer support from the browser brand; check the actual runtime | Same limitation unless that specific browser/runtime exposes MIDI | Unverified; runtime capability test required |
+| Native iOS app | CoreMIDI can provide USB and BLE-MIDI access to the app | CoreMIDI can provide BLE-MIDI access | Plausible bridge route; not implemented |
+
+The Web MIDI API is a secure-context API and requires user permission. Its port model exposes input and output ports, state changes and device metadata, but does not provide a reliable standardized `USB` versus `BLE` transport field. A name containing “USB” or “BLE” is therefore only a hint, not a transport fact.
+
+### USB-C: host/device roles
+
+The stock FM-1 is documented as appearing to a computer/DAW as a standard USB-MIDI device. In that normal arrangement, the FM-1 is the USB peripheral and the computer/phone is the USB host. USB-C describes the connector, not the host role. A phone additionally needs USB-host/OTG support, a suitable cable/adapter and adequate power. None of those phone/FM-1 combinations has been tested here.
+
+For ordinary notes and CC, class-compliant USB-MIDI through Web MIDI is the correct first route; WebUSB is not required. WebUSB is relevant only if a future RemoteFM1 implementation needs its vendor-specific bulk endpoint. That path is distinct from stock USB-MIDI and must not be enabled without the RemoteFM1 firmware, descriptor checks and explicit permission.
+
+### BLE-MIDI
+
+M-VAVE advertises BLE-MIDI on the stock FM-1 and the manual describes it as a MIDI interface. The standard BLE-MIDI GATT service UUID is `03B80E5A-EDE8-4B33-A751-6CE34EC4C700`; the standard MIDI characteristic UUID is `7772E5DB-3868-4112-A1A9-F2669D106BF3`. These UUIDs identify the BLE-MIDI standard, not a device-specific confirmation that the owner's V16 unit is advertising the service. Pair the device through the operating system first, then verify that the browser's Web MIDI input/output maps actually list it.
+
+### iOS
+
+Safari on iOS does not expose `navigator.requestMIDIAccess()`. The current M55 Pocket page therefore cannot use its Web MIDI adapter in iPhone Safari, regardless of whether the FM-1 is paired. Do not equate audio arriving through the FM-1 speaker or USB audio with MIDI control.
+
+A robust future iOS route is a small native host using CoreMIDI for USB/BLE-MIDI and a narrow, typed JavaScript bridge into the existing web player (for example, a WKWebView message handler). The web player should keep the same event/control API; the native bridge supplies input events and selected-output send operations. This is a separate app task, not a capability of the present web page.
+
+## 3. Transport adapter now implemented in PR #38
+
+The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the default decoder profile; RemoteFM1 decoding is explicit opt-in. The optional key-LED mirror uses the V16 release-note behavior documented in the source list. The transport layer now:
+- requests Web MIDI after the user presses the MIDI button; it does not request SysEx permission;
+- enumerates MIDI input and output ports and refreshes on `MIDIAccess.statechange`;
+- lets the user explicitly select one input port and one output port;
+- attaches the decoder only to the selected input; selecting another input detaches the previous one;
+- retains selected port IDs across a disconnect and rebinds only if that same port returns; it does not silently switch to another transport;
+- uses the selected output as the default destination; broadcast to all MIDI outputs requires the explicit `send(bytes, 'all')` call;
+- restricts TEST-NOOT to the selected output only when it is classified as an FM-1, and sends Note Off to the same captured output ID;
+- labels USB/BLE inferred from a port name with a question mark (for example `USB?` / `BLE?`), because Web MIDI itself does not reliably identify the transport;
+- optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default and is disabled unless an FM-1 output is selected;
+- optionally routes virtual keyboard notes and the M55 sequencer/arpeggiator to the selected output. This **MIDI NOTE OUT** switch is off by default, is limited to the one explicitly selected FM-1 output, and uses the separately configurable Note Channel (which must match an enabled V16 Voice MIDI Ch). Incoming physical MIDI notes are not echoed back, preventing a feedback loop;
+- releases held external-input notes when the selected input is changed or disconnected. When the selected output reconnects, it sends All Notes Off on the configured Note Channel and clears the key LEDs if LED mirroring is enabled.
+
+Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured. MIDI-learn stores the selected ABS/REL/REL64 encoder mode at learn time; change the mode before learning an encoder.
+
+## 4. Two-way behavior and current limits
+
+**Stock V16 (manufacturer-documented):**
+- FM-1 → M55 Pocket: the manufacturer manual describes physical keyboard, arpeggiator and sequencer Note On/Off output. The actual note channel and range must be captured on the owner's unit; do not assume the RemoteFM1 channel-16 mapping.
+- M55 Pocket → FM-1: V16 release notes document external FX control on the configured Effect Ch using CC70–93 (four CCs per effect: Filter 70–73, Reverb 74–77, Delay 78–81, Distortion 82–85, Chorus 86–89, Phaser 90–93). CC1/2/4 remain modulation controls; CC7 controls master volume; CC11 controls expression; CC121 resets expression. The exact parameter/value semantics should be taken from the official MIDI Control EN sheet before building high-level mappings.
+- **Keyboard LED feedback is now implemented without SysEx:** V16 release notes specify notes 0–26 on the configured Effect Ch. Note On with nonzero velocity lights one of the 27 key LEDs; Note Off or Note On with zero velocity clears it. The release notes explicitly say these messages do not trigger the synth. M55 Pocket exposes an opt-in KEY LED MIRROR toggle and Effect Ch selector; the user must set the channel to match the FM-1's Effect Ch.
+- Stock V16 panel encoder/button/MASTER event output is not established by the published manual. MIDI-learn is available for observed messages only.
+
+**RemoteFM1 firmware:**
+- physical keys, buttons, encoders and MASTER can be represented by its documented MIDI panel map;
+- RemoteFM1 session SysEx can provide LED and screen feedback;
+- none of that feedback has been implemented in M55 Pocket. No SysEx is requested and no screen/LED packets are sent.
+
+## 5. Verification still required on the physical FM-1
+
+For stock V16, connect by USB first and then BLE. In the monitor, record the exact input/output port names and raw MIDI bytes for:
+1. one physical key Note On and Note Off;
+2. each of the seven encoders, one detent in each direction;
+3. MASTER movement;
+4. every function button;
+5. the same actions over BLE, noting duplicates, latency and disconnect/reconnect behavior.
+
+Also test the selected output with a harmless note and verify that the FM-1's own sound engine behaves as expected. Test USB and BLE separately before testing both simultaneously. The test should establish whether V16 emits panel controls at all, its actual channel/CC/note mapping, and whether the same physical device appears as two MIDI ports.
+
+For the iPhone, test Safari and the exact browser app/runtime separately. A native CoreMIDI bridge is the fallback if the runtime lacks Web MIDI.
+
+No firmware flash is part of this test. No recovery procedure is assumed. Do not install RemoteFM1 or another custom firmware as a shortcut to obtain panel events.
+
+## 6. Sources
+
+- M-VAVE FM-1 product page (stock V16 listing and USB-C / BLE-MIDI features): https://www.m-vave.com/product?id=fm-1
+- M-VAVE official V16 release notes (CC70–93 FX control, CC7/CC11/CC121 and external key-LED notes 0–26): https://forum.m-vave.com/topic/23
+- M-VAVE FM-1 user manual, section 09 “MIDI Connectivity” (standard USB-MIDI, BLE-MIDI, MIDI input/output behavior): https://manuals.plus/m/fed77eccf0549da2237168c69eb42e9a00fb34239d9440cbeae1bbc9143dd9ea.pdf
+- M-VAVE official FM1 Open repository (separate V14 line): https://github.com/m-vave/fm1_open
+- RemoteFM1 protocol source: https://github.com/Quixotic7/RemoteFM1/blob/main/proto/rfm1.h
+- RemoteFM1 protocol document: https://github.com/Quixotic7/RemoteFM1/blob/main/docs/PROTOCOL.md
+- MIDI Association BLE-MIDI specification page: https://midi.org/midi-over-bluetooth-low-energy-ble-midi
+- MDN Web MIDI API (secure context, MIDI input/output API): https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API
+- Web MIDI browser support data: https://caniuse.com/midi
+- Android Bluetooth MIDI service implementation and UUIDs: https://android.googlesource.com/platform/frameworks/base/+/master/media/packages/BluetoothMidiService/src/com/android/bluetoothmidiservice/BluetoothMidiDevice.java
+
+## 7. Host verification (2026-12-17)
+
+GitHub Actions run #39 (`50177207416`) on an earlier transport slice completed successfully. The profile split, selected-port logic, optional key-LED mirror, note-output routing and reconnect cleanup must all pass the current PR Actions run before merge:
+- standalone bundle rebuilt from the source files and matched the committed `dist/m55-pocket.html` exactly;
+- complete `sh tests/run_all.sh` completed with exit 0;
+- FM1LINK unit and integration tests must cover explicit input/output selection, disconnect cleanup, reconnect recovery, MIDI-learn modes, stock-profile decoding and V16 key-LED messages;
+- C-engine regression tests, 911 contour tests, sanitizers, C++17 header check and C/JS parity checks passed.
+- the optional headless Chromium UI smoke test was skipped because Playwright is not installed on the runner.
+
+**Evidence boundary:** CI validates host-side code and mocks. It does not prove the owner's stock V16 panel output, BLE advertisement, iOS browser support, USB host compatibility, or physical FM-1 behavior.
