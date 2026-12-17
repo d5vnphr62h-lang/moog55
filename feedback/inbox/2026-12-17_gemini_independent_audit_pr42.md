@@ -92,7 +92,7 @@ Lees de volledige diff van PR #38, alle bovenstaande bestanden op de branch en d
 - Inspect every innerHTML sink and verify that port names, log text, learned targets, profile/mode values, option values and IDs are safely validated/escaped.
 - Verify selected input/output lifecycle, statechange behavior, reconnect under same ID, no silent failover and no duplicate USB/BLE input.
 - Check whether onDisconnect releases all held notes and whether output reconnect sends appropriate cleanup without cutting unrelated channels.
-- Review MIDI OUT Note On/Off pairing, output switching while keys are held, visibility/background behavior, lost Note Off and CC123 behavior.
+- Review MIDI OUT Note On/Off pairing, captured output ID/channel per held note, output switching while keys are held, visibility/background behavior, lost Note Off and CC123 behavior.
 - Verify that changing Note Channel clears notes on the old channel before switching.
 - Verify key LED mirror sends only notes 0–26 on Effect Channel, only to selected FM-1 output, and never enables automatically.
 - Verify LED cleanup when mirror is disabled, output/channel changes, input/output disconnects, reconnects and page teardown.
