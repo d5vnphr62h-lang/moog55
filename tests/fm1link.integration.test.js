@@ -14,10 +14,7 @@ const FM1LINK = require('../web/fm1link.js');
   outputs.set('out-a', fm1Out);
   outputs.set('out-b', otherOut);
   const access = { inputs, outputs, onstatechange: null };
-
-  let disconnectCount = 0, outputReconnectCount = 0;
-  FM1LINK.state.onDisconnect = () => { disconnectCount++; };
-  FM1LINK.state.onOutputReconnect = () => { outputReconnectCount++; };
+  const lostInputs = [], readyOutputs = [];
 
   try {
     Object.defineProperty(global, 'navigator', {
@@ -40,6 +37,8 @@ const FM1LINK = require('../web/fm1link.js');
     });
     const result = await FM1LINK.connect();
     assert.strictEqual(result.ok, true, 'MIDI access should connect');
+    FM1LINK.state.onInputLost = port => lostInputs.push(port.id);
+    FM1LINK.state.onOutputReady = port => readyOutputs.push(port.id);
     assert.strictEqual(FM1LINK.state.ports.length, 1, 'initial input scan');
     assert.strictEqual(FM1LINK.state.outs.length, 2, 'initial output scan');
     assert.strictEqual(FM1LINK.state.outs[0].fm1, true, 'FM-1 output should be classified');
@@ -66,7 +65,8 @@ const FM1LINK = require('../web/fm1link.js');
     // A device appearing after permission grant must be visible after statechange.
     const inputB = { id: 'in-b', name: '<b>Second Input</b>', state: 'connected', onmidimessage: null };
     inputs.set('in-b', inputB);
-    outputs.set('out-c', { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) });
+    const bleOut = { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) };
+    outputs.set('out-c', bleOut);
     access.onstatechange({});
     assert.strictEqual(FM1LINK.state.ports.length, 2, 'input list refreshes on statechange');
     assert.strictEqual(FM1LINK.state.ports[1].name, '&lt;b&gt;Second Input&lt;/b&gt;', 'new input names are escaped');
@@ -74,24 +74,30 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(FM1LINK.state.outs[2].fm1, true, 'new FM-1 BLE output is classified');
     assert.strictEqual(inputB.onmidimessage, null, 'a second simultaneous input is not attached automatically');
     assert.strictEqual(FM1LINK.selectInput('in-b'), true, 'switching input is explicit');
-    assert.strictEqual(disconnectCount, 1, 'switching selected input releases the old source');
+    assert.deepStrictEqual(lostInputs, ['in-a'], 'switching selected input notifies UI to release held notes');
     assert.strictEqual(inputA.onmidimessage, null, 'previous input is detached when selection changes');
+    assert.strictEqual(inputLostCount, 1, 'input-loss callback fires when the selected input changes');
     assert.strictEqual(typeof inputB.onmidimessage, 'function', 'only newly selected input is attached');
     assert.strictEqual(FM1LINK.selectOutput('out-c'), true, 'BLE output can be selected explicitly');
     sent.length = 0;
     assert.strictEqual(FM1LINK.noteOn(1, 62, 90, true), 1, 'FM-1-only note is sent to selected BLE port');
     assert.deepStrictEqual(sent, [['ble', [0x90, 62, 90]]], 'selected BLE receives one note, not USB and BLE duplicates');
+    FM1LINK.selectOutput('out-a');
+    assert.strictEqual(FM1LINK.noteOff(1, 62, true, 'out-c'), 1, 'Note Off remains pinned to the original output after selection changes');
+    assert.deepStrictEqual(sent[1], ['ble', [0x80, 62, 0]], 'Note Off is delivered to the same BLE port as Note On');
     const selectedInputId = FM1LINK.state.cfg.inputId;
     inputs.delete('in-b'); access.onstatechange({});
     assert.strictEqual(inputB.onmidimessage, null, 'disconnected selected input is detached');
     assert.strictEqual(FM1LINK.state.cfg.inputId, selectedInputId, 'selection is retained for reconnect without silently switching to USB');
-    assert.strictEqual(disconnectCount, 2, 'disconnecting selected input triggers release callback');
-
-    // A selected output reconnects under the same ID; the adapter signals the UI to clear stale notes/LEDs.
-    outputs.delete('out-c'); access.onstatechange({});
-    outputs.set('out-c', { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) });
-    access.onstatechange({});
-    assert.strictEqual(outputReconnectCount, 1, 'selected output reconnect is surfaced');
+    assert.strictEqual(inputLostCount, 2, 'input-loss callback fires when the selected input disconnects');
+    bleOut.state = 'disconnected'; access.onstatechange({});
+    assert.strictEqual(outputReadyCount, 0, 'output-ready callback does not fire while selected output is disconnected');
+    bleOut.state = 'connected'; access.onstatechange({});
+    assert.strictEqual(outputReadyCount, 1, 'output-ready callback fires when the selected output reconnects');
+    assert.deepStrictEqual(lostInputs, ['in-a', 'in-b'], 'disconnecting selected input notifies UI to release held notes');
+    FM1LINK.selectOutput('out-c'); bleOut.state = 'disconnected'; access.onstatechange({});
+    bleOut.state = 'connected'; access.onstatechange({});
+    assert(readyOutputs.includes('out-c'), 'selected output reconnect notifies UI to clear stuck notes/LEDs');
 
     console.log('FM1LINK integration tests passed');
   } finally {
