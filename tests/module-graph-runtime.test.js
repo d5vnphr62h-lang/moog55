@@ -32,6 +32,16 @@ test('disconnecting the VCA audio cable removes the audible path',()=>{
  const b=R.renderBlock(c,s,256,{gates:{EG:true},outputInstance:'VCA'});
  assert.strictEqual(b.reduce((m,x)=>Math.max(m,Math.abs(x)),0),0);
 });
+test('994 dual multiple banks do not cross-connect',()=>{
+ const g=G.emptyGraph();G.addInstance(g,'921B','SAW',{frequencyHz:100,wave:'saw'});G.addInstance(g,'921B','SINE',{frequencyHz:100,wave:'sine'});G.addInstance(g,'994','M');
+ G.connect(g,'saw-m','SAW','saw','M','in1','AUDIO');G.connect(g,'sine-m','SINE','sine','M','in2','AUDIO');
+ const c=R.compile(g),s=R.createState(c,48000),v=R.renderSample(c,s);
+ assert.strictEqual(v.M.out1a,-1);assert(Math.abs(v.M.out2a)<1e-12);
+});
+test('921B waveform outputs are distinct typed ports',()=>{
+ const g=G.emptyGraph();G.addInstance(g,'921B','V');
+ for(const p of ['sine','triangle','saw','rect'])assert(G.TYPES['921B'].ports[p]&&G.TYPES['921B'].ports[p].signals.includes('AUDIO'));
+});
 test('unsupported modules fail explicitly rather than disappearing from the graph',()=>{
  const g=G.emptyGraph();G.addInstance(g,'914','FILTERBANK');assert.throws(()=>R.compile(g),/not implemented: 914/);
 });
