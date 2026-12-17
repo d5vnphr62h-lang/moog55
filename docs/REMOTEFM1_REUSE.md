@@ -9,9 +9,9 @@ Een firmware voor de FM-1 die toetsen, knoppen, encoders en MASTER als gewone MI
 | Deel | Licentie | Voor ons |
 |---|---|---|
 | `firmware/` (app), `proto/rfm1.h`, `host/src/{codec,session,panel,screen,tiles_ref,fake}.c` + headers in `host/include/rfm/`, `host/tests/`, `web/site/js/{midi-map,omx27,omx27-views,omx-link}.js` | MPL-2.0 | Per bestand herbruikbaar (bestand blijft MPL, onze rest niet). |
-| De rest van de site, macOS-backends, `tools/`, docs | GPL-3.0-only | **Niet kopiëren** zonder dat de eigenaar een licentie voor deze repo kiest. |
+| De rest van de site, macOS-backends, `tools/`, docs | GPL-3.0-only | **Niet kopiëren in de MPL-2.0 M55-kern.** Alleen een afzonderlijk GPL-component na aparte beoordeling. |
 | JieLi BT-libs; fm1-base (C. Vestal), felucca-bsp | Apache-2.0 binair / MPL-2.0 | Alleen via hun eigen voorwaarden. |
-De repo-licentie van dit project is nog niet gekozen (beslissing van de eigenaar). Tot dan: protocol **implementeren** vanuit de specificatie (feiten zijn niet auteursrechtelijk beschermd), MPL-bestanden alleen overnemen met behoud van hun header.
+Licentiebesluit 2026-12-17: M55-eigen kerncode valt onder MPL-2.0. De eigenaar heeft deze keuze aan ChatGPT gedelegeerd. Protocol **onafhankelijk implementeren** vanuit de specificatie; alleen expliciet als MPL gemarkeerde RemoteFM1-bestanden van een gepinde geschikte commit overnemen, met behoud van alle upstreamheaders en notices. GPL-3.0-only bestanden blijven buiten de MPL-kern. Zie `docs/LICENSING_POLICY.md` en PR #18: https://github.com/d5vnphr62h-lang/moog55/pull/18.
 
 ## Geverifieerde protocolfeiten (🔵, `proto/rfm1.h`, `docs/PROTOCOL.md` §4)
 - Toetsen: `9F/8F 53+k` kanaal 16, velocity 100 (eigen velocity met TOUCH). Poly-aftertouch `AF` alleen met TOUCH.
