@@ -48,7 +48,7 @@
    }else if(n.type==='995'){
     out.out=get('in')*clamp(Number(p.amount??1),-1,1);
    }else if(n.type==='994'){
-    const v=get('in1')+get('in2');for(const key of ['out1a','out1b','out2a','out2b'])out[key]=v;
+    const a=get('in1'),b=get('in2');out.out1a=a;out.out1b=a;out.out2a=b;out.out2b=b;
    }else if(n.type==='902'){
     const audio=get('in'),hasGain=incoming.some(e=>e.to.port==='gain'),cv=hasGain?clamp(get('gain'),0,1):clamp(Number(p.gain??1),0,1);out.out=audio*cv;
    }else if(n.type==='904A'){
