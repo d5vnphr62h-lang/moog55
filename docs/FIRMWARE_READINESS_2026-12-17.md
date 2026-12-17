@@ -82,7 +82,7 @@ Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreve
 ## 7. Aanbevolen technische volgorde
 
 1. Onafhankelijke herschrijving van `web/index.html` en `web/style.css`, met behoud van het bestaande DOM-/UI-contract; daarna browserregressietests.
-2. Integreer de 911-primitive in de productie-stemmen met twee onafhankelijke contourinstanties per stem: EG-A naar VCF_CUTOFF en EG-B naar VCA. Houd oude patches standaard compatibel; voeg pas een schema-uitbreiding toe wanneer de C/JS-equivalentie en patchmigratie zijn getest. De huidige 911 is lineair en 911-geïnspireerd, geen historische RC-reproductie.
+2. Integreer de 911-primitive in de productie-stemmen met twee onafhankelijke contourinstanties per stem: EG-A naar VCF_CUTOFF en EG-B naar VCA. Volg het compatibiliteits- en testplan in [911 EG-A/EG-B integration plan](911_EG_A_EG_B_INTEGRATION_PLAN.md). Houd oude patches standaard compatibel; voeg pas een schema-uitbreiding toe wanneer de C/JS-equivalentie en patchmigratie zijn getest. De huidige 911 is lineair en 911-geïnspireerd, geen historische RC-reproductie.
 3. Maak een end-to-end modulegraph-vertical-slice waarin patch JSON, rendergraph, LCD en zichtbare kabels één bron van waarheid delen; behoud de bestaande 13 patches.
 4. Voer de volledige repositorytest uit na integratie van de test-runnerfixes; leg de exacte omgeving en resultaten vast. Pas daarna de fm1-base hostsimulatorbuild uitvoeren in een expliciet toegestane, geïsoleerde buildomgeving; leg BSP-SHA en toolchain vast.
 5. Bouw pas daarna een lege FM-1-app en vervolgens de M55-adapter; geen flash zonder aparte toestemming, stock-back-up en bewezen herstelpad.
