@@ -269,7 +269,7 @@
       const outId = c.outputId, ch = c.keyLedChannel;
       for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, ch, outId);
       c.keyLedMirror = !c.keyLedMirror; FM1LINK.save();
-      if (c.keyLedMirror) for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, ch, outId);
+      refreshHeldKeyLeds(outId, ch, c.keyLedMirror);
       drawMon();
     };
     $('#mon-led-ch').onchange = (e) => {
@@ -278,13 +278,13 @@
       c.keyLedChannel = next;
       if (c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, next, c.outputId);
-        for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, next, c.outputId);
+        refreshHeldKeyLeds(c.outputId, next, c.keyLedMirror);
       }
       FM1LINK.save(); drawMon();
     };
     $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
     $('#mon-test').onclick = () => { releaseTestNote(); const outId = c.outputId, channel = c.noteChannel; if (FM1LINK.noteOn(channel, 60, 100, true, outId)) { testNotePortId = outId; testNoteChannel = channel; testNoteTimer = setTimeout(releaseTestNote, 300); } };
-    $('#mon-midiout').onclick = () => { const outId = selectedFm1OutputId(); if (!outId) return; S.midiOut = !S.midiOut; if (!S.midiOut) { FM1LINK.allNotesOff(c.noteChannel, outId); midiOutSeqNotes.clear(); } flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
+    $('#mon-midiout').onclick = () => { const outId = selectedFm1OutputId(); if (!outId) return; releaseTestNote(); S.midiOut = !S.midiOut; if (!S.midiOut) { FM1LINK.allNotesOff(c.noteChannel, outId); midiOutSeqNotes.clear(); } flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
     $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1'); if (t) { if (!FM1LINK.learn(t)) flash('ONGELDIGE LEERDOELNAAM', 2200); } };
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
     $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (FM1LINK.validEncoderOrder(l)) { c.encoders = l; FM1LINK.save(); drawMon(); } else flash('ONGELDIGE ENCODER-VOLGORDE', 2200); } };
@@ -295,7 +295,7 @@
   FM1LINK.state.onDisconnect = () => { releaseTestNote(); releaseAll(); };
   FM1LINK.state.onOutputReconnect = () => { releaseTestNote(); if (!selectedFm1OutputId() && FM1LINK.state.cfg.keyLedMirror) { FM1LINK.state.cfg.keyLedMirror = false; FM1LINK.save(); } if (S.midiOut && selectedFm1OutputId()) { FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel, FM1LINK.state.cfg.outputId); midiOutSeqNotes.clear(); } if (FM1LINK.state.cfg.keyLedMirror && selectedFm1OutputId()) {
     for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
-    for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
+    refreshHeldKeyLeds(FM1LINK.state.cfg.outputId, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.keyLedMirror);
   } };
   FM1LINK.state.onEvent = (ev) => {
     if (!ev) return;
