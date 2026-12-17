@@ -19,7 +19,7 @@ De eigenaar heeft de projectlicentie expliciet aan ChatGPT gedelegeerd. Besluit:
 
 RemoteFM1 blijft gemengd gelicentieerd. Alleen de expliciet MPL-2.0-gemarkeerde bestanden uit een geschikte, gepinde commit mogen worden hergebruikt, met behoud van hun eigen notices. GPL-3.0-only RemoteFM1-code en documentatie worden niet in de MPL-kern gekopieerd. Protocolgedrag implementeren we onafhankelijk.
 
-Voor de latere FM-1-firmware is `charlesvestal/fm1-base` (MPL-2.0, beta) de voorkeursbasis. Ableton Link blijft uit omdat dat onderdeel GPL-3.0-only is. M-VAVE `fm1_open` dient als technische referentie; eventuele SDK-appcode wordt alleen in een afzonderlijke GPLv3-with-linking-exception-laag gebruikt, met behoud van de aparte binaire SDK-voorwaarden.
+Voor de latere FM-1-firmware is `charlesvestal/fm1-base` (MPL-2.0, beta) de voorkeursbasis. Apart releaseblok: de oorspronkelijke aangeleverde FM-1-webplayer heeft geen expliciete licentie en delen zijn volgens de audit letterlijk hergebruikt in `web/index.html` en `web/style.css`; die delen zijn niet als MPL-2.0 vrijgegeven tot eigendom/toestemming is bevestigd of de code is vervangen. Ableton Link blijft uit omdat dat onderdeel GPL-3.0-only is. M-VAVE `fm1_open` dient als technische referentie; eventuele SDK-appcode wordt alleen in een afzonderlijke GPLv3-with-linking-exception-laag gebruikt, met behoud van de aparte binaire SDK-voorwaarden.
 
 Beleidsdocument: https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/LICENSING_POLICY.md
 PR #18: https://github.com/d5vnphr62h-lang/moog55/pull/18.
