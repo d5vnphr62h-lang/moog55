@@ -44,7 +44,7 @@ Keep M55 Pocket in one repository for now. Split a component into another reposi
 
 ## 4. Branch and pull-request inventory
 
-Branches present at audit time (11):
+Branches present at audit time (12):
 
 - `main` — canonical release branch.
 - `test/remotefm1-midi-worklet` — PR #13; RemoteFM1 protocol/host bridge and integration tests.
@@ -56,9 +56,10 @@ Branches present at audit time (11):
 - `docs/gemini-contributor-guide` — PR #8; earlier Gemini instructions.
 - `docs/ble-test-status` — PR #9; BLE test-status documentation.
 - `docs/remote-fm1-flashable-architecture` — PR #12; firmware/RemoteFM1 architecture proposal.
+- `docs/repository-map-and-license-policy` — PR #18; this repository map and licensing policy.
 - `copilot/v07-review-feedback` — branch present; no open PR association identified in this audit.
 
-Open PRs at audit time: #3, #8, #9, #12, #13, #14, #15, #16 and #17. Merged PRs observed: #6 (C/JS vertical slice), #7 (Pages deployment) and #10 (iPhone/FM-1 session handover). This is a dated inventory, not a live status feed.
+Open PRs at audit time: #3, #8, #9, #12, #13, #14, #15, #16, #17 and #18. Merged PRs observed: #6 (C/JS vertical slice), #7 (Pages deployment) and #10 (iPhone/FM-1 session handover). This is a dated inventory, not a live status feed.
 
 ### Dependency order
 
