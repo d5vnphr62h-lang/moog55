@@ -11,7 +11,7 @@ For a current code review, import this repository branch into Gemini:
 
 https://github.com/d5vnphr62h-lang/moog55/tree/docs/gemini-start-here-and-system55-catalog
 
-This branch is the head of draft PR #16 and includes the first executable host-side module-graph DSP slice, based on the RemoteFM1/MIDI/AudioWorklet work. It is a branch snapshot, not a merged release. Check the live branch head and open PRs before making recommendations.
+This branch is the head of the Gemini documentation/source-catalogue PR #17. It includes the first executable host-side module-graph DSP slice through its base branch, plus the current Gemini handoff and source-checked System 55 catalogue. It is a branch snapshot, not a merged release. Check the live branch head and open PRs before making recommendations.
 
 Important current review links:
 - Project charter / binding requirements: https://github.com/d5vnphr62h-lang/moog55/issues/1
@@ -21,6 +21,7 @@ Important current review links:
 - PR #15 — handover / C-engine audit: https://github.com/d5vnphr62h-lang/moog55/pull/15
 - PR #16 — first executable module-graph DSP slice: https://github.com/d5vnphr62h-lang/moog55/pull/16
 - PR #17 — Gemini guide and 1974 source catalogue: https://github.com/d5vnphr62h-lang/moog55/pull/17
+- PR #18 — repository map and MPL-2.0 policy: https://github.com/d5vnphr62h-lang/moog55/pull/18
 
 The repository owner currently has one repository visible under the GitHub account `d5vnphr62h-lang`: `moog55`. The names `fm1-base` and `FM1Kit` have appeared as architecture/project references, but are not confirmed as additional repositories under this owner. Do not invent repository access or treat those names as confirmed GitHub repositories.
 
