@@ -24,10 +24,10 @@ echo "== 11. C-engine v2 (engine-c): regressie, sanitizers, C++17-header, parity
 E=../engine-c
 (cd $E && ./build_and_test.sh && ./run_sanitizers.sh >/dev/null && echo "sanitizers OK"; rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan)
 g++ -std=c++17 -I$E -fsyntax-only build/c.cpp && echo "C++17 header OK"
-gcc -std=c11 -O1 -I$E c_filter_stability.c $E/m55_dsp.c -lm -o build/filt2 && echo "saturated combos (v2): $(./build/filt2 | grep -c SATURATED || true)"
-gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c -lm -o build/dump2
+gcc -std=c11 -O1 -I$E c_filter_stability.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/filt2 && echo "saturated combos (v2): $(./build/filt2 | grep -c SATURATED || true)"
+gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/dump2
 for m in 0 1; do for s in 0 1 2; do ./build/dump2 $s $m > build/c2_${m}_$s.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
-gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c -lm -o build/perf2 && ./build/perf2
+gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/perf2 && ./build/perf2
 echo "== 12. C-engine v2 extra's (glide, bend, mix, noiseMix, LFO-vorm/vibrato/tremolo, EXT) vs JS =="
-gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c -lm -o build/dump3
+gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/dump3
 for s in 3 4 5 6; do ./build/dump3 $s > build/c3_$s.txt; done; node parity_v3.js
