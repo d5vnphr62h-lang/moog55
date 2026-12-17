@@ -9,6 +9,7 @@ Moog System 55-geïnspireerde synth als webapp met een **FM-1-paneel** (27 piano
 - **Tests:** `sh tests/run_all.sh` (C-regressie, parity JS↔C, alle 27 MIDI-toetsen, één-VCO/EG/VCF/VCA-slice incl. CV-kabel toevoegen/verwijderen, patchbibliotheek, transport, headless UI).
 - **Routekaart en afspraken voor alle AI's:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`. **C-engine v2 (firmware-richting):** `engine-c/` (fixes + filterkalibratie + band-limited VCO, parity met JS); `dsp-c/` is de ongewijzigde referentie v0.3.1.
 - **Overdracht:** `HANDOVER.md` en `feedback/`.
+- **Documentatie-index:** [docs/INDEX.md](docs/INDEX.md).
 - **Repositorystructuur en branchbeleid:** [docs/REPOSITORY_MAP.md](docs/REPOSITORY_MAP.md).
 - **Licentiekeuze en upstreambeleid:** [docs/LICENSING_POLICY.md](docs/LICENSING_POLICY.md).
 
