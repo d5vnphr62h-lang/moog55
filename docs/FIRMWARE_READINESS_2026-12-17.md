@@ -14,7 +14,7 @@ Belangrijkste conclusies:
 - **De root-`LICENSE` blijft geblokkeerd.** De herkomst/rechten van de oorspronkelijke FM-1-webplayer en de daarvan afgeleide HTML/CSS zijn niet afdoende vastgesteld.
 - **De firmware-hostsimulator is niet gebouwd.** De Claude-notitie vermeldt expliciet dat de buildpoging door een veiligheidscontrole werd tegengehouden en niet op een andere manier is herhaald.
 - **Er is geen FM-1-firmware-artifact en geen fysieke hardwarevalidatie.**
-- De System 55-modulegraph-slice (prioriteit A uit PR #30) is niet geïmplementeerd.
+- **Eerste System 55-module-integratie is samengevoegd in PR #37**: de 984-sommodule en 902-VCA zijn aangesloten op de C-renderroute; een afzonderlijke 911-contourprimitive bestaat nu in C en JS. Dit is nog geen volledige modulegraph: 911 is nog niet op de stemmen aangesloten en EG-A/EG-B-routing ontbreekt.
 
 ## 2. Firmwarebasis en contract — brongelezen, niet gebouwd
 
@@ -71,15 +71,20 @@ De volgende onderscheidingen moeten in alle projectstatussen behouden blijven:
 
 ## 6. Relatie met bestaande PR's
 
-PR #18 en #19 blijven open; hun documentatie is niet automatisch onderdeel van `main`. PR #20–#35 zijn afzonderlijke voorstellen/werkbranches en zijn niet door deze documentatiecommit samengevoegd. PR #30 blijft de inhoudelijke opdracht voor de webplayer-vertical-slice, maar de daarin opgenomen oude instructie om uitsluitend op een feature branch te werken is ingehaald door de latere expliciete opdracht van de eigenaar om geselecteerde, veilige documentatie rechtstreeks op `main` vast te leggen.
+- **PR #37 is samengevoegd naar `main`** als commit `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`. Deze consolidatie bevat de eerdere PR #36 plus de correcties op de 911-test, elapsed-time-precisie en foutpropagatie van `tests/run_all.sh`.
+- PR #36 is gesloten als duplicaat van de geïntegreerde PR #37.
+- De oudere standalone-prototypes PR #26–#28 zijn gesloten als superseded. Hun geschiedenis blijft beschikbaar; hun alternatieve API's worden niet als tweede concurrerende implementatie behouden. De per-kanaal inversion/enable-opties uit #27 zijn nog niet in het patchmodel opgenomen; de chain-test uit #28 blijft een bruikbare referentie voor een latere EG-A/EG-B-integratietest.
+- PR #38 blijft een afzonderlijke draft voor MIDI input/output en USB/BLE-onderzoek. De MIDI-learn- en TEST-NOOT-veiligheidsreparaties zijn op de branch aangebracht; de volledige repositorytest en echte hardwarevalidatie blijven open.
+- PR #18 en #19 blijven afzonderlijke licentie-/documentatievoorstellen; hun inhoud is niet automatisch onderdeel van `main`. PR #30 blijft de inhoudelijke opdracht voor de webplayer-vertical-slice, maar de daarin opgenomen oude instructie om uitsluitend op een feature branch te werken is ingehaald door de latere expliciete opdracht van de eigenaar om geselecteerde, veilige documentatie rechtstreeks op `main` vast te leggen.
 
-Er is geen PR gemerged, geen bestaande branch herschreven en geen firmware geflasht.
+Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreven en geen firmware geflasht.
 
 ## 7. Aanbevolen technische volgorde
 
 1. Onafhankelijke herschrijving van `web/index.html` en `web/style.css`, met behoud van het bestaande DOM-/UI-contract; daarna browserregressietests.
-2. Werkelijke System 55-webplayer vertical slice: patch JSON, rendergraph, LCD en kabelweergave moeten één bron van waarheid delen.
-3. Pas daarna de fm1-base hostsimulatorbuild uitvoeren in een expliciet toegestane, geïsoleerde buildomgeving; leg BSP-SHA en toolchain vast.
-4. Bouw pas daarna een lege FM-1-app en vervolgens de M55-adapter; geen flash zonder aparte toestemming, stock-back-up en bewezen herstelpad.
+2. Integreer de 911-primitive in de productie-stemmen met twee onafhankelijke contourinstanties per stem: EG-A naar VCF_CUTOFF en EG-B naar VCA. Houd oude patches standaard compatibel; voeg pas een schema-uitbreiding toe wanneer de C/JS-equivalentie en patchmigratie zijn getest. De huidige 911 is lineair en 911-geïnspireerd, geen historische RC-reproductie.
+3. Maak een end-to-end modulegraph-vertical-slice waarin patch JSON, rendergraph, LCD en zichtbare kabels één bron van waarheid delen; behoud de bestaande 13 patches.
+4. Voer de volledige repositorytest uit na integratie van de test-runnerfixes; leg de exacte omgeving en resultaten vast. Pas daarna de fm1-base hostsimulatorbuild uitvoeren in een expliciet toegestane, geïsoleerde buildomgeving; leg BSP-SHA en toolchain vast.
+5. Bouw pas daarna een lege FM-1-app en vervolgens de M55-adapter; geen flash zonder aparte toestemming, stock-back-up en bewezen herstelpad.
 
-**Geen build- of hardwaretestresultaat wordt geclaimd in dit rapport.**
+**PR #37 is softwarematig samengevoegd, maar de fm1-base targetbuild, firmware-artifact, fysieke FM-1-test en luistervalidatie zijn niet uitgevoerd.**
