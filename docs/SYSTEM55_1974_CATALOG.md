@@ -5,6 +5,10 @@
 **Primary source:** Bob Moog Foundation, *Moog Synthesizer 55* (1974), 5-page brochure:
 https://moogfoundation.org/wp-content/uploads/1974-Synthesizer-55.pdf
 
+Additional primary module specifications:
+- Moog 921A/921B oscillator driver and VCO specifications (1974): https://moogfoundation.org/wp-content/uploads/1974-921A-1.pdf
+- Moog Model 911 Envelope Control Voltage Generator specifications (10/65 scan): https://modularsynthesis.com/moog/911/911%20Envelope%20Generator%20specifications.pdf
+
 Useful pages:
 - Page 2: system overview, 36-instrument statement, 921 oscillator architecture, 903A noise, filters, amplifiers, trigger delay, envelopes and keyboard.
 - Page 3: 960, 961, 962, 992, 993, 994, module complement labels and quantities.
@@ -22,10 +26,10 @@ The brochure's 1974 "Instrument Complement" diagram lists the following. Quantit
 | 904A Voltage Controlled Lowpass Filter | 1 | Manual and voltage-controlled cutoff; variable regeneration from zero to oscillation; 3 control input jacks; exponential response. |
 | 992 Control Voltages panel | 1 | Switch connection of up to four control voltages to the 904A; related console panel controls oscillator-bank frequency modulation. |
 | 902 Voltage Controlled Amplifier | 5 | 80 dB dynamic range; selectable linear/exponential control response; complementary input/output sets; 3 control input jacks. |
-| 911 Envelope Generator | 5 | Four separately controlled contour parameters: initial rise, initial decay, sustain level, final decay; activated by switch trigger. |
+| 911 Envelope Generator | 5 | Four separately controlled contour parameters: T1 rise, T2 initial decay, Esus sustain, T3 final decay; external switch-triggered. Original specification gives 10 ms–10 s for T1/T2/T3 and Esus 0–Emax (Emax 5.5 V ±10%). |
 | 911A Dual Trigger Delay | 1 | Two delay channels, 2 ms–10 s; concurrent or sequential operation. |
 | 993 Trigger and Envelope Voltages panel | 1 | Switch connection of two trigger signals to any/all envelope generators; connects envelope outputs to associated amplifier control inputs. |
-| 921A Oscillator Driver | 2 | Master controls for associated 921Bs; fine/coarse tuning; 3 exponential frequency-control inputs; rectangular width control and two width-control inputs. |
+| 921A Oscillator Driver | 2 | Master controls for associated 921Bs; 3 summed frequency-control inputs; 2 rectangular-width control inputs. Its pitch and width outputs are internal rear-connector/harness buses, not front-panel patch-cord jacks. One 921A can drive up to 12 921Bs. |
 | 921B Voltage Controlled Oscillator | 6 | AC/DC-coupled linear frequency-control inputs; phase-lock synchronization input; simultaneous sine, sawtooth, triangle and rectangular waveforms. |
 | 921 Voltage Controlled Oscillator | 1 | .01–40,000 Hz; sine, sawtooth, triangle and rectangular waveforms simultaneously; six selectable auxiliary waveforms; 3 exponential frequency-control inputs. |
 | 995 Attenuator panel | 1 | Panel explicitly named in the instrument complement; brochure describes attenuators as providing amplitude control for audio and control signals. |
@@ -45,14 +49,17 @@ The brochure's 1974 "Instrument Complement" diagram lists the following. Quantit
 
 ### Oscillator architecture: 921 / 921A / 921B
 - The 921 is a standalone voltage-controlled oscillator with multiple simultaneous waveform outputs and auxiliary waveforms.
-- The 921A is a driver for associated 921B oscillator banks. It provides shared/master controls, tuning and rectangular-wave width control.
-- Each 921B has AC- and DC-coupled linear frequency-control inputs and a phase-lock synchronization input.
+- The 921A is a driver for associated 921B oscillator banks. It provides shared/master controls, tuning and rectangular-wave width control. One 921A can drive up to 12 921Bs.
+- The 921A's pitch and rectangular-width control voltages are generated at rear connector fingers and distributed by a wiring harness to associated 921Bs. Treat these as internal driver buses in the graph, not as ordinary front-panel patch-cord outputs.
+- The 921A exposes three summed frequency CV inputs and two summed pulse-width CV inputs. The driver range switch selects a ±6-octave or ±12-semitone frequency span.
+- Each 921B has AC- and DC-coupled linear frequency-control inputs and a phase-lock synchronization input. The AC input filters out frequencies below 5 Hz; the DC input supports linear frequency modulation; pulse width is independently controllable.
 - The brochure specifically identifies phase-lock frequency synchronization, linear and exponential frequency modulation, rectangular-wave width modulation and waveform clamping as 921-series capabilities.
 - Do not implement six 921Bs as aliases for three fixed oscillators. Each 921B needs independent oscillator state and explicit driver-bus routing.
 
 ### 911 and 911A
-- The 911 contour is not documented as a generic ADSR. The brochure names four parameters: initial rise time, initial decay time, sustain level and final decay time.
-- The 911 is activated by a switch trigger.
+- The 911 contour is not documented as a generic ADSR. The original Model 911 specification names T1 rise, T2 initial decay, Esus sustain and T3 final decay.
+- The output rises to Emax when the external trigger switch closes, decays to Esus, remains at Esus until the switch opens, then decays to zero. This confirms that the 911 trigger input represents a switch's closed/open state, not merely an instantaneous one-sample event.
+- The original specification gives T1/T2/T3 ranges of 10 ms–10 s, Emax = 5.5 V ±10%, Esus = 0–Emax, and triggering by closing an external switch. The panel has four controls, one output jack and one external-trigger socket. See the 911 specification scan linked above.
 - The 911A has two independently delayable switch-trigger channels, with concurrent or sequential modes and a stated 2 ms–10 s range.
 
 ### Filters and amplifiers
@@ -70,7 +77,7 @@ The brochure's 1974 "Instrument Complement" diagram lists the following. Quantit
 
 ## 3. Important unknowns and evidence limits
 
-This brochure is a product overview, not a complete service manual or circuit schematic. It does **not** fully specify:
+The 1974 brochure and the separate 921A/921B and 911 specification sheets improve the evidence, but they are not complete service manuals for the whole rack. They do **not** fully specify:
 - every jack's exact label, electrical range, impedance, polarity, or normalled connection;
 - exact 994/995 jack-by-jack topology;
 - all console-panel #2/#3/#8 functions;
@@ -99,4 +106,10 @@ For these details, consult primary module manuals, schematics, service documents
 Bob Moog Foundation, *Moog Synthesizer 55* brochure (1974), pp. 2–5:
 https://moogfoundation.org/wp-content/uploads/1974-Synthesizer-55.pdf
 
-This file records claims visible in that brochure only. It does not replace the original module manuals or schematics.
+R. A. Moog Co., *Model 911 Envelope Control Voltage Generator Specifications* (10/65), p. 2:
+https://modularsynthesis.com/moog/911/911%20Envelope%20Generator%20specifications.pdf
+
+Bob Moog Foundation, *921A Oscillator Driver / 921B Voltage Controlled Oscillator* (1974), especially the control-panel features and electrical specifications:
+https://moogfoundation.org/wp-content/uploads/1974-921A-1.pdf
+
+This file records claims visible in the linked original Moog brochure/specification sheets. It does not replace complete module manuals or schematics.
