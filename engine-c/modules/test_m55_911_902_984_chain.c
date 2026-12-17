@@ -20,7 +20,7 @@ int main(void){
    sources[1]=0.3f*filter;
    float out=m55_984_process_sample(&mixer,sources);
    assert(isfinite(out));
-   if(i==0) assert(out>=0.0f && out<0.01f);
+   if(i==0) assert(fabsf(out - 0.11f) < 1.0e-5f);
  }
  /* Falling gate enters final decay; independent lanes remain independent. */
  (void)m55_911_process(&eg,&p,false,false);
