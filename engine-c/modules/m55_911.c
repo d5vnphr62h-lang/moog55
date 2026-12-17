@@ -7,7 +7,7 @@ static float finite_clamp(float x, float lo, float hi, float fallback) {
     return x < lo ? lo : (x > hi ? hi : x);
 }
 static void begin_cycle(m55_911_state_t *s, float delay_s) {
-    s->elapsed_s = 0.0f;
+    s->elapsed_s = 0.0;
     s->segment_start = s->level;
     s->stage = delay_s > 0.0f ? M55_911_DELAY : M55_911_ATTACK;
 }
@@ -30,7 +30,9 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
     s->trigger_prev = trigger;
 
     if (gate_rise || (trigger_rise && gate)) begin_cycle(s, delay);
-    if (gate_fall && s->stage != M55_911_IDLE && s->stage != M55_911_RELEASE) {
+    if (gate_fall && s->stage == M55_911_DELAY && s->level <= 0.000001f) {
+        s->level = 0.0f; s->elapsed_s = 0.0; s->stage = M55_911_IDLE;
+    } else if (gate_fall && s->stage != M55_911_IDLE && s->stage != M55_911_RELEASE) {
         s->release_start = finite_clamp(s->level, 0.0f, 1.0f, 0.0f);
         s->elapsed_s = 0.0f;
         s->stage = M55_911_RELEASE;
@@ -38,7 +40,7 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
 
     switch (s->stage) {
         case M55_911_DELAY:
-            s->elapsed_s += dt;
+            s->elapsed_s += (double)dt;
             if (s->elapsed_s >= delay) {
                 s->elapsed_s = 0.0f;
                 s->segment_start = s->level;
@@ -49,10 +51,15 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
             if (attack <= 0.0f) {
                 s->level = 1.0f; s->elapsed_s = 0.0f; s->stage = M55_911_DECAY;
             } else {
-                s->elapsed_s += dt;
-                const float t = finite_clamp(s->elapsed_s / attack, 0.0f, 1.0f, 1.0f);
-                s->level = s->segment_start + (1.0f - s->segment_start) * t;
-                if (t >= 1.0f) { s->level = 1.0f; s->elapsed_s = 0.0f; s->stage = M55_911_DECAY; }
+                const float attack_duration = attack * (1.0f - s->segment_start);
+                if (attack_duration <= 0.0f) {
+                    s->level = 1.0f; s->elapsed_s = 0.0; s->stage = M55_911_DECAY;
+                } else {
+                s->elapsed_s += (double)dt;
+                const double t = s->elapsed_s / (double)attack_duration > 1.0 ? 1.0 : s->elapsed_s / (double)attack_duration;
+                s->level = s->segment_start + (1.0f - s->segment_start) * (float)t;
+                if (t >= 1.0) { s->level = 1.0f; s->elapsed_s = 0.0; s->stage = M55_911_DECAY; }
+                }
             }
             break;
         case M55_911_DECAY:
@@ -62,8 +69,8 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
                 if (!gate) s->release_start = s->level;
             } else {
                 s->elapsed_s += dt;
-                const float t = finite_clamp(s->elapsed_s / decay, 0.0f, 1.0f, 1.0f);
-                s->level = 1.0f + (sustain - 1.0f) * t;
+                const double t = s->elapsed_s / (double)decay > 1.0 ? 1.0 : s->elapsed_s / (double)decay;
+                s->level = 1.0f + (sustain - 1.0f) * (float)t;
                 if (t >= 1.0f) { s->level = sustain; s->elapsed_s = 0.0f; s->stage = gate ? M55_911_SUSTAIN : M55_911_RELEASE; }
             }
             break;
@@ -76,8 +83,8 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
                 s->level = 0.0f; s->stage = M55_911_IDLE; s->elapsed_s = 0.0f;
             } else {
                 s->elapsed_s += dt;
-                const float t = finite_clamp(s->elapsed_s / release, 0.0f, 1.0f, 1.0f);
-                s->level = s->release_start * (1.0f - t);
+                const double t = s->elapsed_s / (double)release > 1.0 ? 1.0 : s->elapsed_s / (double)release;
+                s->level = s->release_start * (1.0f - (float)t);
                 if (t >= 1.0f || s->level <= 0.000001f) {
                     s->level = 0.0f; s->stage = M55_911_IDLE; s->elapsed_s = 0.0f;
                 }
