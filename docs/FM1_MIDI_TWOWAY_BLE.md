@@ -27,7 +27,7 @@ The RemoteFM1 protocol is a different, documented control protocol. Its `proto/r
 
 RemoteFM1 protocol documentation describes SysEx framing over USB-MIDI and BLE-MIDI, plus a vendor-specific USB bulk interface for higher-throughput screen transfers. RemoteFM1 0.2+ advertises Bluetooth MIDI support. These capabilities apply **only when the unit is running a compatible RemoteFM1 firmware build**; they must not be attributed to stock V16.
 
-The repository's existing `FM1LINK.decode()` key/button/encoder map is the RemoteFM1 map and is now available only after explicitly selecting the RemoteFM1 profile. Stock MIDI is the default profile: it treats channel 15/16 notes as ordinary MIDI notes, not as RemoteFM1 buttons or keys. MIDI-learn can map other observed stock-firmware messages, but it cannot create messages the stock firmware does not transmit. Stock MIDI-learn uses a separate `learnMode` that defaults to absolute CC; the RemoteFM1 decoder retains its own `mode` (default rel64). This avoids interpreting a stock absolute encoder as relative merely because the RemoteFM1 profile uses relative detents.
+The repository's existing `FM1LINK.decode()` key/button/encoder map is the RemoteFM1 map and is now available only after explicitly selecting the RemoteFM1 profile. Stock MIDI is the default profile: it treats channel 15/16 notes as ordinary MIDI notes, not as RemoteFM1 buttons or keys. MIDI-learn can map other observed stock-firmware messages, but it cannot create messages the stock firmware does not transmit.
 
 ### C. Other third-party firmware
 
@@ -74,7 +74,7 @@ The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the de
 - includes an independent Note Ch selector matching the FM-1 GLO Note Channel setting;
 - restricts TEST-NOOT to the selected output only when it is classified as an FM-1, and sends Note Off to the same captured output ID;
 - labels USB/BLE inferred from a port name with a question mark (for example `USB?` / `BLE?`), because Web MIDI itself does not reliably identify the transport;
-- optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default, disabled unless an FM-1 output is selected, and automatically disabled when the RemoteFM1 profile is selected.
+- optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default and is disabled unless an FM-1 output is selected.
 
 Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured.
 
