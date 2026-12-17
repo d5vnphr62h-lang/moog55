@@ -5,9 +5,9 @@
 'use strict';
 (function(root){
  const TYPES = {
-  '921':{name:'921 VCO',provenance:'MOOG_ORIGINAL',ports:{out:{dir:'out',signals:['AUDIO','CV']},fm:{dir:'in',signals:['CV']},pwm:{dir:'in',signals:['CV']},sync:{dir:'in',signals:['TRIGGER']}}},
+  '921':{name:'921 VCO',provenance:'MOOG_ORIGINAL',ports:{out:{dir:'out',signals:['AUDIO','CV']},sine:{dir:'out',signals:['AUDIO']},triangle:{dir:'out',signals:['AUDIO']},saw:{dir:'out',signals:['AUDIO']},rect:{dir:'out',signals:['AUDIO']},fm:{dir:'in',signals:['CV']},pwm:{dir:'in',signals:['CV']},sync:{dir:'in',signals:['TRIGGER']}}},
   '921A':{name:'921A Oscillator Driver',provenance:'MOOG_ORIGINAL',ports:{freq:{dir:'in',signals:['CV']},width:{dir:'in',signals:['CV']},freqBus:{dir:'out',signals:['CV']},widthBus:{dir:'out',signals:['CV']}}},
-  '921B':{name:'921B Banked VCO',provenance:'MOOG_ORIGINAL',ports:{out:{dir:'out',signals:['AUDIO','CV']},fmAC:{dir:'in',signals:['AUDIO']},fmDC:{dir:'in',signals:['CV']},pwm:{dir:'in',signals:['CV']},sync:{dir:'in',signals:['TRIGGER']},freqBus:{dir:'in',signals:['CV']},widthBus:{dir:'in',signals:['CV']}}},
+  '921B':{name:'921B Banked VCO',provenance:'MOOG_ORIGINAL',ports:{out:{dir:'out',signals:['AUDIO','CV']},sine:{dir:'out',signals:['AUDIO']},triangle:{dir:'out',signals:['AUDIO']},saw:{dir:'out',signals:['AUDIO']},rect:{dir:'out',signals:['AUDIO']},fmAC:{dir:'in',signals:['AUDIO']},fmDC:{dir:'in',signals:['CV']},pwm:{dir:'in',signals:['CV']},sync:{dir:'in',signals:['TRIGGER']},freqBus:{dir:'in',signals:['CV']},widthBus:{dir:'in',signals:['CV']}}},
   '903A':{name:'903A Random Signal Generator',provenance:'MOOG_ORIGINAL',ports:{out:{dir:'out',signals:['AUDIO','CV']}}},
   '904A':{name:'904A Low Pass Filter',provenance:'MOOG_ORIGINAL',ports:{in:{dir:'in',signals:['AUDIO']},cutoff:{dir:'in',signals:['CV']},out:{dir:'out',signals:['AUDIO']}}},
   '904B':{name:'904B High Pass Filter',provenance:'MOOG_ORIGINAL',ports:{in:{dir:'in',signals:['AUDIO']},cutoff:{dir:'in',signals:['CV']},out:{dir:'out',signals:['AUDIO']}}},
