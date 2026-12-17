@@ -76,7 +76,7 @@ The Firmware Hub identifies official V15 as an unchanged Apache-2.0 fallback pac
 | `hugelton/felucca-bsp` | MPL-2.0 board-support layer | Use via fm1-base's pinned submodule; do not fork old Felucca app code. |
 | `hugelton/Felucca` | GPL-3.0-only; complete instrument firmware | Do not use as the M55 base if retaining MPL for M55 core is a goal. |
 | `m-vave/fm1_open` | GPLv3 app with FM1 SDK linking exception; separate binary SDK terms | Reference only; isolate any necessary SDK adapter. |
-| `charlesvestal/fm1-rust` | MIT / MPL-2.0 mix according to Firmware Hub | Worth a later feasibility review, but not the first implementation base. |
+| `fm1-rust` | MIT for the repository/crate; optional audio module ports an MPL-2.0 driver. Minimal bare-metal Rust BSP with no allocator and three examples. | Worth a later feasibility review, but not the first implementation base: M55's active engine is C, and `fm1-base` supplies a fuller C platform, host simulator, browser emulator, audio and MIDI integration. |
 | `w0ts/optimist` | GPL-3.0-only OR MPL-2.0 on selected files; complex provenance | Do not copy without file-by-file audit. |
 
 ## 6. Required third-party manifest
