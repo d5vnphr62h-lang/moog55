@@ -98,3 +98,24 @@ Controleer specifiek:
 De GitHub-repository heeft voor deze PR momenteel geen workflow runs gerapporteerd. De tests zijn toegevoegd maar nog niet lokaal uitgevoerd; markeer ze dus als niet-gevalideerd.
 
 Geef daarnaast een concreet, minimaal voorstel voor de volgende stap: twee onafhankelijke 911-contourgeneratoren per voice (EG-A voor 904A-filter-CV en EG-B voor 902-VCA), met behoud van legacy patchcompatibiliteit. Schrijf zelf geen code of repositorybestanden.
+
+
+## Aanvulling 2026-12-17 — 911-module toegevoegd aan PR #36
+
+PR #36 bevat nu ook de eerste concrete 911-contourimplementatie:
+- `engine-c/modules/m55_911.h/.c`: Delay, Attack, Decay, Sustain en Release;
+- gate-rising start, gate-falling release, trigger-rising retrigger zolang gate hoog blijft;
+- caller-owned state, zodat twee instanties onafhankelijk kunnen werken;
+- overeenkomstige JavaScript-implementatie in `web/m55-worklet.js`;
+- C- en JS-unit tests plus build-/sanitizer-scriptintegratie.
+
+Review deze nieuwe implementatie expliciet op:
+1. exact gedrag bij gate/trigger-overgangen, retrigger tijdens delay/attack/decay/release en note-off vóór einde van delay;
+2. timing- en sample-rate-gedrag, inclusief zero-time segmenten, NaN/Inf en state-herinitialisatie;
+3. C/JS numerieke equivalentie en mogelijke grensverschillen bij segmentovergangen;
+4. of de API geschikt is voor twee onafhankelijke 911-instanties per voice;
+5. ontbrekende tests en mogelijke defects in de nieuwe unit tests.
+
+Belangrijke scopegrens: de 911-module is op dit moment nog niet aangesloten op de productieve voice-rendering. Er zijn dus nog geen EG-A/EG-B voice-state, geen EG-A → 904A CV-route en geen EG-B → 902 VCA-route. Beoordeel dit als een modulefundament, niet als afgeronde System 55 envelope-integratie. Geef een concreet minimaal integratiecontract dat legacy patchdata en de 13 bestaande patches intact houdt.
+
+De nieuwe moduletests zijn toegevoegd maar niet uitgevoerd; er zijn geen GitHub Actions-runs voor de actuele branch-head. Verifieer dit niet door te veronderstellen dat de tests slagen. Blijf feedback-only: geen repositorywijzigingen, commits, branches of PR-acties.
