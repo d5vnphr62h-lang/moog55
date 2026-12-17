@@ -103,6 +103,17 @@ const M55 = (() => {
     return -1;
   }
 
+  /* System 55 module primitives; scalar arguments avoid per-sample allocations. */
+  function mixer984(in1, in2, in3, in4) {
+    return (isf(in1) ? in1 : 0) + (isf(in2) ? in2 : 0) +
+           (isf(in3) ? in3 : 0) + (isf(in4) ? in4 : 0);
+  }
+  function vca902(baseGain, envelope, velocity, modulation, exponential) {
+    let gain = clampF(baseGain * envelope * velocity + modulation, 0, 1.5, 0);
+    if (exponential) gain *= gain;
+    return gain;
+  }
+
   function defaultPatch() {
     return sanitizePatch({
       name: 'M55_INIT', poly: true, octave: 0, master: 0.75,
@@ -335,11 +346,10 @@ const M55 = (() => {
             const smp = oscillator(v.phase[o], step, p.wave[o], p.pw[o]);
             v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step); sum += smp * p.mix[o];
           }
-          sum = (sum + p.noiseMix * noise) / 3;
+          sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = clampF(p.vcaGain * env * v.vel + gainMod, 0, 1.5, 0);
-          if (p.vcaExp) gain *= gain;
+          const gain = vca902(p.vcaGain, env, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           mix += filtered * gain;
         }
@@ -350,7 +360,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
