@@ -627,6 +627,62 @@ const M55 = (() => {
     return -1;
   }
 
+  /* 911 five-stage contour; state is caller-owned so EG-A and EG-B never share timing. */
+  const ENV911 = { IDLE: 0, DELAY: 1, ATTACK: 2, DECAY: 3, SUSTAIN: 4, RELEASE: 5 };
+  function new911State() {
+    return { level: 0, segmentStart: 0, releaseStart: 0, elapsed: 0, stage: ENV911.IDLE, gatePrev: false, triggerPrev: false };
+  }
+  function process911(s, p, gate, trigger, dt) {
+    if (!s || !p) return 0;
+    const d = clampF(+p.delay, 0, 10, 0), a = clampF(+p.attack, 0, 10, 0);
+    const dc = clampF(+p.decay, 0, 10, 0), sus = clampF(+p.sustain, 0, 1, 0);
+    const r = clampF(+p.release, 0, 10, 0), step = clampF(+dt, 0, 0.01, 0);
+    const gateRise = !!gate && !s.gatePrev, trigRise = !!trigger && !s.triggerPrev, gateFall = !gate && s.gatePrev;
+    s.gatePrev = !!gate; s.triggerPrev = !!trigger;
+    if (gateRise || (trigRise && gate)) { s.elapsed = 0; s.segmentStart = s.level; s.stage = d > 0 ? ENV911.DELAY : ENV911.ATTACK; }
+    if (gateFall && s.stage === ENV911.DELAY && s.level <= 0.000001) {
+      s.level = 0; s.elapsed = 0; s.stage = ENV911.IDLE;
+    } else if (gateFall && s.stage !== ENV911.IDLE && s.stage !== ENV911.RELEASE) {
+      s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE;
+    }
+    switch (s.stage) {
+      case ENV911.DELAY:
+        s.elapsed += step;
+        if (s.elapsed >= d) { s.elapsed = 0; s.segmentStart = s.level; s.stage = ENV911.ATTACK; }
+        break;
+      case ENV911.ATTACK:
+        if (a <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; }
+        else { const attackDuration = a * (1 - s.segmentStart); if (attackDuration <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } else { s.elapsed += step; const t = clampF(s.elapsed / attackDuration, 0, 1, 1); s.level = s.segmentStart + (1 - s.segmentStart) * t; if (t >= 1) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } } }
+        break;
+      case ENV911.DECAY:
+        if (dc <= 0) { s.level = sus; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; s.elapsed = 0; if (!gate) s.releaseStart = s.level; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / dc, 0, 1, 1); s.level = 1 + (sus - 1) * t; if (t >= 1) { s.level = sus; s.elapsed = 0; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; } }
+        break;
+      case ENV911.SUSTAIN:
+        if (gate) s.level = sus; else { s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE; }
+        break;
+      case ENV911.RELEASE:
+        if (r <= 0) { s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / r, 0, 1, 1); s.level = s.releaseStart * (1 - t); if (t >= 1 || s.level <= 0.000001) { s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0; } }
+        break;
+      default: s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0;
+    }
+    s.level = clampF(s.level, 0, 1, 0);
+    return s.level;
+  }
+
+  /* System 55 module primitives; scalar arguments avoid per-sample allocations. */
+  function mixer984(in1, in2, in3, in4) {
+    const sum = (isf(in1) ? in1 : 0) + (isf(in2) ? in2 : 0) +
+                (isf(in3) ? in3 : 0) + (isf(in4) ? in4 : 0);
+    return isf(sum) ? sum : 0;
+  }
+  function vca902(baseGain, envelope, velocity, modulation, exponential) {
+    let gain = clampF(baseGain * envelope * velocity + modulation, 0, 1.5, 0);
+    if (exponential) gain *= gain;
+    return gain;
+  }
+
   function defaultPatch() {
     return sanitizePatch({
       name: 'M55_INIT', poly: true, octave: 0, master: 0.75,
@@ -857,13 +913,12 @@ const M55 = (() => {
             fr = clampF(fr + fms[o], 0.01, 0.45 * fs, 440);
             const step = fr / fs;
             const smp = oscillator(v.phase[o], step, p.wave[o], p.pw[o]);
-            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step); sum += smp * p.mix[o];
+            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step);
           }
-          sum = (sum + p.noiseMix * noise) / 3;
+          sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = clampF(p.vcaGain * env * v.vel + gainMod, 0, 1.5, 0);
-          if (p.vcaExp) gain *= gain;
+          let gain = vca902(p.vcaGain, env, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           mix += filtered * gain;
         }
@@ -874,7 +929,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
@@ -1031,6 +1086,62 @@ const M55 = (() => {
     return -1;
   }
 
+  /* 911 five-stage contour; state is caller-owned so EG-A and EG-B never share timing. */
+  const ENV911 = { IDLE: 0, DELAY: 1, ATTACK: 2, DECAY: 3, SUSTAIN: 4, RELEASE: 5 };
+  function new911State() {
+    return { level: 0, segmentStart: 0, releaseStart: 0, elapsed: 0, stage: ENV911.IDLE, gatePrev: false, triggerPrev: false };
+  }
+  function process911(s, p, gate, trigger, dt) {
+    if (!s || !p) return 0;
+    const d = clampF(+p.delay, 0, 10, 0), a = clampF(+p.attack, 0, 10, 0);
+    const dc = clampF(+p.decay, 0, 10, 0), sus = clampF(+p.sustain, 0, 1, 0);
+    const r = clampF(+p.release, 0, 10, 0), step = clampF(+dt, 0, 0.01, 0);
+    const gateRise = !!gate && !s.gatePrev, trigRise = !!trigger && !s.triggerPrev, gateFall = !gate && s.gatePrev;
+    s.gatePrev = !!gate; s.triggerPrev = !!trigger;
+    if (gateRise || (trigRise && gate)) { s.elapsed = 0; s.segmentStart = s.level; s.stage = d > 0 ? ENV911.DELAY : ENV911.ATTACK; }
+    if (gateFall && s.stage === ENV911.DELAY && s.level <= 0.000001) {
+      s.level = 0; s.elapsed = 0; s.stage = ENV911.IDLE;
+    } else if (gateFall && s.stage !== ENV911.IDLE && s.stage !== ENV911.RELEASE) {
+      s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE;
+    }
+    switch (s.stage) {
+      case ENV911.DELAY:
+        s.elapsed += step;
+        if (s.elapsed >= d) { s.elapsed = 0; s.segmentStart = s.level; s.stage = ENV911.ATTACK; }
+        break;
+      case ENV911.ATTACK:
+        if (a <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; }
+        else { const attackDuration = a * (1 - s.segmentStart); if (attackDuration <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } else { s.elapsed += step; const t = clampF(s.elapsed / attackDuration, 0, 1, 1); s.level = s.segmentStart + (1 - s.segmentStart) * t; if (t >= 1) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } } }
+        break;
+      case ENV911.DECAY:
+        if (dc <= 0) { s.level = sus; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; s.elapsed = 0; if (!gate) s.releaseStart = s.level; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / dc, 0, 1, 1); s.level = 1 + (sus - 1) * t; if (t >= 1) { s.level = sus; s.elapsed = 0; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; } }
+        break;
+      case ENV911.SUSTAIN:
+        if (gate) s.level = sus; else { s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE; }
+        break;
+      case ENV911.RELEASE:
+        if (r <= 0) { s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / r, 0, 1, 1); s.level = s.releaseStart * (1 - t); if (t >= 1 || s.level <= 0.000001) { s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0; } }
+        break;
+      default: s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0;
+    }
+    s.level = clampF(s.level, 0, 1, 0);
+    return s.level;
+  }
+
+  /* System 55 module primitives; scalar arguments avoid per-sample allocations. */
+  function mixer984(in1, in2, in3, in4) {
+    const sum = (isf(in1) ? in1 : 0) + (isf(in2) ? in2 : 0) +
+                (isf(in3) ? in3 : 0) + (isf(in4) ? in4 : 0);
+    return isf(sum) ? sum : 0;
+  }
+  function vca902(baseGain, envelope, velocity, modulation, exponential) {
+    let gain = clampF(baseGain * envelope * velocity + modulation, 0, 1.5, 0);
+    if (exponential) gain *= gain;
+    return gain;
+  }
+
   function defaultPatch() {
     return sanitizePatch({
       name: 'M55_INIT', poly: true, octave: 0, master: 0.75,
@@ -1261,13 +1372,12 @@ const M55 = (() => {
             fr = clampF(fr + fms[o], 0.01, 0.45 * fs, 440);
             const step = fr / fs;
             const smp = oscillator(v.phase[o], step, p.wave[o], p.pw[o]);
-            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step); sum += smp * p.mix[o];
+            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step);
           }
-          sum = (sum + p.noiseMix * noise) / 3;
+          sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = clampF(p.vcaGain * env * v.vel + gainMod, 0, 1.5, 0);
-          if (p.vcaExp) gain *= gain;
+          let gain = vca902(p.vcaGain, env, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           mix += filtered * gain;
         }
@@ -1278,7 +1388,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
@@ -2149,7 +2259,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
-  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const $ = (s, r) => (r || document).querySelector(s), $ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2306,7 +2416,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   const rot = {};
   function setRot(name, deg) { rot[name] = deg; const el = $(`[data-enc="${name}"] .knob-rotor`); if (el) el.style.transform = `rotate(${deg}deg)`; }
   let scale = 1, portrait = false;
-  $$('.knob-cap').forEach(cap => {
+  $('.knob-cap').forEach(cap => {
     const name = cap.dataset.enc; let last = null, accPx = 0;
     const dyStage = (ev) => portrait ? -(ev.clientX - last.x) / scale : (ev.clientY - last.y) / scale;
     cap.style.touchAction = 'none';
@@ -2349,7 +2459,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
-  $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
+  $('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
   const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); };
   $('#btn-oct-down').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(-1); });
   $('#btn-oct-up').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(1); });
@@ -2437,7 +2547,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
-    $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
+    $('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
   /* ---------- start ---------- */
