@@ -103,6 +103,48 @@ const M55 = (() => {
     return -1;
   }
 
+  /* 911 five-stage contour; state is caller-owned so EG-A and EG-B never share timing. */
+  const ENV911 = { IDLE: 0, DELAY: 1, ATTACK: 2, DECAY: 3, SUSTAIN: 4, RELEASE: 5 };
+  function new911State() {
+    return { level: 0, segmentStart: 0, releaseStart: 0, elapsed: 0, stage: ENV911.IDLE, gatePrev: false, triggerPrev: false };
+  }
+  function process911(s, p, gate, trigger, dt) {
+    if (!s || !p) return 0;
+    const d = clampF(+p.delay, 0, 10, 0), a = clampF(+p.attack, 0, 10, 0);
+    const dc = clampF(+p.decay, 0, 10, 0), sus = clampF(+p.sustain, 0, 1, 0);
+    const r = clampF(+p.release, 0, 10, 0), step = clampF(+dt, 0, 0.01, 0);
+    const gateRise = !!gate && !s.gatePrev, trigRise = !!trigger && !s.triggerPrev, gateFall = !gate && s.gatePrev;
+    s.gatePrev = !!gate; s.triggerPrev = !!trigger;
+    if (gateRise || (trigRise && gate)) { s.elapsed = 0; s.segmentStart = s.level; s.stage = d > 0 ? ENV911.DELAY : ENV911.ATTACK; }
+    if (gateFall && s.stage !== ENV911.IDLE && s.stage !== ENV911.RELEASE) {
+      s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE;
+    }
+    switch (s.stage) {
+      case ENV911.DELAY:
+        s.elapsed += step;
+        if (s.elapsed >= d) { s.elapsed = 0; s.segmentStart = s.level; s.stage = ENV911.ATTACK; }
+        break;
+      case ENV911.ATTACK:
+        if (a <= 0) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / a, 0, 1, 1); s.level = s.segmentStart + (1 - s.segmentStart) * t; if (t >= 1) { s.level = 1; s.elapsed = 0; s.stage = ENV911.DECAY; } }
+        break;
+      case ENV911.DECAY:
+        if (dc <= 0) { s.level = sus; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; s.elapsed = 0; if (!gate) s.releaseStart = s.level; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / dc, 0, 1, 1); s.level = 1 + (sus - 1) * t; if (t >= 1) { s.level = sus; s.elapsed = 0; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; } }
+        break;
+      case ENV911.SUSTAIN:
+        if (gate) s.level = sus; else { s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE; }
+        break;
+      case ENV911.RELEASE:
+        if (r <= 0) { s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0; }
+        else { s.elapsed += step; const t = clampF(s.elapsed / r, 0, 1, 1); s.level = s.releaseStart * (1 - t); if (t >= 1 || s.level <= 0.000001) { s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0; } }
+        break;
+      default: s.level = 0; s.stage = ENV911.IDLE; s.elapsed = 0;
+    }
+    s.level = clampF(s.level, 0, 1, 0);
+    return s.level;
+  }
+
   /* System 55 module primitives; scalar arguments avoid per-sample allocations. */
   function mixer984(in1, in2, in3, in4) {
     const sum = (isf(in1) ? in1 : 0) + (isf(in2) ? in2 : 0) +
@@ -361,7 +403,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
