@@ -3,7 +3,7 @@
  * on screen is a real connection. Live values (envelope, LFO, gate, sequencer step) come from the worklet meter. */
 'use strict';
 const LCD = (() => {
-  const C = { bg: '#050c0a', fg: '#c9f5e6', mint: '#89d8c1', dim: '#2b4f45', dim2: '#17302a', box: '#0b1b17', hi: '#e9fff7',
+  const C = { bg: '#07080a', fg: '#eef1f4', mint: '#ff9d3b', dim: '#6e491e', dim2: '#2b1d10', box: '#16110d', hi: '#fff0dc',
               AUDIO: '#dcebe6', CV: '#5cc8ff', GATE: '#ffb454', TRIGGER: '#ff78b4', warn: '#ff6b5e' };
   const F = (px, b) => `${b ? 'bold ' : ''}${px}px ui-monospace, Menlo, Consolas, monospace`;
   const COLX = [5, 52, 99, 146, 193], BOXW = 38;
@@ -43,11 +43,11 @@ const LCD = (() => {
     ctx.globalAlpha = dim ? 0.62 : 1;
     ctx.fillStyle = on ? C.mint : C.box; ctx.strokeStyle = on ? C.hi : C.dim; ctx.lineWidth = on ? 1.5 : 1;
     ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = on ? '#08201a' : C.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = on ? '#2b1d10' : C.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (st.mini) { ctx.font = F(8, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + g.h / 2 + 0.5); }
     else {
       ctx.font = F(9, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + 8);
-      ctx.font = F(7); ctx.fillStyle = on ? '#14463a' : '#6fae9d'; ctx.fillText(m.type, g.x + g.w / 2, g.y + 17);
+      ctx.font = F(7); ctx.fillStyle = on ? '#8c5819' : '#d99b43'; ctx.fillText(m.type, g.x + g.w / 2, g.y + 17);
     }
     /* live read-outs inside the box */
     const L = st.live;
@@ -165,7 +165,7 @@ const LCD = (() => {
   }
   function graphFor(ctx, v, x, y, w, h) {
     const p = v.patch.params, mod = v.focus, L = v.live;
-    ctx.fillStyle = '#071410'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = C.dim2; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+    ctx.fillStyle = '#120e0b'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = C.dim2; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
     if (/^VCO/.test(mod)) { const n = +mod[3] - 1; gWave(ctx, p.wave[n], p.pw[n], x + 4, y + 4, w - 8, h - 8, 3, p.mix[n]); }
     else if (mod === 'EG') gAdsr(ctx, p, x, y, w, h, L.env);
     else if (mod === 'LFO') { gWave(ctx, p.lfoWave, .5, x + 4, y + 4, w - 8, h - 8, 2); ctx.fillStyle = C.CV; ctx.fillRect(x + w - 7, y + h / 2 - L.lfo * (h / 2 - 4) - 1, 4, 3); }
@@ -181,10 +181,10 @@ const LCD = (() => {
 
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
-    ctx.fillStyle = C.mint; ctx.fillRect(0, 0, 240, 16); ctx.fillStyle = '#06241c'; ctx.font = F(10, 1); ctx.textAlign = 'left';
+    ctx.fillStyle = C.mint; ctx.fillRect(0, 0, 240, 16); ctx.fillStyle = '#2b1d10'; ctx.font = F(10, 1); ctx.textAlign = 'left';
     ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
-    ctx.strokeStyle = '#06241c'; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
+    ctx.strokeStyle = '#2b1d10'; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
   function bottomBar(ctx, v) {
     ctx.fillStyle = C.dim2; ctx.fillRect(0, 224, 240, 16); ctx.fillStyle = C.mint; ctx.font = F(9, 1); ctx.textAlign = 'left';
@@ -196,11 +196,11 @@ const LCD = (() => {
   function strip(ctx, v) {
     const y = 166, cw = 60;
     for (let i = 0; i < 4; i++) {
-      const k = v.knobs[i], x = 1 + i * cw; ctx.fillStyle = (v.touched === i) ? '#16382f' : '#0a1a16'; ctx.fillRect(x + 1, y, cw - 2, 56);
+      const k = v.knobs[i], x = 1 + i * cw; ctx.fillStyle = (v.touched === i) ? '#2b1d10' : '#16110d'; ctx.fillRect(x + 1, y, cw - 2, 56);
       ctx.strokeStyle = v.touched === i ? C.mint : C.dim2; ctx.strokeRect(x + 1.5, y + .5, cw - 3, 55);
       ctx.textAlign = 'left';
       if (!k) { ctx.fillStyle = C.dim; ctx.font = F(8); ctx.fillText('K' + (i + 1), x + 5, y + 12); ctx.fillText('—', x + 5, y + 34); continue; }
-      ctx.fillStyle = '#7fbfae'; ctx.font = F(7); ctx.fillText(k.mod, x + 5, y + 10);
+      ctx.fillStyle = '#d99b43'; ctx.font = F(7); ctx.fillText(k.mod, x + 5, y + 10);
       ctx.fillStyle = C.fg; ctx.font = F(8, 1); ctx.fillText(k.label.slice(0, 8), x + 5, y + 21);
       ctx.fillStyle = C.hi; ctx.font = F(k.text.length > 6 ? 10 : 13, 1); ctx.fillText(k.text, x + 5, y + 38);
       ctx.fillStyle = C.dim2; ctx.fillRect(x + 5, y + 46, cw - 12, 4); ctx.fillStyle = C.mint; ctx.fillRect(x + 5, y + 46, (cw - 12) * Math.min(1, Math.max(0, k.norm)), 4);
