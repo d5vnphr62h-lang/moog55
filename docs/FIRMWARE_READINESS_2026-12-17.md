@@ -74,10 +74,12 @@ De volgende onderscheidingen moeten in alle projectstatussen behouden blijven:
 - **PR #37 is samengevoegd naar `main`** als commit `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`. Deze consolidatie bevat de eerdere PR #36 plus de correcties op de 911-test, elapsed-time-precisie en foutpropagatie van `tests/run_all.sh`.
 - PR #36 is gesloten als duplicaat van de geïntegreerde PR #37.
 - De oudere standalone-prototypes PR #26–#28 zijn gesloten als superseded. Hun geschiedenis blijft beschikbaar; hun alternatieve API's worden niet als tweede concurrerende implementatie behouden. De per-kanaal inversion/enable-opties uit #27 zijn nog niet in het patchmodel opgenomen; de chain-test uit #28 blijft een bruikbare referentie voor een latere EG-A/EG-B-integratietest.
-- PR #38 blijft een afzonderlijke draft voor MIDI input/output en USB/BLE-onderzoek. De MIDI-learn- en TEST-NOOT-veiligheidsreparaties zijn op de branch aangebracht; de volledige repositorytest en echte hardwarevalidatie blijven open.
+- PR #41 en #42 zijn samengevoegd en leveren de MIDI-beveiliging, expliciete USB/BLE-poortkeuze, MIDI OUT, stock/RemoteFM1-profielen en de stock-V16-toets-LED-spiegeling.
+- PR #38 is daarna als kleine follow-up samengevoegd in commit `dc410c21a74fced3dcdfbd163a9a785ea0651e5e`: stock MIDI-learn gebruikt standaard absolute CC; RemoteFM1 behoudt zijn eigen relatieve modus; stock V16 key-LED-berichten worden geblokkeerd in het RemoteFM1-profiel.
+- De hosttests en standalone-bundlecontrole zijn groen. USB/BLE, iOS-browsergedrag en fysieke FM-1-bediening zijn nog niet op het apparaat gevalideerd.
 - PR #18 en #19 blijven afzonderlijke licentie-/documentatievoorstellen; hun inhoud is niet automatisch onderdeel van `main`. PR #30 blijft de inhoudelijke opdracht voor de webplayer-vertical-slice, maar de daarin opgenomen oude instructie om uitsluitend op een feature branch te werken is ingehaald door de latere expliciete opdracht van de eigenaar om geselecteerde, veilige documentatie rechtstreeks op `main` vast te leggen.
 
-Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreven en geen firmware geflasht.
+De integratie-PR's #37, #41, #42 en #38 zijn samengevoegd. Er is geen firmware geflasht.
 
 ## 7. Aanbevolen technische volgorde
 
@@ -94,7 +96,9 @@ Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreve
 
 A repository workflow now exists at `.github/workflows/ci.yml`. It runs `sh tests/run_all.sh` on pushes to `main` and pull requests targeting `main`.
 
-- Main push run `50175038828`: **success**.
-- PR #38 host-validation run `50175111530`: **success**, including the new FM1LINK integration tests and the current `run_all.sh` cleanup trap.
+- Main push run `50182021823` (Actions #114): **success** — standalone bundle rebuild/diff, volledige `sh tests/run_all.sh`, FM1LINK-tests, C/JS-parity, 911-tests, sanitizers en C++17-headercontrole.
+- PR #38 run `50181836277` (Actions #113): **success** op de uiteindelijke PR-diff.
+- GitHub Pages deployment run `50182021777` (deployment #33): **success**.
+- De optionele Playwright/Chromium-UI-smoketest is overgeslagen omdat Playwright niet op de runner is geïnstalleerd.
 
-These are host-side C/JavaScript test results. They do not establish fm1-base target-build success, USB-C/BLE-MIDI compatibility, iOS Web MIDI support, or physical FM-1 operation.
+Dit zijn host-side C/JavaScript-testresultaten en een geslaagde Pages-build/deployment. Ze bewijzen niet dat de fm1-base-targetbuild werkt, dat USB-C/BLE-MIDI met een fysiek FM-1 is gevalideerd, of dat Web MIDI op iOS beschikbaar is.
