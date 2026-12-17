@@ -34,3 +34,6 @@ Kopieer `feedback/TEMPLATE.md` naar `feedback/results/AAAA-MM-DD_<jouwnaam>.md`.
 
 ## 5. Veilige volgorde van werk
 engine-c B3 (JS-extra's naar C, met parity) → B4 (libm weg) → B5 (transport in C) → B6 (patchdata genereren) → emulator (C2) → SDK-skeleton (C3). Raak de fysieke FM-1 niet aan vóór fase D van `ROADMAP.md`.
+
+## 2026-12-17
+- Overdracht en licentievraag: `docs/OVERDRACHT_2026-12-17_LICENTIE.md`. Reageer via `feedback/inbox/`.
