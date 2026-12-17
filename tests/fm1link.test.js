@@ -68,7 +68,7 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.send([0xb0, 7, 9], true), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 7, 9]]]); assert.strictEqual(L.send([0xb0, 7, 9]), 1, 'default send uses only the explicitly selected output');
   assert.strictEqual(L.send([0xb0, 7, 9], 'all'), 2, 'broadcast requires an explicit all-target argument');
   got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-fm1'), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 123, 0]]], 'all-notes-off targets only the selected FM-1 output');
-  got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-iac'), 1); assert.deepStrictEqual(got, [['iac', [0xb0, 123, 0]]], 'All Notes Off may target a deliberately selected non-FM1 MIDI output, but never broadcasts');
+  got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-iac'), 0); assert.deepStrictEqual(got, [], 'FM-1 All Notes Off must not target an unrelated MIDI output');
   got.length = 0; assert.strictEqual(L.sendKeyLed(0, true, 16), 1); assert.deepStrictEqual(got, [['fm1', [0x9f, 0, 127]]], 'stock V16 key LED on uses note 0 on Effect Ch');
   got.length = 0; assert.strictEqual(L.sendKeyLed(26, false, 16), 1); assert.deepStrictEqual(got, [['fm1', [0x8f, 26, 0]]], 'stock V16 key LED off uses Note Off 26');
   assert.strictEqual(L.sendKeyLed(27, true, 16), 0, 'key LED index is bounded to 0..26');
