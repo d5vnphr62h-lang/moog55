@@ -125,7 +125,7 @@ See [the licensing policy in PR #18](https://github.com/d5vnphr62h-lang/moog55/b
 
 ## 10. Gemini access limitations
 
-The full GitHub repository import is desktop-only; it is not available in the Gemini mobile app. On iPhone, Gemini Apps can still receive documents through **Add files → Files** or **Add files → Drive**. Attach the single Markdown snapshot `docs/GEMINI_MOBILE_HANDOFF.md` from Files/Drive. This is a static handoff, not a live repository or all 159 tracked paths; ask Gemini to inspect the linked public repository/PR pages when it needs files outside the snapshot. Google documents up to 10 attached files and 100 MB per non-video file; ZIP uploads are limited to 10 files.
+The full GitHub repository import is desktop-only; it is not available in the Gemini mobile app. On iPhone, Gemini Apps can receive documents through **Add files → Files** or **Add files → Drive**. For Drive attachments, Google says Keep Activity must be on and Google Workspace must be connected to Gemini Apps; work/school accounts may also require administrator approval. Attach the single Markdown snapshot `docs/GEMINI_MOBILE_HANDOFF.md` from Files/Drive. This is a static handoff, not a live repository or all tracked paths; ask Gemini to inspect the linked public repository/PR pages when it needs files outside the snapshot. Google documents up to 10 attached files and 100 MB per non-video file; ZIP uploads are limited to 10 files.
 
 The desktop GitHub import supports one repository per chat (up to 5,000 files and 100 MB), but the import is a snapshot: later GitHub changes do not sync automatically. It cannot read commit/PR metadata or write to the repository.
 
