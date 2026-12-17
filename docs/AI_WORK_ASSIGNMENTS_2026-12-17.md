@@ -107,11 +107,12 @@ Beoordeel de bestaande geïsoleerde prototypes voor 911-envelope, 984-mixer en 9
 - Closed the duplicate/older standalone module proposals #26–#28 and the superseded PR #36. Their history remains available; unique ideas not included in the integrated patch model are documented in the closure comments.
 - Added the compatibility-safe next-step design at `docs/911_EG_A_EG_B_INTEGRATION_PLAN.md`.
 - Added GitHub Actions host validation at `.github/workflows/ci.yml`; main and PR #38 host-suite runs completed successfully.
-- Implemented MIDI-learn validation/escaping, FM-1-only TEST-NOOT routing, Uint8Array support and regression tests on PR #38. PR #38 remains draft pending the transport research and hardware verification plan.
+- Merged PR #41/#42 for MIDI hardening and USB/BLE transport, stock/RemoteFM1 profile separation, MIDI OUT and V16 key-LED mirror.
+- Merged PR #38 follow-up (`dc410c21a74fced3dcdfbd163a9a785ea0651e5e`) for absolute stock MIDI-learn defaults and profile-safe key-LED output. Host CI and GitHub Pages deployment passed; physical FM-1 validation remains open.
 
 ### Claude transport assignment — superseded
-- The original USB-C/BLE-MIDI investigation requested from Claude in PR #38 has been taken over and implemented by ChatGPT at the owner's instruction.
-- Claude should not duplicate the transport research or modify the same transport files. A later independent review may be requested after ChatGPT completes the adapter and CI pass.
+- The original USB-C/BLE-MIDI investigation requested from Claude in PR #38 was taken over by ChatGPT and is now integrated through PR #42 and PR #38.
+- Claude should not duplicate or modify the merged transport files. A separate independent review may be requested later; hardware testing remains outstanding.
 
 ### Gemini boundary
 - Audit and feedback only. No implementation branches, code edits, commits, PRs, merges or license changes.
