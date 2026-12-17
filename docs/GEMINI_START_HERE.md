@@ -88,11 +88,13 @@ It documents the original instrument complement and module features. Distinguish
 
 Never silently combine these generations. Cite the source page and passage for historical claims. The brochure's rack complement lists 36 instruments including console panels; it shows five 902 amplifiers, five 911 envelopes, six 921B VCOs, two 921A drivers and one standalone 921 VCO, among other modules. See `docs/SYSTEM55_1974_CATALOG.md`.
 
-## 6. Licensing — do not decide on the owner's behalf
+## 6. Licensing — current decision
 
-The project's own licence choice is not yet an owner-approved decision. Do not add or merge a root `LICENSE` or change the project's licence without the owner's explicit decision.
+The owner delegated the project-licence choice on 2026-12-17. **M55-authored core code uses MPL-2.0.** PR #13 carries the root MPL-2.0 `LICENSE`; its remaining code review and CI gates are still separate and the PR must not be merged automatically.
 
-RemoteFM1 and M-VAVE SDK materials can have different licences by repository, directory, file and commit. Preserve original SPDX headers, notices and licence texts. Do not assume all RemoteFM1 is under one licence. Read `docs/REMOTEFM1_REUSE.md` and the dated licensing handover. Never relicense upstream code by copying it into a differently licensed project.
+RemoteFM1 is mixed-licensed. Reuse only files explicitly identified as MPL-2.0 at a pinned, eligible upstream commit, retaining their original headers and notices. Do not copy GPL-3.0-only RemoteFM1 website, host or documentation code into the MPL core. Implement protocol facts independently. The preferred future FM-1 firmware base is `charlesvestal/fm1-base` (MPL-2.0, beta); do not enable its GPL-3.0-only Ableton Link component in an MPL build. Keep M-VAVE SDK/APP integration isolated under its exact GPLv3 linking exception and separate SDK terms.
+
+See [the licensing policy in PR #18](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/LICENSING_POLICY.md) and [PR #18](https://github.com/d5vnphr62h-lang/moog55/pull/18). Never remove upstream copyright, SPDX or licence notices.
 
 ## 7. Collaboration protocol
 
@@ -119,11 +121,13 @@ RemoteFM1 and M-VAVE SDK materials can have different licences by repository, di
 
 ## 9. Prompt to use when importing this repository into Gemini
 
-> You are collaborating on M55 Pocket. Read this file and the project charter at Issue #1 first, then inspect the live branch and open PRs. Work only in a dedicated feature branch and submit a PR. Do not modify main, do not merge existing PRs, and do not change licensing. Preserve the FM-1 240×240 landscape interface, 27 piano keys F3–G5, eight encoder roles, existing 13 patches, frozen dsp-c reference, and no-SD constraint. Verify all historical module claims against primary sources. Treat PR #16 as a prototype, not production DSP. Give exact diffs and tests actually executed; clearly label static inspection and untested hardware behavior. Communicate with the owner in Dutch.
+> You are collaborating on M55 Pocket. Read this file and the project charter at Issue #1 first, then inspect the live branch and open PRs. Work only in a dedicated feature branch and submit a PR. Do not modify main, do not merge existing PRs, and do not change the recorded MPL-2.0 policy or upstream file-level licences. Preserve the FM-1 240×240 landscape interface, 27 piano keys F3–G5, eight encoder roles, existing 13 patches, frozen dsp-c reference, and no-SD constraint. Verify all historical module claims against primary sources. Treat PR #16 as a prototype, not production DSP. Give exact diffs and tests actually executed; clearly label static inspection and untested hardware behavior. Communicate with the owner in Dutch.
 
 ## 10. Gemini access limitations
 
-Gemini Apps can import one GitHub repository per chat (up to 5,000 files and 100 MB) using **Add file → More uploads → Import code** on the Gemini website. For a private repository, the GitHub account must be linked to the Google account. The import is a snapshot: later GitHub changes do not sync automatically. Gemini Apps' GitHub import cannot read commit/PR metadata or write to the repository.
+The full GitHub repository import is desktop-only; it is not available in the Gemini mobile app. On iPhone, Gemini Apps can still receive documents through **Add files → Files** or **Add files → Drive**. Attach the single Markdown snapshot `docs/GEMINI_MOBILE_HANDOFF.md` from Files/Drive. This is a static handoff, not a live repository or all 159 tracked paths; ask Gemini to inspect the linked public repository/PR pages when it needs files outside the snapshot. Google documents up to 10 attached files and 100 MB per non-video file; ZIP uploads are limited to 10 files.
+
+The desktop GitHub import supports one repository per chat (up to 5,000 files and 100 MB), but the import is a snapshot: later GitHub changes do not sync automatically. It cannot read commit/PR metadata or write to the repository.
 
 Official instructions:
 https://support.google.com/gemini/answer/16176929
