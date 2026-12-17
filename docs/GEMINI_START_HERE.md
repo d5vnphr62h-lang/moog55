@@ -1,0 +1,128 @@
+# M55 Pocket — Gemini start here
+
+**Owner:** d5vnphr62h-lang  
+**Primary repository:** https://github.com/d5vnphr62h-lang/moog55  
+**Project:** M55 Pocket — a historically grounded Moog Modular System 55 reconstruction for the M-VAVE FM-1 ecosystem.  
+**Language:** communicate with the owner in Dutch; technical source comments may remain English where appropriate.
+
+## 1. Which source snapshot to inspect
+
+For a current code review, import this repository branch into Gemini:
+
+https://github.com/d5vnphr62h-lang/moog55/tree/feature/module-graph-runtime-slice
+
+This branch is the head of draft PR #16 and includes the first executable host-side module-graph DSP slice, based on the RemoteFM1/MIDI/AudioWorklet work. It is a branch snapshot, not a merged release. Check the live branch head and open PRs before making recommendations.
+
+Important current review links:
+- Project charter / binding requirements: https://github.com/d5vnphr62h-lang/moog55/issues/1
+- Full historical module-catalogue and graph task: https://github.com/d5vnphr62h-lang/moog55/issues/4
+- PR #13 — RemoteFM1, MIDI and AudioWorklet: https://github.com/d5vnphr62h-lang/moog55/pull/13
+- PR #14 — licensing audit: https://github.com/d5vnphr62h-lang/moog55/pull/14
+- PR #15 — handover / C-engine audit: https://github.com/d5vnphr62h-lang/moog55/pull/15
+- PR #16 — first executable module-graph DSP slice: https://github.com/d5vnphr62h-lang/moog55/pull/16
+
+The repository owner currently has one repository visible under the GitHub account `d5vnphr62h-lang`: `moog55`. The names `fm1-base` and `FM1Kit` have appeared as architecture/project references, but are not confirmed as additional repositories under this owner. Do not invent repository access or treat those names as confirmed GitHub repositories.
+
+## 2. Read these project documents first
+
+1. `README.md`
+2. `HANDOVER.md`
+3. `ROADMAP.md`
+4. `FEEDBACK_AAN_ALLE_AIS.md`
+5. `COPILOT_TAKEN.md`
+6. `docs/SYSTEM55_FIDELITY.md`
+7. `docs/SYSTEM55_GAP.md`
+8. `docs/SYSTEM55_MODULE_EXPANSION_ROADMAP.md`
+9. `docs/REMOTEFM1_REUSE.md`
+10. `docs/FIRMWARE_FEASIBILITY.md`
+11. `docs/OVERDRACHT_2026-12-17_LICENTIE.md`
+12. `docs/GEMINI_SYSTEM55_WORKING_MODULAR_HANDOFF.md`
+13. `docs/GEMINI_PROPOSAL_REVIEW_2026-12-17.md`
+14. `docs/MODULE_GRAPH_RUNTIME_SLICE.md)
+15. `docs/SYSTEM55_1974_CATALOG.md` (source-checked catalogue added in this documentation branch)
+
+Also inspect the actual implementation and tests. Documentation is not proof that a feature is implemented.
+
+## 3. Non-negotiable product requirements
+
+- The target is a credible, patchable reconstruction of the Moog Modular System 55, not a generic subtractive synth with a decorative patchbay.
+- Preserve the recognisable M-VAVE FM-1 panel and its interaction hierarchy.
+- Logical LCD: 240 × 240, landscape-first.
+- Exactly 27 piano keys, F3–G5, MIDI notes 53–79. Keys are always musical input, never menu controls.
+- Eight distinct encoders: MASTER, SELECT, PRESETS, ALGORITHM, KNOB1–KNOB4.
+- Preserve the physical button map and show useful mini-display feedback.
+- FM-1 has internal memory slots only; no SD card dependency.
+- Keep webplayer, native iOS/AUv3 and physical firmware as distinct targets. Do not call a browser demo AUv3 or flashable firmware.
+- No hardware, iPhone, BLE, USB, GarageBand or firmware claims without actual target tests.
+- Existing 13 patches must remain intact unless a separately reviewed migration is supplied.
+- `dsp-c/` is the frozen v0.3.1 reference; do not modify it.
+
+## 4. Architecture and implementation truth
+
+The repository contains:
+- `web/`: browser application, AudioWorklet, FM-1 panel, MIDI and module graph code.
+- `engine-c/`: newer C DSP implementation.
+- `dsp-c/`: frozen C reference implementation.
+- `patches/`: 13 existing patch definitions.
+- `tests/`: JS, C, parity, graph, transport and protocol tests.
+- `docs/` and `feedback/`: design, source notes, audits and device test records.
+
+The module graph in PR #16 is a first host-side proof of concept. It is not yet the production AudioWorklet or portable C engine. The graph runtime still has realtime-allocation concerns. 911 trigger cable routing and 921 FM/PWM/sync behavior are not fully implemented. The 904A graph node is explicitly a placeholder, not a verified historical circuit model. Keep these limitations visible.
+
+The single source of truth must be the patch/module graph. The same canonical state must drive sound, the LCD, cable display and persistence. A visible cable must cause a real DSP/control connection; unsupported ports must be disabled, not decorative.
+
+## 5. Historical fidelity and source provenance
+
+Use the 1974 Moog Synthesizer 55 brochure held by the Bob Moog Foundation as the primary starting source:
+https://moogfoundation.org/wp-content/uploads/1974-Synthesizer-55.pdf
+
+It documents the original instrument complement and module features. Distinguish:
+- original 1974 Moog System 55 modules;
+- later Behringer System 55 bundle additions;
+- modern FM-1/browser conveniences;
+- reconstructed behavior where original circuit details are unavailable.
+
+Never silently combine these generations. Cite the source page and passage for historical claims. The brochure's rack complement lists 36 instruments including console panels; it shows five 902 amplifiers, five 911 envelopes, six 921B VCOs, two 921A drivers and one standalone 921 VCO, among other modules. See `docs/SYSTEM55_1974_CATALOG.md`.
+
+## 6. Licensing — do not decide on the owner's behalf
+
+The project's own licence choice is not yet an owner-approved decision. Do not add or merge a root `LICENSE` or change the project's licence without the owner's explicit decision.
+
+RemoteFM1 and M-VAVE SDK materials can have different licences by repository, directory, file and commit. Preserve original SPDX headers, notices and licence texts. Do not assume all RemoteFM1 is under one licence. Read `docs/REMOTEFM1_REUSE.md` and the dated licensing handover. Never relicense upstream code by copying it into a differently licensed project.
+
+## 7. Collaboration protocol
+
+- Inspect the live branch and PR state before editing.
+- Make one task per feature branch and one PR per task. Never commit directly to `main`.
+- Do not merge PRs or change PR bases without the owner's explicit approval.
+- Do not overwrite another AI's work. Coordinate by reading the current branches, commits and review comments.
+- For every code change, provide a concrete diff, exact tests run and their output.
+- Mark evidence honestly: executed tests vs static inspection vs not tested.
+- Never report PASS for tests that were not run.
+- Do not delete tests, patches, features or UI to obtain a green build.
+- Do not fabricate sources, protocol details, hardware APIs or line numbers.
+- If a capability is incomplete, label it incomplete.
+
+## 8. Next work sequence
+
+1. Finish a source-checked System 55 module/port inventory.
+2. Define typed port semantics, units, multiplicity, fan-out, voice/global scope and feedback rules.
+3. Build a realtime-safe graph execution plan with state allocated outside the audio callback.
+4. Implement one module family at a time with JS/C parity and cable connect/disconnect tests.
+5. Integrate into the production AudioWorklet without regressing the 13 patches.
+6. Continue RemoteFM1 feedback and MIDI validation.
+7. Only then assess AUv3 and firmware paths against actual SDK and target constraints.
+
+## 9. Prompt to use when importing this repository into Gemini
+
+> You are collaborating on M55 Pocket. Read this file and the project charter at Issue #1 first, then inspect the live branch and open PRs. Work only in a dedicated feature branch and submit a PR. Do not modify main, do not merge existing PRs, and do not change licensing. Preserve the FM-1 240×240 landscape interface, 27 piano keys F3–G5, eight encoder roles, existing 13 patches, frozen dsp-c reference, and no-SD constraint. Verify all historical module claims against primary sources. Treat PR #16 as a prototype, not production DSP. Give exact diffs and tests actually executed; clearly label static inspection and untested hardware behavior. Communicate with the owner in Dutch.
+
+## 10. Gemini access limitations
+
+Gemini Apps can import one GitHub repository per chat (up to 5,000 files and 100 MB) using **Add file → More uploads → Import code** on the Gemini website. For a private repository, the GitHub account must be linked to the Google account. The import is a snapshot: later GitHub changes do not sync automatically. Gemini Apps' GitHub import cannot read commit/PR metadata or write to the repository.
+
+Official instructions:
+https://support.google.com/gemini/answer/16176929
+
+For continuous GitHub PR review, investigate Gemini Code Assist on GitHub separately; it requires Google Cloud / Developer Connect setup and installation of the GitHub App. It is not the same as the Gemini Apps import flow:
+https://docs.cloud.google.com/gemini/docs/code-review/set-up-code-assist-github
