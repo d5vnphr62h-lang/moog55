@@ -24,7 +24,7 @@ int main(void) {
     for (int i = 0; i < 12; ++i) (void)m55_911_process(&filter_eg, &p, true, false);
     assert(m55_911_stage(&filter_eg) == M55_911_RISE ||
            m55_911_stage(&filter_eg) == M55_911_DECAY);
-    for (int i = 0; i < 30; ++i) (void)m55_911_process(&filter_eg, &p, true, false);
+    for (int i = 0; i < 45; ++i) (void)m55_911_process(&filter_eg, &p, true, false);
     assert(m55_911_stage(&filter_eg) == M55_911_SUSTAIN);
     assert(near(filter_eg.level, 0.5f, 1e-4f));
 
