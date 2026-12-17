@@ -1955,6 +1955,7 @@ const LCD = (() => {
   const C = { bg: '#07080a', fg: '#eef1f4', orange: '#e87d1e', orangeHi: '#ff9d3b', ochre: '#d99b43', ochreDark: '#2b1d10',
               dim: '#5c4328', dim2: '#2b1d10', box: '#120e0b', hi: '#ff9d3b',
               AUDIO: '#e87d1e', CV: '#e5a93c', GATE: '#c7b8a1', TRIGGER: '#b87324', warn: '#ff6b5e' };
+  /* Moog-era LCD palette: warm signal colors remain keyed to AUDIO, CV, GATE and TRIGGER. */
   const F = (px, b) => `${b ? 'bold ' : ''}${px}px ui-monospace, Menlo, Consolas, monospace`;
   const COLX = [5, 52, 99, 146, 193], BOXW = 38;
   const Mo = () => M55MODEL;
