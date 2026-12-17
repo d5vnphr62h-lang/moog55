@@ -1,7 +1,7 @@
 # Physical FM-1 ↔ M55 Pocket: USB-C and BLE-MIDI transport
 
 **Status date:** 2026-12-17  
-**Implementation branch:** `feature/fm1-midi-port-select-led-2026-12-17`  
+**Implementation branch:** `claude/midi-twoway-fm1-2026-12-17`  
 **Scope:** browser-side MIDI transport for the existing M55 Pocket player. No firmware flashing, no RemoteFM1 SysEx implementation and no hardware claims.
 
 ## 1. Findings: three separate firmware/protocol families
@@ -70,20 +70,24 @@ The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the de
 - attaches the decoder only to the selected input; selecting another input detaches the previous one;
 - retains selected port IDs across a disconnect and rebinds only if that same port returns; it does not silently switch to another transport;
 - uses the selected output as the default destination; broadcast to all MIDI outputs requires the explicit `send(bytes, 'all')` call;
-- includes a MIDI OUT toggle (off by default) that routes virtual keyboard and sequencer/arpeggiator Note On/Off to the selected output on the configurable Note Channel; disabling it sends CC123 All Notes Off;
-- includes an independent Note Ch selector matching the FM-1 GLO Note Channel setting;
+- provides an optional MIDI NOTE OUT toggle for virtual-keyboard/sequencer notes to the selected FM-1 on the configured Note Ch; Note Off remains pinned to the same output selected at Note On;
+- sends CC123 All Notes Off only to the selected FM-1 output when MIDI NOTE OUT is stopped or its output is changed;
+- releases held virtual notes when the selected MIDI input disconnects or is changed, and resets the optional key LEDs when the selected FM-1 output reconnects;
+- defaults stock MIDI-learn encoders to absolute CC; the RemoteFM1 profile uses its configured relative/absolute decoder mode;
 - restricts TEST-NOOT to the selected output only when it is classified as an FM-1, and sends Note Off to the same captured output ID;
 - labels USB/BLE inferred from a port name with a question mark (for example `USB?` / `BLE?`), because Web MIDI itself does not reliably identify the transport;
-- optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default and is disabled unless an FM-1 output is selected.
+- optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default and is disabled unless an FM-1 output is selected;
+- optionally routes virtual keyboard notes and M55 sequencer/arpeggiator notes to the selected FM-1 output. The **MIDI OUT** switch is off by default and uses the separately configurable Note Channel; that channel must match an enabled V16 Voice MIDI Ch. Incoming physical notes are not echoed back to avoid a MIDI feedback loop;
+- releases held external MIDI notes when the selected input is switched or disconnected. When the selected output reconnects, it sends All Notes Off on the configured Note Channel and clears the 27 key LEDs if LED mirroring is enabled.
 
-Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured.
+Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured. MIDI-learn stores the selected ABS/REL/REL64 encoder mode at learn time; choose the desired mode before learning an encoder.
 
 ## 4. Two-way behavior and current limits
 
 **Stock V16 (manufacturer-documented):**
-- FM-1 → M55 Pocket: the manufacturer manual describes physical keyboard, arpeggiator and sequencer Note On/Off output on the configured Note Channel (1–16). The browser input selector must point to the chosen USB or BLE port; the stock profile treats these as ordinary MIDI notes and does not assume RemoteFM1 channel 16.
-- M55 Pocket → FM-1: the MIDI OUT toggle sends virtual keyboard and sequencer/arpeggiator Note On/Off on the selected Note Channel. The user must set this to match the FM-1 GLO Note Channel. V16 also documents receiving CC70–93 for external FX control (four CCs per effect: Filter 70–73, Reverb 74–77, Delay 78–81, Distortion 82–85, Chorus 86–89, Phaser 90–93); CC7 controls master volume and CC11 expression. Those FX/volume/expression CC mappings are not yet implemented by this webplayer.
-- **Keyboard LED feedback is implemented without SysEx:** V16 release notes specify notes 0–26 on the configured Effect Ch. Note On with nonzero velocity lights one of the 27 key LEDs; Note Off or Note On with zero velocity clears it. The release notes explicitly say these messages do not trigger the synth. M55 Pocket exposes an opt-in KEY LED MIRROR toggle and independent Effect Ch selector; the user must set it to match the FM-1's GLO Effect Channel.
+- FM-1 → M55 Pocket: the manufacturer manual describes physical keyboard, arpeggiator and sequencer Note On/Off output. The actual note channel and range must be captured on the owner's unit; do not assume the RemoteFM1 channel-16 mapping.
+- M55 Pocket → FM-1: V16 release notes document external FX control on the configured Effect Ch using CC70–93 (four CCs per effect: Filter 70–73, Reverb 74–77, Delay 78–81, Distortion 82–85, Chorus 86–89, Phaser 90–93). CC1/2/4 remain modulation controls; CC7 controls master volume; CC11 controls expression; CC121 resets expression. The exact parameter/value semantics should be taken from the official MIDI Control EN sheet before building high-level mappings.
+- **Keyboard LED feedback is now implemented without SysEx:** V16 release notes specify notes 0–26 on the configured Effect Ch. Note On with nonzero velocity lights one of the 27 key LEDs; Note Off or Note On with zero velocity clears it. The release notes explicitly say these messages do not trigger the synth. M55 Pocket exposes an opt-in KEY LED MIRROR toggle and Effect Ch selector; the user must set the channel to match the FM-1's Effect Ch.
 - Stock V16 panel encoder/button/MASTER event output is not established by the published manual. MIDI-learn is available for observed messages only.
 
 **RemoteFM1 firmware:**
@@ -100,7 +104,7 @@ For stock V16, connect by USB first and then BLE. In the monitor, record the exa
 4. every function button;
 5. the same actions over BLE, noting duplicates, latency and disconnect/reconnect behavior.
 
-Also test the selected output with a harmless note and verify that the FM-1's own sound engine behaves as expected. Test USB and BLE separately before testing both simultaneously. The test should establish whether V16 emits panel controls at all, its actual channel/CC/note mapping, and whether the same physical device appears as two MIDI ports.
+Also test the selected output with a harmless note and verify that the FM-1's own sound engine behaves as expected. Test USB and BLE separately before testing both simultaneously. The test should establish whether V16 emits panel controls at all, its actual channel/CC/note mapping, whether the same physical device appears as two MIDI ports, and whether the configured Note Channel and Effect Channel behave independently.
 
 For the iPhone, test Safari and the exact browser app/runtime separately. A native CoreMIDI bridge is the fallback if the runtime lacks Web MIDI.
 
@@ -124,29 +128,8 @@ No firmware flash is part of this test. No recovery procedure is assumed. Do not
 GitHub Actions run #39 (`50177207416`) on an earlier transport slice completed successfully. The profile split and optional key-LED mirror were added afterwards; their latest validation is recorded in the PR and must pass a new Actions run before merge:
 - standalone bundle rebuilt from the source files and matched the committed `dist/m55-pocket.html` exactly;
 - complete `sh tests/run_all.sh` completed with exit 0;
-- FM1LINK unit and integration tests passed on run #39 for explicit input/output selection, disconnect handling, and USB/BLE duplicate prevention. Additional tests cover stock-profile decoding, explicit port selection, disconnect/reconnect, and V16 key-LED messages;
+- FM1LINK unit and integration tests must pass for explicit input/output selection, disconnect cleanup, reconnect recovery, MIDI-learn modes, stock-profile decoding and V16 key-LED messages;
 - C-engine regression tests, 911 contour tests, sanitizers, C++17 header check and C/JS parity checks passed.
 - the optional headless Chromium UI smoke test was skipped because Playwright is not installed on the runner.
 
 **Evidence boundary:** CI validates host-side code and mocks. It does not prove the owner's stock V16 panel output, BLE advertisement, iOS browser support, USB host compatibility, or physical FM-1 behavior.
-
-
-## MIDI OUT note channel and key LED channel
-
-The **NOTE CH** selector controls the channel used by the virtual keyboard, sequencer and arpeggiator when MIDI OUT is enabled. Set it to the FM-1's GLO → Note Channel. The separate **EFFECT CH** selector is used only for the V16 key LED mirror. MIDI OUT is off by default; changing the selected output while MIDI OUT is active sends All Notes Off to the previous output before switching. USB and BLE are never merged into one input stream.
-
-
-## 8. Android tester checklist (10–15 minutes)
-
-Use the existing published M55 Pocket URL in current Android Chrome. Do not flash or change FM-1 firmware.
-
-1. **USB-C first:** power on the FM-1, connect it to the Android phone using a known data-capable USB-C/OTG cable. Open the page, tap FM-1 / MIDI, grant MIDI permission, and record the exact input/output port names shown.
-2. **Select ports explicitly:** choose the FM-1 USB input and output. Confirm STOCK MIDI profile. Set NOTE CH to the FM-1 GLO → Note Channel; set EFFECT CH to the FM-1 GLO → Effect Channel.
-3. **Input test:** with MIDI OUT off, press/release several physical FM-1 keys. Confirm the virtual M55 responds once per press/release and no duplicate notes occur. Also test the FM-1 arpeggiator or sequencer if practical.
-4. **Output test:** switch MIDI OUT on. Tap several virtual M55 keys, then play the virtual sequencer/arpeggiator. Confirm the FM-1 internal synth receives the notes and releases them. Switch MIDI OUT off; confirm no notes remain stuck (CC123 All Notes Off).
-5. **LED test:** enable KEY LED MIRROR. Press and release virtual keys; confirm the corresponding FM-1 key LEDs light and clear. Disable mirror and confirm all 27 LEDs clear.
-6. **BLE separately:** disconnect USB, pair the FM-1 through Android Bluetooth settings, reconnect in the MIDI monitor and explicitly select the BLE input/output. Repeat the input and output tests.
-7. **Reconnect/dual-port check:** if both USB and BLE are visible, leave only one selected input and output. Disconnect the selected route and reconnect it. Confirm the page does not silently switch to the other route and that held notes/LEDs are cleared.
-8. **Return data:** send a screenshot of the MIDI monitor, exact port names, which tests passed/failed, and the last 20 raw MIDI log lines. Include Android version and Chrome version.
-
-Do not assume that a missing USB or BLE port means the FM-1 is defective: Android OTG power, cable data support, pairing state and the browser's Web MIDI permission can all affect enumeration. Test USB and BLE separately before simultaneous visibility.
