@@ -84,3 +84,14 @@ All remain separate draft work. Do not merge automatically. The 911 and 984 sour
 
 Verified: ZIP contents inspected; supplied host test suite passes; source-level findings F-01 through F-08 are visible in the cited files/logic.
 Not verified: FM-1 target build, SoC callback timing, hardware I/O, firmware update/recovery, BLE/USB/MIDI, patch compatibility with the 13 repository patches, analog circuit accuracy, licensing clearance for every transitive dependency.
+
+
+## Follow-up validation of independent module PRs #26–#28
+
+The supplemental standalone tests were executed locally after preparing the Gemini handoff bundle:
+- PR #26 911 envelope test: PASS after correcting strict-warning formatting in the handoff copy; source logic unchanged.
+- PR #27 984 mixer test: PASS.
+- PR #28 902 VCA test: PASS.
+- PR #28 911–902–984 chain test: initially FAILED because the first-sample expected value (<0.01) contradicted the test's own setup. With 1 kHz sample rate and 10 ms linear rise, the first 911 output is 0.1; the VCA path contributes 0.08 and the second contour path contributes 0.03, so the expected sum is 0.11. The assertion has been corrected to check 0.11 within tolerance in PR #28 (latest commit c7f391bdcd608cc39881043091ddc7a93753acc0). The four standalone tests now pass.
+
+This test correction is a real defect found in our own integration harness, not in Gemini's ZIP. The PR #26/#27/#28 modules remain unmerged prototypes and do not prove target firmware behavior.
