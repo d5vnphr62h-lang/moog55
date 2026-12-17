@@ -1,20 +1,20 @@
 /* FM1LINK: connects a REAL FM-1 (USB-C or Bluetooth MIDI) to this web player as a MIDI device.
  *
- * Default profile is stock MIDI. The optional RemoteFM1 (Quixotic7/RemoteFM1) as summarised in docs/REFERENCES.md. NOT yet verified on hardware:
+ * Default profile is stock MIDI. The optional RemoteFM1 profile uses the separate custom protocol documented in docs/REFERENCES.md; it is NOT assumed for stock V16:
  *   keys     channel 16  note-on/off 53+k (k = 0..26, F3..G5)
  *   buttons  channel 15  note-on b = 0 OCT-, 1 OCT+, 2 FX, 3 SEL, 4 ENV, 5 LFO, 6 EDIT, 7 GLO, 8 HOME, 9 SAVE, 10 ARP, 11 SEQ, 12 PLAY, 13 REC
  *   encoders CC 16+e (e = 0..6) on ch 15, RELATIVE: value 64+d (RemoteFM1 proto/rfm1.h + docs/PROTOCOL.md s.4). The order SELECT, ALGORITHM,
  *            PRESETS, KNOB1-4 follows RemoteFM1's role order (docs/BUTTON-LABELS.md); the matrix index itself is unverified on hardware.
  *            Modes: 'rel64' (default), 'abs', 'rel' (two's complement, legacy).
  *   MASTER   CC7 (MSB) / CC39 (LSB)
- * Output (send, noteOn, cc) and MIDI learn exist; LED/screen SysEx (RemoteFM1 LEDS 0x11 / TILES 0x12) is NOT implemented (see docs/FM1_MIDI_TWOWAY_BLE.md).
+ * Stock V16 key-LED mirroring uses ordinary MIDI note messages. RemoteFM1 LED/screen SysEx (LEDS 0x11 / TILES 0x12) is NOT implemented.
  * The RemoteFM1 panel map is opt-in only; stock V16 panel events must be learned from observed MIDI.
  * Browser support depends on runtime Web MIDI availability; iOS Safari does not expose Web MIDI. */
 'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
-  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputReconnect: () => {} };
+  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', keyBase: 53, keyLedMirror: false, keyLedChannel: 1, noteOutChannel: 1, learnMode: 'abs' };
+  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, onInputLost: () => {}, onOutputReady: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
 
@@ -28,12 +28,10 @@ const FM1LINK = (() => {
   if (!['stock', 'remotefm1'].includes(L.cfg.profile)) L.cfg.profile = DEFAULT_CFG.profile;
   if (typeof L.cfg.keyLedMirror !== 'boolean') L.cfg.keyLedMirror = DEFAULT_CFG.keyLedMirror;
   if (!Number.isInteger(L.cfg.keyLedChannel) || L.cfg.keyLedChannel < 1 || L.cfg.keyLedChannel > 16) L.cfg.keyLedChannel = DEFAULT_CFG.keyLedChannel;
+  if (!Number.isInteger(L.cfg.noteOutChannel) || L.cfg.noteOutChannel < 1 || L.cfg.noteOutChannel > 16) L.cfg.noteOutChannel = DEFAULT_CFG.noteOutChannel;
   if (!['abs', 'rel', 'rel64'].includes(L.cfg.mode)) L.cfg.mode = DEFAULT_CFG.mode;
+  if (!['abs', 'rel', 'rel64'].includes(L.cfg.learnMode)) L.cfg.learnMode = DEFAULT_CFG.learnMode;
   if (!validEncoderOrder(L.cfg.encoders)) L.cfg.encoders = DEFAULT_CFG.encoders.slice();
-  if (L.cfg.keyBase !== 53) L.cfg.keyBase = DEFAULT_CFG.keyBase;
-  if (!Number.isInteger(L.cfg.noteChannel) || L.cfg.noteChannel < 1 || L.cfg.noteChannel > 16) L.cfg.noteChannel = DEFAULT_CFG.noteChannel;
-  if (typeof L.cfg.inputId !== 'string') L.cfg.inputId = '';
-  if (typeof L.cfg.outputId !== 'string') L.cfg.outputId = '';
   if (!Array.isArray(L.cfg.learned)) L.cfg.learned = [];
   L.cfg.learned = L.cfg.learned.filter(m => m && ['cc', 'note'].includes(m.src) && Number.isInteger(m.ch) && m.ch >= 1 && m.ch <= 16 && Number.isInteger(m.num) && m.num >= 0 && m.num <= 127 && canonicalTarget(m.name) && (m.mode == null || ['abs', 'rel', 'rel64'].includes(m.mode))).map(m => Object.assign({}, m, { name: canonicalTarget(m.name) }));
   function matchLearned(cfg, cmd, ch, num) {
@@ -56,7 +54,7 @@ const FM1LINK = (() => {
     const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1;
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
-    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.mode };
+    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile === 'remotefm1' ? L.cfg.mode : L.cfg.learnMode };
     if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
@@ -114,27 +112,25 @@ const FM1LINK = (() => {
     return /bluetooth|ble/i.test(n) ? 'BLE?' : /usb/i.test(n) ? 'USB?' : '?';
   }
   function detachInput() {
-    const hadInput = !!L.boundInput;
     if (L.boundInput && L.boundInput.onmidimessage === L.boundHandler) L.boundInput.onmidimessage = null;
     L.boundInput = null; L.boundHandler = null;
-    if (hadInput) L.onDisconnect();
   }
   function refreshPorts() {
     if (!L.access) return;
-    const previousSelectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || ''));
-    const wasOutputConnected = !!previousSelectedOut && previousSelectedOut.state !== 'disconnected';
+    const previousOutputs = L.outs || [];
     const inputs = []; L.access.inputs.forEach(inp => inputs.push(inp));
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
     L.ports = inputs.map(inp => ({ id: portId(inp), name: escapeHTML(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
     L.outs = outputs.map(out => ({ id: portId(out), name: escapeHTML(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
-    if (L.boundInput !== selected) detachInput();
+    if (L.boundInput !== selected) { if (L.boundInput) L.onInputLost(L.boundInput); detachInput(); }
     if (selected && !L.boundInput) {
       L.boundHandler = (m) => handle(m.data, selected.name);
       selected.onmidimessage = L.boundHandler; L.boundInput = selected;
     }
-    const selectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');
-    if (!wasOutputConnected && selectedOut) L.onOutputReconnect();
+    const selectedOut = L.outs.find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected') || null;
+    const wasOutputConnected = previousOutputs.some(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');
+    if (selectedOut && !wasOutputConnected) L.onOutputReady(selectedOut);
     L.onChange();
   }
   function selectInput(id) {
@@ -169,13 +165,13 @@ const FM1LINK = (() => {
   const noteOn = (ch, note, vel, onlyFm1, outputId) => send(bytesFor('on', ch, note, vel == null ? 100 : vel), !!onlyFm1, outputId);
   const noteOff = (ch, note, onlyFm1, outputId) => send(bytesFor('off', ch, note), !!onlyFm1, outputId);
   const cc = (ch, num, val, onlyFm1, outputId) => send(bytesFor('cc', ch, num, val), !!onlyFm1, outputId);
-  const allNotesOff = (ch, outputId) => cc(ch == null ? 1 : ch, 123, 0, false, outputId);
   function sendKeyLed(index, on, channel, outputId) {
-    if (!Number.isInteger(index) || index < 0 || index > 26 || !Number.isInteger(channel) || channel < 1 || channel > 16) return 0;
+    if (L.cfg.profile !== 'stock' || !Number.isInteger(index) || index < 0 || index > 26 || !Number.isInteger(channel) || channel < 1 || channel > 16) return 0;
     return send(bytesFor(on ? 'on' : 'off', channel, index, on ? 127 : 0), true, outputId, true);
   }
+  const allNotesOff = (ch, outputId) => cc(ch == null ? L.cfg.noteOutChannel : ch, 123, 0, true, outputId);
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, sendKeyLed, allNotesOff, bytesFor, escapeHTML };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
