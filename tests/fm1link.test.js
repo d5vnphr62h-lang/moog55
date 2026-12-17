@@ -34,8 +34,16 @@ t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
   assert.strictEqual(L.decode([0xbe, 16, 65], c, {}).delta, 1); assert.strictEqual(L.decode([0xbe, 18, 60], c, {}).delta, -4);
   assert.strictEqual(L.decode([0xbe, 18, 60], c, {}).name, 'presets'); assert.strictEqual(L.decode([0xbe, 17, 64 + 63], c, {}).name, 'algorithm');
 });
+t('stock MIDI learn defaults to absolute CC; RemoteFM1 uses its configured relative mode', () => {
+  const c = L.state.cfg, old = { profile: c.profile, mode: c.mode, learnMode: c.learnMode };
+  c.profile = 'stock'; c.mode = 'rel64'; c.learnMode = 'abs';
+  assert.strictEqual(L.learnFrom([0xb0, 75, 64], 'k1').mode, 'abs');
+  c.learnMode = 'rel'; assert.strictEqual(L.learnFrom([0xb0, 75, 64], 'k1').mode, 'rel');
+  c.profile = 'remotefm1'; c.mode = 'rel64'; assert.strictEqual(L.learnFrom([0xb0, 75, 64], 'k1').mode, 'rel64');
+  Object.assign(c, old);
+});
 t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the RemoteFM1 map, relearn replaces', () => {
-  L.state.cfg.mode = 'abs';
+  L.state.cfg.learnMode = 'abs';
   const c = cfg(); assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').name, 'k1');
   assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').mode, 'abs', 'learn stores selected absolute mode'); assert.strictEqual(L.learnFrom([0x80, 60, 0], 'ARP'), null, 'note off is not learnable');
   assert.strictEqual(L.learnFrom([0xf8], 'k1'), null); assert.strictEqual(L.learnFrom([0xb0, 1, 5], 'nope'), null);
@@ -50,7 +58,7 @@ t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the 
   assert.strictEqual(L.validEncoderOrder(['select', '<img>', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder-order prompt rejects markup');
   assert.strictEqual(L.validEncoderOrder(['select', 'select', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder order must not contain duplicates');
   const k = cfg(); L.addLearned(k, { src: 'cc', ch: 16, num: 17, name: 'k2', mode: 'rel64' }); assert.strictEqual(L.decode([0xbf, 17, 66], k, {}).name, 'k2', 'learned wins on a channel that normally carries other messages');
-  L.state.cfg.mode = 'rel64'; const learnedRel = L.learnFrom([0xb0, 75, 65], 'k3'); assert.strictEqual(learnedRel.mode, 'rel64', 'learn stores relative-64 mode'); L.addLearned(k, learnedRel); assert.strictEqual(L.decode([0xb0, 75, 65], k, {}).delta, 1, 'learned relative-64 encoder preserves detent');
+  L.state.cfg.profile = 'remotefm1'; L.state.cfg.mode = 'rel64'; const learnedRel = L.learnFrom([0xb0, 75, 65], 'k3'); assert.strictEqual(learnedRel.mode, 'rel64', 'RemoteFM1 learn stores relative-64 mode'); L.state.cfg.profile = 'stock'; L.addLearned(k, learnedRel); assert.strictEqual(L.decode([0xb0, 75, 65], k, {}).delta, 1, 'learned relative-64 encoder preserves detent');
 });
 t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () => {
   assert.deepStrictEqual(L.bytesFor('on', 1, 60, 100), [0x90, 60, 100]); assert.deepStrictEqual(L.bytesFor('cc', 16, 7, 127), [0xbf, 7, 127]); assert.deepStrictEqual(L.bytesFor('pc', 3, 5), [0xc2, 5]);
@@ -60,9 +68,11 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.send([0xb0, 7, 9], true), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 7, 9]]]); assert.strictEqual(L.send([0xb0, 7, 9]), 1, 'default send uses only the explicitly selected output');
   assert.strictEqual(L.send([0xb0, 7, 9], 'all'), 2, 'broadcast requires an explicit all-target argument');
   got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-fm1'), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 123, 0]]], 'all-notes-off targets only the selected FM-1 output');
+  got.length = 0; assert.strictEqual(L.allNotesOff(1, 'out-iac'), 0); assert.deepStrictEqual(got, [], 'FM-1 All Notes Off must not target an unrelated MIDI output');
   got.length = 0; assert.strictEqual(L.sendKeyLed(0, true, 16), 1); assert.deepStrictEqual(got, [['fm1', [0x9f, 0, 127]]], 'stock V16 key LED on uses note 0 on Effect Ch');
   got.length = 0; assert.strictEqual(L.sendKeyLed(26, false, 16), 1); assert.deepStrictEqual(got, [['fm1', [0x8f, 26, 0]]], 'stock V16 key LED off uses Note Off 26');
   assert.strictEqual(L.sendKeyLed(27, true, 16), 0, 'key LED index is bounded to 0..26');
+  L.state.cfg.profile = 'remotefm1'; assert.strictEqual(L.sendKeyLed(0, true, 16), 0, 'stock V16 key LED messages are blocked in RemoteFM1 mode'); L.state.cfg.profile = 'stock';
   got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100, true), 1); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
