@@ -248,6 +248,7 @@
       if (c.keyLedMirror) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, old);
       FM1LINK.selectOutput(e.target.value);
       if (S.midiOut && !selectedFm1OutputId()) { S.midiOut = false; midiOutSeqNotes.clear(); flash('MIDI OUT UIT'); }
+      if (c.keyLedMirror && !selectedFm1OutputId()) { c.keyLedMirror = false; FM1LINK.save(); }
       if (c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
         for (const e of keyDown.values()) if (e.virtualKey && e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, c.keyLedChannel, c.outputId);
@@ -284,7 +285,7 @@
   let testNoteTimer = 0, testNotePortId = '', testNoteChannel = 1;
   function releaseTestNote() { if (testNoteTimer) clearTimeout(testNoteTimer); if (testNotePortId) FM1LINK.noteOff(testNoteChannel, 60, true, testNotePortId); testNoteTimer = 0; testNotePortId = ''; }
   FM1LINK.state.onDisconnect = () => { releaseTestNote(); releaseAll(); };
-  FM1LINK.state.onOutputReconnect = () => { releaseTestNote(); if (S.midiOut) { FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel, FM1LINK.state.cfg.outputId); midiOutSeqNotes.clear(); } if (FM1LINK.state.cfg.keyLedMirror) {
+  FM1LINK.state.onOutputReconnect = () => { releaseTestNote(); if (!selectedFm1OutputId() && FM1LINK.state.cfg.keyLedMirror) { FM1LINK.state.cfg.keyLedMirror = false; FM1LINK.save(); } if (S.midiOut && selectedFm1OutputId()) { FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel, FM1LINK.state.cfg.outputId); midiOutSeqNotes.clear(); } if (FM1LINK.state.cfg.keyLedMirror && selectedFm1OutputId()) {
     for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
     for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
   } };
