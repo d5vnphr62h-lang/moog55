@@ -1,6 +1,6 @@
 # ChatGPT — MIDI safety fixes and maintainer takeover (2026-12-17)
 
-Branch: `feature/fm1-transport-rebased-mainline-2026-12-17`; successor snapshot for PR #38. The original PR branch is being kept intact until this mainline-based snapshot passes GitHub Actions.
+Branch: `claude/midi-twoway-fm1-2026-12-17`; successor snapshot for PR #38. The original PR branch is being kept intact until this mainline-based snapshot passes GitHub Actions.
 
 ## Changes committed
 
