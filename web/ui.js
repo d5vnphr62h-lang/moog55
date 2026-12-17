@@ -74,7 +74,7 @@
     const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
     const e = { phys, note, direct: false, virtualKey: !!routeMidi, midiOut: !!routeMidi && S.midiOut && !S.patch.arp.on }; keyDown.set(id, e);
     const linkCfg = FM1LINK.state.cfg;
-    if (routeMidi && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
+    if (routeMidi && linkCfg.profile === 'stock' && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
     if (S.rec && S.mode === 'SEQ' && S.patch.seq.kind === '960') {
@@ -223,14 +223,17 @@
     const noteChannelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.noteChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
     const selectedOutput = c.outputId && (L.outs || []).some(o => o.id === c.outputId && o.state !== 'disconnected');
     const selectedFm1 = c.outputId && (L.outs || []).some(o => o.id === c.outputId && o.fm1 && o.state !== 'disconnected');
+    const stockLedTarget = c.profile === 'stock' && selectedFm1;
+    const modeKey = c.profile === 'remotefm1' ? 'mode' : 'learnMode';
+    const modeValue = c[modeKey];
     mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' +
       '<label>IN (één bron): <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
       '<label>OUT (één doel): <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
       '<label>NOTE CH <select id="mon-note-ch">' + noteChannelOptions + '</select></label><br>' +
       '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
-      '<label>KEY LED: <button id="mon-led" type="button"' + ((selectedFm1 || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
+      '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
       '<small>Stock V16: keyboard-LED notes 0–26 on Effect Ch; no SysEx. STOCK is default. REMOTE FM1 is a separate custom protocol. USB/BLE labels are hints only.</small>' +
-      '<br>encoder-modus: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[c.mode] || FM1LINK.escapeHTML(c.mode)) + '</button> volgorde: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
+      '<br>encoder-modus: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> volgorde: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
       '<br>uit: ' + ((L.outs || []).length ? (L.outs || []).map(o => (o.fm1 ? '★ ' : '· ') + o.name).join(', ') : 'geen MIDI-uitgang') +
       ' <button id="mon-test" type="button"' + (selectedFm1 ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
       '<br>leer: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
@@ -249,7 +252,7 @@
       drawMon();
     };
     $('#mon-note-ch').onchange = (e) => { const old = c.noteChannel, next = Math.max(1, Math.min(16, Number(e.target.value) || 1)); if (S.midiOut) FM1LINK.allNotesOff(old); c.noteChannel = next; FM1LINK.save(); drawMon(); };
-    $('#mon-profile').onchange = (e) => { c.profile = e.target.value === 'remotefm1' ? 'remotefm1' : 'stock'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
+    $('#mon-profile').onchange = (e) => { const next = e.target.value === 'remotefm1' ? 'remotefm1' : 'stock'; if (next === 'remotefm1' && c.keyLedMirror) { for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId); c.keyLedMirror = false; } c.profile = next; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
     $('#mon-led').onclick = () => {
       const outId = c.outputId, ch = c.keyLedChannel;
       for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, ch, outId);
@@ -267,7 +270,7 @@
       }
       FM1LINK.save(); drawMon();
     };
-    $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
+    $('#mon-mode').onclick = () => { c[modeKey] = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[modeValue] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
     $('#mon-test').onclick = () => { const outId = FM1LINK.state.cfg.outputId; FM1LINK.noteOn(c.noteChannel, 60, 100, true, outId); setTimeout(() => FM1LINK.noteOff(c.noteChannel, 60, true, outId), 300); };
     $('#mon-midiout').onclick = () => { if (!c.outputId) return; S.midiOut = !S.midiOut; if (!S.midiOut) FM1LINK.allNotesOff(c.noteChannel); flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon(); };
     $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1'); if (t) { if (!FM1LINK.learn(t)) flash('ONGELDIGE LEERDOELNAAM', 2200); } };
@@ -276,7 +279,7 @@
   }
   FM1LINK.state.onChange = () => { const active = document.activeElement; if (mon.style.display === 'block' && (!active || (active.id !== 'mon-in' && active.id !== 'mon-out' && active.id !== 'mon-led-ch' && active.id !== 'mon-note-ch'))) drawMon(); };
   FM1LINK.state.onDisconnect = () => { releaseAll(); };
-  FM1LINK.state.onOutputReconnect = () => { if (S.midiOut) FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel); if (FM1LINK.state.cfg.keyLedMirror) {
+  FM1LINK.state.onOutputReconnect = () => { if (S.midiOut) FM1LINK.allNotesOff(FM1LINK.state.cfg.noteChannel); if (FM1LINK.state.cfg.profile === 'stock' && FM1LINK.state.cfg.keyLedMirror) {
     for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
     for (const e of keyDown.values()) if (e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, FM1LINK.state.cfg.keyLedChannel, FM1LINK.state.cfg.outputId);
   } };

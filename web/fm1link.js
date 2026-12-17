@@ -13,7 +13,7 @@
 'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
-  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
+  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
   const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputReconnect: () => {} };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
@@ -29,6 +29,7 @@ const FM1LINK = (() => {
   if (typeof L.cfg.keyLedMirror !== 'boolean') L.cfg.keyLedMirror = DEFAULT_CFG.keyLedMirror;
   if (!Number.isInteger(L.cfg.keyLedChannel) || L.cfg.keyLedChannel < 1 || L.cfg.keyLedChannel > 16) L.cfg.keyLedChannel = DEFAULT_CFG.keyLedChannel;
   if (!['abs', 'rel', 'rel64'].includes(L.cfg.mode)) L.cfg.mode = DEFAULT_CFG.mode;
+  if (!['abs', 'rel', 'rel64'].includes(L.cfg.learnMode)) L.cfg.learnMode = DEFAULT_CFG.learnMode;
   if (!validEncoderOrder(L.cfg.encoders)) L.cfg.encoders = DEFAULT_CFG.encoders.slice();
   if (L.cfg.keyBase !== 53) L.cfg.keyBase = DEFAULT_CFG.keyBase;
   if (!Number.isInteger(L.cfg.noteChannel) || L.cfg.noteChannel < 1 || L.cfg.noteChannel > 16) L.cfg.noteChannel = DEFAULT_CFG.noteChannel;
@@ -56,7 +57,7 @@ const FM1LINK = (() => {
     const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1;
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
-    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.mode };
+    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile === 'remotefm1' ? L.cfg.mode : L.cfg.learnMode };
     if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
@@ -171,7 +172,7 @@ const FM1LINK = (() => {
   const cc = (ch, num, val, onlyFm1, outputId) => send(bytesFor('cc', ch, num, val), !!onlyFm1, outputId);
   const allNotesOff = (ch, outputId) => cc(ch == null ? 1 : ch, 123, 0, false, outputId);
   function sendKeyLed(index, on, channel, outputId) {
-    if (!Number.isInteger(index) || index < 0 || index > 26 || !Number.isInteger(channel) || channel < 1 || channel > 16) return 0;
+    if (L.cfg.profile !== 'stock' || !Number.isInteger(index) || index < 0 || index > 26 || !Number.isInteger(channel) || channel < 1 || channel > 16) return 0;
     return send(bytesFor(on ? 'on' : 'off', channel, index, on ? 127 : 0), true, outputId, true);
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
