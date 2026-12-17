@@ -28,6 +28,33 @@ t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
   assert.strictEqual(L.decode([0xbe, 16, 65], c, {}).delta, 1); assert.strictEqual(L.decode([0xbe, 18, 60], c, {}).delta, -4);
   assert.strictEqual(L.decode([0xbe, 18, 60], c, {}).name, 'presets'); assert.strictEqual(L.decode([0xbe, 17, 64 + 63], c, {}).name, 'algorithm');
 });
+t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the RemoteFM1 map, relearn replaces', () => {
+  L.state.cfg.mode = 'abs';
+  const c = cfg(); assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').name, 'k1');
+  assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').mode, 'abs', 'learn stores selected absolute mode'); assert.strictEqual(L.learnFrom([0x80, 60, 0], 'ARP'), null, 'note off is not learnable');
+  assert.strictEqual(L.learnFrom([0xf8], 'k1'), null); assert.strictEqual(L.learnFrom([0xb0, 1, 5], 'nope'), null);
+  L.addLearned(c, L.learnFrom([0xb0, 74, 10], 'k1')); L.addLearned(c, L.learnFrom([0x90, 36, 100], 'ARP'));
+  const st = {}; assert.strictEqual(L.decode([0xb0, 74, 60], c, st).delta, 0); const e = L.decode([0xb0, 74, 63], c, st);
+  assert.deepStrictEqual([e.type, e.name, e.delta, e.learned], ['enc', 'k1', 3, true]);
+  assert.deepStrictEqual(L.decode([0x90, 36, 100], c, st), { type: 'btn', name: 'ARP', on: true, learned: true }); assert.strictEqual(L.decode([0x80, 36, 0], c, st).on, false);
+  L.addLearned(c, L.learnFrom([0xb0, 71, 0], 'k1')); assert.strictEqual(c.learned.filter(m => m.name === 'k1').length, 1, 'one entry per control'); assert.strictEqual(L.decode([0xb0, 74, 5], c, {}).type, 'other', 'old number no longer mapped');
+  assert.strictEqual(L.learn(' <img src=x onerror=alert(1)> '), false, 'learn target whitelist rejects markup'); assert.strictEqual(L.learn('k1'), true); L.learn(null);
+  assert.strictEqual(L.learnFrom(new Uint8Array([0xb0, 74, 12]), 'k2').name, 'k2', 'Web MIDI Uint8Array messages are accepted');
+  assert.strictEqual(L.validEncoderOrder(['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4']), true);
+  assert.strictEqual(L.validEncoderOrder(['select', '<img>', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder-order prompt rejects markup');
+  assert.strictEqual(L.validEncoderOrder(['select', 'select', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder order must not contain duplicates');
+  const k = cfg(); L.addLearned(k, { src: 'cc', ch: 16, num: 17, name: 'k2', mode: 'rel64' }); assert.strictEqual(L.decode([0xbf, 17, 66], k, {}).name, 'k2', 'learned wins on a channel that normally carries other messages');
+  L.state.cfg.mode = 'rel64'; const learnedRel = L.learnFrom([0xb0, 75, 65], 'k3'); assert.strictEqual(learnedRel.mode, 'rel64', 'learn stores relative-64 mode'); L.addLearned(k, learnedRel); assert.strictEqual(L.decode([0xb0, 75, 65], k, {}).delta, 1, 'learned relative-64 encoder preserves detent');
+});
+t('MIDI output: bytes, no crash without ports, safe single-FM-1 default and explicit broadcast', () => {
+  assert.deepStrictEqual(L.bytesFor('on', 1, 60, 100), [0x90, 60, 100]); assert.deepStrictEqual(L.bytesFor('cc', 16, 7, 127), [0xbf, 7, 127]); assert.deepStrictEqual(L.bytesFor('pc', 3, 5), [0xc2, 5]);
+  L.state.outs = []; assert.strictEqual(L.send([0x90, 60, 100]), 0);
+  const got = []; L.state.outs = [{ name: 'FM-1', fm1: true, state: 'connected', port: { send: (b) => got.push(['fm1', b]) } }, { name: 'IAC', fm1: false, state: 'connected', port: { send: (b) => got.push(['iac', b]) } }];
+  assert.strictEqual(L.send([0xb0, 7, 9], true), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 7, 9]]]); assert.strictEqual(L.send([0xb0, 7, 9]), 1, 'default routes to one FM-1 output only'); assert.strictEqual(L.send([0xb0, 7, 9], false), 2, 'broadcast requires explicit false');
+  got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100), 1, 'noteOn defaults to one FM-1 output'); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
+  got.length = 0; assert.strictEqual(L.allNotesOff(1), 1); assert.deepStrictEqual(got, [['fm1', [0xb0, 123, 0]]], 'all-notes-off is routed only to one FM-1 output');
+  assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
+});
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
   const st = {}; L.decode([0xb0, 7, 127], cfg(), st); const m = L.decode([0xb0, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);
   assert.strictEqual(L.decode([0xe0, 0, 64], cfg(), {}).value, 0); assert.strictEqual(L.decode([0x90, 60, 90], cfg(), {}).type, 'note');
