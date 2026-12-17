@@ -9,7 +9,7 @@
 
 For a current code review, import this repository branch into Gemini:
 
-https://github.com/d5vnphr62h-lang/moog55/tree/feature/module-graph-runtime-slice
+https://github.com/d5vnphr62h-lang/moog55/tree/docs/gemini-start-here-and-system55-catalog
 
 This branch is the head of draft PR #16 and includes the first executable host-side module-graph DSP slice, based on the RemoteFM1/MIDI/AudioWorklet work. It is a branch snapshot, not a merged release. Check the live branch head and open PRs before making recommendations.
 
@@ -20,6 +20,7 @@ Important current review links:
 - PR #14 — licensing audit: https://github.com/d5vnphr62h-lang/moog55/pull/14
 - PR #15 — handover / C-engine audit: https://github.com/d5vnphr62h-lang/moog55/pull/15
 - PR #16 — first executable module-graph DSP slice: https://github.com/d5vnphr62h-lang/moog55/pull/16
+- PR #17 — Gemini guide and 1974 source catalogue: https://github.com/d5vnphr62h-lang/moog55/pull/17
 
 The repository owner currently has one repository visible under the GitHub account `d5vnphr62h-lang`: `moog55`. The names `fm1-base` and `FM1Kit` have appeared as architecture/project references, but are not confirmed as additional repositories under this owner. Do not invent repository access or treat those names as confirmed GitHub repositories.
 
@@ -40,6 +41,8 @@ The repository owner currently has one repository visible under the GitHub accou
 13. `docs/GEMINI_PROPOSAL_REVIEW_2026-12-17.md`
 14. `docs/MODULE_GRAPH_RUNTIME_SLICE.md)
 15. `docs/SYSTEM55_1974_CATALOG.md` (source-checked catalogue added in this documentation branch)
+16. `docs/GEMINI_START_HERE.md` (this collaboration guide)
+17. `docs/GEMINI_MOBILE_SOURCE_BUNDLE.md` is an older static RemoteFM1-only snapshot; do not treat it as the full current source tree.
 
 Also inspect the actual implementation and tests. Documentation is not proof that a feature is implemented.
 
