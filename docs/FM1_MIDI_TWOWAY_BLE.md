@@ -134,3 +134,19 @@ GitHub Actions run #39 (`50177207416`) on an earlier transport slice completed s
 ## MIDI OUT note channel and key LED channel
 
 The **NOTE CH** selector controls the channel used by the virtual keyboard, sequencer and arpeggiator when MIDI OUT is enabled. Set it to the FM-1's GLO → Note Channel. The separate **EFFECT CH** selector is used only for the V16 key LED mirror. MIDI OUT is off by default; changing the selected output while MIDI OUT is active sends All Notes Off to the previous output before switching. USB and BLE are never merged into one input stream.
+
+
+## 8. Android tester checklist (10–15 minutes)
+
+Use the existing published M55 Pocket URL in current Android Chrome. Do not flash or change FM-1 firmware.
+
+1. **USB-C first:** power on the FM-1, connect it to the Android phone using a known data-capable USB-C/OTG cable. Open the page, tap FM-1 / MIDI, grant MIDI permission, and record the exact input/output port names shown.
+2. **Select ports explicitly:** choose the FM-1 USB input and output. Confirm STOCK MIDI profile. Set NOTE CH to the FM-1 GLO → Note Channel; set EFFECT CH to the FM-1 GLO → Effect Channel.
+3. **Input test:** with MIDI OUT off, press/release several physical FM-1 keys. Confirm the virtual M55 responds once per press/release and no duplicate notes occur. Also test the FM-1 arpeggiator or sequencer if practical.
+4. **Output test:** switch MIDI OUT on. Tap several virtual M55 keys, then play the virtual sequencer/arpeggiator. Confirm the FM-1 internal synth receives the notes and releases them. Switch MIDI OUT off; confirm no notes remain stuck (CC123 All Notes Off).
+5. **LED test:** enable KEY LED MIRROR. Press and release virtual keys; confirm the corresponding FM-1 key LEDs light and clear. Disable mirror and confirm all 27 LEDs clear.
+6. **BLE separately:** disconnect USB, pair the FM-1 through Android Bluetooth settings, reconnect in the MIDI monitor and explicitly select the BLE input/output. Repeat the input and output tests.
+7. **Reconnect/dual-port check:** if both USB and BLE are visible, leave only one selected input and output. Disconnect the selected route and reconnect it. Confirm the page does not silently switch to the other route and that held notes/LEDs are cleared.
+8. **Return data:** send a screenshot of the MIDI monitor, exact port names, which tests passed/failed, and the last 20 raw MIDI log lines. Include Android version and Chrome version.
+
+Do not assume that a missing USB or BLE port means the FM-1 is defective: Android OTG power, cable data support, pairing state and the browser's Web MIDI permission can all affect enumeration. Test USB and BLE separately before simultaneous visibility.
