@@ -6,3 +6,6 @@ $CC $COMMON -fsanitize=address,undefined -I. m55_dsp.c modules/m55_984.c modules
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test_m55_dsp_asan_ubsan
 $CC $COMMON -fsanitize=thread -pthread -I. m55_dsp.c modules/m55_984.c modules/m55_902.c test_spsc_threads.c -lm -o test_spsc_tsan
 TSAN_OPTIONS=halt_on_error=1 ./test_spsc_tsan
+
+$CC $COMMON -fsanitize=address,undefined -Imodules modules/m55_911.c modules/test_m55_911.c -lm -o test_m55_911_asan_ubsan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test_m55_911_asan_ubsan
