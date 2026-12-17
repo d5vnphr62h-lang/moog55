@@ -119,3 +119,62 @@ console.log(pass + ' tests passed (incl. D5, D6)');
   for (const [w, nm, need] of [[1, 'triangle', 20], [2, 'saw', 6], [3, 'rect', 6]])
     t(`D6 ${nm}: aliasing at 1999 Hz at least ${need} dB lower than the 2-point version`, () => { const a = alias(w, 1999, true), b = alias(w, 1999, false); assert(b - a >= need, `${nm}: new ${a.toFixed(1)} old ${b.toFixed(1)}`); });
 })();
+
+// System 55 module primitives: 984 four-input summing stage and 902 gain law.
+t('984 mixer sums four independently levelled inputs and ignores non-finite inputs', () => {
+  assert(Math.abs(M.mixer984(0.1, 0.2, -0.3, 0.4) - 0.4) < 1e-12);
+  assert(Math.abs(M.mixer984(NaN, 0.2, 0.3, 0.4) - 0.9) < 1e-12);
+});
+t('902 VCA preserves linear/exponential laws, modulation order and gain ceiling', () => {
+  assert(Math.abs(M.vca902(0.8, 0.5, 1, 0, false) - 0.4) < 1e-12);
+  assert(Math.abs(M.vca902(0.8, 0.5, 1, 0, true) - 0.16) < 1e-12);
+  assert.strictEqual(M.vca902(1, 1, 1, 0.75, false), 1.5);
+  assert.strictEqual(M.vca902(NaN, 1, 1, 0, false), 0);
+});
+
+t('911 contour: delay, attack, decay, sustain and release stages', () => {
+  const p = { delay: 0.010, attack: 0.020, decay: 0.030, sustain: 0.4, release: 0.050 };
+  const a = M.new911State();
+  for (let i = 0; i < 5; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.DELAY); assert.strictEqual(a.level, 0);
+  for (let i = 0; i < 5; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.ATTACK);
+  for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
+  assert(a.level > 0 && a.level < 1);
+  for (let i = 0; i < 10; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.DECAY); assert(Math.abs(a.level - 1) < 1e-9);
+  for (let i = 0; i < 30; i++) M.process911(a, p, true, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.SUSTAIN); assert(Math.abs(a.level - 0.4) < 1e-9);
+  M.process911(a, p, false, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.RELEASE);
+  for (let i = 0; i < 55; i++) M.process911(a, p, false, false, 0.001);
+  assert.strictEqual(a.stage, M.ENV911.IDLE); assert.strictEqual(a.level, 0);
+});
+t('911 contour instances are independent and trigger edges retrigger once', () => {
+  const a = M.new911State(), b = M.new911State();
+  const pa = { delay: 0, attack: 0.005, decay: 0.005, sustain: 0.8, release: 0.01 };
+  const pb = { delay: 0.01, attack: 0.02, decay: 0.03, sustain: 0.4, release: 0.05 };
+  for (let i = 0; i < 8; i++) { M.process911(a, pa, true, false, 0.001); M.process911(b, pb, true, false, 0.001); }
+  assert(a.level > b.level);
+  M.process911(b, pb, true, true, 0.001);
+  assert.strictEqual(b.stage, M.ENV911.DELAY);
+  for (let i = 0; i < 4; i++) M.process911(b, pb, true, true, 0.001);
+  assert.strictEqual(b.stage, M.ENV911.DELAY);
+});
+
+t('911 cancels an empty delay on gate-off and shortens retrigger attack from current level', () => {
+  const p = { delay: 0.01, attack: 0.02, decay: 0.01, sustain: 0.5, release: 0.01 };
+  const s = M.new911State();
+  for (let i = 0; i < 3; i++) M.process911(s, p, true, false, 0.001);
+  M.process911(s, p, false, false, 0.001);
+  assert.strictEqual(s.stage, M.ENV911.IDLE);
+  const q = { delay: 0, attack: 0.02, decay: 0.01, sustain: 0.5, release: 0.01 };
+  const x = M.new911State();
+  for (let i = 0; i < 5; i++) M.process911(x, q, true, false, 0.001);
+  assert(Math.abs(x.level - 0.25) < 1e-9);
+  M.process911(x, q, true, true, 0.001);
+  for (let i = 0; i < 13; i++) M.process911(x, q, true, true, 0.001);
+  assert.strictEqual(x.stage, M.ENV911.ATTACK);
+  M.process911(x, q, true, false, 0.001);
+  assert.strictEqual(x.stage, M.ENV911.DECAY);
+});

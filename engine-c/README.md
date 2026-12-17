@@ -12,3 +12,19 @@ Verschil met `dsp-c/` (de ongewijzigde referentie v0.3.1):
 Nog niet: libm-vervangers (tanhf/expf/powf/tanf/sinf), transport (ARP/SEQ/960) in C, 44,1 kHz/128-blok-integratie met de FM-1 SDK, meting op de SoC. Zie `../ROADMAP.md` B4–B7.
 
 Tests: `sh ../tests/run_all.sh` (stap 11–12). Sanitizers: `./run_sanitizers.sh`.
+
+## System 55 module integration (current branch)
+
+- `modules/m55_984.c`: four-input summing primitive used by the render path for VCO1–3 plus 903A noise. Per-source level is applied before summing; the existing `/3` calibration is retained to avoid changing legacy patch gain.
+- `modules/m55_902.c`: 902 gain-law primitive used by the render path. It preserves the previous linear/exponential response, velocity multiplication, modulation order, and 1.5 pre-response ceiling.
+- The AudioWorklet uses matching scalar helpers in `web/m55-worklet.js`; JS tests and C module tests cover both laws.
+
+This is the first extraction of module primitives, not yet a full 911 contour implementation or a complete patchable module graph. The existing ADSR-derived envelope remains `911*` until the dedicated 911 contour and independent EG-A/EG-B routing are integrated and parity-tested.
+
+
+## 911 five-stage contour primitive (new)
+
+- `modules/m55_911.c/.h` implements linear delay, attack, decay, sustain and release with caller-owned state. It is a 911-inspired first slice, not yet a historically accurate RC-curve model.
+- Gate rising starts a contour; gate falling releases it; a rising trigger retriggers while the gate is held.
+- Each 911 instance has independent state. The API is allocation-free and processes one sample per call; callers can keep separate EG-A and EG-B instances per voice.
+- The matching scalar implementation is exported by the AudioWorklet for JS tests. This commit adds the module and parity-oriented behavior tests; it does not yet switch the production render path or alter legacy patch behavior. EG-A/EG-B routing is the next integration step.

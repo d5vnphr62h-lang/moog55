@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "modules/m55_902.h"
+#include "modules/m55_984.h"
 #ifdef __cplusplus
 #include <atomic>
 typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
