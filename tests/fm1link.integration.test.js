@@ -15,8 +15,9 @@ const FM1LINK = require('../web/fm1link.js');
   outputs.set('out-b', otherOut);
   const access = { inputs, outputs, onstatechange: null };
 
-  let disconnectCount = 0, outputReconnectCount = 0;
+  let disconnectCount = 0, outputDisconnectCount = 0, outputReconnectCount = 0;
   FM1LINK.state.onDisconnect = () => { disconnectCount++; };
+  FM1LINK.state.onOutputDisconnect = () => { outputDisconnectCount++; };
   FM1LINK.state.onOutputReconnect = () => { outputReconnectCount++; };
 
   try {
@@ -89,6 +90,7 @@ const FM1LINK = require('../web/fm1link.js');
 
     // A selected output reconnects under the same ID; the adapter signals the UI to clear stale notes/LEDs.
     outputs.delete('out-c'); access.onstatechange({});
+    assert.strictEqual(outputDisconnectCount, 1, 'selected output disconnect is surfaced so stale route ownership can be cleared');
     outputs.set('out-c', { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) });
     access.onstatechange({});
     assert.strictEqual(outputReconnectCount, 1, 'selected output reconnect is surfaced');
