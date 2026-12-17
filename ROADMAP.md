@@ -1,48 +1,54 @@
 # Roadmap M55 Pocket — van webspeler naar FM-1-firmware
-Stand 2026-12-16 (v0.7 + engine-c v2 stap 1). 🟢 = in deze repo aantoonbaar getest, 🔵 = alleen gelezen/ontworpen, ⬜ = niet gedaan. Niets hieronder is op echte hardware bewezen.
+Stand 2026-12-18 (v0.7 + engine-c v2; PR #45 gemerged). 🟢 = in deze repo aantoonbaar getest, 🔵 = alleen gelezen/ontworpen, ⬜ = niet gedaan. Niets hieronder is op echte hardware bewezen.
 
-Taken die een andere AI (Copilot) nu zelfstandig kan oppakken, met acceptatiecriteria: `COPILOT_TAKEN.md` (T1 libm, T2 transport in C, T3 patchtabellen, T4 reviews, T5 SDK-notities, T6 Moog-bronnen).
+## Fase A — Webspeler
+- 🟢 FM-1-layout, 27 pianotoetsen, 13 patches, ARP, Pattern Seq (16×16), Moog 960-modus; headless Chromium-tests.
+- 🟢 C-engine v2: D5-filterkalibratie, D6 BLEP/BLAMP, glide, mix, noiseMix, LFO-vorm/PMD/AMD, EXT1/EXT2 en bend met JS/C-parity.
+- 🟢 PR #45 gemerged: MIDI-route ownership, disconnect/reconnect cleanup, FM-1-only MIDI OUT/CC123-beveiliging en event-routingcontract.
+- ⬜ Echte iPhone/iPad-, Android- en FM-1-hardwaretests; klankbeoordeling door eigenaar.
 
-## Fase A — Webspeler af (iPhone iOS, Android/Chrome, computer)
-| # | Taak | Stand | Wie | Klaar als… |
-|---|---|---|---|---|
-| A1 | FM-1-layout, 27 pianotoetsen, 13 patches, ARP, patroonsequencer (16×16), Moog 960-modus, scherm met modulair diagram | 🟢 (headless Chromium, tests/ui_smoke.py) | klaar | — |
-| A2 | Filterkalibratie D5, band-limited VCO D6, patch-cutoffs herijkt | 🟢 gemeten (docs/SYSTEM55_FIDELITY.md); ⬜ niet beluisterd | klaar / eigenaar luistert | eigenaar keurt klank per patch goed (`feedback/TEST_MATRIX.md`) |
-| A3 | Echte iPhone-test: start, toetsen, multitouch, rotatie, stille-modus-schakelaar | ⬜ | eigenaar | tests 1–11 in TEST_MATRIX ingevuld |
-| A4 | FM-1 via Chrome (Android/computer): USB-C én Bluetooth-MIDI, MIDI-monitor, encodervolgorde en abs/rel vastleggen | ⬜ | eigenaar | monitor-log in `feedback/results/`; `web/fm1link.js` aangepast |
-| A5 | System 55-gaten: 921-bank (sync, PWM, lin/exp FM), echte 911-contour, 904B/914/911A, 960 externe clock + 961, meerdere EG/VCA | ⬜ (zie docs/SYSTEM55_GAP.md) | Claude/andere AI | per module: meting in tests/fidelity.js + patchtest |
-| A6 | LED/scherm-terugkoppeling naar de FM-1 (SysEx 0x11/0x12) | ⬜ formaat onbekend | wie het formaat uit RemoteFM1/SDK kan lezen | formaat gedocumenteerd + test met monitor |
+## Fase B — C-engine / module-integratie
+| # | Taak | Stand | Acceptatie |
+|---|---|---|---|
+| B1 | C++17-header, filterstabiliteit, voice-steal fixes | 🟢 | regressie + C++17 |
+| B2 | D5/D6 filter/oscillator parity | 🟢 | paritytests |
+| B3 | JS-extra's naar C: glide, mix, noiseMix, EXT, LFO, bend | 🟢 | parity_v3 |
+| B4 | libm-vervanging voor FM-1-target | ⬜ | foutmeting tegen libm + target build |
+| B5 | 911 contour in productie-renderroute; daarna onafhankelijke EG-A/EG-B | 🔵 primitive getest, productie niet geïntegreerd | C/JS parity, note/gate/retrigger tests, backward compatibility |
+| B6 | 904A expliciete module-interface; 904B HPF en 914 filterbank | 🔵 904A inline aanwezig; 904B/914 ontbreken | moduletests + hoorbare patchtests |
+| B7 | 921A/921B-bankfuncties: sync, PWM-chain, lin/exp FM | ⬜ | afzonderlijke oscillator-/patchtests |
+| B8 | C-transport: ARP, Pattern Seq en 960 | ⬜ | deterministische parity met web/transport.js |
+| B9 | Eén patchbron → C-tabellen + LCD-model | ⬜ | gegenereerde tabellen en graph-parity |
+| B10 | Realtime CPU/RAM audit, 44,1 kHz/128 frames | ⬜ | worst-case target/emulator benchmark |
 
-## Fase B — Draagbare C-engine (engine-c/)
-Doel: dezelfde klank in C als in JS, met paritytests, zodat de firmware niet "iets anders" wordt.
+## Fase C — Sequencer/arp voor eigen FM-1-firmware
 | # | Taak | Stand |
 |---|---|---|
-| B1 | v0.3.1 + fixes (C++17-header, filterverzadiging, voice-steal) | 🟢 engine-c/ (patch uit review/m55_dsp_fixes.patch toegepast) |
-| B2 | D5 filterkalibratie + D6 BLEP/BLAMP in C, `calibrated`-vlag, parity met JS (<5e-3; gemeten 3,3e-4) | 🟢 |
-| B3 | JS-only extra's naar C: glide, mix[3], noiseMix, EXT1/EXT2, LFO-vorm/-pitch/-amp, pitch bend | 🟢 `engine-c/` + `tests/parity_v3.js` (scenario 3–5, max diff 2,4e-4 / 6,8e-4 / 6,5e-3 op één blok-LFO-rand-sample); ABI veranderd (m55_patch_t groter, `mix[]` moet gezet worden). ⬜ getimede events: blijven een host/worklet-zaak (in de firmware komt de MIDI-tijd uit de SoC-callback) |
-| B4 | libm vervangen (`tanhf`, `expf`, `powf`, `tanf`, `sinf`, `fmodf`) door benaderingen à la `third_party/synth/dsp_math.h` van de SDK; fout meten t.o.v. libm | ⬜ |
-| B5 | Transport in C: ARP, patroonsequencer 16×16, Moog 960 (de logica uit web/transport.js, met dezelfde testscenario's) | ⬜ |
-| B6 | Patchdata uit patches/*.json → gegenereerde C-tabellen (één bron, geen handwerk); screen-model (modules/kabels) uit dezelfde data | ⬜ |
-| B7 | Realtime-audit: geen malloc/locks in audio, worst-case CPU voor 8 stemmen op 44,1 kHz/128-blok | ⬜ (host: 14,6 % van één kern, niet vergelijkbaar met de SoC) |
+| C1 | Port bestaande 16×16 Pattern Seq, 960 en arp naar C | ⬜ |
+| C2 | Versieerbaar 64-step patroonformaat; legacy 16-step compatibel | 🔵 ontwerpvoorstel |
+| C3 | Step attributes: velocity/accent, gate, rest, tie | 🔵 ontwerpvoorstel |
+| C4 | Multi-track stapsgewijs 2 → 4 → maximaal 8 tracks | 🔵 ontwerpvoorstel; CPU/voice budget eerst meten |
+| C5 | Live record, overdub, quantize, pattern chaining/song mode | 🔵 ontwerpvoorstel |
+| C6 | Arp-to-sequence capture, chord memory, scale quantizer, probability/ratchet | 🔵 ontwerpvoorstel; na timingbudgettest |
 
-## Fase C — FM-1 SDK en emulator (nodig: Windows voor de echte build)
-| # | Taak | Stand |
-|---|---|---|
-| C1 | SDK (`m-vave/fm1_open`) en emulator (`joakimeriksson/fm1-emu`) gelezen | 🔵 docs/FIRMWARE_FEASIBILITY.md |
-| C2 | Emulator bouwen en een bestaande community-firmware draaien (Rust-toolchain; netwerk nodig) | ⬜ |
-| C3 | M55-app-skeleton op de SDK: audio-callback (44,1 kHz, 128 frames), toetsen/encoders/knoppen, scherm 240×240 | ⬜ |
-| C4 | Draw-code van `web/lcd.js` naar C (zelfde datamodel) | ⬜ |
-| C5 | M55 in emulator met `--bench`: geen onderlopende blokken | ⬜ |
+**Belangrijk platformonderscheid:** de acht tracks van M-VAVE open firmware V14 en de 8-part/64-step arrangementfuncties uit stock firmware 016 zijn referenties voor apparaatmogelijkheden, niet een bewijs dat onze eigen M55-DSP dezelfde resources heeft. Zie `docs/MODULE_CHAIN_AND_EXPANSION_AUDIT_2026-12-18.md`.
 
-## Fase D — Echte FM-1 (alleen met toestemming van de eigenaar)
-D1 herstelprocedure van M-VAVE getest op de eigen FM-1 · D2 stock-firmware-back-up/herstelpakket bij de hand · D3 pas dan eerste flash van een minimale M55-build · D4 audio + toetsen + encoders + MIDI (USB-C, BLE) bewezen · D5 pas daarna geheugenslots/opslag.
-**Gate:** geen flash vóór D1 en D2 zijn gelukt.
+## Fase D — FM-1 SDK / emulator
+- 🔵 SDK `m-vave/fm1_open` en emulator gelezen; geen eigen targetbuild.
+- ⬜ WASM-build van onze C-engine; emulatorbenchmark; FM-1 UI/scherm in C.
+- ⬜ Windows x64 + JieLi PI32v2 toolchainbuild.
 
-## Fase E — Installatie vanaf iPhone / GarageBand (onderzoek)
-`.rfm1`, `.fwsc`-pakketvorm vanaf iPhone, AUv3 en MMC voor REC → GarageBand zijn **niet geverifieerd**. Eerst bronnen vinden (RemoteFM1, SDK-documenten, Apple), dan pas ontwerpen. Zie `docs/FIRMWARE_ROADMAP.md`.
+## Fase E — echte FM-1 (alleen met expliciete toestemming)
+1. Herstelprocedure en volledige stock-back-up bewijzen.
+2. Flashpakket en rollback voorbereiden.
+3. Minimale M55-firmware bouwen en in emulator testen.
+4. Pas na toestemming de fysieke FM-1 testen.
+5. Geen firmware flashen vóór herstelroute en back-up aantoonbaar klaar zijn.
 
-## Harde eisen (blijven gelden)
-27 toetsen = pianotoetsen, nooit menu's · horizontale FM-1-layout · 240×240 · geen SD-kaart · patchdata, verbindingen en scherm uit één databron · geen versiering: elke getekende kabel is een echte engineverbinding · geen hardwarebewering zonder test op de FM-1 · onderscheid 🟢 uitgevoerd / 🔵 gelezen.
+## Fase F — GarageBand/AUv3 (parallel onderzoeksspoor)
+- Onafhankelijk onderzoek naar AUv3-hostbeperkingen, GarageBand, iOS MIDI, USB-C/BLE, licenties en distributie.
+- Gedeelde DSP-core met aparte native AUv3-adapter als voorkeursarchitectuur.
+- Dit spoor mag de FM-1-firmwaresequencer niet vertragen of afhankelijk maken.
 
-## Toevoeging 2026-12-17: RemoteFM1-route
-Zie `docs/REMOTEFM1_REUSE.md`. Nieuwe taken: **R1** `fm1core.h` (FM1VST) lezen en ABI-adapter-ontwerp voor `engine-c` schrijven; **R2** `engine-c` naar WASM (na libm-vervanging T1) als `.rfm1`-proefbouw; **R3** `RemoteFM1Metadata.json` voor M55; **R4** optioneel host-protocol (SESSION/LEDS/TILES) in `web/`. Acceptatie: R2 start in de RemoteFM1-webhost en speelt een patch (🟢 alleen na echte run). Licentiebeslissing van de eigenaar blijft voorwaarde voor het kopiëren van GPL-delen.
+## Harde projectregels
+27 toetsen blijven pianotoetsen (F3–G5); scherm 240×240 en landscape; geen SD; interne opslag; patchdata, DSP-graph en LCD uit één bron; iedere getekende kabel moet een echte engineverbinding zijn; geen firmware flash zonder expliciete toestemming; geen licentie- of copyrightwijziging zonder toestemming; geen hardwareclaims zonder echte target/hardwaretest; behoud bestaande 13 patches inclusief Pop Corn en Lucky Man.
