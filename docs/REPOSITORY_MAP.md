@@ -44,7 +44,7 @@ Keep M55 Pocket in one repository for now. Split a component into another reposi
 
 ## 4. Branch and pull-request inventory
 
-Branches present at audit time (12):
+Branches present at audit time (13):
 
 - `main` — canonical release branch.
 - `test/remotefm1-midi-worklet` — PR #13; RemoteFM1 protocol/host bridge and integration tests.
