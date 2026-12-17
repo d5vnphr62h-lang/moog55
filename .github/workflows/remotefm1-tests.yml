@@ -20,7 +20,7 @@ on:
   push:
     branches:
       - main
-      - "test/remotefm1-midi-worklet"
+      - "test/remotefm1-midi-worklet"\n      - "feature/module-graph-runtime-slice"
     paths:
       - "web/fm1link.js"
       - "web/remote-fm1-session.js"
