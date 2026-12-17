@@ -1,34 +1,45 @@
-# ChatGPT — MIDI safety fixes and verification (2026-12-17)
+# ChatGPT — MIDI safety fixes and maintainer takeover (2026-12-17)
 
-Branch: `claude/midi-twoway-fm1-2026-12-17`; PR #38. These changes address the three review points raised on PR #38.
+Branch: `feature/fm1-transport-rebased-mainline-2026-12-17`; successor snapshot for PR #38. The original PR branch is being kept intact until this mainline-based snapshot passes GitHub Actions.
 
 ## Changes committed
+
 - `web/fm1link.js`
-  - `learn()` accepts only canonical encoder/button targets from the explicit whitelist; arbitrary prompt text is rejected.
-  - Persisted encoder mode, encoder names and learned mappings are validated before use.
-  - MIDI input/output port names, event log lines and send errors are HTML-escaped before they can be interpolated into the monitor's `innerHTML`.
-  - MIDI-learn accepts the `Uint8Array` payload used by the Web MIDI API, not only ordinary JavaScript arrays.
-  - `noteOn`, `noteOff` and `cc` accept an explicit `onlyFm1` routing flag.
+  - STOCK MIDI is the default profile; RemoteFM1 panel decoding is explicit opt-in.
+  - One selected MIDI input and one selected MIDI output; no automatic USB/BLE failover or merged input streams.
+  - MIDI-learn targets, saved mappings, encoder order, profiles and ABS/REL/REL64 modes are validated.
+  - Stock MIDI-learn uses a separate `learnMode`; RemoteFM1 uses its decoder `mode`. Learned encoder entries retain the selected mode.
+  - MIDI port names, event logs and send errors are HTML-escaped.
+  - MIDI-learn accepts Web MIDI `Uint8Array` payloads.
+  - Output supports selected-port Note On/Off, CC, V16 key LED notes and All Notes Off.
+  - Selected input loss is surfaced to the UI; selected output reconnect is surfaced for cleanup.
 - `web/ui.js`
-  - TEST-NOOT sends both Note On and Note Off with `onlyFm1=true`; it cannot broadcast to unrelated MIDI outputs.
-  - MIDI-learn prompt passes its target through the whitelist-enforcing API.
-- `tests/fm1link.test.js`
-  - Added assertions for invalid learn targets, Web MIDI `Uint8Array` payloads, HTML escaping and FM-1-only output routing.
-- `tests/fm1link.integration.test.js` (new)
-  - Covers Web MIDI permission success/denial/unavailable, initial input/output enumeration, `statechange` refresh, typed-array input learn and test-note routing.
-- `tests/run_all.sh`
-  - Runs the new integration test.
+  - Explicit IN/OUT selectors, STOCK/REMOTE profile selector, key-LED mirror and MIDI NOTE OUT toggle.
+  - MIDI NOTE OUT is off by default, only available for a selected FM-1 output, and sends virtual keyboard plus sequencer/arpeggiator notes on the separately configured Note Channel.
+  - Physical input notes are not echoed back to the same FM-1.
+  - Held external notes are released on input switch/disconnect. Output reconnect sends All Notes Off and clears mirrored LEDs.
+  - TEST-NOOT is pinned to the same selected output for Note On and Note Off, and is released on page hide or output selection change.
+- `tests/fm1link.test.js` and `tests/fm1link.integration.test.js`
+  - Cover stock-vs-Remote profile behavior, learned encoder modes, explicit input/output selection, safe output routing, HTML escaping, permission failures, typed-array messages, input loss and output reconnect.
+- `docs/FM1_MIDI_TWOWAY_BLE.md` and `docs/FM1_VS_M55_MAPPING.md`
+  - Document stock V16 versus RemoteFM1, transport limitations, note/Effect channel separation and the hardware test plan.
 - `dist/m55-pocket.html`
-  - Synchronized the inline FM1LINK and UI script bodies with the updated web sources.
+  - Regenerated from current mainline web sources and the updated MIDI transport/UI sources.
 
 ## Verification actually performed
-- Executed the eight existing `fm1link.test.js` cases in an isolated JavaScript harness with a mocked `require`/assert layer: 8 passed.
-- Executed `fm1link.integration.test.js` in the same isolated harness with mocked Web MIDI input/output maps: passed.
-- Parsed the updated `fm1link.js`, `ui.js` and unit-test source as JavaScript: passed.
-- Additional smoke checks covered Uint8Array MIDI-learn, invalid-target rejection, HTML escaping, FM-1-only Note On routing and initial output-port enumeration.
+
+- FM1LINK unit suite: 9 test groups passed in an isolated JavaScript harness.
+- Web MIDI integration test: passed in the same isolated harness.
+- `fm1link.js` and `ui.js` syntax parsing: passed.
+- The current mainline `tests/run_all.sh` includes the FM1LINK unit and integration tests and retains the 911/902/984 engine validation steps.
+- Standalone bundle was rebuilt from the builder's source recipe; final reproducibility check is pending GitHub Actions.
 
 ## Not yet verified
-- The repository-wide `sh tests/run_all.sh` was not executed in a shell/build environment during this pass.
-- No real browser, Android/iOS device, physical FM-1, USB-C cable or BLE connection was tested.
-- This is not evidence that stock FM-1 firmware V16 accepts the outgoing notes/CC.
-- PR #38 remains draft. Do not merge until the full repository test runner is executed and the branch's mergeability is rechecked against current `main`.
+
+- GitHub Actions full host suite on the final rebased PR #38 head.
+- Real browser behavior on desktop Chrome/Edge and Android Chrome.
+- Physical stock-V16 USB-C and BLE-MIDI, including exact Note Channel and Effect Channel settings.
+- iOS browser runtime support. iOS Safari has no Web MIDI; do not infer Chrome-on-iOS support from its brand.
+- No stock V16 encoder/button/MASTER output has been demonstrated. RemoteFM1 mapping is not evidence of stock V16 behavior.
+
+No firmware was flashed. No licence was changed. Do not merge until the final Actions run succeeds and the PR is rechecked against current `main`.
