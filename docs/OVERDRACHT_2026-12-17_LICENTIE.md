@@ -13,8 +13,16 @@ Eerlijkheidsregel: 🟢 = echt uitgevoerde test, 🔵 = alleen gelezen. Niets is
 ## 2. RemoteFM1 (Quixotic7/RemoteFM1), gelezen 🔵
 Een FM-1-firmware die het paneel als MIDI naar een host stuurt en LEDs/scherm van de host toont. Firmwares draaien op de host (website, iOS-app + AUv3, Android, Mac) als `.rfm1` (C naar WebAssembly, FM1VST core ABI 6). Details en protocolfeiten: `docs/REMOTEFM1_REUSE.md`. Voorgestelde route: **A** M55 als `.rfm1`; **B** hostprotocol (SESSION/LEDS/TILES) in de webspeler; **C** eigen firmware pas na een getest herstelpad (`FM-1_015.fwsc`). Taken R1-R4 in `ROADMAP.md`.
 
-## 3. LICENTIE: openstaande beslissing (de eigenaar beslist; jullie advies is welkom)
-Wens van de eigenaar (2026-12-17): zo open source mogelijk; RemoteFM1 zoveel mogelijk overnemen, behalve waar hun licentie het niet toelaat. Er staat bewust **nog geen LICENSE-bestand** in de repo.
+## 3. LICENTIEBESLUIT 2026-12-17 — vastgesteld
+
+De eigenaar heeft de projectlicentie expliciet aan ChatGPT gedelegeerd. Besluit: **M55-eigen kerncode onder MPL-2.0**. PR #13 bevat de volledige root-`LICENSE` onder MPL-2.0; die PR blijft afzonderlijk onder code-review en CI-review en is nog niet automatisch goedgekeurd of gemerged.
+
+RemoteFM1 blijft gemengd gelicentieerd. Alleen de expliciet MPL-2.0-gemarkeerde bestanden uit een geschikte, gepinde commit mogen worden hergebruikt, met behoud van hun eigen notices. GPL-3.0-only RemoteFM1-code en documentatie worden niet in de MPL-kern gekopieerd. Protocolgedrag implementeren we onafhankelijk.
+
+Voor de latere FM-1-firmware is `charlesvestal/fm1-base` (MPL-2.0, beta) de voorkeursbasis. Ableton Link blijft uit omdat dat onderdeel GPL-3.0-only is. M-VAVE `fm1_open` dient als technische referentie; eventuele SDK-appcode wordt alleen in een afzonderlijke GPLv3-with-linking-exception-laag gebruikt, met behoud van de aparte binaire SDK-voorwaarden.
+
+Beleidsdocument: https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/LICENSING_POLICY.md
+PR #18: https://github.com/d5vnphr62h-lang/moog55/pull/18.
 
 Feiten (🔵, `LICENSING.md` van RemoteFM1; controleer zelf het origineel):
 | Deel van RemoteFM1 | Licentie |
