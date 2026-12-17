@@ -12,7 +12,7 @@
 - Preferred future firmware base: `charlesvestal/fm1-base` (MPL-2.0, beta); pin its exact commit and BSP submodule before use. Do not enable GPL-only Ableton Link in an MPL build.
 - M-VAVE `fm1_open` is reference material, not the preferred base; its APP is GPLv3 with a specific SDK linking exception and the binary engine SDK has separate terms.
 - Repository map and licensing decision are documented in [PR #18](https://github.com/d5vnphr62h-lang/moog55/pull/18). The snapshot branch does not yet include PR #18's files.
-- Current repository inventory at audit: one accessible M55 repository, 11 branches, 9 open PRs; see [repository map](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/REPOSITORY_MAP.md).
+- Current repository inventory at audit: one accessible M55 repository, 13 branches, 9 open PRs; see [repository map](https://github.com/d5vnphr62h-lang/moog55/blob/docs/repository-map-and-license-policy/docs/REPOSITORY_MAP.md).
 
 
 
