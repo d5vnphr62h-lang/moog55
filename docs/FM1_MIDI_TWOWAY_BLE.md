@@ -1,7 +1,7 @@
 # Physical FM-1 ↔ M55 Pocket: USB-C and BLE-MIDI transport
 
 **Status date:** 2026-12-17  
-**Implementation branch:** `feature/fm1-transport-rebased-mainline-2026-12-17`  
+**Implementation branch:** `claude/midi-twoway-fm1-2026-12-17`  
 **Scope:** browser-side MIDI transport for the existing M55 Pocket player. No firmware flashing, no RemoteFM1 SysEx implementation and no hardware claims.
 
 ## 1. Findings: three separate firmware/protocol families
