@@ -98,7 +98,7 @@ Er is geen firmware geflasht. De browser/MIDI-adapter is host-side code; dit is 
 - The repository workflow `.github/workflows/ci.yml` runs `sh tests/run_all.sh` on pushes to `main` and pull requests targeting `main`.
 - PR #41 host CI passed on code head `67b8f9fd9bc5ffc28c2c71220b45b117bf803b1b`: standalone rebuild consistency and complete host test suite.
 - PR #42 host CI passed on code head `f0e805d5a1ec838d6d41a3f957c2082b2445ae54`: standalone rebuild consistency and complete host test suite.
-- PR #43 contains additional post-merge MIDI output routing hardening; its own latest Actions run must pass before merge.
+- PR #44 contains additional post-merge MIDI output routing hardening; its own latest Actions run must pass before merge.
 - Pages deployment after PR #42 merge succeeded and continues to use the same project Pages target.
 
 These are host-side C/JavaScript test results. They do not establish fm1-base target-build success, USB-C/BLE-MIDI compatibility on a physical FM-1, iOS Web MIDI support, or physical audio/MIDI operation.
