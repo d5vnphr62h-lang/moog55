@@ -72,7 +72,7 @@
   function pressNote(id, phys, vel, routeMidi) {
     if (keyDown.has(id)) return;
     const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
-    const e = { phys, note, direct: false, midiOut: !!routeMidi && S.midiOut }; keyDown.set(id, e);
+    const e = { phys, note, direct: false, midiOut: !!routeMidi && S.midiOut && !S.patch.arp.on }; keyDown.set(id, e);
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
     if (S.rec && S.mode === 'SEQ' && S.patch.seq.kind === '960') {
