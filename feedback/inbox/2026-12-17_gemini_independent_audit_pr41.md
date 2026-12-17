@@ -10,9 +10,9 @@ Voer een onafhankelijke, grondige code- en architectuuraudit uit van de tweerich
 - PR #41 (current rebased implementation): https://github.com/d5vnphr62h-lang/moog55/pull/40
 Historical source PR #38: https://github.com/d5vnphr62h-lang/moog55/pull/38
 - Branch: `feature/midi-io-safety-final-2026-12-17`
-- PR-aanmaak snapshot: vul de actuele head SHA in na het openen van PR #41; base is de actuele `main`.
+- PR-aanmaak snapshot: `57766e57fb28500266a2071b1a419361ba012a3b`; actuele implementatie-head na MIDI OUT-integratie: `67b8f9fd9bc5ffc28c2c71220b45b117bf803b1b`; base bij aanmaak `90ab499532a33ee9582e0f8a77182418edf534a9`.
 - Base: `main`
-- PR-status: draft; controleer de actuele mergeability en branchvergelijking in GitHub.
+- PR-status: open, draft; GitHub rapporteert mergeable=true. `main` is sindsdien enkele niet-overlappende documentatiecommits vooruit.
 - De volledige PR-diff en alle gewijzigde bestanden zijn via de PR-link beschikbaar. Beoordeel de volledige diff van PR #41 en vergelijk de eerdere PR #38 voor de geschiedenis; PR #41 is opnieuw op de actuele `main` toegepast om verouderde UI-/DSP-bestanden niet terug te zetten.
 
 ## Alle gewijzigde bestanden in PR #41
