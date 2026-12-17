@@ -29,7 +29,9 @@ t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
   assert.strictEqual(L.decode([0xbe, 18, 60], c, {}).name, 'presets'); assert.strictEqual(L.decode([0xbe, 17, 64 + 63], c, {}).name, 'algorithm');
 });
 t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the RemoteFM1 map, relearn replaces', () => {
-  const c = cfg(); assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').name, 'k1'); assert.strictEqual(L.learnFrom([0x80, 60, 0], 'ARP'), null, 'note off is not learnable');
+  L.state.cfg.mode = 'abs';
+  const c = cfg(); assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').name, 'k1');
+  assert.strictEqual(L.learnFrom([0xb0, 74, 10], 'k1').mode, 'abs', 'learn stores selected absolute mode'); assert.strictEqual(L.learnFrom([0x80, 60, 0], 'ARP'), null, 'note off is not learnable');
   assert.strictEqual(L.learnFrom([0xf8], 'k1'), null); assert.strictEqual(L.learnFrom([0xb0, 1, 5], 'nope'), null);
   L.addLearned(c, L.learnFrom([0xb0, 74, 10], 'k1')); L.addLearned(c, L.learnFrom([0x90, 36, 100], 'ARP'));
   const st = {}; assert.strictEqual(L.decode([0xb0, 74, 60], c, st).delta, 0); const e = L.decode([0xb0, 74, 63], c, st);
@@ -42,6 +44,7 @@ t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the 
   assert.strictEqual(L.validEncoderOrder(['select', '<img>', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder-order prompt rejects markup');
   assert.strictEqual(L.validEncoderOrder(['select', 'select', 'presets', 'k1', 'k2', 'k3', 'k4']), false, 'encoder order must not contain duplicates');
   const k = cfg(); L.addLearned(k, { src: 'cc', ch: 16, num: 17, name: 'k2', mode: 'rel64' }); assert.strictEqual(L.decode([0xbf, 17, 66], k, {}).name, 'k2', 'learned wins on a channel that normally carries other messages');
+  L.state.cfg.mode = 'rel64'; const learnedRel = L.learnFrom([0xb0, 75, 65], 'k3'); assert.strictEqual(learnedRel.mode, 'rel64', 'learn stores relative-64 mode'); L.addLearned(k, learnedRel); assert.strictEqual(L.decode([0xb0, 75, 65], k, {}).delta, 1, 'learned relative-64 encoder preserves detent');
 });
 t('MIDI output: bytes, no crash without ports, safe single-FM-1 default and explicit broadcast', () => {
   assert.deepStrictEqual(L.bytesFor('on', 1, 60, 100), [0x90, 60, 100]); assert.deepStrictEqual(L.bytesFor('cc', 16, 7, 127), [0xbf, 7, 127]); assert.deepStrictEqual(L.bytesFor('pc', 3, 5), [0xc2, 5]);
