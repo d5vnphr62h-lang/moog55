@@ -215,10 +215,10 @@
     const L = FM1LINK.state, c = L.cfg;
     mon.innerHTML = `<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>` +
       (L.ports.length ? L.ports.map(p => `${p.fm1 ? '★' : '·'} ${p.name} (${p.state})`).join('<br>') : 'geen MIDI-ingang gevonden') +
-      `<br>encoder-modus: <button id="mon-mode" type="button">${c.mode === 'abs' ? 'ABSOLUUT' : 'RELATIEF'}</button> volgorde: <button id="mon-order" type="button">${c.encoders.join(',')}</button>` +
+      `<br>encoder-modus: <button id="mon-mode" type="button">${({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[c.mode] || c.mode}</button> volgorde: <button id="mon-order" type="button">${c.encoders.join(',')}</button>` +
       `<pre>${L.log.slice(-8).join('\n')}</pre>`;
     $('#mon-x').onclick = () => { mon.style.display = 'none'; };
-    $('#mon-mode').onclick = () => { c.mode = c.mode === 'abs' ? 'rel' : 'abs'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
+    $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
     $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (l.length === 7) { c.encoders = l; FM1LINK.save(); drawMon(); } } };
   }
   FM1LINK.state.onChange = () => { if (mon.style.display === 'block') drawMon(); };

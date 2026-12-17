@@ -43,3 +43,6 @@ D1 herstelprocedure van M-VAVE getest op de eigen FM-1 · D2 stock-firmware-back
 
 ## Harde eisen (blijven gelden)
 27 toetsen = pianotoetsen, nooit menu's · horizontale FM-1-layout · 240×240 · geen SD-kaart · patchdata, verbindingen en scherm uit één databron · geen versiering: elke getekende kabel is een echte engineverbinding · geen hardwarebewering zonder test op de FM-1 · onderscheid 🟢 uitgevoerd / 🔵 gelezen.
+
+## Toevoeging 2026-12-17: RemoteFM1-route
+Zie `docs/REMOTEFM1_REUSE.md`. Nieuwe taken: **R1** `fm1core.h` (FM1VST) lezen en ABI-adapter-ontwerp voor `engine-c` schrijven; **R2** `engine-c` naar WASM (na libm-vervanging T1) als `.rfm1`-proefbouw; **R3** `RemoteFM1Metadata.json` voor M55; **R4** optioneel host-protocol (SESSION/LEDS/TILES) in `web/`. Acceptatie: R2 start in de RemoteFM1-webhost en speelt een patch (🟢 alleen na echte run). Licentiebeslissing van de eigenaar blijft voorwaarde voor het kopiëren van GPL-delen.

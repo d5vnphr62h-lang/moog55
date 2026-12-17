@@ -3,14 +3,16 @@
  * Message map = RemoteFM1 (Quixotic7/RemoteFM1) as summarised in docs/REFERENCES.md. NOT yet verified on hardware:
  *   keys     channel 16  note-on/off 53+k (k = 0..26, F3..G5)
  *   buttons  channel 15  note-on b = 0 OCT-, 1 OCT+, 2 FX, 3 SEL, 4 ENV, 5 LFO, 6 EDIT, 7 GLO, 8 HOME, 9 SAVE, 10 ARP, 11 SEQ, 12 PLAY, 13 REC
- *   encoders CC 16+e (e = 0..6)   <- which physical encoder is which, and absolute vs relative, is UNKNOWN: use the monitor and the settings
+ *   encoders CC 16+e (e = 0..6) on ch 15, RELATIVE: value 64+d (RemoteFM1 proto/rfm1.h + docs/PROTOCOL.md s.4). The order SELECT, ALGORITHM,
+ *            PRESETS, KNOB1-4 follows RemoteFM1's role order (docs/BUTTON-LABELS.md); the matrix index itself is unverified on hardware.
+ *            Modes: 'rel64' (default), 'abs', 'rel' (two's complement, legacy).
  *   MASTER   CC7 (MSB) / CC39 (LSB)
  * The player does not send anything back to the FM-1 yet (LED/screen SysEx formats were not readable).
  * Browser support: Chrome/Edge on Android and desktop (USB + paired BLE-MIDI). iOS Safari: no Web MIDI. */
 'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
-  const DEFAULT_CFG = { encoders: ['select', 'presets', 'algorithm', 'k1', 'k2', 'k3', 'k4'], mode: 'abs', keyBase: 53 };
+  const DEFAULT_CFG = { encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', keyBase: 53 };
   const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0] };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
@@ -29,7 +31,8 @@ const FM1LINK = (() => {
       if (ch === 15 || ch === 16 || ch === 1) {
         if (a >= 16 && a <= 22) {
           const e = a - 16, name = cfg.encoders[e]; let delta;
-          if (cfg.mode === 'rel') delta = b < 64 ? b : b - 128;                     /* two's-complement style relative */
+          if (cfg.mode === 'rel64') delta = b - 64;                                    /* RemoteFM1 (proto/rfm1.h): value = 64 + detents */
+          else if (cfg.mode === 'rel') delta = b < 64 ? b : b - 128;                     /* two's-complement style relative */
           else { const prev = state['e' + e]; delta = prev == null ? 0 : b - prev; state['e' + e] = b; }
           return { type: 'enc', e, name, delta, raw: b, mode: cfg.mode };
         }
