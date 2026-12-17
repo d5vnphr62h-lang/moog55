@@ -68,7 +68,7 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
                 s->elapsed_s = 0.0f;
                 if (!gate) s->release_start = s->level;
             } else {
-                s->elapsed_s += dt;
+                s->elapsed_s += (double)dt;
                 const double t = s->elapsed_s / (double)decay > 1.0 ? 1.0 : s->elapsed_s / (double)decay;
                 s->level = 1.0f + (sustain - 1.0f) * (float)t;
                 if (t >= 1.0f) { s->level = sustain; s->elapsed_s = 0.0f; s->stage = gate ? M55_911_SUSTAIN : M55_911_RELEASE; }
@@ -82,7 +82,7 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
             if (release <= 0.0f) {
                 s->level = 0.0f; s->stage = M55_911_IDLE; s->elapsed_s = 0.0f;
             } else {
-                s->elapsed_s += dt;
+                s->elapsed_s += (double)dt;
                 const double t = s->elapsed_s / (double)release > 1.0 ? 1.0 : s->elapsed_s / (double)release;
                 s->level = s->release_start * (1.0f - (float)t);
                 if (t >= 1.0f || s->level <= 0.000001f) {
