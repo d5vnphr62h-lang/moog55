@@ -71,13 +71,16 @@ De volgende onderscheidingen moeten in alle projectstatussen behouden blijven:
 
 ## 6. Relatie met bestaande PR's
 
-- **PR #37 is samengevoegd naar `main`** als commit `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`. Deze consolidatie bevat de eerdere PR #36 plus de correcties op de 911-test, elapsed-time-precisie en foutpropagatie van `tests/run_all.sh`.
-- PR #36 is gesloten als duplicaat van de geïntegreerde PR #37.
-- De oudere standalone-prototypes PR #26–#28 zijn gesloten als superseded. Hun geschiedenis blijft beschikbaar; hun alternatieve API's worden niet als tweede concurrerende implementatie behouden. De per-kanaal inversion/enable-opties uit #27 zijn nog niet in het patchmodel opgenomen; de chain-test uit #28 blijft een bruikbare referentie voor een latere EG-A/EG-B-integratietest.
-- PR #38 blijft een afzonderlijke draft voor MIDI input/output en USB/BLE-onderzoek. De MIDI-learn- en TEST-NOOT-veiligheidsreparaties zijn op de branch aangebracht; de volledige repositorytest en echte hardwarevalidatie blijven open.
-- PR #18 en #19 blijven afzonderlijke licentie-/documentatievoorstellen; hun inhoud is niet automatisch onderdeel van `main`. PR #30 blijft de inhoudelijke opdracht voor de webplayer-vertical-slice, maar de daarin opgenomen oude instructie om uitsluitend op een feature branch te werken is ingehaald door de latere expliciete opdracht van de eigenaar om geselecteerde, veilige documentatie rechtstreeks op `main` vast te leggen.
+- **PR #37** is samengevoegd naar `main` als commit `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`: 984 mixer, 902 VCA en 911-contourprimitive met reviewfixes.
+- **PR #41** is samengevoegd naar `main` als commit `1a475f30498592ddef7cb7785a8d27bf0a95cb9a`: MIDI-learn-safety, HTML escaping, safe MIDI output, optionele MIDI OUT voor virtuele toetsen en sequencer/arp, Note Channel en All Notes Off.
+- **PR #42** is samengevoegd naar `main` als commit `9669ed8b2dbd95847d59b11cc019b4584d0ce7bc`: expliciete input/output-poortselectie, STOCK MIDI standaardprofiel, RemoteFM1 opt-in, V16 key-LED mirror en Android USB/BLE-testdocumentatie.
+- **PR #38** blijft de historische Claude/maintainer-transportbranch en wordt niet rechtstreeks gemerged: ze bevat oudere UI-/DSP-snapshots en is achtergelopen. De relevante code en documentatie zijn gecontroleerd en overgezet naar PR #42; de latere post-merge hardening wordt in PR #43 aangeboden.
+- **PR #43** (branch `fix/fm1-midi-note-routing-2026-12-17`) brengt aanvullende MIDI-safetyfixes over PR #42: FM-1-only MIDI OUT, captured output ID/channel per noot, testnoot met expliciete release, output reconnect cleanup en held-key LED-state routing. Deze PR moet eerst host-CI doorlopen voordat merge wordt overwogen.
+- De oudere standalone-prototypes PR #26–#28 blijven gesloten als superseded; hun geschiedenis is behouden.
+- PR #18/#19 blijven afzonderlijke licentie-/documentatievoorstellen; geen licentiewijziging is door PR #41/#42 gedaan.
+- De bestaande GitHub Pages-workflow is ongewijzigd gebleven en de deployment na PR #42 is geslaagd. PR #43 verandert de Pages-URL niet; een eventuele merge publiceert via dezelfde bestaande target.
 
-Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreven en geen firmware geflasht.
+Er is geen firmware geflasht. De browser/MIDI-adapter is host-side code; dit is nog geen flashbare FM-1-firmware.
 
 ## 7. Aanbevolen technische volgorde
 
@@ -92,9 +95,10 @@ Er is één integratie-PR gemerged (#37). Er is geen bestaande branch herschreve
 
 ## 8. Host CI status (2026-12-17)
 
-A repository workflow now exists at `.github/workflows/ci.yml`. It runs `sh tests/run_all.sh` on pushes to `main` and pull requests targeting `main`.
+- The repository workflow `.github/workflows/ci.yml` runs `sh tests/run_all.sh` on pushes to `main` and pull requests targeting `main`.
+- PR #41 host CI passed on code head `67b8f9fd9bc5ffc28c2c71220b45b117bf803b1b`: standalone rebuild consistency and complete host test suite.
+- PR #42 host CI passed on code head `f0e805d5a1ec838d6d41a3f957c2082b2445ae54`: standalone rebuild consistency and complete host test suite.
+- PR #43 contains additional post-merge MIDI output routing hardening; its own latest Actions run must pass before merge.
+- Pages deployment after PR #42 merge succeeded and continues to use the same project Pages target.
 
-- Main push run `50175038828`: **success**.
-- PR #38 host-validation run `50175111530`: **success**, including the new FM1LINK integration tests and the current `run_all.sh` cleanup trap.
-
-These are host-side C/JavaScript test results. They do not establish fm1-base target-build success, USB-C/BLE-MIDI compatibility, iOS Web MIDI support, or physical FM-1 operation.
+These are host-side C/JavaScript test results. They do not establish fm1-base target-build success, USB-C/BLE-MIDI compatibility on a physical FM-1, iOS Web MIDI support, or physical audio/MIDI operation.
