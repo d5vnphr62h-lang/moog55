@@ -95,6 +95,13 @@
     if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
+  function refreshHeldKeyLeds(outputId, channel, enabled) {
+    for (const e of keyDown.values()) if (e.virtualKey && e.phys >= 53 && e.phys <= 79) {
+      const index = e.phys - 53;
+      if (enabled && outputId && FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId };
+      else e.keyLed = null;
+    }
+  }
   const noteAt = (x, y) => { const el = document.elementFromPoint(x, y), k = el && el.closest && el.closest('[data-note]'); return k ? +k.dataset.note : null; };
   const kb = $('#keybed'), ptr = new Map();
   kb.addEventListener('pointerdown', (e) => { e.preventDefault(); kb.setPointerCapture(e.pointerId); const n = noteAt(e.clientX, e.clientY); if (n == null) return; ptr.set(e.pointerId, n); pressNote('p' + e.pointerId, n, 100, true); });
@@ -252,7 +259,7 @@
       if (c.keyLedMirror && !selectedFm1OutputId()) { c.keyLedMirror = false; FM1LINK.save(); }
       if (c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
-        for (const e of keyDown.values()) if (e.virtualKey && e.phys >= 53 && e.phys <= 79) FM1LINK.sendKeyLed(e.phys - 53, true, c.keyLedChannel, c.outputId);
+        refreshHeldKeyLeds(c.outputId, c.keyLedChannel, c.keyLedMirror);
       }
       drawMon();
     };
