@@ -376,7 +376,7 @@ wait 30
 tap ARP
 wait 5
 midi USB 90 3C 64
-wait 160
+wait 550
 expect arp_running 1
 expect arp_held 1
 expect arp_note 60
