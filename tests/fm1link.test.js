@@ -86,4 +86,22 @@ t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
   const st = {}; L.decode([0xb0, 7, 127], cfg(), st); const m = L.decode([0xb0, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);
   assert.strictEqual(L.decode([0xe0, 0, 64], cfg(), {}).value, 0); assert.strictEqual(L.decode([0x90, 60, 90], cfg(), {}).type, 'note');
 });
+
+t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks', () => {
+  const hostile = '<img src=x onerror=alert(1)> & "FM-1"';
+  const input = { id: 'in-x', name: hostile, state: 'connected', onmidimessage: null };
+  const output = { id: 'out-x', name: hostile, state: 'connected', send() {} };
+  L.state.cfg.inputId = '';
+  L.state.cfg.outputId = '';
+  L.state.access = { inputs: new Map([[input.id, input]]), outputs: new Map([[output.id, output]]) };
+  L.refreshPorts();
+  assert.strictEqual(L.state.ports[0].name, hostile, 'input label is retained as raw data');
+  assert.strictEqual(L.state.outs[0].name, hostile, 'output label is retained as raw data');
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('FM1LINK.escapeHTML(p.name)'), 'input option label is escaped at its HTML sink');
+  assert(ui.includes('FM1LINK.escapeHTML(o.name)'), 'output summary label is escaped at its HTML sink');
+  assert(ui.includes('FM1LINK.escapeHTML(p.hint)') && ui.includes('FM1LINK.escapeHTML(p.state)'), 'all dynamic option label fields are escaped');
+  L.state.access = null; L.state.ports = []; L.state.outs = [];
+});
+
 console.log(`\n${pass} tests passed`);

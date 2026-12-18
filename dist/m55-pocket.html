@@ -2311,8 +2311,8 @@ const FM1LINK = (() => {
     const wasOutputConnected = !!previousSelectedOut && previousSelectedOut.state !== 'disconnected';
     const inputs = []; L.access.inputs.forEach(inp => inputs.push(inp));
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
-    L.ports = inputs.map(inp => ({ id: portId(inp), name: escapeHTML(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
-    L.outs = outputs.map(out => ({ id: portId(out), name: escapeHTML(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
+    L.ports = inputs.map(inp => ({ id: portId(inp), name: String(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
+    L.outs = outputs.map(out => ({ id: portId(out), name: String(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
     if (L.boundInput !== selected) detachInput();
     if (selected && !L.boundInput) {
@@ -2634,7 +2634,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     const L = FM1LINK.state, c = L.cfg;
     const options = (ports, selected, emptyLabel) => '<option value="">' + emptyLabel + '</option>' +
       ports.map(p => '<option value="' + FM1LINK.escapeHTML(p.id) + '"' + (p.id === selected ? ' selected' : '') + '>' +
-        (p.fm1 ? '★ ' : '· ') + p.hint + ' ' + p.name + ' (' + p.state + ')</option>').join('');
+        (p.fm1 ? '★ ' : '· ') + FM1LINK.escapeHTML(p.hint) + ' ' + FM1LINK.escapeHTML(p.name) + ' (' + FM1LINK.escapeHTML(p.state) + ')</option>').join('');
     const channelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.keyLedChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
     const noteChannelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.noteChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
     const selectedFm1 = !!selectedFm1OutputId();
@@ -2649,7 +2649,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
       '<small>Stock V16: keyboard-LED notes 0–26 on Effect Ch; no SysEx. STOCK is default. REMOTE FM1 is a separate custom protocol. USB/BLE labels are hints only.</small>' +
       '<br>encoder-modus: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> volgorde: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
-      '<br>uit: ' + ((L.outs || []).length ? (L.outs || []).map(o => (o.fm1 ? '★ ' : '· ') + o.name).join(', ') : 'geen MIDI-uitgang') +
+      '<br>uit: ' + ((L.outs || []).length ? (L.outs || []).map(o => (o.fm1 ? '★ ' : '· ') + FM1LINK.escapeHTML(o.name)).join(', ') : 'geen MIDI-uitgang') +
       ' <button id="mon-test" type="button"' + (selectedFm1 ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedFm1 ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
       '<br>leer: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
       '<pre>' + L.log.slice(-8).join('\n') + '</pre>';
