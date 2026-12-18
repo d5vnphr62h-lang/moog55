@@ -5,14 +5,14 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../infra/diagnostics-relay/worker.js'), 'utf8')
   .replace('export default {', 'module.exports.default = {')
   .replace('export class M55RateLimiter', 'module.exports.M55RateLimiter = class M55RateLimiter');
-let githubCalls = 0, githubBody = null, failNextStorage = false;
+let githubCalls = 0, githubBody = null, githubStatus = 201, githubHeaders = {};
 const sandbox = {
   module: { exports: {} }, Response, Request, Headers, TextEncoder, Uint8Array,
   crypto: require('node:crypto').webcrypto,
   btoa: value => Buffer.from(value, 'binary').toString('base64'),
   fetch: async (url, init) => {
     githubCalls++;
-    if (failNextStorage) { failNextStorage = false; return new Response('storage unavailable', { status: 500 }); }
+    if (githubStatus !== 201) { const status = githubStatus, headers = githubHeaders; githubStatus = 201; githubHeaders = {}; return new Response('storage unavailable', { status, headers }); }
     githubBody = JSON.parse(init.body);
     return new Response(JSON.stringify({ content: {} }), { status: 201 });
   },
@@ -72,10 +72,17 @@ const payload = (sessionId = 'session-12345678') => ({
   assert.equal((await r.json()).duplicate, true);
   assert.equal(githubCalls, 1, 'replay protection prevents duplicate GitHub writes');
 
-  failNextStorage = true;
-  const retryPayload = JSON.stringify(payload('session-87654321'));
+  const permanentPayload = JSON.stringify(payload('session-87654321'));
+  githubStatus = 401;
+  r = await worker.fetch(request(permanentPayload), env);
+  assert.equal(r.status, 422, 'surfaces permanent GitHub authorization failures as client errors so the browser drops them');
+  githubStatus = 403; githubHeaders = { 'X-RateLimit-Remaining': '0', 'Retry-After': '60' };
+  r = await worker.fetch(request(JSON.stringify(payload('session-87654322'))), env);
+  assert.equal(r.status, 429, 'maps GitHub rate-limit responses to retryable 429');
+  githubStatus = 500;
+  const retryPayload = JSON.stringify(payload('session-87654323'));
   r = await worker.fetch(request(retryPayload), env);
-  assert.equal(r.status, 502, 'reports a temporary GitHub storage failure');
+  assert.equal(r.status, 502, 'reports a temporary GitHub storage failure as retryable');
   r = await worker.fetch(request(retryPayload), env);
   assert.equal(r.status, 201, 'releases the replay reservation after storage failure so retry can succeed');
 

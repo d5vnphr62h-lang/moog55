@@ -32,7 +32,14 @@ if(!gate.ok)return reply({error:gateData.error||'rate limited'},gate.status,env,
 const day=p.timestamp.slice(0,10),file=p.timestamp.replace(/[:.]/g,'-')+'-'+crypto.randomUUID()+'.json',path='sessions/'+day+'/'+p.sessionId+'/'+file;
 const bytes=new TextEncoder().encode(JSON.stringify(p,null,2));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));const content=btoa(binary);
 const gh=await fetch('https://api.github.com/repos/'+env.GITHUB_REPO+'/contents/'+path,{method:'PUT',headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'M55-Pocket-Diagnostics-Relay','Content-Type':'application/json'},body:JSON.stringify({message:'diagnostics: '+day+' '+p.platformInfo.os+'/'+p.platformInfo.browser,content})});
-if(!gh.ok){await limiter.fetch('https://m55-rate-limit/release',{method:'POST',body:JSON.stringify({action:'release',digest})});return reply({error:'storage rejected',status:gh.status},502,env)}
+if(!gh.ok){
+await limiter.fetch('https://m55-rate-limit/release',{method:'POST',body:JSON.stringify({action:'release',digest})});
+const rateLimited=gh.status===429||(gh.status===403&&(gh.headers.get('X-RateLimit-Remaining')==='0'||gh.headers.has('Retry-After')));
+const transient=rateLimited||gh.status===408||gh.status===409||gh.status===425||gh.status>=500;
+const status=rateLimited?429:transient?502:422;
+const retryAfter=gh.headers.get('Retry-After');
+return reply({error:'storage rejected',upstreamStatus:gh.status,retryable:transient},status,env,rateLimited&&retryAfter?{'Retry-After':retryAfter}:{});
+}
 const committed=await limiter.fetch('https://m55-rate-limit/commit',{method:'POST',body:JSON.stringify({action:'commit',digest,now:Date.now()})});
 if(!committed.ok)return reply({error:'stored but replay marker could not be committed'},503,env);
 return reply({ok:true,stored:true,path},201,env);
