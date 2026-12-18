@@ -72,6 +72,30 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
   assert.strictEqual(dead.length, 0);
 });
+t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
+  const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
+    attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
+    cutoff: 300, res: 0.2, vcaGain: 1, vcaExp: false, master: 0.2, cables: [] };
+  const mono = mk(48000, patch), stereo = mk(48000, patch);
+  for (const e of [mono, stereo]) { e.noteOn(48, 100); e.noteOn(84, 100); }
+  const m = new Float32Array(512), l = new Float32Array(512), r = new Float32Array(512);
+  mono.render(m, 512); stereo.render(l, 512, 0, r);
+  let sideDifference = 0;
+  for (let i = 0; i < 512; i++) {
+    assert(Number.isFinite(l[i]) && Number.isFinite(r[i]));
+    assert(Math.abs(l[i]) <= 1 && Math.abs(r[i]) <= 1);
+    assert(Math.abs((l[i] + r[i]) * 0.5 - m[i]) < 2e-5);
+    sideDifference += Math.abs(l[i] - r[i]);
+  }
+  assert(sideDifference > 0.01, 'polyphonic pitches should create a measurable stereo difference');
+});
+t('stereo renderer keeps monophonic output centred', () => {
+  const e = mk(48000, { poly: false, cables: [] });
+  e.noteOn(60, 100);
+  const l = new Float32Array(256), r = new Float32Array(256);
+  e.render(l, 256, 0, r);
+  for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
+});
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {
