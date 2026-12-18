@@ -25,6 +25,12 @@ static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
  * nestable and safe inside app_render, including when interrupts are already off. */
 static volatile uint8_t panic_pending;
 static m55_patch_t base_patch;
+/* Main-loop-owned edit mirror. The audio thread sees changes only through the
+ * engine's SPSC patch queue; app code never reads current_patch concurrently. */
+static m55_patch_t ui_patch;
+static uint8_t patch_pending;
+static uint8_t edit_page;
+static uint8_t edit_mode;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
 static uint8_t key_note[NKEYS];
@@ -162,6 +168,121 @@ static void panic_audio_thread(void)
     }
 }
 
+enum {
+    PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
+    PAGE_VCF, PAGE_EG, PAGE_LFO, PAGE_VCA, PAGE_COUNT
+};
+
+static const char *const PAGE_NAMES[PAGE_COUNT] = {
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ENVELOPE", "LFO", "VCA / OUT"
+};
+
+static float fclamp(float value, float lo, float hi)
+{
+    return value < lo ? lo : value > hi ? hi : value;
+}
+
+static float adjust_relative(float value, int32_t turns, float minimum, float maximum)
+{
+    /* A bounded, approximately logarithmic response without libm calls. */
+    turns = clamp(turns, -32, 32);
+    while (turns > 0) {
+        float step = value * 0.025f;
+        if (step < 0.01f) step = 0.01f;
+        value += step;
+        --turns;
+    }
+    while (turns < 0) {
+        float step = value * 0.025f;
+        if (step < 0.01f) step = 0.01f;
+        value -= step;
+        ++turns;
+    }
+    return fclamp(value, minimum, maximum);
+}
+
+static void flush_patch_update(void)
+{
+    if (patch_pending && m55_engine_try_set_patch(&engine, &ui_patch))
+        patch_pending = 0u;
+}
+
+static void commit_ui_patch(const m55_patch_t *candidate)
+{
+    ui_patch = *candidate;
+    if (preset_index == M55_INIT_PATCH_INDEX)
+        base_patch = ui_patch;
+    patch_pending = 1u;
+    flush_patch_update();
+}
+
+static void cycle_wave(m55_wave_t *wave, int32_t turns)
+{
+    int32_t next = ((int32_t)*wave + turns) % (int32_t)M55_WAVE_COUNT;
+    if (next < 0) next += M55_WAVE_COUNT;
+    *wave = (m55_wave_t)next;
+}
+
+static void edit_parameter(uint8_t knob, int32_t turns)
+{
+    m55_patch_t p;
+    const uint8_t vco = edit_page <= PAGE_VCO3 ? edit_page : 0u;
+    if (!turns) return;
+    p = ui_patch;
+
+    if (edit_page <= PAGE_VCO3) {
+        switch (knob) {
+        case 0: cycle_wave(&p.vco_wave[vco], turns); break;
+        case 1: p.vco_base_hz[vco] = adjust_relative(p.vco_base_hz[vco], turns, 20.0f, 2000.0f); break;
+        case 2: p.vco_pw[vco] = fclamp(p.vco_pw[vco] + (float)clamp(turns, -32, 32) * 0.01f, 0.05f, 0.95f); break;
+        case 3: p.vco_fm_index[vco] = fclamp(p.vco_fm_index[vco] + (float)clamp(turns, -32, 32) * 0.05f, 0.0f, 8.0f); break;
+        }
+    } else if (edit_page == PAGE_MIX) {
+        switch (knob) {
+        case 0: p.mix[0] = fclamp(p.mix[0] + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 1: p.mix[1] = fclamp(p.mix[1] + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 2: p.mix[2] = fclamp(p.mix[2] + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 3: p.noise_mix = fclamp(p.noise_mix + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        }
+    } else if (edit_page == PAGE_VCF) {
+        if (knob == 0) p.vcf_cutoff_hz = adjust_relative(p.vcf_cutoff_hz, turns, 20.0f, 18000.0f);
+        else if (knob == 1) p.vcf_resonance = fclamp(p.vcf_resonance + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 0.98f);
+    } else if (edit_page == PAGE_EG) {
+        switch (knob) {
+        case 0: p.env_attack_s = adjust_relative(p.env_attack_s, turns, 0.001f, 10.0f); break;
+        case 1: p.env_decay_s = adjust_relative(p.env_decay_s, turns, 0.001f, 10.0f); break;
+        case 2: p.env_sustain = fclamp(p.env_sustain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.0f); break;
+        case 3: p.env_release_s = adjust_relative(p.env_release_s, turns, 0.001f, 10.0f); break;
+        }
+    } else if (edit_page == PAGE_LFO) {
+        switch (knob) {
+        case 0: {
+            int32_t next = ((int32_t)p.lfo_wave + turns) % 4;
+            if (next < 0) next += 4;
+            p.lfo_wave = (uint8_t)next;
+            break;
+        }
+        case 1: p.lfo_rate_hz = adjust_relative(p.lfo_rate_hz, turns, 0.01f, 30.0f); break;
+        case 2: p.lfo_pitch = fclamp(p.lfo_pitch + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 3: p.lfo_amp = fclamp(p.lfo_amp + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        }
+    } else if (edit_page == PAGE_VCA) {
+        switch (knob) {
+        case 0: if (turns & 1) p.vca_exponential = !p.vca_exponential; break;
+        case 1: p.vca_base_gain = fclamp(p.vca_base_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 2: p.glide_s = adjust_relative(p.glide_s, turns, 0.0f, 5.0f); break;
+        case 3: p.master_gain = fclamp(p.master_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.5f); break;
+        }
+    }
+    commit_ui_patch(&p);
+}
+
+static void select_edit_page(uint8_t page)
+{
+    edit_page = (uint8_t)(page % PAGE_COUNT);
+    redraw = 1;
+}
+
 static void select_preset(int index, int initial)
 {
     while (index < 0) index += (int)M55_TOTAL_BUILTIN_PATCHES;
@@ -182,6 +303,10 @@ static void select_preset(int index, int initial)
         return;
     }
     preset_index = (uint8_t)index;
+    ui_patch = p;
+    patch_pending = 0u;
+    if (preset_index == M55_INIT_PATCH_INDEX)
+        base_patch = p;
     text_copy(status_line, sizeof status_line, PRESET_NAMES[preset_index]);
     redraw = 1;
 }
@@ -266,6 +391,7 @@ void app_init(void)
     memset(key_note, 0, sizeof key_note);
     m55_engine_init(&engine, 44100.0f);
     base_patch = engine.current_patch;
+    ui_patch = engine.current_patch;
     settings_load();
     select_preset(preset_index, 1);
 }
@@ -364,6 +490,38 @@ void app_input_only(void)
     turns = plat_enc(EN_PRESET);
     if (turns) select_preset((int)preset_index + turns, 0);
 
+    if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
+        edit_mode = (uint8_t)!edit_mode;
+        text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
+        redraw = 1;
+    }
+    if ((buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL)))
+        select_edit_page((uint8_t)(edit_page + 1u));
+    if ((buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
+        select_edit_page(PAGE_EG);
+    if ((buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
+        select_edit_page(PAGE_LFO);
+    if ((buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
+        select_edit_page(PAGE_VCA);
+    if ((buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
+        text_copy(status_line, sizeof status_line, "FX NOT PORTED");
+        redraw = 1;
+    }
+
+    if (edit_mode) {
+        static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
+        uint8_t i;
+        for (i = 0; i < 4u; ++i) {
+            turns = plat_enc(roles[i]);
+            if (turns) edit_parameter(i, turns);
+        }
+    } else {
+        /* Drain edit encoders while locked so stale detents cannot apply later. */
+        (void)plat_enc(EN_K1); (void)plat_enc(EN_K2);
+        (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
+    }
+    flush_patch_update();
+
     if ((buttons & (1u << B_OCTDN)) && !(buttons_prev & (1u << B_OCTDN)))
         change_octave(-1);
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
@@ -399,13 +557,97 @@ static void int_text(int32_t value, char *out)
     *out = 0;
 }
 
+static const char *wave_name(int wave)
+{
+    static const char *const names[4] = { "SINE", "TRI", "SAW", "PULSE" };
+    return names[(unsigned)wave < 4u ? (unsigned)wave : 0u];
+}
+
+static void value_text(float value, uint32_t decimals, char *out)
+{
+    int32_t scaled = (int32_t)(value * (decimals == 0u ? 1.0f : decimals == 1u ? 10.0f : 100.0f));
+    int32_t whole = scaled / (int32_t)(decimals == 0u ? 1u : decimals == 1u ? 10u : 100u);
+    int32_t frac = scaled % (int32_t)(decimals == 0u ? 1u : decimals == 1u ? 10u : 100u);
+    char a[16], b[8];
+    uint32_t n = 0;
+    int_text(whole, a);
+    while (a[n]) { out[n] = a[n]; ++n; }
+    if (decimals) {
+        if (frac < 0) frac = -frac;
+        out[n++] = '.';
+        if (decimals == 2u && frac < 10) out[n++] = '0';
+        int_text(frac, b);
+        {
+            uint32_t j = 0;
+            while (b[j]) out[n++] = b[j++];
+        }
+    }
+    out[n] = 0;
+}
+
+static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char *value)
+{
+    const m55_patch_t *p = &ui_patch;
+    const uint8_t vco = page <= PAGE_VCO3 ? page : 0u;
+    static const char *const wave_names[4] = { "SINE", "TRI", "SAW", "PULSE" };
+    switch (page) {
+    case PAGE_VCO1: case PAGE_VCO2: case PAGE_VCO3:
+        if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[(unsigned)p->vco_wave[vco] < 4u ? p->vco_wave[vco] : 0u]); }
+        else if (knob == 1u) { text_copy(label, 8, "FREQ"); value_text(p->vco_base_hz[vco], 0, value); }
+        else if (knob == 2u) { text_copy(label, 8, "P WIDTH"); value_text(p->vco_pw[vco], 2, value); }
+        else { text_copy(label, 8, "FM INDEX"); value_text(p->vco_fm_index[vco], 2, value); }
+        break;
+    case PAGE_MIX:
+        text_copy(label, 8, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
+        value_text(knob == 3u ? p->noise_mix : p->mix[knob], 2, value);
+        break;
+    case PAGE_VCF:
+        if (knob == 0u) { text_copy(label, 8, "CUTOFF"); value_text(p->vcf_cutoff_hz, 0, value); }
+        else if (knob == 1u) { text_copy(label, 8, "RESON"); value_text(p->vcf_resonance, 2, value); }
+        else { text_copy(label, 8, "RESERVED"); text_copy(value, 16, "--"); }
+        break;
+    case PAGE_EG:
+        if (knob == 0u) { text_copy(label, 8, "ATTACK"); value_text(p->env_attack_s * 1000.0f, 0, value); }
+        else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(p->env_decay_s * 1000.0f, 0, value); }
+        else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
+        else { text_copy(label, 8, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
+        break;
+    case PAGE_LFO:
+        if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
+        else if (knob == 1u) { text_copy(label, 8, "RATE"); value_text(p->lfo_rate_hz, 2, value); }
+        else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
+        else { text_copy(label, 8, "AMD"); value_text(p->lfo_amp, 2, value); }
+        break;
+    default:
+        if (knob == 0u) { text_copy(label, 8, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
+        else if (knob == 1u) { text_copy(label, 8, "VCA"); value_text(p->vca_base_gain, 2, value); }
+        else if (knob == 2u) { text_copy(label, 8, "GLIDE MS"); value_text(p->glide_s * 1000.0f, 0, value); }
+        else { text_copy(label, 8, "MASTER"); value_text(p->master_gain, 2, value); }
+        break;
+    }
+}
+
+static void draw_parameter(uint32_t x, uint32_t y, uint8_t knob)
+{
+    char label[8] = "", value[16] = "";
+    parameter_label_value(edit_page, knob, label, value);
+    cv_text(x, y, &FONT_XS, label, C_GRAY);
+    cv_text(x, y + 16u, &FONT_B, value, C_WHITE);
+}
+
 static void draw(void)
 {
     char line[24];
     cv_begin(240, 240, C_BLACK);
     cv_text(8, 8, &FONT_B, "M55 POCKET", C_WHITE);
-    cv_text(8, 48, &FONT_B, PRESET_NAMES[preset_index], C_HI);
-    cv_text(8, 86, &FONT_XS, status_line, C_GRAY);
+    cv_text(8, 40, &FONT_B, PRESET_NAMES[preset_index], C_HI);
+    cv_text(8, 68, &FONT_XS, status_line, C_GRAY);
+    cv_text(8, 92, &FONT_B, PAGE_NAMES[edit_page], C_HI);
+    cv_text(164, 94, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
+    draw_parameter(8, 122, 0);
+    draw_parameter(128, 122, 1);
+    draw_parameter(8, 166, 2);
+    draw_parameter(128, 166, 3);
 
     if (last_note >= 0 && owner_any((uint8_t)last_note)) {
         int_text(last_note, line);
@@ -415,14 +657,14 @@ static void draw(void)
         cv_text(8, 120, &FONT_B, "READY", C_DIM);
     }
 
-    cv_text(8, 160, &FONT_XS, "USB MIDI + USB AUDIO", C_GRAY);
-    cv_text(8, 178, &FONT_XS, FM1B_BLE ? "BLE MIDI ENABLED" : "BLE MIDI OFF", FM1B_BLE ? C_HI : C_DIM);
+    cv_text(8, 212, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
+    cv_text(124, 212, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
     int_text((int32_t)plat_cpu_pct(), line);
-    cv_text(8, 208, &FONT_XS, "CPU", C_GRAY);
-    cv_text(44, 208, &FONT_XS, line, C_WHITE);
-    cv_text(68, 208, &FONT_XS, "%  XRUN", C_GRAY);
+    cv_text(8, 228, &FONT_XS, "CPU", C_GRAY);
+    cv_text(40, 228, &FONT_XS, line, C_WHITE);
+    cv_text(64, 228, &FONT_XS, "% XRUN", C_GRAY);
     int_text((int32_t)plat_xruns(), line);
-    cv_text(124, 208, &FONT_XS, line, C_WHITE);
+    cv_text(116, 228, &FONT_XS, line, C_WHITE);
     cv_blit(0, 0);
 }
 
@@ -452,6 +694,12 @@ int app_expect(const char *what, int *got)
         *got = octave_shift;
     else if (!strcmp(what, "owners"))
         *got = last_note >= 0 ? owner_any((uint8_t)last_note) : 0;
+    else if (!strcmp(what, "edit_page"))
+        *got = edit_page;
+    else if (!strcmp(what, "edit_mode"))
+        *got = edit_mode;
+    else if (!strcmp(what, "wave1"))
+        *got = (int)ui_patch.vco_wave[0];
     else
         return 0;
     return 1;
