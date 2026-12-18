@@ -12,9 +12,9 @@ The browser implementation is the behavioural reference, but not every browser i
 
 - 44.1 kHz, 256-frame audio callback: one callback block is 5.805 ms.
 - The FM-1's nominal 360 MHz clock represents about 2.09 million CPU cycles per callback; 396 MHz represents about 2.30 million cycles. These are theoretical budgets, not measured M55 execution costs.
-- The latest target package linker report: app image 145,288 / 581,564 bytes; RAM 38,076 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes (after the parameter editor port). Static build figures only.
-- Remaining reported capacity: RAM 60,228 bytes; pool 266,848 bytes; app slot 436,276 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
-- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement. The editor change passed firmware host acceptance in Actions run 50342484518, the complete C/JavaScript suite in run 50342484729, and the PI32v2 target package build in run 50342476113. The new development artifact is ID 17246458097; m55pocket.fwsc SHA-256 74c4fd4d2d1564fc1a94be07bd2012ce8cd500a82263b8f2cfcca313e9ccb822; artifact ZIP SHA-256 fe733d66e795cb5fc87a4e65dfafeb21aa661d40d9a43a1bbc19a5d51be770d1.
+- The latest target package linker report: app image 146,784 / 581,564 bytes; RAM 38,076 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes (after the editor and four user-patch store module). Static build figures only.
+- Remaining reported capacity: RAM 60,228 bytes; pool 266,848 bytes; app slot 434,780 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
+- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement. The editor and user-slot changes passed firmware host acceptance in Actions run 50343857413, the complete C/JavaScript suite in run 50343865199, and the PI32v2 target package build in run 50343857430. The new development artifact is ID 17247312688; m55pocket.fwsc SHA-256 70081a001d1e0e35f2011a5c5c4a52fded0f4ba6f268a634cbbc2951b85cee3f; artifact ZIP SHA-256 48c36b3d2801a6125a336c840baff53341ce629e43852783a9fb32f4c5550cbe.
 - Native renderer already contains three band-limited VCOs, white/pink noise, mixer, calibrated 4-pole ladder filter, ADSR envelope, VCA, LFO, glide, cable-based CV/FM modulation, event and patch queues, and up to eight engine voices.
 - The first FM-1 firmware uses a mono safety cap even when a factory patch's source metadata says polyphonic. Polyphony is gated on worst-case device timing.
 
@@ -27,7 +27,7 @@ The native firmware now loads all 12 canonical factory patch JSON files into a g
 - Factory patch parameters currently ported: oscillator waves/tuning/PW/FM, oscillator mix, noise type/level, LFO shape/rate/PMD/AMD, ADSR, filter cutoff/resonance, VCA curve/level, glide, mono/poly metadata and supported patch cables.
 - The first target firmware intentionally forces all patches to mono until target CPU headroom is measured.
 - FX, 16-step sequence data, arpeggiator settings and 960 stage data are not yet executed by the firmware, even when present in the JSON patch. They must not be presented as working merely because the patch metadata contains them.
-- Four user slots and durable patch editing/saving are still outstanding. Do not repurpose the existing settings object or invent flash object IDs; inspect the fm1-base storage map and pool contract first.
+- Four persistent user slots are now implemented and host-simulator tested. Each has an independent fm1-base A/B storage object with CRC and torn-write protection. Do not repurpose OBJ_SETTINGS; the first three object IDs remain stable.
 
 
 ## Native FM-1 editor — first slice implemented
@@ -44,7 +44,7 @@ The current firmware branch now exposes a compact 240×240 parameter editor usin
 - The INIT buffer (base_patch) is updated when INIT is edited. Factory slots are not overwritten on disk; their edits are working-buffer changes and disappear when another preset is loaded. Four durable user slots and patch-save/restore remain future work.
 - Host acceptance exercises EDIT lock, K1 waveform edit, SEL page cycle and ENV/LFO/GLO jumps. The host simulator result is not a physical screen/encoder validation.
 
-## Webplayer feature inventory and port status
+\n## Persistent user patch slots — implemented\n\nThe native preset selector now has 17 positions: 12 factory patches, INIT, then USER 1–4. The first three storage object IDs are unchanged (settings, panel calibration, BLE); four new objects were appended after them.\n\n- Object IDs: OBJ_USER_PATCH0..OBJ_USER_PATCH3.\n- A/B sector bases in APP_STORE_MAP: 0x97000, 0x99000, 0x9B000 and 0x9D000. Each object owns two 4 KiB sectors. The pinned fm1-base build's store-placement checks passed; the selected data window is 0x97000..0x9FFFF, outside the sample slots and below the update-loader staging area.\n- Each record carries magic M5UP, schema version 1 and the exact m55_patch_t payload size. The platform store supplies CRC validation, A/B copy selection and torn-write safety. Schema must be bumped if the serialized patch layout/meaning changes.\n- The record is validated before use (enum/range/cable checks). Member-wise copying zeroes struct padding for deterministic records. An absent/invalid slot falls back to the INIT template.\n- SAVE on USER 1–4 writes the selected patch and then saves the selected preset/basic settings. SAVE on factory/INIT retains its existing basic-settings behaviour; it does not overwrite factory data.\n- The host acceptance script verifies selecting an empty USER 1, editing a VCO waveform, saving, switching to USER 2 and reloading USER 1 with the saved value.\n- This is host-simulator and target-build evidence only. Physical reboot/power-cut behavior and actual FM-1 flash writes still require owner testing after device identity and recovery gates.\n\n## Webplayer feature inventory and port status
 
 | Webplayer feature | Native C/firmware status | Next work |
 |---|---|---|
@@ -63,7 +63,7 @@ The current firmware branch now exposes a compact 240×240 parameter editor usin
 | Moog 960 sequencer | Webplayer only | Three rows × eight stages, NORMAL/SKIP/STOP, 2/4/8 V ranges, chaining to 16/24 stages and row-3 timing |
 | Patch edit pages / macros | Basic native editor now implemented | EDIT toggles parameter editing; SEL cycles VCO1/2/3, MIX, VCF, EG, LFO and VCA/OUT pages; ENV/LFO/GLO jump to their pages; K1–K4 edit the four visible parameters. Macro controls and cable editing remain outstanding |
 | Record / sequence capture | Webplayer only | REC captures physical/MIDI note events into the active pattern; test quantization and overwrite rules |
-| 12 factory + 4 user patch bank | 12 factory + separate INIT now; user slots absent | Add four persistent user slots with explicit storage map and versioned schema |
+| 12 factory + 4 user patch bank | 12 factory + separate INIT + four persistent user slots implemented | Select USER 1–4 after the factory bank and INIT; empty slots start from the INIT template; SAVE while a USER slot is selected persists its patch using a versioned A/B object. Physical flash persistence/reboot still needs owner testing |
 | MIDI learn / panel feedback | Existing MIDI note routing only; no full panel parameter mapping | Normalized adapter; standard CC/NRPN first, no proprietary decoder dependency |
 | MIDI clock / external sync | Not implemented in firmware scheduler | Validate timestamp semantics and external clock loss/restart handling |
 | Standalone USB audio / GarageBand | USB audio enabled in build, not physically tested | Owner's iPhone test: audio input separately from USB MIDI |
@@ -72,7 +72,7 @@ The current firmware branch now exposes a compact 240×240 parameter editor usin
 ## Port order
 
 1. **Factory bank and INIT** — done in this branch; host build must verify generated table and all 13 selectable indices.
-2. **Basic patch editor** — implemented in firmware/app/app.c: K1–K4 parameter pages using the existing EDIT/SEL/ENV/LFO/GLO controls, with a main-loop-owned patch mirror and SPSC patch-queue handoff. The audio thread is never mutated directly. Remaining: fine tuning, complete module/cable editing, macro controls, and an explicit patch-save workflow. Factory edits are working-buffer edits only; only the separate INIT buffer retains edits during this session. No durable user-patch storage yet.
+2. **Basic patch editor** — implemented in firmware/app/app.c: K1–K4 parameter pages using the existing EDIT/SEL/ENV/LFO/GLO controls, with a main-loop-owned patch mirror and SPSC patch-queue handoff. The audio thread is never mutated directly. Remaining: fine tuning, complete module/cable editing and macro controls. Factory edits are working-buffer edits only; INIT is a separate RAM working buffer. USER 1–4 are durable A/B-store slots; SAVE while a USER slot is selected writes it. The physical flash/reboot path has not yet been exercised on an FM-1.
 3. **Four user slots** — versioned patch serialization, flash map review, save/restore CRC and power-loss-safe writes. Keep the 12 factory patches immutable.
 4. **16-step sequencer + arpeggiator** — main-loop scheduler based on `plat_ticks24()`; no dynamic allocation, no audio-thread timer, note-off priority and bounded catch-up after a delayed loop.
 5. **Drive, delay and reverb** — add one effect at a time; calculate RAM/pool use and worst-case cycle cost before increasing buffer size.
