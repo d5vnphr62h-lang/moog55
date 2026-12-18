@@ -10,6 +10,24 @@ let n = 0; const ok = (name) => { n++; console.log('ok  -', name); };
 assert.strictEqual(FM1LINK.state.cfg.inputChosen, false, 'invalid persisted inputChosen string is normalized to boolean false');
 assert.strictEqual(FM1LINK.state.cfg.inputId, '', 'non-string persisted inputId is normalized to empty');
 ok('persisted inputChosen and inputId are type-validated');
+
+// Backward compatibility: older builds stored inputId:'' when the user explicitly chose "none".
+const migration = require('child_process').spawnSync(process.execPath, ['-e', `
+  const assert = require('assert');
+  global.localStorage = { getItem: () => JSON.stringify({ inputId: '' }), setItem: () => {} };
+  const FM = require('../web/fm1link.js');
+  const port = { id: 'legacy-fm1', name: 'FM-1 USB', state: 'connected', onmidimessage: null };
+  Object.defineProperty(global, 'navigator', { configurable: true, value: {
+    userAgent: 'test', requestMIDIAccess: async () => ({ inputs: new Map([[port.id, port]]), outputs: new Map(), onstatechange: null })
+  }});
+  FM.connect().then(() => {
+    assert.strictEqual(FM.state.cfg.inputChosen, true);
+    assert.strictEqual(FM.state.cfg.inputId, '');
+    assert.strictEqual(port.onmidimessage, null, 'legacy explicit none must not be auto-selected');
+  }).catch(e => { console.error(e); process.exitCode = 1; });
+`], { encoding: 'utf8' });
+assert.strictEqual(migration.status, 0, migration.stderr || migration.stdout);
+ok('legacy saved explicit-none choice survives first-use auto-selection migration');
 const reset = () => { FM1LINK.state.cfg.inputId = ''; delete FM1LINK.state.cfg.inputChosen; FM1LINK.state.access = null; FM1LINK.state.boundInput = null; FM1LINK.state.boundHandler = null; };
 const withNav = async (acc, f) => {
   const prior = Object.getOwnPropertyDescriptor(global, 'navigator');
