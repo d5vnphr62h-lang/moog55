@@ -69,6 +69,14 @@ with sync_playwright() as p:
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
+    # injection check: hostile port names and log lines must be shown as text, never become DOM nodes
+    pg.evaluate("""async () => { const ev = (n) => ({ id: n, name: '<img id="pwn" src=x onerror="window.__pwn=1">' + n, state: 'connected', send() {} });
+      const mk = (a) => new Map(a.map(p => [p.id, p])); window.__pwn = 0;
+      await FM1LINK.connect({ userAgent: 'x', requestMIDIAccess: async () => ({ inputs: mk([ev('i')]), outputs: mk([ev('o')]), onstatechange: null }) });
+      FM1LINK.state.log.push('<b id="pwn2">log</b>'); FM1LINK.state.onChange(); }"""); pg.wait_for_timeout(200)
+    res['inject_img_nodes'] = pg.evaluate("document.querySelectorAll('#pwn, #pwn2').length"); res['inject_flag'] = pg.evaluate("window.__pwn")
+    res['inject_text_shown'] = pg.evaluate("document.getElementById('mon').textContent.includes('<img id=\"pwn\"')")
+    assert res['inject_img_nodes'] == 0 and res['inject_flag'] == 0 and res['inject_text_shown'], res
     pg.screenshot(path=out / '23-midi-overlay.png')
     # every preset: load, commit, screenshot HOME
     for i in range(13):

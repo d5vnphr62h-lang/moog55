@@ -25,10 +25,45 @@ Let op dubbel geluid: stuurt de webspeler noten naar de FM-1 terwijl die zijn ei
 Bandbreedte: RemoteFM1 meet ca. 5,5 KB/s voor SysEx over BLE en ca. 830 KB/s via USB-bulk 🔵. Schermspiegeling hoort dus bij USB; BLE volstaat voor noten en CC.
 Chrome vraagt sinds versie 124 een toestemming voor Web MIDI 🔵; `fm1link.connect()` roept `requestMIDIAccess` aan na een klik, dat is dus in orde.
 
-## 4. Wat nu in de code zit (🟢 host-tests, `node tests/fm1link.test.js`, `sh tests/run_all.sh`)
-- **MIDI-uitgang:** `FM1LINK.noteOn/noteOff/cc/send` naar alle of alleen FM-1-poorten; poortlijst in de monitor; knop TEST-NOOT.
-- **MIDI-learn:** `FM1LINK.learn('k1')` of via de monitor: het eerstvolgende CC (voor encoders) of de eerstvolgende noot/CC (voor knoppen) wordt gekoppeld; opgeslagen in `localStorage`; een geleerde koppeling gaat voor op de RemoteFM1-kaart; relatief of absoluut instelbaar in de opgeslagen koppeling (`mode`). Dit werkt voor elke controller, ook voor de standaard-FM-1 zodra bekend is wat hij stuurt.
-- **Niet gebouwd:** LED/scherm-SysEx naar de FM-1, een iOS-route zonder externe browser-app, automatische profielherkenning.
+## 4. Wat nu in de code zit (🟢 host-tests; `node tests/fm1link.test.js` 14/14, `sh tests/run_all.sh`)
+Eén transportlaag in `web/fm1link.js`, geen tweede mapping. Hergebruikt de bestaande decoder.
+- **Poorten:** `connect()` scant ingangen en uitgangen (Web MIDI maakt USB en BLE niet onderscheidbaar: beide zijn gewoon poorten; de naam is het enige herkenningsteken). `statechange` scant opnieuw; ingangen worden opnieuw gekoppeld.
+- **Uitgang kiezen, nooit broadcast:** `send()` schrijft alleen naar de gekozen uitgang (`selectOut(id)`); zonder keuze gaat er niets uit en staat er een logregel. Automatisch kiezen gebeurt alleen als er precies één FM-1-uitgang is. Een verdwenen of losgekoppelde uitgang wordt niet beschreven. Een bewuste broadcast bestaat apart (`sendAll`), de UI gebruikt die niet. **TEST-NOOT** gaat alleen naar de gekozen uitgang en alleen als die een FM-1 is.
+- **Dubbele verbinding:** komt hetzelfde bericht binnen 4 ms van een andere poort, dan telt het één keer (`DEDUPE_MS`); twee keer vanaf dezelfde poort blijven twee gebeurtenissen.
+- **Platformdetectie:** `platformInfo(userAgent, touchPoints)` herkent Safari, Chrome (CriOS), Firefox (FxiOS) en Edge (EdgiOS) op iOS en iPadOS met desktop-UA, en meldt `webkitOnly`. De melding in de speler noemt nu alle iOS-browsers.
+- **MIDI-learn** met whitelist (alleen namen uit `ENC_NAMES`/`BUTTONS`); een geleerde koppeling gaat voor op de RemoteFM1-kaart.
+- **Veiligheid:** alle poortnamen, logregels en leerdoelen worden voor `innerHTML` geëscaped (`FM1LINK.esc`). De browsertest zet een poortnaam met `<img onerror>` neer en eist dat er geen DOM-knoop en geen scriptuitvoering ontstaat; ik heb bewezen dat die test faalt als de escaping ontbreekt.
+- **Niet gebouwd:** LED/scherm-SysEx naar de FM-1, een iOS-route zonder externe browser-app, WebUSB, profielherkenning, Wi-Fi.
+
+## 4a. Eigenaarstest met firmware V16 (gemeld 2026-12-17, niet door ons herhaald)
+Gemeld: op de webspeler konden knoppen, draaiknoppen (knobs) en toetsen bespeeld worden; het geluid kwam uit de FM-1; er kwam **geen enkele terugkoppeling van de FM-1 naar de webspeler**; de FM-1 speelde "gewoon" zijn eigen firmwaregeluiden. In de Bluetooth-instellingen van de iPhone stond de FM-1 als **verbonden**. Onduidelijk of er een echte Bluetooth-verbinding tussen FM-1 en webspeler was.
+Onze lezing (hypothesen, ❓):
+1. **"Verbonden" in iOS-instellingen is een koppeling op OS-niveau.** Een pagina in een iOS-browser kan die verbinding niet gebruiken: Web MIDI ontbreekt (zie §3a), dus er bestond geen MIDI-pad van de pagina naar de FM-1 of terug. Dat verklaart "geen terugkoppeling" volledig, ongeacht wat de FM-1 stuurt.
+2. **Welk geluid hoorde je?** Twee mogelijkheden die je met één proef scheidt: (a) audio van de pagina via een audioroute naar de FM-1-luidspreker, dan hoor je de M55-klank; (b) de FM-1 speelt zijn eigen klanken (toetsen op de FM-1 zelf, of MIDI-noten die de FM-1 bereikten). Proef: sluit het browsertabblad (of zet het geluid uit) en speel op de FM-1: blijft het geluid, dan is het (b). Laat het tabblad spelen en raak de FM-1 niet aan: hoor je de patch (naam in de speler), dan is het (a). Noteer de route (USB-C of Bluetooth-audio) en de klank.
+3. Dat "knoppen en toetsen bespeeld konden worden" betekent waarschijnlijk de **schermbediening op de iPhone** (aanraking), geen fysieke FM-1-bediening. Dit moet de eigenaar bevestigen.
+Voor het ontwerp verandert dit niets: een test met Web MIDI-capabele browser en de meting uit §5 beslist. Wat de FM-1 aan de iPhone laat zien is geen bewijs voor of tegen MIDI-uitvoer van V16.
+
+## 3a. Chrome op iOS versus Chrome op Android
+- **Chrome op iOS is Safari-techniek.** Apples regels eisen dat browser-apps op iOS WebKit gebruiken; Chrome en Edge delen daardoor de motor van Safari, Firefox kan Gecko niet inzetten (bron: 9to5Google, 2 feb 2024, https://9to5google.com/2024/02/02/google-chrome-blink-ios-browser-engine/). Web MIDI zit in Chrome's eigen motor (Blink), niet in WebKit. **Verwachting: Chrome op iOS biedt geen Web MIDI.** Dat is afgeleid, niet door ons op een toestel getest: de eerste proef is `navigator.requestMIDIAccess` bestaat of niet (de monitor meldt dit nu als "iOS" met `platform.browser = chrome-ios`).
+- **EU-uitzondering bestaat maar werkt (nog) niet in de praktijk.** iOS 17.4 stond alternatieve motoren in de EU toe, maar volgens MacRumors (24 nov 2026) heeft geen browser zijn EU-gebruikers daadwerkelijk kunnen overzetten (https://macrumors.com/2026/11/24/google-ios-eu-browser-rules). Reken er niet op.
+- **Chrome op Android** heeft Web MIDI (Chrome Android 80+, caniuse https://caniuse.com/webmidi) en vraagt sinds Chrome 124 een toestemming (https://developer.chrome.com/blog/web-midi-permission-prompt). **Of Android een BLE-MIDI-apparaat als Web MIDI-poort toont is niet bevestigd**; USB-C is de veiliger eerste test.
+- **Apps met Web MIDI op iOS:** "Web MIDI Browser" (App Store, Takashi Mizuhiki) noemt Bluetooth-MIDI-activering in zijn beschrijving; "MIDIWeb Browser" (5of12) noemt USB en Bluetooth. Beide ❓ niet door ons getest. Een webpagina in zo een browser werkt dus waarschijnlijk, zonder dat wij iets hoeven te veranderen, behalve de permissies.
+- Een betrouwbare native iOS-route (CoreMIDI-brug of AUv3 via RemoteFM1) is een apart project en is hier niet gebouwd.
+
+## 4b. Compatibiliteitsmatrix (ingang = FM-1 naar speler, uitgang = speler naar FM-1)
+Status per cel: 🔵 uit bron/specificatie afgeleid, ❓ niet getest, ✗ niet beschikbaar.
+| Omgeving | Web MIDI | USB-C | Bluetooth (BLE-MIDI) |
+|---|---|---|---|
+| Android Chrome | 🔵 ja (permissie) | ❓ verwacht ingang+uitgang | ❓ afhankelijk van OS-koppeling |
+| Desktop Chrome/Edge | 🔵 ja | ❓ | ❓ via OS-koppeling |
+| iOS Safari | ✗ | ✗ | ✗ (OS toont "verbonden", de pagina niet) |
+| iOS Chrome/Firefox/Edge | ✗ verwacht (WebKit) ❓ | ✗ | ✗ |
+| iOS "Web MIDI Browser" / "MIDIWeb Browser" | 🔵 volgens de beschrijving | ❓ | ❓ |
+Verder voor alle cellen: of **V16 überhaupt encoders en knoppen als MIDI stuurt** is ❓; de RemoteFM1-firmware doet dat wel 🔵.
+
+## 4c. Geverifieerde feiten en open hardwarevragen
+Geverifieerd in bron/specificatie (🔵): RemoteFM1-protocol (toetsen kanaal 16, knoppen kanaal 15, encoders `64+d`, MASTER 14-bit, SysEx LEDS/TILES) uit `proto/rfm1.h`; standaardfirmware (open V15-bron) accepteert DIN/USB/BLE-MIDI-invoer, stuurt USB/BLE-uitvoer van sequencer/arp-noten en optioneel fysieke toetsen; Chrome op iOS gebruikt WebKit; Web MIDI Chrome Android 80+.
+Open (❓, alleen met echte FM-1): (1) wat V16 stuurt bij encoders/knoppen/MASTER; (2) of V16 USB-MIDI en BLE-MIDI bidirectioneel aanbiedt en onder welke poortnamen; (3) of Android Chrome de BLE-poort ziet; (4) of een iOS Web MIDI-app de BLE-poort ziet en hoe snel de reconnect gaat; (5) de audioroute van de eigenaarstest (§4a); (6) latentie van noten uit de speler naar de FM-1; (7) of de FM-1 zijn eigen klank doorspeelt (dubbel geluid).
 
 ## 5. Meetprotocol (10 minuten, op Android Chrome of desktop Chrome met de FM-1 via USB-C; daarna Bluetooth)
 1. Open de webspeler, tik `FM-1 / MIDI`, geef toestemming. Controleer dat een poort met ★ of de naam "FM-1" verschijnt (zo niet: noteer de exacte poortnamen).
@@ -44,7 +79,9 @@ Chrome vraagt sinds versie 124 een toestemming voor Web MIDI 🔵; `fm1link.conn
 | toets (F3, G5) |  |  |  |  |
 4. Ontvang je niets bij de encoders: noteer "niets", dat is het antwoord (standaardfirmware stuurt geen encoders). Ontvang je iets: gebruik `KNOP/TOETS LEREN` per bediening en bewaar de ruwe regels.
 5. Herhaal over Bluetooth (FM-1 eerst koppelen in de OS/app-instellingen). Noteer of poortnaam, vertraging en verloren berichten verschillen.
-6. Iphone: installeer een browser met Web MIDI (zie tabel), open dezelfde pagina, herhaal stap 1-3. Safari blijft zonder MIDI.
+6. iPhone: open de pagina eerst in Safari en in Chrome voor iOS en tik `FM-1 / MIDI`; noteer de melding (verwacht: geen Web MIDI, met de naam van de browser). Installeer daarna een browser met Web MIDI (zie §3a), open dezelfde pagina en herhaal stap 1-3 over Bluetooth en, als de iPhone USB-C heeft, over USB.
+7. Kies in de monitor de FM-1-uitgang (knop `uitgang`), druk TEST-NOOT en noteer of de FM-1 een noot speelt en op welk kanaal/track; herhaal met uitgang ongekozen (verwacht: niets).
+8. Audioroute (§4a): beantwoord de twee proeven en noteer USB-C of Bluetooth.
 
 ## 6. Keuzes na de meting
 - **A. Standaardfirmware, MIDI-learn:** snelst; alleen wat V16 daadwerkelijk stuurt. Geen terugkoppeling naar scherm/LEDs.

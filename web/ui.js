@@ -212,19 +212,21 @@
   const mon = $('#mon');
   const BTN_FN = { 'FX': 'FX', 'SEL': 'SEL', 'ENV': 'ENV', 'LFO': 'LFO', 'EDIT': 'EDIT', 'GLO': 'GLO', 'HOME': 'HOME', 'SAVE': 'SAVE', 'ARP': 'ARP', 'SEQ': 'SEQ', 'PLAY': 'PLAY', 'REC': 'REC' };
   function drawMon() {
-    const L = FM1LINK.state, c = L.cfg;
+    const L = FM1LINK.state, c = L.cfg, E = FM1LINK.esc;
+    const sel = (L.outs || []).find(o => o.id === L.outSel);
     mon.innerHTML = `<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>` +
-      (L.ports.length ? L.ports.map(p => `${p.fm1 ? '★' : '·'} ${p.name} (${p.state})`).join('<br>') : 'geen MIDI-ingang gevonden') +
-      `<br>encoder-modus: <button id="mon-mode" type="button">${({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[c.mode] || c.mode}</button> volgorde: <button id="mon-order" type="button">${c.encoders.join(',')}</button>` +
-      `<br>uit: ${(L.outs || []).length ? L.outs.map(o => `${o.fm1 ? '★' : '·'} ${o.name}`).join(', ') : 'geen MIDI-uitgang'} <button id="mon-test" type="button">TEST-NOOT</button>` +
-      `<br>leer: <button id="mon-learn" type="button">${L.learnTarget ? 'wacht op ' + L.learnTarget + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN'}</button> <button id="mon-unlearn" type="button">WIS (${(c.learned || []).length})</button>` +
-      `<pre>${L.log.slice(-8).join('\n')}</pre>`;
+      (L.ports.length ? L.ports.map(p => `${p.fm1 ? '★' : '·'} ${E(p.name)} (${E(p.state)})`).join('<br>') : 'geen MIDI-ingang gevonden') +
+      `<br>encoder-modus: <button id="mon-mode" type="button">${E(({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[c.mode] || c.mode)}</button> volgorde: <button id="mon-order" type="button">${E(c.encoders.join(','))}</button>` +
+      `<br>uitgang: <button id="mon-out" type="button">${sel ? E(sel.name) : (L.outs || []).length ? 'KIES UITGANG' : 'geen MIDI-uitgang'}</button> <button id="mon-test" type="button">TEST-NOOT (alleen gekozen FM-1)</button>` +
+      `<br>leer: <button id="mon-learn" type="button">${L.learnTarget ? 'wacht op ' + E(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN'}</button> <button id="mon-unlearn" type="button">WIS (${(c.learned || []).length})</button>` +
+      `<pre>${E(L.log.slice(-8).join('\n'))}</pre>`;
     $('#mon-x').onclick = () => { mon.style.display = 'none'; };
     $('#mon-mode').onclick = () => { c.mode = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[c.mode] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
-    $('#mon-test').onclick = () => { FM1LINK.noteOn(1, 60, 100); setTimeout(() => FM1LINK.noteOff(1, 60), 300); };
-    $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1'); if (t) FM1LINK.learn(t.trim().toLowerCase() === t.trim() && FM1LINK.ENC_NAMES.includes(t.trim()) ? t.trim() : t.trim().toUpperCase()); };
+    $('#mon-out').onclick = () => { const o = L.outs || []; if (!o.length) return; const i = o.findIndex(x => x.id === L.outSel); FM1LINK.selectOut(o[(i + 1) % o.length].id); };
+    $('#mon-test').onclick = () => { if (!FM1LINK.testNote()) flash('KIES EERST EEN FM-1-UITGANG', 2500); };
+    $('#mon-learn').onclick = () => { if (L.learnTarget) { FM1LINK.learn(null); return; } const t = (prompt('Welk bedieningselement leren? (' + FM1LINK.ENC_NAMES.concat(FM1LINK.BUTTONS).join(', ') + ')\nDraai/druk daarna op de FM-1.', 'k1') || '').trim(); if (!t) return; const name = FM1LINK.ENC_NAMES.includes(t.toLowerCase()) ? t.toLowerCase() : t.toUpperCase(); if (!FM1LINK.learn(name)) flash('ONBEKENDE BEDIENING', 2500); };
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
-    $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (l.length === 7) { c.encoders = l; FM1LINK.save(); drawMon(); } } };
+    $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,algorithm,presets,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (l.length === 7 && l.every(x => FM1LINK.ENC_NAMES.includes(x))) { c.encoders = l; FM1LINK.save(); drawMon(); } else flash('ONGELDIGE VOLGORDE', 2500); } };
   }
   FM1LINK.state.onChange = () => { if (mon.style.display === 'block') drawMon(); };
   FM1LINK.state.onEvent = (ev) => {
@@ -247,7 +249,7 @@
     if (!r.ok) {
       flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'GEEN WEBMIDI', 3000);
       mon.style.display = 'block'; mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' + (r.reason === 'ios'
-        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
+        ? 'Geen Web MIDI op iPhone/iPad: Safari én Chrome/Firefox/Edge op iOS draaien op Apples WebKit. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
         : r.reason === 'denied' ? 'Toestemming voor MIDI is geweigerd. Sta het toe in de site-instellingen en probeer opnieuw.' : 'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge.');
       $('#mon-x').onclick = () => { mon.style.display = 'none'; }; return;
     }
