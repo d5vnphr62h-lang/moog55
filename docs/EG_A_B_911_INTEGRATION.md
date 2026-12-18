@@ -20,7 +20,7 @@ Each contour exposes four independent controls:
 
 The 911 primitive must model its own trigger and contour behavior. Do not define MIDI Note Off as universally identical to an electrical trigger-end event. The MIDI/host adapter translates Note On, Note Off, legato, retrigger and panic into explicit engine gate/trigger events. Historical trigger polarity and timing must be checked against the original documentation before any claim of hardware-exact behavior.
 
-The current `m55_911_process()` implementation includes delay and gate/trigger behavior that need review. The production renderer currently uses the legacy shared envelope, so integration is not complete merely because the standalone module and its unit test exist.
+The C production renderer now calls `m55_911_process()` twice per voice when `env_model == M55_ENV_MODEL_911_DUAL`. The legacy ADSR remains the default for existing patches. The primitive remains 911-inspired: its linear segments and optional digital delay are not claims of historical circuit accuracy. Trigger/gate edge behavior still requires the separate tests and historical cross-check described below.
 
 ## Patch graph: factory wiring and user-created cables
 
@@ -79,14 +79,14 @@ Do not increase the runtime preset count beyond 16. Additional patch candidates 
 
 ## Acceptance
 
-- The production renderer demonstrably calls the 911 module.
+- The production C renderer demonstrably calls the 911 module in opt-in dual mode; legacy ADSR patches remain on the old path.
 - EG-A affects filter response without altering EG-B amplitude behavior.
 - EG-B affects VCA response without altering EG-A filter behavior.
 - Both contours run simultaneously and independently per voice.
 - A user can create, inspect, adjust and remove compatible module connections using the FM-1 controls.
 - A user cable changes the sound measurably; removing it removes only that route's modulation.
 - The display, serialized patch and DSP all describe the same graph.
-- Existing 13 patches remain loadable and regression-tested; total runtime presets never exceed 16.
+- The 12 factory patches remain loadable and regression-tested; the M55 INIT source remains the startup template; four user-save slots are reserved; total runtime presets never exceed 16.
 - No exact-hardware or physical hardware-validation claim without measurement.
 
 ## Explicitly out of scope for issue #46
