@@ -90,12 +90,50 @@ spin K1 18
 wait 20
 expect drive 50
 expect fx_drive 50
+expect delay_mix 40
+expect fx_delay_mix 40
+expect delay_time_ms 360
+expect fx_delay_time_ms 360
+expect delay_feedback 60
+expect fx_delay_feedback 60
 spin K1 -32
 wait 5
 spin K1 -18
 wait 20
 expect drive 0
 expect fx_drive 0
+spin K2 32
+wait 5
+spin K2 18
+wait 20
+expect delay_mix 50
+expect fx_delay_mix 50
+spin K2 -32
+wait 5
+spin K2 -18
+wait 20
+expect delay_mix 0
+expect fx_delay_mix 0
+spin K3 1
+wait 20
+expect delay_time_ms 360
+expect fx_delay_time_ms 360
+spin K3 -1
+wait 20
+expect delay_time_ms 350
+expect fx_delay_time_ms 350
+spin K4 32
+wait 5
+spin K4 18
+wait 20
+expect delay_feedback 50
+expect fx_delay_feedback 50
+spin K4 -32
+wait 5
+spin K4 -18
+wait 20
+expect delay_feedback 0
+expect fx_delay_feedback 0
 tap EDIT
 wait 30
 expect edit_mode 0
@@ -127,9 +165,23 @@ wait 20
 tap FX
 wait 10
 spin K1 32
+wait 5
 spin K1 18
 wait 20
 expect drive 50
+spin K2 32
+wait 5
+spin K2 8
+wait 20
+expect delay_mix 40
+spin K3 1
+wait 20
+expect delay_time_ms 360
+spin K4 32
+wait 5
+spin K4 28
+wait 20
+expect delay_feedback 60
 tap SAVE
 wait 80
 expect user_saved 1
