@@ -203,6 +203,11 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->pitch_set = true;
     v->active_note = note;
     v->velocity = (float)velocity / 127.0f;
+    if (p->env_model == M55_ENV_MODEL_DUAL_911 && v->gate) {
+        /* A fresh Note On while this voice is still gated must create a new trigger edge. */
+        v->eg_a_state.trigger_prev = false;
+        v->eg_b_state.trigger_prev = false;
+    }
     v->gate = true;
     if (p->env_model == M55_ENV_MODEL_LEGACY_ADSR) {
         v->env_stage = M55_ENV_ATTACK;
