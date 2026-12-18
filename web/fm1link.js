@@ -134,8 +134,8 @@ const FM1LINK = (() => {
     const wasOutputConnected = !!previousSelectedOut && previousSelectedOut.state !== 'disconnected';
     const inputs = []; L.access.inputs.forEach(inp => inputs.push(inp));
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
-    L.ports = inputs.map(inp => ({ id: portId(inp), name: escapeHTML(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
-    L.outs = outputs.map(out => ({ id: portId(out), name: escapeHTML(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
+    L.ports = inputs.map(inp => ({ id: portId(inp), name: String(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
+    L.outs = outputs.map(out => ({ id: portId(out), name: String(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
     /* first use only: exactly one connected FM-1 input and no choice ever made -> take it. After any deliberate choice (even "none") nothing is chosen for the user. */
     if (!L.cfg.inputId && !L.cfg.inputChosen) {
       const cand = inputs.filter(inp => isFm1(inp) && inp.state !== 'disconnected');
