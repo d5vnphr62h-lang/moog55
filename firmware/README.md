@@ -36,11 +36,11 @@ The exact output name is determined by the pinned builder. Do not flash a packag
 - Physical 27-key input with velocity, MIDI Note On/Off output over USB and BLE.
 - USB, BLE and TRS MIDI input into the M55 renderer.
 - Per-source/channel/note ownership to avoid duplicate and stuck notes when inputs overlap.
-- Four provisional test patches selected with the PRESET encoder.
+- Twelve factory patches generated from the canonical `patches/01..12` JSON bank, plus a separate INIT working buffer on HOME. The 12 factory sounds retain their oscillator, noise, LFO, ADSR, filter, VCA, glide and supported cable settings. The target currently forces mono pending PI32v2 timing measurements.
 - MASTER level, octave shift, panic/release and 240×240 status feedback.
 - USB audio input/output and BLE-MIDI enabled; BLE uses fm1-base's own MPL-2.0 stack without a pairing prompt (iOS/macOS can connect), not the GPL Felucca code or JieLi's closed Bluetooth libraries.
 
-The agreed production bank remains 12 protected factory slots + four user slots, with INIT as a separate working buffer. This prototype exposes only four provisional sounds and does not implement user-patch persistence.
+The agreed production bank remains 12 protected factory slots + four user slots, with INIT as a separate working buffer. The 12 factory slots and INIT are now selectable in the firmware. Four user slots, versioned patch persistence, and full edit controls are not yet implemented.
 
 ## Concurrency and target assumptions
 
@@ -61,6 +61,8 @@ The main loop is the sole producer of the M55 event and patch queues; the audio 
 - The build enables USB MIDI, USB audio IN/OUT and BLE-MIDI peripheral operation. BLE central mode, Bluetooth audio, USB MIDI host and CPU2 are not built.
 - Host simulator results do not prove physical USB/BLE, USB audio, or GarageBand behaviour.
 - The initial mono voice limit is temporary and will be raised only after PI32v2 worst-case render timing is measured.
+- The factory patch JSON is canonical. `firmware/generate_factory_patches.py` generates `firmware/app/factory_patches.c` on each build; do not edit the generated C table manually.
+- The firmware does not yet execute the webplayer's drive/delay/reverb, 16-step sequencer, arpeggiator or Moog 960 sequencer. Those settings may exist in patch JSON, but are not claimed as live firmware features. See `docs/WEBPLAYER_TO_FIRMWARE_PARITY_PLAN_2026-12-18.md`.
 
 ## Current validation result
 
