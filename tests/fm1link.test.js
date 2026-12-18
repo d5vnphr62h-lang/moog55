@@ -104,4 +104,14 @@ t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks
   L.state.access = null; L.state.ports = []; L.state.outs = [];
 });
 
+
+t('platform hints identify iOS/iPadOS and browser family without asserting the rendering engine', () => {
+  assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148', 5),
+    { os: 'ios', browser: 'chrome-ios', engine: 'unknown' });
+  assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15', 5),
+    { os: 'ios', browser: 'safari-ios', engine: 'unknown' }, 'iPad desktop-class UA is identified through touch points');
+  assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36', 5),
+    { os: 'android', browser: 'chrome-android', engine: 'unknown' });
+});
+
 console.log(`\n${pass} tests passed`);

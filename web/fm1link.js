@@ -114,6 +114,13 @@ const FM1LINK = (() => {
     const n = String(port && port.name || '');
     return /bluetooth|ble/i.test(n) ? 'BLE?' : /usb/i.test(n) ? 'USB?' : '?';
   }
+  /* Platform/browser-family hints only. User-agent strings cannot establish the rendering engine or Web MIDI capability; runtime feature detection remains authoritative. */
+  function platformInfo(ua, touchPoints) {
+    ua = String(ua || '');
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (touchPoints || 0) > 1);
+    const browser = /CriOS/.test(ua) ? 'chrome-ios' : /FxiOS/.test(ua) ? 'firefox-ios' : /EdgiOS/.test(ua) ? 'edge-ios' : ios ? (/Safari\//.test(ua) ? 'safari-ios' : 'ios-other') : /Android/.test(ua) ? (/Firefox/.test(ua) ? 'firefox-android' : 'chrome-android') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Firefox\//.test(ua) ? 'firefox' : /Safari\//.test(ua) ? 'safari' : 'other';
+    return { os: ios ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop', browser, engine: 'unknown' };
+  }
   function detachInput() {
     const hadInput = !!L.boundInput;
     if (L.boundInput && L.boundInput.onmidimessage === L.boundHandler) L.boundInput.onmidimessage = null;
@@ -150,7 +157,7 @@ const FM1LINK = (() => {
     L.cfg.outputId = id || ''; save(); L.onChange(); return true;
   }
   async function connect() {
-    if (!navigator.requestMIDIAccess) return { ok: false, reason: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'nomidi' };
+    if (!navigator.requestMIDIAccess) { const platform = platformInfo(navigator.userAgent, navigator.maxTouchPoints); return { ok: false, reason: platform.os === 'ios' ? 'ios' : 'nomidi', platform }; }
     if (!L.access) {
       try { L.access = await navigator.requestMIDIAccess({ sysex: false }); } catch (e) { return { ok: false, reason: 'denied' }; }
       L.access.onstatechange = () => refreshPorts();
@@ -178,6 +185,6 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
