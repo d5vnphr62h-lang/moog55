@@ -12,9 +12,9 @@ The browser implementation is the behavioural reference, but not every browser i
 
 - 44.1 kHz, 256-frame audio callback: one callback block is 5.805 ms.
 - The FM-1's nominal 360 MHz clock represents about 2.09 million CPU cycles per callback; 396 MHz represents about 2.30 million cycles. These are theoretical budgets, not measured M55 execution costs.
-- The latest target package linker report: app image 163,344 bytes; RAM .data+.bss 40,012 / 98,304 bytes; pool 78,752 / 344,064 bytes; RAM text 3,752 / 32,768 bytes. Static build figures only. Host firmware acceptance and C/JS host suite passed in runs 50346801949 and 50346811781; target package passed in run 50346802195.
-- Remaining reported capacity: RAM 58,292 bytes; pool 265,312 bytes; app slot 418,220 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
-- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement. The editor and user-slot changes passed firmware host acceptance in Actions run 50343857413, the complete C/JavaScript suite in run 50343865199, and the PI32v2 target package build in run 50343857430. The new development artifact is ID 17247312688; m55pocket.fwsc SHA-256 70081a001d1e0e35f2011a5c5c4a52fded0f4ba6f268a634cbbc2951b85cee3f; artifact ZIP SHA-256 48c36b3d2801a6125a336c840baff53341ce629e43852783a9fb32f4c5550cbe.
+- The latest target package linker report: app image 166,552 bytes; RAM .data+.bss 40,076 / 98,304 bytes; pool 78,752 / 344,064 bytes; RAM text 3,752 / 32,768 bytes. Static build figures only. Native firmware acceptance passed in run 50349533227, the complete C/JS host suite and standalone bundle parity in run 50349533146, and the PI32v2 target package in run 50349525063.
+- Remaining reported capacity: RAM 58,228 bytes; pool 265,312 bytes; app slot 415,012 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
+- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement. Development artifact ID 17249733340; `m55pocket.fwsc` SHA-256 `afcb3ce60288ed6a04a2728e6146719d004bb74dcfc3764db91dc4adb6cab566`; artifact ZIP SHA-256 `147b9671d35675519e70382aeeb351c1776d3c8c581fd37ce016f81c1a47e171`.
 - Native renderer already contains three band-limited VCOs, white/pink noise, mixer, calibrated 4-pole ladder filter, ADSR envelope, VCA, LFO, glide, cable-based CV/FM modulation, event and patch queues, and up to eight engine voices.
 - The first FM-1 firmware uses a mono safety cap even when a factory patch's source metadata says polyphonic. Polyphony is gated on worst-case device timing.
 
@@ -26,7 +26,7 @@ The native firmware now loads all 12 canonical factory patch JSON files into a g
 - INIT is a separate thirteenth working buffer, selected with HOME.
 - Factory patch parameters currently ported: oscillator waves/tuning/PW/FM, oscillator mix, noise type/level, LFO shape/rate/PMD/AMD, ADSR, filter cutoff/resonance, VCA curve/level, glide, mono/poly metadata and supported patch cables.
 - The first target firmware intentionally forces all patches to mono until target CPU headroom is measured.
-- FX, 16-step sequence data, arpeggiator settings and 960 stage data are not yet executed by the firmware, even when present in the JSON patch. They must not be presented as working merely because the patch metadata contains them.
+- The native 16-step pattern sequencer and physical-key arpeggiator are implemented and host-tested. Drive/delay/reverb and the Moog 960 engine are not executed, even when their parameters exist in JSON; do not present those as working features.
 - Four persistent user slots are now implemented and host-simulator tested. Each has an independent fm1-base A/B storage object with CRC and torn-write protection. Do not repurpose OBJ_SETTINGS; the first three object IDs remain stable.
 
 
@@ -52,7 +52,7 @@ The native preset selector now has 17 positions: 12 factory patches, INIT, then 
 
 - Object IDs: OBJ_USER_PATCH0..OBJ_USER_PATCH3.
 - A/B sector bases in APP_STORE_MAP: 0x97000, 0x99000, 0x9B000 and 0x9D000. Each object owns two 4 KiB sectors. The pinned fm1-base build's store-placement checks passed; the selected data window is 0x97000..0x9FFFF, outside the sample slots and below the update-loader staging area.
-- Each record carries magic M5UP, schema version 1 and the exact m55_patch_t payload size. The platform store supplies CRC validation, A/B copy selection and torn-write safety. Schema must be bumped if the serialized patch layout/meaning changes.
+- Each record carries magic M5UP, schema version 2 and the complete `m55_saved_patch_t` payload: DSP patch plus 16×16 patterns, arp settings, 960 metadata and FX parameters. Schema-1 DSP-only records are migrated on load using the INIT auxiliary template. The platform store supplies CRC validation, A/B copy selection and torn-write safety. Schema must be bumped if the serialized layout/meaning changes.
 - The record is validated before use (enum/range/cable checks). Member-wise copying zeroes struct padding for deterministic records. An absent/invalid slot falls back to the INIT template.
 - SAVE on USER 1–4 writes the selected patch and then saves the selected preset/basic settings. SAVE on factory/INIT retains its existing basic-settings behaviour; it does not overwrite factory data.
 - The host acceptance script verifies selecting an empty USER 1, editing a VCO waveform, saving, switching to USER 2 and reloading USER 1 with the saved value.
@@ -93,7 +93,7 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 | Delay | Webplayer only | Port bounded mono delay with feedback/tone control; calculate memory before allocation |
 | Reverb | Webplayer only | Port compact algorithmic reverb; avoid a large convolution IR on FM-1 |
 | 16-step pattern sequencer | Native scheduler + 16×16 pattern bank implemented; host tests pass | Improve step-edit UX, add MIDI recording/quantization and physical timing/audio tests |
-| Arpeggiator | Configuration preserved in schema-2 patch state; playback not implemented | Native held-note set and UP/DOWN/INCL/EXCL/RAND/ORDER/REPEAT modes; latch and octave range |
+| Arpeggiator | Native physical-key arp implemented: seven modes, 1–4 octaves, latch, tempo/rate/gate/swing; host tests cover UP order, latch, stop release and editor mutual exclusion | Add per-mode regression vectors, MIDI-input arpeggiation and external MIDI clock sync; physical FM-1 listening test |
 | Moog 960 sequencer | Webplayer only | Three rows × eight stages, NORMAL/SKIP/STOP, 2/4/8 V ranges, chaining to 16/24 stages and row-3 timing |
 | Patch edit pages / macros | Basic native editor now implemented | EDIT toggles parameter editing; SEL cycles VCO1/2/3, MIX, VCF, EG, LFO and VCA/OUT pages; ENV/LFO/GLO jump to their pages; K1–K4 edit the four visible parameters. Macro controls and cable editing remain outstanding |
 | Record / sequence capture | REC captures physical-key notes into the active 16-step pattern | Add MIDI-input capture, quantization and overwrite rules |
@@ -108,7 +108,7 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 1. **Factory bank and INIT** — done in this branch; host build must verify generated table and all 13 selectable indices.
 2. **Basic patch editor** — implemented in firmware/app/app.c: K1–K4 parameter pages using the existing EDIT/SEL/ENV/LFO/GLO controls, with a main-loop-owned patch mirror and SPSC patch-queue handoff. The audio thread is never mutated directly. Remaining: fine tuning, complete module/cable editing and macro controls. Factory edits are working-buffer edits only; INIT is a separate RAM working buffer. USER 1–4 are durable A/B-store slots; SAVE while a USER slot is selected writes it. The physical flash/reboot path has not yet been exercised on an FM-1.
 3. **16-step sequencer** — basic scheduler and 16×16 patch data implemented; next add MIDI recording/quantization, robust UI review and physical timing validation.
-4. **Arpeggiator** — implement native held-note modes, latch and octave range on the same bounded main-loop scheduler; preserve note-off ownership and no-burst catch-up.
+4. **Arpeggiator** — first physical-key implementation is done on the bounded main-loop scheduler. Next: per-mode golden vectors, optional MIDI-input arpeggiation, external MIDI clock sync and physical listening/ownership tests.
 5. **Drive, delay and reverb** — add one effect at a time; calculate RAM/pool use and worst-case cycle cost before increasing buffer size.
 6. **Moog 960** — 3×8 CV/stage model and 962-style chaining; only after the simple sequencer is stable.
 7. **MIDI learn, external clock and GarageBand acceptance** — test USB MIDI, BLE-MIDI, USB audio and physical feedback independently on the owner's iPhone.
