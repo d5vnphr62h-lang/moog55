@@ -97,10 +97,12 @@ wait 30
 expect wave1 3
 tap SAVE
 wait 80
+expect user_saved 1
 turn PRESET 1
 wait 30
 expect preset 14
 turn PRESET -1
 wait 40
 expect preset 13
+expect user_loaded 1
 expect wave1 3
