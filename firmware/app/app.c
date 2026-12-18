@@ -1048,6 +1048,8 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.seq.pattern;
     else if (!strcmp(what, "seq_kind"))
         *got = ui_aux.seq.kind;
+    else if (!strcmp(what, "seq_bpm"))
+        *got = ui_aux.seq.bpm;
     else if (!strcmp(what, "seq_gate"))
         *got = seq_gate_active;
     else
