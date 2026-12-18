@@ -263,6 +263,25 @@ t('dual 911 retrigger, note-off release and poly voice lifecycle use independent
   assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.ATTACK);
 });
 
+t('dual 911 note-on retriggers inside the active 1 ms trigger pulse', () => {
+  const e = mk(48000, {
+    poly: false, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0.05, attack: 0.1, decay: 0.1, sustain: 0.5, release: 0.05 },
+    egB: { delay: 0.05, attack: 0.1, decay: 0.1, sustain: 0.5, release: 0.05 },
+    cables: [],
+  });
+  e.noteOn(60, 100); run(e, 12);
+  const v = e.voices[0];
+  assert(v.trigRem > 0, 'first 1 ms trigger pulse should still be active');
+  const before = v.egAState.elapsed;
+  assert(before > 10 / 48000, 'first contour should have advanced');
+  e.noteOn(62, 100); run(e, 1);
+  assert(v.trigRem > 0, 'second 1 ms trigger pulse should be active');
+  assert(v.egAState.elapsed <= 1.01 / 48000, 'EG-A must restart its delay on the second note-on');
+  assert(v.egBState.elapsed <= 1.01 / 48000, 'EG-B must restart its delay on the second note-on');
+  assert(v.egAState.elapsed < before / 4, 'second trigger edge must not be swallowed by the previous pulse');
+});
+
 t('legacy ADSR remains selected by default and ignores stored dual contour values', () => {
   const e = mk(48000, { poly: false, cables: [], attack: 0.1, sustain: 0.8 });
   assert.strictEqual(e.patch.envModel, M.ENV_MODEL.LEGACY_ADSR);
