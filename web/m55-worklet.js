@@ -182,6 +182,7 @@ const M55 = (() => {
     });
     const legacyEnv = { attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 };
     p.egA = env911(s.egA, legacyEnv); p.egB = env911(s.egB, legacyEnv);
+    p.vcaEnv = s.vcaEnv === 'EG-A' ? 'EG-A' : (s.vcaEnv === 'NONE' ? 'NONE' : 'EG-B');
     p.poly = !!s.poly;
     p.octave = Math.round(clampF(+s.octave, -4, 4, 0));
     p.master = clampF(+s.master, 0, 1, 0);
@@ -445,7 +446,8 @@ const M55 = (() => {
           sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = vca902(p.vcaGain, envB, v.vel, gainMod, p.vcaExp);
+          const envVca = p.envModel === '911' ? (p.vcaEnv === 'EG-A' ? envA : (p.vcaEnv === 'NONE' ? 1 : envB)) : envB;
+          let gain = vca902(p.vcaGain, envVca, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           mix += filtered * gain;
         }
