@@ -341,7 +341,7 @@ static void test_fixed_delay_line(void)
     m55_engine_render_f32(&delayed, b, 2048);
     assert(delayed.fx_current.delay_mix == 1.0f);
     assert(delayed.delay_samples == 480u);
-    assert(delayed.delay_write == 2049u); /* note_on helper rendered one sample before the block */
+    assert(delayed.delay_write == 2050u); /* setup_vertical_slice and note_on each render one sample */
     double tail_diff = 0.0, tail_energy = 0.0;
     for (int i = 480; i < 2048; ++i) {
         assert(isfinite(b[i]) && b[i] >= -1.0f && b[i] <= 1.0f);
