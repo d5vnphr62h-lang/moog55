@@ -249,7 +249,7 @@ wait 2
 release ARP
 wait 22
 expect arp_note 60
-wait 25
+wait 35
 expect arp_note 62
 tap ARP
 wait 5
