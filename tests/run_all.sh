@@ -33,6 +33,6 @@ echo "== 12. C-engine v2 extra's (glide, bend, mix, noiseMix, LFO-vorm/vibrato/t
 gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c -lm -o build/dump3
 for s in 3 4 5 6; do ./build/dump3 $s > build/c3_$s.txt; done; node parity_v3.js
 echo "== 13. native dual 911 C / AudioWorklet sample parity (10-second trace) =="
-gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Imodules 911_parity_dump.c $E/modules/m55_911.c -lm -o build/911_parity_dump
+gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I$E/modules 911_parity_dump.c $E/modules/m55_911.c -lm -o build/911_parity_dump
 ./build/911_parity_dump > build/911_dual_c.txt
 node 911_parity.js
