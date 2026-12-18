@@ -285,6 +285,13 @@ const M55MODEL = (() => {
     return err;
   }
 
+  /* Fail closed: never overwrite a user slot when confirmation is unavailable. */
+  function confirmUserSlotOverwrite(existingValue, confirmFn) {
+    if (!existingValue) return true;
+    if (typeof confirmFn !== 'function') return false;
+    try { return confirmFn() === true; } catch (e) { return false; }
+  }
+
   function presetBank(patches) {
     if (!Array.isArray(patches)) throw new TypeError('patches must be an array');
     const template = patches.find(p => p && p.id === 'init');
@@ -294,6 +301,6 @@ const M55MODEL = (() => {
   }
 
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName, presetBank };
+           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName, presetBank, confirmUserSlotOverwrite };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
