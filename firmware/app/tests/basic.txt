@@ -39,10 +39,21 @@ wait 30
 expect preset 1
 tap HOME
 wait 30
-expect preset 0
+expect preset 12
 tap OCT+
 wait 30
 expect octave 1
 tap OCT-
 wait 30
 expect octave 0
+
+# Factory bank contains twelve protected patches; HOME recalls the separate INIT buffer.
+turn PRESET 10
+wait 30
+expect preset 9
+turn PRESET 2
+wait 30
+expect preset 11
+tap HOME
+wait 30
+expect preset 12
