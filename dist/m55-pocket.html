@@ -965,8 +965,7 @@ const M55 = (() => {
           const voiceSample = filtered * gain;
           mix += voiceSample;
           if (rightOut) {
-            /* Match the native renderer: conservative pitch-based poly spread,
-             * centred mono, and a centred shared FX return after the dry signal. */
+            /* Match the native renderer's conservative pitch-based poly spread. */
             const pan = p.poly ? clampF((v.note - 60) / 72, -0.5, 0.5, 0) : 0;
             mixL += voiceSample * (1 - pan);
             mixR += voiceSample * (1 + pan);
@@ -978,9 +977,8 @@ const M55 = (() => {
           const voiceNorm = active ? 1 / Math.sqrt(active) : 0;
           const dryL = clampF(mixL * voiceNorm * p.master, -1, 1, 0);
           const dryR = clampF(mixR * voiceNorm * p.master, -1, 1, 0);
-          const centredFxReturn = mono - clampF(norm * p.master, -1, 1, 0);
-          out[off + f] = clampF(dryL + centredFxReturn, -1, 1, 0);
-          rightOut[off + f] = clampF(dryR + centredFxReturn, -1, 1, 0);
+          out[off + f] = dryL;
+          rightOut[off + f] = dryR;
         } else out[off + f] = mono;
       }
     }
@@ -1440,8 +1438,7 @@ const M55 = (() => {
           const voiceSample = filtered * gain;
           mix += voiceSample;
           if (rightOut) {
-            /* Match the native renderer: conservative pitch-based poly spread,
-             * centred mono, and a centred shared FX return after the dry signal. */
+            /* Match the native renderer's conservative pitch-based poly spread. */
             const pan = p.poly ? clampF((v.note - 60) / 72, -0.5, 0.5, 0) : 0;
             mixL += voiceSample * (1 - pan);
             mixR += voiceSample * (1 + pan);
@@ -1453,9 +1450,8 @@ const M55 = (() => {
           const voiceNorm = active ? 1 / Math.sqrt(active) : 0;
           const dryL = clampF(mixL * voiceNorm * p.master, -1, 1, 0);
           const dryR = clampF(mixR * voiceNorm * p.master, -1, 1, 0);
-          const centredFxReturn = mono - clampF(norm * p.master, -1, 1, 0);
-          out[off + f] = clampF(dryL + centredFxReturn, -1, 1, 0);
-          rightOut[off + f] = clampF(dryR + centredFxReturn, -1, 1, 0);
+          out[off + f] = dryL;
+          rightOut[off + f] = dryR;
         } else out[off + f] = mono;
       }
     }
