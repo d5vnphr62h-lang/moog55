@@ -90,4 +90,43 @@ t('every parameter: set(fromNorm) -> get round-trips inside range', () => {
   for (const [k, d] of Object.entries(Mo.PARAMS)) { if (k.startsWith('cable:')) continue; const s = { patch: clone(patches[0]), step: 3 };
     for (const n of [0, 0.5, 1]) { d.set(s, Mo.fromNorm(d, n)); const v = d.get(s); assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`); } }
 });
+t('dual 911 patch model exposes EG-A/EG-B pages, gates and legal patchbay routes', () => {
+  const p = clone(patches.find(x => x.id === 'init'));
+  p.params.envModel = 1;
+  p.params.egA = { delay: 0.03, attack: 0.12, decay: 0.25, sustain: 0.25, release: 0.4 };
+  p.params.egB = { delay: 0, attack: 0.005, decay: 0.02, sustain: 0.8, release: 0.05 };
+  p.modules.push('EGA', 'EGB');
+  p.cables.push({ from: 'EGB.OUT', to: 'VCA.CV', type: 'CV', amount: 0.2 });
+  assert.deepStrictEqual(Mo.validate(p), []);
+  const e = Mo.toEngine(p);
+  assert.strictEqual(e.envModel, 1);
+  assert.strictEqual(e.egA.attack, 0.12);
+  assert.strictEqual(e.egB.attack, 0.005);
+  assert(e.cables.some(c => c.src === M.SRC.EG1 && c.dst === M.DST.VCF_CUT));
+  assert(e.cables.some(c => c.src === M.SRC.EG2 && c.dst === M.DST.VCA));
+  const links = Mo.connections(p, { SEQ: true, ARP: true });
+  assert(links.some(c => c.from === 'EGA.OUT' && c.to === 'VCF.CV'));
+  assert(links.some(c => c.from === 'EGB.OUT' && c.to === 'VCA.CV' && c.kind === 'normal'));
+  assert(links.some(c => c.from === 'KBD.GATE' && c.to === 'EGA.GATE'));
+  assert(links.some(c => c.from === 'KBD.GATE' && c.to === 'EGB.GATE'));
+  const active = Mo.activeModules(p, { SEQ: true, ARP: true });
+  assert(active.includes('EGA') && active.includes('EGB'));
+  assert(Mo.pagesFor(p, 'EGA').flat().includes('ega.delay'));
+  assert(Mo.pagesFor(p, 'EGB').flat().includes('egb.release'));
+});
+
+t('dual 911 model and contour controls activate dual mode; legacy ADSR controls return to ADSR', () => {
+  const p = clone(patches.find(x => x.id === 'init'));
+  const s = { patch: p, step: 0 };
+  Mo.PARAMS['eg.model'].set(s, 1);
+  Mo.PARAMS['ega.delay'].set(s, 0.15);
+  Mo.PARAMS['egb.attack'].set(s, 0.025);
+  assert.strictEqual(p.params.envModel, 1);
+  assert.strictEqual(p.params.egA.delay, 0.15);
+  assert.strictEqual(p.params.egB.attack, 0.025);
+  Mo.PARAMS['eg.a'].set(s, 0.3);
+  assert.strictEqual(p.params.envModel, 0);
+  assert.strictEqual(p.params.attack, 0.3);
+});
+
 console.log(`\n${pass} tests passed`);
