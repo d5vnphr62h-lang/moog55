@@ -1,0 +1,39 @@
+# M55 Pocket diagnostic telemetry relay
+
+## What is committed
+
+- `web/m55-telemetry.js`: browser-side, opt-in telemetry.
+- `web/diag-config.js`: endpoint configuration; intentionally empty by default.
+- `infra/diagnostics-relay/worker.js`: Cloudflare Worker that validates and stores reports using GitHub's Contents API.
+- `infra/diagnostics-relay/wrangler.toml`: deployment template.
+
+No GitHub token or other credential is present in the webplayer.
+
+## Storage target
+
+Create a **separate private GitHub repository** named `moog55-diag-logs`. Do not store device session logs in the public source repository. Create a fine-grained GitHub token restricted to that private repository with **Contents: Read and write** only. Store it as the Cloudflare Worker secret `GITHUB_TOKEN`; never put it in this repository or the browser configuration.
+
+## Deploy the relay
+
+1. Install Wrangler and authenticate to the Cloudflare account that will host the Worker.
+2. In `infra/diagnostics-relay/wrangler.toml`, replace `OWNER/moog55-diag-logs` with the actual private logs repository owner/name.
+3. From `infra/diagnostics-relay/`, run `wrangler secret put GITHUB_TOKEN` and paste the fine-grained token into the secure prompt.
+4. Deploy with `wrangler deploy`. Copy the resulting HTTPS Worker URL.
+5. Configure a Cloudflare rate-limit rule for the Worker route (suggested starting point: 10 requests/minute per source IP). The Worker itself caps each report at 60 KB, validates the exact GitHub Pages Origin, and stores only an allow-listed schema.
+6. Set `window.M55_DIAG_RELAY_URL` in `web/diag-config.js` to the Worker HTTPS URL. Leave it empty to disable uploads.
+7. Commit the configuration and publish the webplayer. The user must turn **Auto-upload** on once in the DIAG panel and accept the disclosure.
+
+The browser sends only to the Worker. GitHub authentication happens server-side. The logs repository is private; reports are not readable from the public GitHub Pages site.
+
+## Consent, privacy and fallback
+
+- Automatic upload is OFF by default and is enabled only after an explicit confirmation.
+- The report includes session ID, timestamp, OS/browser/engine category, runtime capability flags, selected firmware profile, MIDI port counts, audio state, event counts and a bounded recent-event sample. MIDI event bytes can reveal played notes; the consent prompt says this explicitly.
+- It excludes the full URL, raw user-agent string, cookies, credentials, raw MIDI port IDs and GitHub tokens. The Worker independently rebuilds an allow-listed payload before writing it.
+- Uploads are asynchronous; a failure does not block audio or the MIDI UI. Up to five reports are retained locally for retry. Disabling consent clears the local pending queue.
+- Periodic reports are sent while the page is foregrounded. A best-effort `sendBeacon` is attempted on visibility/page exit. iOS may suspend JavaScript and cannot guarantee a final background upload.
+- The Worker uses a GitHub Contents API commit per report. Keep the logs repository private and apply Cloudflare rate limiting. GitHub API limits still apply.
+
+## What is not yet live
+
+The code is prepared, but telemetry cannot reach GitHub until the private logs repository exists, the Worker is deployed, its secret is configured, and the HTTPS URL is set in `diag-config.js`. Those account-side actions require the repository/Cloudflare owner. The public webplayer will not silently pretend that an unconfigured relay is working.
