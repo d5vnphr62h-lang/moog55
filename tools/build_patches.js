@@ -15,7 +15,7 @@ let md = [
   '> **Presetbank:** slots 1–12 zijn beschermde fabriekspatches; slots 13–16 zijn de vier gebruikersslots. M55 INIT is uitsluitend de opstart-/werkbuffer en bezet geen presetslot.',
   '> Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.',
   ''
-].join('\\n');
+].join('\n');
 for (const p of patches) {
   const role = p.id === 'init' ? 'WORKING TEMPLATE' : 'FACTORY ' + String(p.index).padStart(2, '0');
   md += '## ' + role + ' ' + p.name + ' — ' + p.origin.status + '\n\n' + p.origin.translation + '\n\n**Speelgedrag:** ' + p.play + '\n\n';
