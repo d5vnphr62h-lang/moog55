@@ -23,10 +23,10 @@ static float render_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 static atomic_bool panic_pending = ATOMIC_VAR_INIT(false);
 static m55_patch_t base_patch;
-static m55_patch_t active_patch;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
 static uint8_t key_note[NKEYS];
+static uint8_t key_velocity[NKEYS];
 static int32_t last_note = -1;
 static uint8_t last_velocity = 100;
 static uint8_t preset_index;
@@ -181,9 +181,7 @@ static void select_preset(int index, int initial)
     m55_patch_t p = make_preset((uint8_t)index);
     if (initial) {
         engine.current_patch = p;
-        active_patch = p;
     } else if (m55_engine_try_set_patch(&engine, &p)) {
-        active_patch = p;
     } else {
         text_copy(status_line, sizeof status_line, "PATCH QUEUE FULL");
         redraw = 1;
@@ -237,7 +235,7 @@ static void midi_input(void)
         const uint8_t command = status & 0xF0u;
         const uint8_t channel = status & 0x0Fu;
         const uint8_t base = midi_source_base(port);
-        if (base == 0xFFu || data1 > 127u) continue;
+        if (base == 0xFFu) continue;
         if (command == 0x90u && data2 > 0u)
             owner_change(data1, (uint8_t)(base + channel), 1, data2);
         else if (command == 0x80u || (command == 0x90u && data2 == 0u))
@@ -260,8 +258,8 @@ static void change_octave(int delta)
             owner_change(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
             send_key_midi(old_note, 0u, 0);
             key_note[k] = new_note;
-            owner_change(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, last_velocity);
-            send_key_midi(new_note, last_velocity, 1);
+            owner_change(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, key_velocity[k]);
+            send_key_midi(new_note, key_velocity[k], 1);
         }
     }
     octave_shift = (int8_t)next;
@@ -336,6 +334,7 @@ void app_input_only(void)
             const uint8_t note = (uint8_t)(53u + k + 12 * octave_shift);
             const uint8_t velocity = (uint8_t)clamp((int32_t)touch_vel(k), 1, 127);
             key_note[k] = note;
+            key_velocity[k] = velocity;
             owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
             send_key_midi(note, velocity, 1);
             last_note = note;
