@@ -119,6 +119,7 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.eg_b.decay_s = clamp_finite(p.eg_b.decay_s, 0.0f, 10.0f, 0.2f);
     p.eg_b.sustain = clamp_finite(p.eg_b.sustain, 0.0f, 1.0f, 0.7f);
     p.eg_b.release_s = clamp_finite(p.eg_b.release_s, 0.0f, 10.0f, 0.25f);
+    if (p.vca_env_source < M55_VCA_ENV_EG_A || p.vca_env_source > M55_VCA_ENV_NONE) p.vca_env_source = M55_VCA_ENV_EG_B;
     p.vcf_cutoff_hz = clamp_finite(p.vcf_cutoff_hz, 20.0f, 18000.0f, 1000.0f);
     p.vcf_resonance = clamp_finite(p.vcf_resonance, 0.0f, 0.96f, 0.0f);
     p.vca_base_gain = clamp_finite(p.vca_base_gain, 0.0f, 1.0f, 0.0f);
@@ -331,7 +332,7 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     p.mix[0] = p.mix[1] = p.mix[2] = 1.0f;
     p.lfo_rate_hz = 4.0f; p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = 0.01f; p.env_decay_s = 0.2f; p.env_sustain = 0.7f; p.env_release_s = 0.25f;
-    p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f;
+    p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f; p.vca_env_source = M55_VCA_ENV_EG_B;
     p.cable_count = 1; p.cables[0] = (m55_cable_t){ M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.45f, true };
     e->current_patch = sanitize_patch(&p);
 }
@@ -489,8 +490,13 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 noise * p->noise_mix) / 3.0f;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = ladder_filter(v, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
+            float env_vca = env_b;
+            if (p->env_model == M55_ENV_MODEL_DUAL_911) {
+                if (p->vca_env_source == M55_VCA_ENV_EG_A) env_vca = env_a;
+                else if (p->vca_env_source == M55_VCA_ENV_NONE) env_vca = 1.0f;
+            }
             float gain = m55_902_gain(
-                p->vca_base_gain, env_b, v->velocity, gain_mod, p->vca_exponential);
+                p->vca_base_gain, env_vca, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             mix += filtered * gain;
         }
