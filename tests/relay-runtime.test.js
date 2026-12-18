@@ -81,10 +81,10 @@ const payload = (sessionId = 'session-12345678') => ({
 
   for (let i = 0; i < 20; i++) {
     const body = JSON.stringify(payload('session-' + String(10000000 + i)));
-    r = await worker.fetch(request(body), env);
+    r = await worker.fetch(request(body, { 'CF-Connecting-IP': '192.0.2.11' }), env);
     assert.equal(r.status, 201, 'allows request within per-client rate limit');
   }
-  r = await worker.fetch(request(JSON.stringify(payload('session-99999999'))), env);
+  r = await worker.fetch(request(JSON.stringify(payload('session-99999999')), { 'CF-Connecting-IP': '192.0.2.11' }), env);
   assert.equal(r.status, 429, 'enforces the per-client Durable Object rate limit');
   console.log('M55 relay runtime tests: PASS');
 })().catch(error => { console.error(error); process.exitCode = 1; });
