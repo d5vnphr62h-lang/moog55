@@ -1,6 +1,6 @@
 # Webplayer → native FM-1 firmware parity plan
 
-Updated: 18 December 2026 (sequencer, arpeggiator, native FX and full-state patch update)
+Updated: 18 December 2026 (native Moog 960 first port, pattern/arp/FX parity, stereo output design)
 
 ## Objective
 
@@ -26,7 +26,7 @@ The native firmware now loads all 12 canonical factory patch JSON files into a g
 - INIT is a separate thirteenth working buffer, selected with HOME.
 - Factory patch parameters currently ported: oscillator waves/tuning/PW/FM, oscillator mix, noise type/level, LFO shape/rate/PMD/AMD, ADSR, filter cutoff/resonance, VCA curve/level, glide, mono/poly metadata and supported patch cables.
 - The first target firmware intentionally forces all patches to mono until target CPU headroom is measured.
-- The native 16-step pattern sequencer and physical-key arpeggiator are implemented and host-tested. Drive/delay/reverb and the Moog 960 engine are not executed, even when their parameters exist in JSON; do not present those as working features.
+- The native 16-step pattern sequencer, physical-key/external-MIDI arpeggiator, drive/delay/reverb and first native Moog 960 scheduler/editor are implemented in this development branch. The 960 implementation is pending CI/host acceptance and target-build confirmation; do not describe it as hardware-validated.
 - Four persistent user slots are now implemented and host-simulator tested. Each has an independent fm1-base A/B storage object with CRC and torn-write protection. Do not repurpose OBJ_SETTINGS; the first three object IDs remain stable.
 
 
@@ -67,7 +67,7 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 - Gate-off is scheduled in the main loop; note-offs have explicit source ownership and are also sent to USB/BLE MIDI. Repeated notes close the previous gate before reopening it. Stop/panic releases the active step note.
 - B_SEQ opens/closes the sequencer editor. ALGO selects one of 16 patterns; SELECT chooses one of 16 steps. On the step page K1 edits pitch, K2 toggles gate/rest, K3 toggles accent, and K4 changes pattern length. SEL switches to the settings page where K1–K4 edit tempo, rate, gate and swing.
 - REC captures physical-key note presses into the selected step and advances the cursor. PLAY/STOP starts/stops the pattern. This first recording pass is physical-key-only; MIDI input recording/quantization remains outstanding.
-- The 960-kind factory patches are guarded and report `960 NOT PORTED` rather than incorrectly playing their 960 data as a simple pattern.
+- The Moog 960 uses a separate runtime from the digital 16-step pattern sequencer. It implements three 8-stage rows, 2/4/8 V ranges, NORMAL/SKIP/STOP, 8/16/24-stage chaining, row-1/2/3 pitch progression, row-2/3 internal CV sources, optional row-3 timing, 5 ms minimum gate and bounded no-burst recovery. It uses the existing 240×240 FM-1 screen and encoders. Host tests now exercise KARN EVIL 9 playback and its two internal CV values; CI result is pending.
 
 ## Native arpeggiator — first physical-key implementation
 
@@ -105,7 +105,7 @@ The native FX path now covers the three browser effects that fit the current FM-
 | Reverb | Native four-comb/two-allpass Schroeder approximation; host DSP regression and FM-1 UI/save tests pass | Listen on hardware, validate decay range and tune density/damping against browser reference |
 | 16-step pattern sequencer | Native scheduler + 16×16 pattern bank implemented; host tests pass | Improve step-edit UX, add MIDI recording/quantization and physical timing/audio tests |
 | Arpeggiator | Native physical-key arp implemented: seven modes, 1–4 octaves, latch, tempo/rate/gate/swing; host tests cover UP order, latch, stop release and editor mutual exclusion | Add per-mode regression vectors, MIDI-input arpeggiation and external MIDI clock sync; physical FM-1 listening test |
-| Moog 960 sequencer | Webplayer only | Three rows × eight stages, NORMAL/SKIP/STOP, 2/4/8 V ranges, chaining to 16/24 stages and row-3 timing |
+| Moog 960 sequencer | First native port added: 3×8 stage model, 2/4/8 V ranges, NORMAL/SKIP/STOP, 8/16/24 chaining, row-2/3 internal CV events and row-3 timing; host acceptance added, CI pending | Compare chained row progression, SKIP/STOP boundaries, row-3 timing curve and internal CV patch-cable response against webplayer; target timing and physical FM-1 listening still required. No analog CV hardware output is claimed |
 | Patch edit pages / macros | Basic native editor plus FX and REVERB pages implemented | EDIT toggles parameter editing; SEL cycles VCO1/2/3, MIX, VCF, EG, LFO, VCA/OUT, FX and REVERB; ENV/LFO/GLO/FX jump to their pages. B_FX toggles FX/REVERB. K1–K4 edit the implemented drive/delay/reverb controls. Macro controls and cable editing remain outstanding |
 | Record / sequence capture | REC captures physical-key and external MIDI Note On events; velocity >=112 records accent | Add quantization, note-duration/gate capture and overwrite rules |
 | 12 factory + 4 user patch bank | 12 factory + INIT + four persistent full-state user slots implemented | Schema 2 stores DSP, 16×16 sequencer patterns, arp, 960 and FX metadata; schema-1 migration retained. Physical flash persistence/reboot still needs owner testing |
@@ -121,8 +121,22 @@ The native FX path now covers the three browser effects that fit the current FM-
 3. **16-step sequencer** — basic scheduler and 16×16 patch data implemented; next add MIDI recording/quantization, robust UI review and physical timing validation.
 4. **Arpeggiator** — first physical-key implementation is done on the bounded main-loop scheduler. Next: per-mode golden vectors, optional MIDI-input arpeggiation, external MIDI clock sync and physical listening/ownership tests.
 5. **Drive, delay and reverb** — all three are now implemented using a bounded SPSC FX queue, a 1.2 s Q15 delay ring and a compact Schroeder reverb. Next: measure PI32v2 worst-case CPU, verify target memory headroom under full firmware load, and listen/tune on physical hardware.
-6. **Moog 960** — 3×8 CV/stage model and 962-style chaining; only after the simple sequencer is stable.
+6. **Moog 960** — first native scheduler/editor port is now on `firmware/moog960-8stage-2026-12-18`; validate host acceptance and target build, then compare stage timing and CV response against the webplayer.
 7. **MIDI learn, external clock and GarageBand acceptance** — test USB MIDI, BLE-MIDI, USB audio and physical feedback independently on the owner's iPhone.
+
+## Stereo output — architecture decision for the next DSP stage
+
+The fm1-base callback already supplies interleaved stereo 24-bit output, but the current firmware renders one mono DSP stream and copies each sample to both channels. That is a stereo transport, not a stereo instrument. The webplayer worklet likewise currently duplicates its mono render across output channels.
+
+The next stereo implementation must preserve the existing mono API and patch behaviour while adding a real two-channel path:
+
+1. Keep `m55_engine_render_f32()` as the mono compatibility entry point. Add a bounded, allocation-free stereo render API with independent left/right accumulators; `app_render()` writes those channels separately.
+2. Keep factory patches centred/mono by default until explicit stereo width or module-pan state is designed. A future stereo control must be represented in the shared patch contract and persisted with a deliberate schema migration; do not silently change existing factory balances.
+3. Add stereo effect processing with independent delay/reverb state and controlled cross-feedback. Do not duplicate the current 1.2 s, 48 kHz mono Q15 delay ring without a memory audit: a second full ring adds about 115 KB, close to the current reported remaining pool budget. Evaluate a lower-rate stereo ring, shorter stereo delay, or a more compact design against measured pool headroom.
+4. Verify mono fold-down, peak headroom, denormal/NaN handling, bounded CPU, and left/right determinism. Compare browser and C output with deterministic test vectors.
+5. Update the webplayer worklet and standalone bundle in the same feature slice so stereo pan/effect state, output channels and recording semantics match firmware. Keep the existing FM-1 chassis, 27 keys, screen and control positions unchanged.
+
+The FM-1 build's stereo interleaved output buffer does not by itself prove a stereo DSP path or two independently recorded signals. No stereo hardware or DAW recording test has been performed. Before increasing DSP load, measure PI32v2 worst-case render time and linker/pool usage with all effects enabled.
 
 ## Timing and memory rules
 
