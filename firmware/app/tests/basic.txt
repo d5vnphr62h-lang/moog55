@@ -74,16 +74,19 @@ wait 30
 expect edit_page 1
 tap ENV
 wait 30
-expect edit_page 5
-tap LFO
-wait 30
 expect edit_page 6
-tap GLO
+tap ENV
 wait 30
 expect edit_page 7
-tap FX
+tap LFO
 wait 30
 expect edit_page 8
+tap GLO
+wait 30
+expect edit_page 9
+tap FX
+wait 30
+expect edit_page 10
 spin K1 32
 wait 5
 spin K1 18
@@ -136,7 +139,7 @@ expect delay_feedback 0
 expect fx_delay_feedback 0
 tap FX
 wait 20
-expect edit_page 9
+expect edit_page 11
 spin K1 30
 wait 20
 expect reverb_mix 30
@@ -164,6 +167,16 @@ wait 20
 turn K1 1
 wait 30
 expect wave1 3
+# Select dual 911 mode, adjust EG-A and EG-B independently, then persist both.
+tap ENV
+wait 20
+spin K1 2
+tap ENV
+wait 20
+spin K2 2
+tap SAVE
+wait 80
+expect user_saved 1
 # Sequence/arp metadata is part of the same durable user patch record.
 tap SEQ
 wait 20
@@ -197,7 +210,7 @@ wait 20
 expect delay_feedback 60
 tap FX
 wait 20
-expect edit_page 9
+expect edit_page 11
 spin K1 30
 wait 20
 expect reverb_mix 30

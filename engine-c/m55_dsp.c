@@ -87,8 +87,9 @@ bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t type) {
             if (dst == M55_DST_LFO_RATE) return src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT ||
                 src == M55_SRC_VCF_OUT || src == M55_SRC_TRIG1 || src == M55_SRC_EXT1 || src == M55_SRC_EXT2 || src == M55_SRC_VCO1_OUT ||
                 src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT;
-            return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_VCF_OUT || src == M55_SRC_EXT1 || src == M55_SRC_EXT2) &&
-                   (dst == M55_DST_VCO1_1V_OCT || dst == M55_DST_VCO2_1V_OCT || dst == M55_DST_VCO3_1V_OCT || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
+            return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_EG2_OUT || src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_VCF_OUT || src == M55_SRC_EXT1 || src == M55_SRC_EXT2) &&
+                   (dst == M55_DST_VCO1_1V_OCT || dst == M55_DST_VCO2_1V_OCT || dst == M55_DST_VCO3_1V_OCT || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN) &&
+                   (src != M55_SRC_EG2_OUT || dst == M55_DST_VCA_GAIN);
         case M55_SIG_GATE:
         case M55_SIG_TRIGGER:
             return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_TRIG1) &&
@@ -108,6 +109,17 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.env_decay_s = clamp_finite(p.env_decay_s, 0.001f, 10.0f, 0.2f);
     p.env_sustain = clamp_finite(p.env_sustain, 0.0f, 1.0f, 0.0f);
     p.env_release_s = clamp_finite(p.env_release_s, 0.001f, 10.0f, 0.25f);
+    if (p.env_model != M55_ENV_MODEL_911_DUAL) p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    p.eg_a_params.delay_s = clamp_finite(p.eg_a_params.delay_s, 0.0f, 10.0f, 0.0f);
+    p.eg_a_params.attack_s = clamp_finite(p.eg_a_params.attack_s, 0.0f, 10.0f, p.env_attack_s);
+    p.eg_a_params.decay_s = clamp_finite(p.eg_a_params.decay_s, 0.0f, 10.0f, p.env_decay_s);
+    p.eg_a_params.sustain = clamp_finite(p.eg_a_params.sustain, 0.0f, 1.0f, p.env_sustain);
+    p.eg_a_params.release_s = clamp_finite(p.eg_a_params.release_s, 0.0f, 10.0f, p.env_release_s);
+    p.eg_b_params.delay_s = clamp_finite(p.eg_b_params.delay_s, 0.0f, 10.0f, 0.0f);
+    p.eg_b_params.attack_s = clamp_finite(p.eg_b_params.attack_s, 0.0f, 10.0f, p.env_attack_s);
+    p.eg_b_params.decay_s = clamp_finite(p.eg_b_params.decay_s, 0.0f, 10.0f, p.env_decay_s);
+    p.eg_b_params.sustain = clamp_finite(p.eg_b_params.sustain, 0.0f, 1.0f, p.env_sustain);
+    p.eg_b_params.release_s = clamp_finite(p.eg_b_params.release_s, 0.0f, 10.0f, p.env_release_s);
     p.vcf_cutoff_hz = clamp_finite(p.vcf_cutoff_hz, 20.0f, 18000.0f, 1000.0f);
     p.vcf_resonance = clamp_finite(p.vcf_resonance, 0.0f, 0.96f, 0.0f);
     p.vca_base_gain = clamp_finite(p.vca_base_gain, 0.0f, 1.0f, 0.0f);
@@ -176,7 +188,9 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     if (p->poly_mode) {
         index = -1;
         for (int i = 0; i < M55_MAX_VOICES; ++i) {
-            if (!e->voices[i].gate && e->voices[i].env_stage == M55_ENV_IDLE) { index = i; break; }
+            if (!e->voices[i].gate && (p->env_model == M55_ENV_MODEL_911_DUAL
+                ? (e->voices[i].eg_a_state.stage == M55_911_IDLE && e->voices[i].eg_b_state.stage == M55_911_IDLE)
+                : e->voices[i].env_stage == M55_ENV_IDLE)) { index = i; break; }
         }
         if (index < 0) { /* prefer the oldest voice that is already releasing, else the oldest held one */
             for (int i = 0; i < M55_MAX_VOICES; ++i)
@@ -188,11 +202,18 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
         }
     }
     m55_voice_t *v = &e->voices[index];
-    const bool was_idle = v->env_stage == M55_ENV_IDLE;
+    const bool was_idle = p->env_model == M55_ENV_MODEL_911_DUAL
+        ? (v->eg_a_state.stage == M55_911_IDLE && v->eg_b_state.stage == M55_911_IDLE)
+        : v->env_stage == M55_ENV_IDLE;
     if (was_idle) {
         reset_filter(v);
         memset(v->phase, 0, sizeof(v->phase));
         memset(v->prev_osc_sample, 0, sizeof(v->prev_osc_sample));
+        if (p->env_model == M55_ENV_MODEL_911_DUAL) {
+            m55_911_init(&v->eg_a_state);
+            m55_911_init(&v->eg_b_state);
+            v->eg_a_level = v->eg_b_level = 0.0f;
+        }
     }
     /* glide: mono glides from the last pitch, poly only when a voice is stolen */
     if (!(p->glide_s > 0.0f) || !v->pitch_set || (p->poly_mode && was_idle)) v->pitch = (float)note;
@@ -308,6 +329,9 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     p.mix[0] = p.mix[1] = p.mix[2] = 1.0f;
     p.lfo_rate_hz = 4.0f; p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = 0.01f; p.env_decay_s = 0.2f; p.env_sustain = 0.7f; p.env_release_s = 0.25f;
+    p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    p.eg_a_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.01f, .decay_s=0.2f, .sustain=0.7f, .release_s=0.25f };
+    p.eg_b_params = p.eg_a_params;
     p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f;
     p.cable_count = 1; p.cables[0] = (m55_cable_t){ M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.45f, true };
     e->current_patch = sanitize_patch(&p);
@@ -419,7 +443,8 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         }
 
         float lfo_mod = 0.0f;
-        const float eg0 = e->voices[0].env_level;
+        const bool dual_911 = p->env_model == M55_ENV_MODEL_911_DUAL;
+        const float eg0 = dual_911 ? e->voices[0].eg_a_level : e->voices[0].env_level;
         for (uint8_t c = 0; c < p->cable_count; ++c) {
             const m55_cable_t *cable = &p->cables[c];
             if (!cable->enabled || cable->dst != M55_DST_LFO_RATE || !m55_cable_compatible(cable->src, cable->dst, cable->sig_type)) continue;
@@ -452,10 +477,16 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
 
         for (int vi = 0; vi < voice_limit; ++vi) {
             m55_voice_t *v = &e->voices[vi];
-            const float env = envelope_step(v, p, dt);
             const float trigger = v->trig_samples_rem ? 1.0f : 0.0f;
             if (v->trig_samples_rem) --v->trig_samples_rem;
-            if (v->env_stage == M55_ENV_IDLE && !v->gate) continue;
+            const float env = dual_911 ? 0.0f : envelope_step(v, p, dt);
+            const float eg_a = dual_911 ? m55_911_process(&v->eg_a_state, &p->eg_a_params, v->gate, trigger > 0.0f, dt) : env;
+            const float eg_b = dual_911 ? m55_911_process(&v->eg_b_state, &p->eg_b_params, v->gate, trigger > 0.0f, dt) : env;
+            v->eg_a_level = eg_a;
+            v->eg_b_level = eg_b;
+            if (dual_911) {
+                if (v->eg_a_state.stage == M55_911_IDLE && v->eg_b_state.stage == M55_911_IDLE && !v->gate) continue;
+            } else if (v->env_stage == M55_ENV_IDLE && !v->gate) continue;
             ++active;
             float cv[3] = {0.0f, 0.0f, 0.0f}, fm[3] = {0.0f, 0.0f, 0.0f};
             float cutoff_mod = 0.0f, gain_mod = 0.0f;
@@ -468,7 +499,8 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                     case M55_SRC_VCO2_OUT: source = v->prev_osc_sample[1]; break;
                     case M55_SRC_VCO3_OUT: source = v->prev_osc_sample[2]; break;
                     case M55_SRC_LFO_OUT: source = lfo; break;
-                    case M55_SRC_EG1_OUT: source = env; break;
+                    case M55_SRC_EG1_OUT: source = eg_a; break;
+                    case M55_SRC_EG2_OUT: source = eg_b; break;
                     case M55_SRC_NOISE: source = noise; break;
                     case M55_SRC_VCF_OUT: source = v->vcf_out_prev; break;
                     case M55_SRC_TRIG1: source = trigger; break;
@@ -509,7 +541,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = ladder_filter(v, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
             float gain = m55_902_gain(
-                p->vca_base_gain, env, v->velocity, gain_mod, p->vca_exponential);
+                p->vca_base_gain, dual_911 ? eg_b : env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             {
                 const float voice_sample = filtered * gain;

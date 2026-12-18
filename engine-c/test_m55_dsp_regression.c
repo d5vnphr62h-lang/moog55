@@ -49,6 +49,38 @@ static void setup_vertical_slice(m55_engine_t *e, m55_patch_t *p) {
     render(e, 1);
 }
 
+
+static void test_native_dual_911_engine(void)
+{
+    m55_engine_t e;
+    m55_engine_init(&e, 48000.0f);
+    m55_patch_t p = e.current_patch;
+    p.poly_mode = false;
+    p.env_model = M55_ENV_MODEL_911_DUAL;
+    p.eg_a_params = (m55_911_params_t){ .delay_s=0.030f, .attack_s=0.120f, .decay_s=0.250f, .sustain=0.25f, .release_s=0.40f };
+    p.eg_b_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.005f, .decay_s=0.020f, .sustain=0.80f, .release_s=0.050f };
+    p.cable_count = 2;
+    p.cables[0] = (m55_cable_t){ M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.75f, true };
+    p.cables[1] = (m55_cable_t){ M55_SRC_EG2_OUT, M55_DST_VCA_GAIN, M55_SIG_CV, 0.65f, true };
+    assert(m55_cable_compatible(M55_SRC_EG2_OUT, M55_DST_VCA_GAIN, M55_SIG_CV));
+    assert(!m55_cable_compatible(M55_SRC_EG2_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV));
+    assert(m55_engine_try_set_patch(&e, &p));
+    render(&e, 1);
+    note_on(&e, 60);
+    render(&e, 480); /* ~10 ms: EG-A is still delayed; EG-B has completed attack. */
+    assert(e.current_patch.env_model == M55_ENV_MODEL_911_DUAL);
+    assert(e.voices[0].eg_a_state.stage == M55_911_DELAY);
+    assert(e.voices[0].eg_a_level == 0.0f);
+    assert(e.voices[0].eg_b_level > 0.80f);
+    assert(e.voices[0].eg_a_level != e.voices[0].eg_b_level);
+
+    note_off(&e, 60);
+    render(&e, 3000);
+    assert(e.voices[0].eg_a_state.stage == M55_911_IDLE);
+    assert(e.voices[0].eg_b_state.stage == M55_911_IDLE);
+    assert(e.voices[0].eg_a_level == 0.0f && e.voices[0].eg_b_level == 0.0f);
+}
+
 static void test_pitch_and_validation(void) {
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 0, 440) - 440.0f) < 0.001f);
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 1, 440) - 880.0f) < 0.001f);
@@ -458,6 +490,7 @@ static void test_stereo_render_mono_mode_is_centered(void)
         assert(fabsf(left[i] - right[i]) < 1.0e-7f);
 }
 int main(void) {
+    test_native_dual_911_engine();
     test_pitch_and_validation();
     test_note_off_during_attack();
     test_note_off_during_decay();
