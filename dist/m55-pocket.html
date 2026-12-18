@@ -770,6 +770,7 @@ const M55 = (() => {
     setPatch(raw) {
       const np = sanitizePatch(raw);
       if (np.poly !== this.lastPoly) this.panic(); /* D4 */
+      if (np.envModel !== this.patch.envModel) this.switchEnvelopeModel(np.envModel);
       this.lastPoly = np.poly;
       this.patch = np;
     }
@@ -792,7 +793,17 @@ const M55 = (() => {
       }
     }
     panic() {
-      for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
+      for (const v of this.voices) {
+        v.gate = false; v.owner = null;
+        if (this.patch.envModel !== '911' && v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) {
+          v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE;
+        }
+      }
+    }
+    voiceIdle(v) {
+      return this.patch.envModel === '911'
+        ? !v.gate && v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE
+        : !v.gate && v.stage === ENV.IDLE;
     }
     noteOn(note, velocity, owner) {
       const p = this.patch;
@@ -1270,6 +1281,7 @@ const M55 = (() => {
     setPatch(raw) {
       const np = sanitizePatch(raw);
       if (np.poly !== this.lastPoly) this.panic(); /* D4 */
+      if (np.envModel !== this.patch.envModel) this.switchEnvelopeModel(np.envModel);
       this.lastPoly = np.poly;
       this.patch = np;
     }
@@ -1292,7 +1304,17 @@ const M55 = (() => {
       }
     }
     panic() {
-      for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
+      for (const v of this.voices) {
+        v.gate = false; v.owner = null;
+        if (this.patch.envModel !== '911' && v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) {
+          v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE;
+        }
+      }
+    }
+    voiceIdle(v) {
+      return this.patch.envModel === '911'
+        ? !v.gate && v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE
+        : !v.gate && v.stage === ENV.IDLE;
     }
     noteOn(note, velocity, owner) {
       const p = this.patch;
