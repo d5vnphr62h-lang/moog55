@@ -102,7 +102,8 @@ t('stereo renderer preserves mono fold-down when one poly side reaches full scal
     cutoff: 18000, res: 0.2, vcaGain: 1, vcaExp: false, master: 1, cables: [] };
   const mono = mk(48000, patch), stereo = mk(48000, patch);
   for (let i = 0; i < 8; i++) { mono.noteOn(72, 127); stereo.noteOn(72, 127); }
-  run(mono, 4096); const m = run(mono, 2048);
+  run(mono, 4096); run(stereo, 4096);
+  const m = run(mono, 2048);
   const l = new Float32Array(2048), r = new Float32Array(2048);
   stereo.render(l, 2048, 0, r);
   let peak = 0, side = 0;
