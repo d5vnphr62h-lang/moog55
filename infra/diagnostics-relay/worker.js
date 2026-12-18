@@ -1,5 +1,6 @@
 const cors=env=>({'Access-Control-Allow-Origin':env.ALLOWED_ORIGIN,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400','Vary':'Origin'});
-const reply=(o,s,e)=>new Response(JSON.stringify(o),{status:s,headers:{...cors(e),'Content-Type':'application/json','Cache-Control':'no-store'}});
+const reply=(o,s,env,extra={})=>new Response(JSON.stringify(o),{status:s,headers:{...cors(env),'Content-Type':'application/json','Cache-Control':'no-store',...extra}});
+const sha256=async value=>{const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')};
 function sanitize(p){
 if(!p||p.schema!=='m55-pocket-diagnostic-v1'||!/^[a-zA-Z0-9-]{8,80}$/.test(String(p.sessionId||'')))throw Error('invalid payload');
 const d=new Date(p.timestamp);if(!Number.isFinite(d.getTime()))throw Error('invalid timestamp');
@@ -18,11 +19,49 @@ export default {async fetch(req,env){
 const origin=req.headers.get('Origin')||'';if(!env.ALLOWED_ORIGIN||origin!==env.ALLOWED_ORIGIN)return new Response('origin denied',{status:403});
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors(env)});
 if(req.method!=='POST')return reply({error:'method not allowed'},405,env);
-if(!env.GITHUB_TOKEN||!env.GITHUB_REPO)return reply({error:'relay not configured'},503,env);
+if(!env.GITHUB_TOKEN||!env.GITHUB_REPO||!env.RATE_LIMITER)return reply({error:'relay not configured'},503,env);
 if(Number(req.headers.get('Content-Length')||0)>60000)return reply({error:'payload too large'},413,env);
-try{const raw=await req.text();if(raw.length>60000)return reply({error:'payload too large'},413,env);const p=sanitize(JSON.parse(raw));
+let raw,p;try{raw=await req.text();if(raw.length>60000)return reply({error:'payload too large'},413,env);p=sanitize(JSON.parse(raw));}catch(e){return reply({error:String(e&&e.message||e).slice(0,120)},400,env)}
+try{
+const digest=await sha256(raw),ip=req.headers.get('CF-Connecting-IP')||'unknown',clientKey=await sha256(ip);
+const limiter=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName('m55-global'));
+const gate=await limiter.fetch('https://m55-rate-limit/reserve',{method:'POST',body:JSON.stringify({action:'reserve',digest,clientKey,now:Date.now()})});
+const gateData=await gate.json().catch(()=>({}));
+if(gate.status===200&&gateData.duplicate)return reply({ok:true,stored:true,duplicate:true},200,env);
+if(!gate.ok)return reply({error:gateData.error||'rate limited'},gate.status,env,gate.status===429?{'Retry-After':'600'}:{});
 const day=p.timestamp.slice(0,10),file=p.timestamp.replace(/[:.]/g,'-')+'-'+crypto.randomUUID()+'.json',path='sessions/'+day+'/'+p.sessionId+'/'+file;
 const bytes=new TextEncoder().encode(JSON.stringify(p,null,2));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));const content=btoa(binary);
 const gh=await fetch('https://api.github.com/repos/'+env.GITHUB_REPO+'/contents/'+path,{method:'PUT',headers:{Authorization:'Bearer '+env.GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'M55-Pocket-Diagnostics-Relay','Content-Type':'application/json'},body:JSON.stringify({message:'diagnostics: '+day+' '+p.platformInfo.os+'/'+p.platformInfo.browser,content})});
-if(!gh.ok)return reply({error:'storage rejected',status:gh.status},502,env);return reply({ok:true,stored:true,path},201,env);
-}catch(e){return reply({error:String(e&&e.message||e).slice(0,120)},400,env)}}};
+if(!gh.ok){await limiter.fetch('https://m55-rate-limit/release',{method:'POST',body:JSON.stringify({action:'release',digest})});return reply({error:'storage rejected',status:gh.status},502,env)}
+const committed=await limiter.fetch('https://m55-rate-limit/commit',{method:'POST',body:JSON.stringify({action:'commit',digest,now:Date.now()})});
+if(!committed.ok)return reply({error:'stored but replay marker could not be committed'},503,env);
+return reply({ok:true,stored:true,path},201,env);
+}catch(e){return reply({error:String(e&&e.message||e).slice(0,120)},503,env)}}};
+
+export class M55RateLimiter {
+constructor(state){this.state=state;}
+async fetch(request){
+let body;try{body=await request.json()}catch(_){return new Response('invalid limiter request',{status:400})}
+const {action,digest,clientKey,now}=body||{};
+if(!/^[a-f0-9]{64}$/.test(String(digest||'')))return new Response('invalid digest',{status:400});
+if(action==='reserve'){
+const result=await this.state.storage.transaction(async txn=>{
+if(await txn.get('seen:'+digest))return {status:200,duplicate:true};
+if(await txn.get('pending:'+digest))return {status:425,error:'request pending'};
+const bucket=Math.floor(Number(now||Date.now())/600000),client='rate:'+String(clientKey||'unknown')+':'+bucket,global='global:'+bucket;
+const clientCount=Number(await txn.get(client)||0),globalCount=Number(await txn.get(global)||0);
+if(clientCount>=20||globalCount>=500)return {status:429,error:'rate limit exceeded'};
+await txn.put(client,clientCount+1,{expirationTtl:1200});await txn.put(global,globalCount+1,{expirationTtl:1200});
+await txn.put('pending:'+digest,true,{expirationTtl:120});
+return {status:200,duplicate:false};
+});
+return Response.json(result,{status:result.status});
+}
+if(action==='commit'){
+await this.state.storage.transaction(async txn=>{await txn.put('seen:'+digest,true,{expirationTtl:86400});await txn.delete('pending:'+digest)});
+return Response.json({ok:true});
+}
+if(action==='release'){await this.state.storage.delete('pending:'+digest);return Response.json({ok:true})}
+return new Response('unknown limiter action',{status:400});
+}
+}
