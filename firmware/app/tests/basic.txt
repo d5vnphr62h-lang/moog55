@@ -338,6 +338,18 @@ expect s960_note 49
 tap PLAY
 wait 20
 expect s960_running 0
+
+# Third chained row becomes the pitch source at stage 17.
+spin K2 2
+spin K4 1
+tap PLAY
+wait 3560
+expect s960_running 1
+expect s960_play_step 16
+expect s960_note 73
+tap PLAY
+wait 20
+expect s960_running 0
 tap SEQ
 wait 20
 
