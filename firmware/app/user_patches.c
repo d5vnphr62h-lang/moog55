@@ -67,10 +67,18 @@ static void patch_copy(m55_patch_t *dst, const m55_patch_t *src)
     dst->noise_mix = src->noise_mix;
 }
 
+static int patch_name_terminated(const char *name)
+{
+    uint32_t i;
+    for (i = 0; i < 16u; ++i)
+        if (!name[i]) return 1;
+    return 0;
+}
+
 static int patch_valid(const m55_patch_t *p)
 {
     uint32_t i;
-    if (!p || !memchr(p->name, 0, sizeof p->name) ||
+    if (!p || !patch_name_terminated(p->name) ||
         p->octave_shift < -2 || p->octave_shift > 2 ||
         (unsigned)p->noise_mode >= M55_NOISE_COUNT ||
         p->lfo_wave > 3u || p->cable_count > M55_MAX_CABLES)
