@@ -266,7 +266,7 @@
         else if (S.graphEdit) { S.graphEdit = false; S.templateMode = true; S.templateIdx = 0; S.templateSlot = 1; flash('TEMPLATE IMPORT'); }
         else { S.graphEdit = true; const froms = Mo.sourceEndpoints(S.patch), tos = Object.keys(Mo.DST_MAP); S.graphFrom = Math.max(0, froms.indexOf('LFO.OUT')); S.graphTo = Math.max(0, tos.indexOf('VCF.CV')); S.graphAmount = 0.5; flash('PATCH EDIT'); }
         break;
-      case 'SAVE': savePatch(); break;
+      case 'SAVE': if (S.templateMode) flash('USE PLAY TO IMPORT'); else savePatch(); break;
       case 'PLAY':
         if (S.templateMode) {
           const templates = window.M55_DESIGN_TEMPLATES || [], template = templates[S.templateIdx];
