@@ -244,10 +244,12 @@ wait 5
 key 7 down 100
 key 9 down 100
 wait 5
-tap ARP
-wait 30
+press ARP
+wait 2
+release ARP
+wait 22
 expect arp_note 60
-wait 30
+wait 25
 expect arp_note 62
 tap ARP
 wait 5
