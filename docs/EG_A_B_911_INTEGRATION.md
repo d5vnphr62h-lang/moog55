@@ -1,45 +1,93 @@
-# Issue #46 — EG-A / EG-B architecture and 911 integration
+# Issue #46 — EG-A / EG-B architecture, 911 integration and patch-graph contract
 
-Status: implementation contract and design checkpoint. This document does not claim that the C render path has already been changed.
+Status: implementation contract and design checkpoint. This document does not claim that the C render path or user patching UI has already been implemented.
 
-## Functional roles
+## Functional envelope roles
 
 EG-A is the independent per-voice **filter contour**. Its primary route is to the 904A low-pass filter cutoff CV. EG-B is the independent per-voice **amplitude contour**. Its primary route is to the 902 VCA gain CV. The A/B names describe destination roles, not historical Moog 911 numbering.
 
 For an adapted reconstruction of *Expressive Lead #1*, the historical 911 connected to the 902 VCA maps to EG-B; the historical 911 connected to 904A cutoff maps to EG-A. A third 911 delayed by a 911A for a separate modulation/vibrato path is a future EG-C concept and is not included in issue #46.
 
-## 911 contour contract
+Each contour owns independent parameters and runtime state. No shared mutable envelope state is permitted between EG-A and EG-B.
+
+## 911 contour and event contract
 
 Each contour exposes four independent controls:
-- T1: rise/attack time.
-- T2: initial decay time from peak.
+- T1: initial rise.
+- T2: initial decay from peak.
 - Esus: sustain level.
-- T3: final decay/release time.
+- T3: final decay.
 
-The engine adapter must express logical MIDI gate semantics explicitly: Note On starts T1 → T2 → Esus; Note Off enters T3 from the current contour level. Do not conflate logical gate polarity with the electrical S-trigger convention. The historical 911 documentation describes a switch-controlled contour and a four-parameter output; the exact polarity/edge handling must be validated against the original documentation before any claim of hardware-exact behavior.
+The 911 primitive must model its own trigger and contour behavior. Do not define MIDI Note Off as universally identical to an electrical trigger-end event. The MIDI/host adapter translates Note On, Note Off, legato, retrigger and panic into explicit engine gate/trigger events. Historical trigger polarity and timing must be checked against the original documentation before any claim of hardware-exact behavior.
 
-The current `m55_911_process()` implementation includes a delay parameter and gate/trigger semantics that need review. The production renderer currently uses the legacy shared envelope, so integration is not complete merely because the standalone module and its unit test exist.
+The current `m55_911_process()` implementation includes delay and gate/trigger behavior that need review. The production renderer currently uses the legacy shared envelope, so integration is not complete merely because the standalone module and its unit test exist.
+
+## Patch graph: factory wiring and user-created cables
+
+The architecture must support both:
+1. **Pre-wired patches** whose module connections are loaded from patch data.
+2. **User patching**, where the player can add, remove and adjust connections between compatible module outputs and inputs while editing a sound.
+
+A patch is data, not a hard-coded screen drawing. One validated patch-graph representation must drive the DSP routing, the visible cable diagram and patch serialization. A cable shown on the FM-1 display must correspond to a real, testable signal route in the engine; decorative or non-functional cables are not acceptable.
+
+### Connection model
+
+Represent each connection with explicit source module/output, destination module/input, signal type, amount/attenuation and polarity/scale where relevant. Validate compatibility between AUDIO, CV, GATE and TRIGGER ports. Reject invalid endpoints, unsupported signal conversions, duplicate routes where disallowed, capacity overflow and unsafe feedback cycles. Feedback should be permitted only through explicitly designed and bounded feedback paths; do not allow arbitrary graph cycles.
+
+The graph must be bounded for real-time firmware. Use fixed-capacity storage and a documented maximum cable count; validate or compile edits outside the audio callback. The render callback must perform bounded, allocation-free routing. Apply graph changes through a safe snapshot/version handoff rather than blocking locks or partially-mutated live state.
+
+### FM-1 interaction model — design requirement, not yet implemented
+
+The small landscape FM-1 display and physical controls remain the primary interaction constraint. A user should be able to:
+- select a source module and one of its outputs;
+- select a compatible destination module and input;
+- create/confirm the cable;
+- adjust modulation depth/attenuation and polarity where supported;
+- inspect, select and remove an existing cable;
+- audition the result immediately and undo/cancel an edit.
+
+The encoder/button interaction sequence must be specified against the actual FM-1 control map before implementation. A browser/touch interface may provide an additional way to perform the same operations, but must edit the same graph model. The 27 piano keys remain playable keys and must not be repurposed as patch-menu controls.
+
+### Persistence and safe editing
+
+Editing begins in a working copy. Loading or changing a patch must not silently overwrite a factory patch. Saving a user patch requires an explicit target slot and confirmation. Factory patches must remain protected from accidental overwrite. Patch data needs a versioned schema and backward-compatible loading/migration for existing patches.
+
+## Patch-count and preservation policy — hard limit
+
+The current engine defines a maximum of **16 preset slots**. The project currently has **13 existing patches**, including *Pop Corn* and *Lucky Man*. These 13 are preservation requirements and must remain loadable and regression-tested.
+
+Do not increase the runtime preset count beyond 16 as part of this work. The three remaining slots (14–16) are the only available slots for new default examples and/or user-saved patches. The preferred allocation is:
+- slots 1–13: preserve the existing patch set;
+- slots 14–16: writable expansion slots, initially eligible for up to three new, verified example patches;
+- user-created patches may be saved only to an explicitly selected expansion slot, with a clear overwrite confirmation if that slot already contains an example or user patch.
+
+Do not add all proposed patch candidates as additional presets beyond this limit. New patch concepts that do not fit in the three expansion slots remain documented/test fixtures or replaceable examples, not extra runtime presets. Any future increase above 16 requires a separate measured RAM/flash/UI compatibility decision and explicit approval.
 
 ## Integration requirements
 
-1. Review and test the standalone 911 primitive, including Note Off during T1, T2 and sustain.
+1. Review and test the standalone 911 primitive, including trigger-end behavior during T1, T2 and sustain.
 2. Integrate the primitive into the C render path with backward-compatible defaults.
 3. Add independent per-voice EG-A and EG-B states and parameter sets.
 4. Route EG-A → 904A cutoff CV and EG-B → 902 gain CV independently.
-5. Preserve legacy behavior for the existing 13 patches unless a patch explicitly opts into the new contour model.
-6. Extend C regression and JS/C parity tests for simultaneous contours, retrigger, legato, voice stealing, release, and route disconnection.
-7. Keep the real-time render callback allocation-free and bounded.
+5. Give 904A an explicit module interface while preserving the current filter kernel and legacy defaults.
+6. Make pre-wired and user-edited connections use the same validated patch-graph representation.
+7. Preserve the existing 13 patches and their audible behavior unless a patch explicitly opts into new behavior.
+8. Add tests for cable compatibility, graph capacity, invalid connections, graph update safety, actual route effect, and graph/UI/DSP consistency.
+9. Extend C regression and JS/C parity tests for simultaneous contours, retrigger, legato, voice stealing, release and route disconnection.
+10. Keep the real-time render callback allocation-free, bounded and free of blocking locks.
 
 ## Acceptance
 
-- The production renderer calls the 911 module.
+- The production renderer demonstrably calls the 911 module.
 - EG-A affects filter response without altering EG-B amplitude behavior.
 - EG-B affects VCA response without altering EG-A filter behavior.
 - Both contours run simultaneously and independently per voice.
-- Removing one route restores only that route's baseline behavior.
-- Existing patches and regression/parity suites remain green.
-- No exact-hardware or hardware-validation claim without measurement.
+- A user can create, inspect, adjust and remove compatible module connections using the FM-1 controls.
+- A user cable changes the sound measurably; removing it removes only that route's modulation.
+- The display, serialized patch and DSP all describe the same graph.
+- Existing 13 patches remain loadable and regression-tested; total runtime presets never exceed 16.
+- No exact-hardware or physical hardware-validation claim without measurement.
 
-## Explicitly out of scope
+## Explicitly out of scope for issue #46
 
-904B, 914, 911A, EG-C, parallel audio buses, physical firmware flashing, and hardware validation.
+904B, 914, 911A, EG-C, unrestricted modular feedback, physical firmware flashing and hardware validation. These may be addressed in later issues after the graph contract is established.
