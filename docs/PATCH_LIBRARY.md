@@ -1,6 +1,7 @@
 # Patchbibliotheek (gegenereerd)
 
 > Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
+> 12 beschermde fabriekspatches; vier afzonderlijke gebruikersslots worden lokaal opgeslagen. M55 INIT is een aparte werkbuffer en telt niet als patchslot.
 > Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
 ## 01 LUCKY MAN — HISTORICAL
@@ -412,7 +413,9 @@ Style reconstruction: evolving sequence, layered oscillators, slow LFO, filter m
 | LFO.OUT | VCF.CV | CV | patch | +50% |
 | EG.OUT | VCF.CV | CV | patch | +40% |
 
-## 13 M55 INIT — INSPIRED
+## M55 INIT — WORKBUFFER
+
+Aparte neutrale werkbuffer; geen fabrieksslot en geen gebruikersslot.
 
 Neutral starting patch
 
