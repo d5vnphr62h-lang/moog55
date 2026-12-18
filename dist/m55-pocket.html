@@ -2643,24 +2643,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       return { index: initIndex, kind: 'init', patch: clone(init), empty: false, corrupt: false };
     }
 
-    function save(index, patch) {
+    function save(index, patch, options) {
       const i = ((index % count) + count) % count;
-      let slot = i >= factory.length && i < initIndex ? i - factory.length : -1;
-      if (slot >= 0) {
-        const current = readSlot(slot);
-        if (current.corrupt) return { ok: false, reason: 'corrupt', slot: slot + 1 };
-      } else {
-        slot = -1;
-        for (let n = 0; n < USER_SLOTS; n++) if (readSlot(n).empty) { slot = n; break; }
-      }
-      if (slot < 0) return { ok: false, reason: 'full' };
+      if (i < factory.length || i >= initIndex) return { ok: false, reason: 'target' };
+      const slot = i - factory.length;
+      const current = readSlot(slot);
+      if (current.corrupt) return { ok: false, reason: 'corrupt', slot: slot + 1 };
+      if (!current.empty && !(options && options.confirmOverwrite === true)) return { ok: false, reason: 'confirm', slot: slot + 1 };
+      if (!patch || typeof patch !== 'object' || !valid(patch)) return { ok: false, reason: 'invalid', slot: slot + 1 };
       const saved = clone(patch);
       saved.id = 'user-slot-' + (slot + 1);
       try { storage.setItem(keyFor(slot), JSON.stringify(saved)); } catch (_) { return { ok: false, reason: 'storage', slot: slot + 1 }; }
-      return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved };
+      return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved, overwrote: !current.empty };
     }
 
-    return Object.freeze({ factoryCount: factory.length, userSlotCount: USER_SLOTS, initIndex, count, getEntry, save });
+    function importTemplate(index, template, options) {
+      if (!template || template.schema !== 2 || !valid(template)) return { ok: false, reason: 'invalid' };
+      return save(index, template, options);
+    }
+
+    return Object.freeze({ factoryCount: factory.length, userSlotCount: USER_SLOTS, initIndex, count, getEntry, save, importTemplate });
   }
   return Object.freeze({ create, USER_SLOTS });
 });
@@ -2706,9 +2708,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     flash(entry.corrupt ? 'USER ' + entry.slot + ' DATA ERROR' : entry.empty ? 'USER ' + entry.slot + ' EMPTY' : p.origin.status);
   }
   function savePatch() {
-    const result = PATCH_BANK.save(S.idx, S.patch);
+    const entry = PATCH_BANK.getEntry(S.idx);
+    if (entry.kind !== 'user') { flash('SELECT USER 1-4'); return; }
+    if (entry.corrupt) { flash('USER SLOT DATA ERROR'); return; }
+    if (!entry.empty && !window.confirm('Replace USER ' + entry.slot + '?')) { flash('SAVE CANCELLED'); return; }
+    const result = PATCH_BANK.save(S.idx, S.patch, { confirmOverwrite: !entry.empty });
     if (!result.ok) {
-      flash(result.reason === 'full' ? 'USER SLOTS FULL' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : 'SAVE FAILED');
+      flash(result.reason === 'confirm' ? 'CONFIRM OVERWRITE' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : result.reason === 'target' ? 'SELECT USER 1-4' : 'SAVE FAILED');
       return;
     }
     S.patch = result.patch; S.idx = result.index; S.no = 'U' + result.slot;
