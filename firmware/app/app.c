@@ -3,9 +3,12 @@
 #include "app.h"
 #include "m55_dsp.h"
 #include "factory_patches.h"
+#include "user_patches.h"
 #include "touch.h"
 #include <string.h>
 
+#define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
+#define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
 #define OWNER_LOCAL_BASE 64u
@@ -42,11 +45,11 @@ static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
 
-static const char *const PRESET_NAMES[M55_TOTAL_BUILTIN_PATCHES] = {
+static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
     "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G",
     "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ",
-    "M55 INIT"
+    "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
@@ -286,11 +289,22 @@ static void select_edit_page(uint8_t page)
 
 static void select_preset(int index, int initial)
 {
-    while (index < 0) index += (int)M55_TOTAL_BUILTIN_PATCHES;
-    index %= (int)M55_TOTAL_BUILTIN_PATCHES;
+    int user_empty = 0;
+    while (index < 0) index += (int)M55_PRESET_SLOT_COUNT;
+    index %= (int)M55_PRESET_SLOT_COUNT;
     m55_patch_t p;
-    if ((unsigned)index == M55_INIT_PATCH_INDEX) p = base_patch;
-    else if (!m55_factory_patch_get((unsigned)index, &p)) return;
+    if ((unsigned)index == M55_INIT_PATCH_INDEX) {
+        p = base_patch;
+    } else if ((unsigned)index < M55_FACTORY_PATCH_COUNT) {
+        if (!m55_factory_patch_get((unsigned)index, &p)) return;
+    } else {
+        const uint8_t slot = (uint8_t)((unsigned)index - M55_USER_PRESET_FIRST);
+        if (!m55_user_patch_load(slot, &p)) {
+            p = base_patch;
+            user_empty = 1;
+        }
+        text_copy(p.name, sizeof p.name, PRESET_NAMES[index]);
+    }
     /* The factory JSON preserves intended poly/mono metadata, but the first
      * PI32v2 firmware build remains mono until worst-case target render timing
      * has been measured and the owner explicitly accepts a polyphony budget. */
@@ -308,14 +322,17 @@ static void select_preset(int index, int initial)
     patch_pending = 0u;
     if (preset_index == M55_INIT_PATCH_INDEX)
         base_patch = p;
-    text_copy(status_line, sizeof status_line, PRESET_NAMES[preset_index]);
+    if (user_empty)
+        text_copy(status_line, sizeof status_line, "USER EMPTY - EDIT/SAVE");
+    else
+        text_copy(status_line, sizeof status_line, PRESET_NAMES[preset_index]);
     redraw = 1;
 }
 
 static void settings_load(void)
 {
     if (plat_store_load(OBJ_SETTINGS, &settings, sizeof settings) != (int)sizeof settings ||
-        settings.magic != SETTINGS_MAGIC || settings.octave < -2 || settings.octave > 2 || settings.preset >= M55_TOTAL_BUILTIN_PATCHES) {
+        settings.magic != SETTINGS_MAGIC || settings.octave < -2 || settings.octave > 2 || settings.preset >= M55_PRESET_SLOT_COUNT) {
         memset(&settings, 0, sizeof settings);
         settings.magic = SETTINGS_MAGIC;
     }
@@ -333,6 +350,27 @@ static void settings_save(void)
     else
         text_copy(status_line, sizeof status_line, "SAVE FAILED");
     redraw = 1;
+}
+
+static void save_current(void)
+{
+    if (preset_index >= M55_USER_PRESET_FIRST + M55_USER_PATCH_COUNT) {
+        text_copy(status_line, sizeof status_line, "INVALID USER SLOT");
+        redraw = 1;
+        return;
+    }
+    if (preset_index >= M55_USER_PRESET_FIRST) {
+        const uint8_t slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
+        if (m55_user_patch_save(slot, &ui_patch) == 0) {
+            settings_save();
+            text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
+        } else {
+            text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
+        }
+        redraw = 1;
+        return;
+    }
+    settings_save();
 }
 
 static uint8_t midi_source_base(int port)
@@ -530,7 +568,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME)))
         select_preset((int)M55_INIT_PATCH_INDEX, 0);
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
-        settings_save();
+        save_current();
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
         release_local_key_outputs(keys_prev);
         memset(note_owners, 0, sizeof note_owners);
