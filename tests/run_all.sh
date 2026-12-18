@@ -47,6 +47,7 @@ node fm1link.integration.test.js
 node diag.test.js
 node telemetry.test.js
 node --check ../web/m55-telemetry.js
+node telemetry-runtime.test.js
 node relay-runtime.test.js
 
 echo "== standalone webplayer build + committed bundle drift check =="
