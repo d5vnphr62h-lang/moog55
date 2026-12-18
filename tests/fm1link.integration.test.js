@@ -70,7 +70,7 @@ const FM1LINK = require('../web/fm1link.js');
     outputs.set('out-c', { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) });
     access.onstatechange({});
     assert.strictEqual(FM1LINK.state.ports.length, 2, 'input list refreshes on statechange');
-    assert.strictEqual(FM1LINK.state.ports[1].name, '&lt;b&gt;Second Input&lt;/b&gt;', 'new input names are escaped');
+    assert.strictEqual(FM1LINK.state.ports[1].name, '<b>Second Input</b>', 'new input names remain raw data until rendering');
     assert.strictEqual(FM1LINK.state.outs.length, 3, 'output list refreshes on statechange');
     assert.strictEqual(FM1LINK.state.outs[2].fm1, true, 'new FM-1 BLE output is classified');
     assert.strictEqual(inputB.onmidimessage, null, 'a second simultaneous input is not attached automatically');
