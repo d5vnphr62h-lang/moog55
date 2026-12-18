@@ -2,7 +2,7 @@
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
-  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, INIT = window.M55_INIT_PATCH, TR = M55TRANSPORT;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
