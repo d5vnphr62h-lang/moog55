@@ -58,3 +58,7 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 The first pinned fm1-base host build and scripted acceptance test passed in GitHub Actions run [50326404081](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
 
 The target firmware build, target memory/render-budget report, recovery test and physical FM-1/GarageBand tests are still outstanding.
+
+## Device build workflow
+
+The repository also has a manual GitHub Actions workflow named **M55 FM-1 target package**. It runs the pinned JieLi compiler + AC79 package-file setup and uploads the development `.fwsc` as a 14-day artifact. It does not flash the device. Run it from the repository's Actions tab after reviewing the branch and its licence metadata. The package remains a development candidate until target logs, hardware revision, backup and recovery are reviewed.
