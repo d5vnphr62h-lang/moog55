@@ -315,8 +315,17 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
     atomic_store_explicit(&e->evt_head, next, memory_order_release);
     return true;
 }
-uint32_t m55_engine_get_dropped_events(const m55_engine_t *e) { return e ? atomic_load_explicit(&e->dropped_events, memory_order_relaxed) : 0u; }
-uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e) { return e ? atomic_load_explicit(&e->dropped_patches, memory_order_relaxed) : 0u; }
+/* Clang 4.0.1's PI32v2 atomic builtin rejects a const-qualified _Atomic
+ * pointer even for atomic_load. The engine object itself is mutable; these
+ * accessors remain logically const and cast only for the read operation. */
+uint32_t m55_engine_get_dropped_events(const m55_engine_t *e)
+{
+    return e ? atomic_load_explicit((m55_atomic_uint *)&e->dropped_events, memory_order_relaxed) : 0u;
+}
+uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e)
+{
+    return e ? atomic_load_explicit((m55_atomic_uint *)&e->dropped_patches, memory_order_relaxed) : 0u;
+}
 
 void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
     if (!e || !out) return;
