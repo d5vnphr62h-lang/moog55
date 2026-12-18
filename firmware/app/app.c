@@ -553,6 +553,8 @@ static void arp_remove_held(uint8_t note)
 static void arp_start(void)
 {
     uint32_t k;
+    const uint32_t held_now = touch_keys();
+    keys_prev = held_now;
     if (seq_playing) seq_stop();
     arp_enabled = 1u;
     arp_settings_page = 0u;
@@ -577,6 +579,8 @@ static void arp_start(void)
 static void arp_stop(void)
 {
     uint32_t k;
+    const uint32_t held_now = touch_keys();
+    keys_prev = held_now;
     arp_release_note();
     arp_enabled = 0u;
     arp_order_count = 0u;
