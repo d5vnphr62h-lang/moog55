@@ -274,7 +274,7 @@ expect preset 10
 tap SEQ
 wait 20
 tap PLAY
-wait 100
+wait 35
 expect seq_running 1
 expect s960_running 1
 expect seq_gate 1
@@ -311,8 +311,6 @@ tap SEQ
 wait 20
 
 # Native arpeggiator: held physical key is transferred to arp ownership and released on stop.
-tap SEQ
-wait 20
 turn PRESET -3
 wait 40
 key 7 down 100
