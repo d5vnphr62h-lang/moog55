@@ -48,7 +48,7 @@ wait 30
 expect octave 0
 
 # Factory bank contains twelve protected patches; HOME recalls the separate INIT buffer.
-turn PRESET 10
+turn PRESET 14
 wait 30
 expect preset 9
 turn PRESET 2
@@ -60,7 +60,7 @@ expect preset 12
 
 # FM-1 edit pages use the existing EDIT/SEL/ENV/LFO/GLO buttons and K1-K4.
 # Factory patches remain editable in the working buffer; edits are not yet saved to user slots.
-turn PRESET 1
+turn PRESET 5
 wait 30
 expect preset 0
 tap EDIT
