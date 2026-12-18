@@ -35,7 +35,7 @@ const controller=new AbortController();activeController=controller;
 try{const r=await fetch(relay,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',keepalive:true,signal:controller.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body});
 if(epoch!==consentEpoch||!consent())throw Object.assign(Error('consent revoked'),{revoked:true});
 if(!r.ok)throw Object.assign(Error('relay HTTP '+r.status),{status:r.status,permanent:permanentFailure(r.status)});
-return r.json().catch(()=>({}));}finally{if(activeController===controller)activeController=null}}
+return r.json().catch(()=>({}));}catch(e){if(epoch!==consentEpoch||!consent())throw Object.assign(Error('consent revoked'),{revoked:true});throw e}finally{if(activeController===controller)activeController=null}}
 async function flush(){if(busy||!relay||!navigator.onLine||!consent())return;busy=true;const epoch=consentEpoch;try{const q=queueRead();while(q.length&&epoch===consentEpoch&&consent()){try{await post(q[0],epoch);if(epoch!==consentEpoch||!consent())return;q.shift();queueWrite(q)}catch(e){if(e.permanent){q.shift();queueWrite(q);continue}throw e}}}catch(e){if(!e.revoked)setStatus('Upload mislukt; rapport lokaal bewaard')}finally{busy=false}}
 function setStatus(s){if(status)status.textContent=s}
 async function send(reason){if(!consent()||!relay||!diag)return false;const epoch=consentEpoch;let p;try{p=payload(reason)}catch(_){return false}
