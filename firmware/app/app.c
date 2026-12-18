@@ -494,6 +494,23 @@ static void seq_tick(void)
     redraw = 1u;
 }
 
+static void seq_record_note(uint8_t note, uint8_t velocity)
+{
+    m55_seq_pattern_t *pattern;
+    m55_seq_step_t *step;
+    if (!seq_ui_mode || !seq_recording || ui_aux.seq.kind != M55_SEQ_PATTERN) return;
+    pattern = &ui_aux.seq.patterns[ui_aux.seq.pattern];
+    if (seq_cursor >= 16u) seq_cursor = 0u;
+    step = &pattern->steps[seq_cursor];
+    step->note = (uint8_t)clamp((int32_t)note, 24, 96);
+    step->gate = 1u;
+    step->accent = velocity >= 112u;
+    if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
+    seq_cursor = (uint8_t)((seq_cursor + 1u) % pattern->length);
+    if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+    redraw = 1u;
+}
+
 static void seq_input(void)
 {
     int32_t turns;
@@ -936,7 +953,10 @@ static void midi_input(void)
         if (base == 0xFFu) continue;
         if (command == 0x90u && data2 > 0u) {
             if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 1);
-            else owner_change(data1, (uint8_t)(base + channel), 1, data2);
+            else {
+                seq_record_note(data1, data2);
+                owner_change(data1, (uint8_t)(base + channel), 1, data2);
+            }
         } else if (command == 0x80u || (command == 0x90u && data2 == 0u)) {
             if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 0);
             else owner_change(data1, (uint8_t)(base + channel), 0, 0u);
@@ -1073,15 +1093,7 @@ void app_input_only(void)
             if (arp_enabled) {
                 arp_add_held(note);
             } else if (seq_ui_mode && seq_recording && ui_aux.seq.kind == M55_SEQ_PATTERN) {
-                m55_seq_pattern_t *pat = &ui_aux.seq.patterns[ui_aux.seq.pattern];
-                m55_seq_step_t *st = &pat->steps[seq_cursor];
-                st->note = note;
-                st->gate = 1u;
-                st->accent = velocity >= 112u;
-                if (pat->length <= seq_cursor) pat->length = (uint8_t)(seq_cursor + 1u);
-                seq_cursor = (uint8_t)((seq_cursor + 1u) % pat->length);
-                if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
-                redraw = 1u;
+                seq_record_note(note, velocity);
             }
             if (!arp_enabled) {
                 owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
@@ -1493,6 +1505,14 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.seq.kind;
     else if (!strcmp(what, "seq_bpm"))
         *got = ui_aux.seq.bpm;
+    else if (!strcmp(what, "seq_cursor"))
+        *got = seq_cursor;
+    else if (!strcmp(what, "seq_step_note"))
+        *got = ui_aux.seq.patterns[ui_aux.seq.pattern].steps[0].note;
+    else if (!strcmp(what, "seq_step_gate"))
+        *got = ui_aux.seq.patterns[ui_aux.seq.pattern].steps[0].gate;
+    else if (!strcmp(what, "seq_step_accent"))
+        *got = ui_aux.seq.patterns[ui_aux.seq.pattern].steps[0].accent;
     else if (!strcmp(what, "seq_gate"))
         *got = seq_gate_active;
     else if (!strcmp(what, "arp_running"))
