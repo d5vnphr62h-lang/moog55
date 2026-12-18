@@ -519,8 +519,21 @@ static void arp_add_held(uint8_t note)
     for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == note) return;
     if (arp_order_count < NKEYS) arp_order[arp_order_count++] = note;
     if (ui_aux.arp.latch) {
-        arp_latched_count = arp_order_count;
-        for (i = 0; i < arp_latched_count; ++i) arp_latched[i] = arp_order[i];
+        for (i = 0; i < arp_latched_count; ++i) if (arp_latched[i] == note) return;
+        if (arp_latched_count < NKEYS) arp_latched[arp_latched_count++] = note;
+    }
+}
+
+static void arp_set_latch(uint8_t enabled)
+{
+    uint8_t i;
+    ui_aux.arp.latch = enabled ? 1u : 0u;
+    if (ui_aux.arp.latch) {
+        arp_latched_count = 0u;
+        for (i = 0; i < arp_order_count && i < NKEYS; ++i)
+            arp_latched[arp_latched_count++] = arp_order[i];
+    } else {
+        arp_latched_count = 0u;
     }
 }
 
@@ -676,7 +689,7 @@ static void arp_input(void)
     } else {
         /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
         turns = plat_enc(EN_K1);
-        if (turns) ui_aux.arp.latch = (uint8_t)!ui_aux.arp.latch;
+        if (turns) arp_set_latch((uint8_t)!ui_aux.arp.latch);
         (void)plat_enc(EN_K2); (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
     }
     (void)modes;
@@ -991,7 +1004,7 @@ void app_input_only(void)
         select_edit_page((uint8_t)(edit_page + 1u));
     }
     if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
-        ui_aux.arp.latch = (uint8_t)!ui_aux.arp.latch;
+        arp_set_latch((uint8_t)!ui_aux.arp.latch);
         text_copy(status_line, sizeof status_line, ui_aux.arp.latch ? "ARP LATCH ON" : "ARP LATCH OFF");
         if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
         redraw = 1u;
@@ -1220,11 +1233,24 @@ static void draw_arp(void)
     int_text(ui_aux.arp.bpm, line);
     cv_text(8, 120, &FONT_XS, "BPM", C_GRAY);
     cv_text(72, 120, &FONT_B, line, C_WHITE);
-    int_text(arp_order_count, line);
-    cv_text(8, 154, &FONT_XS, "HELD KEYS", C_GRAY);
-    cv_text(96, 154, &FONT_B, line, C_WHITE);
-    cv_text(8, 198, &FONT_XS, ui_aux.arp.latch ? "LATCH ON" : "LATCH OFF", ui_aux.arp.latch ? C_HI : C_GRAY);
-    cv_text(8, 222, &FONT_XS, arp_settings_page ? "K1 BPM K2 RATE K3 GATE K4 SWING" : "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
+    if (arp_settings_page) {
+        static const char *const rates[3] = { "1/8", "1/16", "1/32" };
+        int_text(ui_aux.arp.gate_percent, line);
+        cv_text(8, 154, &FONT_XS, "GATE %", C_GRAY);
+        cv_text(88, 154, &FONT_B, line, C_WHITE);
+        int_text(ui_aux.arp.swing_percent, line);
+        cv_text(8, 180, &FONT_XS, "SWING %", C_GRAY);
+        cv_text(88, 180, &FONT_B, line, C_WHITE);
+        cv_text(8, 202, &FONT_XS, "RATE", C_GRAY);
+        cv_text(88, 202, &FONT_B, rates[ui_aux.arp.rate < 3u ? ui_aux.arp.rate : 1u], C_WHITE);
+        cv_text(8, 222, &FONT_XS, "K1 BPM K2 RATE K3 GATE K4 SWING", C_GRAY);
+    } else {
+        int_text(arp_order_count, line);
+        cv_text(8, 154, &FONT_XS, "HELD KEYS", C_GRAY);
+        cv_text(96, 154, &FONT_B, line, C_WHITE);
+        cv_text(8, 198, &FONT_XS, ui_aux.arp.latch ? "LATCH ON" : "LATCH OFF", ui_aux.arp.latch ? C_HI : C_GRAY);
+        cv_text(8, 222, &FONT_XS, "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
+    }
     cv_blit(0, 0);
 }
 
