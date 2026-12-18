@@ -196,7 +196,7 @@ static bool voice_idle_for_patch(const m55_voice_t *v, const m55_patch_t *p) {
         return !v->gate && v->eg_a_state.stage == M55_911_IDLE && v->eg_b_state.stage == M55_911_IDLE;
     return !v->gate && v->env_stage == M55_ENV_IDLE;
 }
-static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t velocity) {
+static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t velocity, uint32_t owner_id) {
     int index = 0;
     if (p->poly_mode) {
         index = -1;
@@ -223,6 +223,7 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     if (!(p->glide_s > 0.0f) || !v->pitch_set || (p->poly_mode && was_idle)) v->pitch = (float)note;
     v->pitch_set = true;
     v->active_note = note;
+    v->owner_id = owner_id;
     v->velocity = (float)velocity / 127.0f;
     if (p->env_model == M55_ENV_MODEL_DUAL_911 && v->gate) {
         /* A fresh Note On while this voice is still gated must create a new trigger edge. */
@@ -237,12 +238,13 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->trig_samples_rem = (uint32_t)fmaxf(1.0f, floorf(0.001f * e->sample_rate + 0.5f));
     v->age = ++e->voice_clock;
 }
-static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note) {
+static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint32_t owner_id) {
     const int count = p->poly_mode ? M55_MAX_VOICES : 1;
     for (int i = 0; i < count; ++i) {
         m55_voice_t *v = &e->voices[i];
-        if (v->gate && v->active_note == note) {
+        if (v->gate && v->active_note == note && (owner_id == 0u || v->owner_id == owner_id)) {
             v->gate = false;
+            v->owner_id = 0u;
             if (p->env_model == M55_ENV_MODEL_LEGACY_ADSR &&
                 v->env_stage != M55_ENV_IDLE && v->env_stage != M55_ENV_RELEASE) {
                 v->release_start_level = clamp_finite(v->env_level, 0.0f, 1.0f, 0.0f);
@@ -380,9 +382,9 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         m55_event_t event;
         while (pop_event(e, &event)) {
             if (event.type == M55_EVT_NOTE_ON) {
-                if (event.velocity == 0u) note_off(e, p, event.note);
-                else note_on(e, p, event.note, event.velocity);
-            } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note);
+                if (event.velocity == 0u) note_off(e, p, event.note, event.owner_id);
+                else note_on(e, p, event.note, event.velocity, event.owner_id);
+            } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note, event.owner_id);
             else if (event.type == M55_EVT_BEND) e->bend = clamp_finite(event.value, -24.0f, 24.0f, 0.0f);
             else if (event.type == M55_EVT_EXT) e->ext[event.param_id & 1u] = clamp_finite(event.value, -1.0f, 1.0f, 0.0f);
         }
