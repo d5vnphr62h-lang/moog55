@@ -10,9 +10,10 @@ De PRESETS-encoder doorloopt de twaalf fabriekspatches, de vier gebruikersslots 
 
 ## Opslaan
 
-- SAVE op een geselecteerd gebruikersslot bewaart in dat slot.
-- SAVE op een fabriekspatch of INIT kopieert de huidige bewerkte patch naar het eerste lege gebruikersslot.
-- Als alle vier slots gevuld zijn, weigert SAVE de actie. Er wordt niets automatisch overschreven.
+- SAVE werkt alleen wanneer USER 1–4 expliciet is geselecteerd. SAVE op een fabriekspatch of INIT wordt geweigerd.
+- Een leeg geselecteerd gebruikersslot wordt direct gevuld.
+- Een bezet gebruikersslot wordt alleen vervangen na een expliciete bevestiging. De opslag-API weigert overschrijven zonder bevestigingsvlag; de UI vraagt eerst om bevestiging.
+- Design templates kunnen via de schema-2 import-API alleen naar een expliciet geselecteerd gebruikersslot worden gekopieerd. Ze vullen nooit automatisch een slot.
 - Een beschadigd gebruikersslot wordt als fout gemarkeerd en wordt niet stilzwijgend als leeg behandeld of overschreven.
 - Factory-patchbestanden blijven onveranderd; gebruikerskopieën krijgen een eigen slot-ID.
 
@@ -22,4 +23,4 @@ De vroegere opslagvorm `m55.user.<patch-id>` wordt niet langer gebruikt om facto
 
 ## Validatie
 
-`tests/patch_bank.test.js` controleert de 12+4+INIT-indeling, lege slots, kopiëren van factory naar user, gericht overschrijven van een geselecteerd userslot, weigeren bij volle opslag en bescherming tegen corrupte slotdata.
+`tests/patch_bank.test.js` controleert de 12+4+INIT-indeling, lege slots, weigeren van factory/INIT als save-doel, expliciete user-slotselectie, bevestigde vervanging, schema-2 template-import en bescherming tegen corrupte slotdata.

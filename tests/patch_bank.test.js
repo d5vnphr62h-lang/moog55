@@ -36,10 +36,12 @@ test('user slots begin empty and are initialized from a separate INIT copy', () 
   assert.strictEqual(bank.getEntry(bank.initIndex).patch.name, 'M55 INIT');
 });
 
-test('saving a factory patch copies it to the first free user slot without changing factory data', () => {
+test('factory and INIT are not save targets; a user slot must be selected explicitly', () => {
   const factory = bank.getEntry(0).patch;
   const originalName = factory.name;
-  const result = bank.save(0, factory);
+  assert.deepStrictEqual(bank.save(0, factory), { ok: false, reason: 'target' });
+  assert.deepStrictEqual(bank.save(bank.initIndex, bank.getEntry(bank.initIndex).patch), { ok: false, reason: 'target' });
+  const result = bank.save(12, factory);
   assert.strictEqual(result.ok, true);
   assert.strictEqual(result.slot, 1);
   assert.strictEqual(result.patch.id, 'user-slot-1');
@@ -47,26 +49,29 @@ test('saving a factory patch copies it to the first free user slot without chang
   assert.strictEqual(bank.getEntry(12).patch.name, originalName);
 });
 
-test('saving while a user slot is selected overwrites only that slot', () => {
+test('overwriting an occupied user slot requires explicit confirmation', () => {
   const p = bank.getEntry(13).patch;
   p.name = 'MY USER PATCH';
-  const result = bank.save(13, p);
+  const first = bank.save(13, p);
+  assert.strictEqual(first.ok, true);
+  assert.strictEqual(first.slot, 2);
+  const changed = JSON.parse(JSON.stringify(p)); changed.name = 'REPLACEMENT';
+  assert.deepStrictEqual(bank.save(13, changed), { ok: false, reason: 'confirm', slot: 2 });
+  const result = bank.save(13, changed, { confirmOverwrite: true });
   assert.strictEqual(result.ok, true);
-  assert.strictEqual(result.slot, 2);
-  assert.strictEqual(bank.getEntry(13).patch.name, 'MY USER PATCH');
+  assert.strictEqual(result.overwrote, true);
+  assert.strictEqual(bank.getEntry(13).patch.name, 'REPLACEMENT');
   assert.strictEqual(bank.getEntry(12).patch.name, patches[0].name);
 });
 
-test('full user bank refuses to overwrite factory or existing user patches', () => {
-  for (let slot = 3; slot <= 4; slot++) {
-    const p = bank.getEntry(11 + slot).patch;
-    p.name = 'USER ' + slot + ' FILLED';
-    assert.strictEqual(bank.save(11 + slot, p).ok, true);
-  }
-  const before = bank.getEntry(0).patch.name;
-  const result = bank.save(bank.initIndex, bank.getEntry(bank.initIndex).patch);
-  assert.deepStrictEqual(result, { ok: false, reason: 'full' });
-  assert.strictEqual(bank.getEntry(0).patch.name, before);
+test('schema-2 design templates can be imported only into an explicit user slot', () => {
+  const template = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  assert.deepStrictEqual(bank.importTemplate(0, template), { ok: false, reason: 'target' });
+  const imported = bank.importTemplate(14, template);
+  assert.strictEqual(imported.ok, true);
+  assert.strictEqual(imported.slot, 3);
+  assert.strictEqual(bank.getEntry(14).patch.schema, 2);
+  assert.deepStrictEqual(bank.importTemplate(15, patches[0]), { ok: false, reason: 'invalid' });
 });
 
 test('corrupt saved user data is not silently treated as an empty slot', () => {

@@ -50,24 +50,26 @@
       return { index: initIndex, kind: 'init', patch: clone(init), empty: false, corrupt: false };
     }
 
-    function save(index, patch) {
+    function save(index, patch, options) {
       const i = ((index % count) + count) % count;
-      let slot = i >= factory.length && i < initIndex ? i - factory.length : -1;
-      if (slot >= 0) {
-        const current = readSlot(slot);
-        if (current.corrupt) return { ok: false, reason: 'corrupt', slot: slot + 1 };
-      } else {
-        slot = -1;
-        for (let n = 0; n < USER_SLOTS; n++) if (readSlot(n).empty) { slot = n; break; }
-      }
-      if (slot < 0) return { ok: false, reason: 'full' };
+      if (i < factory.length || i >= initIndex) return { ok: false, reason: 'target' };
+      const slot = i - factory.length;
+      const current = readSlot(slot);
+      if (current.corrupt) return { ok: false, reason: 'corrupt', slot: slot + 1 };
+      if (!current.empty && !(options && options.confirmOverwrite === true)) return { ok: false, reason: 'confirm', slot: slot + 1 };
+      if (!patch || typeof patch !== 'object' || !valid(patch)) return { ok: false, reason: 'invalid', slot: slot + 1 };
       const saved = clone(patch);
       saved.id = 'user-slot-' + (slot + 1);
       try { storage.setItem(keyFor(slot), JSON.stringify(saved)); } catch (_) { return { ok: false, reason: 'storage', slot: slot + 1 }; }
-      return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved };
+      return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved, overwrote: !current.empty };
     }
 
-    return Object.freeze({ factoryCount: factory.length, userSlotCount: USER_SLOTS, initIndex, count, getEntry, save });
+    function importTemplate(index, template, options) {
+      if (!template || template.schema !== 2 || !valid(template)) return { ok: false, reason: 'invalid' };
+      return save(index, template, options);
+    }
+
+    return Object.freeze({ factoryCount: factory.length, userSlotCount: USER_SLOTS, initIndex, count, getEntry, save, importTemplate });
   }
   return Object.freeze({ create, USER_SLOTS });
 });

@@ -37,9 +37,13 @@
     flash(entry.corrupt ? 'USER ' + entry.slot + ' DATA ERROR' : entry.empty ? 'USER ' + entry.slot + ' EMPTY' : p.origin.status);
   }
   function savePatch() {
-    const result = PATCH_BANK.save(S.idx, S.patch);
+    const entry = PATCH_BANK.getEntry(S.idx);
+    if (entry.kind !== 'user') { flash('SELECT USER 1-4'); return; }
+    if (entry.corrupt) { flash('USER SLOT DATA ERROR'); return; }
+    if (!entry.empty && !window.confirm('Replace USER ' + entry.slot + '?')) { flash('SAVE CANCELLED'); return; }
+    const result = PATCH_BANK.save(S.idx, S.patch, { confirmOverwrite: !entry.empty });
     if (!result.ok) {
-      flash(result.reason === 'full' ? 'USER SLOTS FULL' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : 'SAVE FAILED');
+      flash(result.reason === 'confirm' ? 'CONFIRM OVERWRITE' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : result.reason === 'target' ? 'SELECT USER 1-4' : 'SAVE FAILED');
       return;
     }
     S.patch = result.patch; S.idx = result.index; S.no = 'U' + result.slot;
