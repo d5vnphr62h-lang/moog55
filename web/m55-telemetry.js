@@ -3,9 +3,9 @@
 if (window.__M55_TELEMETRY__) return;
 const CONSENT='m55.diag.telemetry.consent.v1', QUEUE='m55.diag.telemetry.queue.v1', SESSION='m55.diag.telemetry.session.v1';
 const relay=String(window.M55_DIAG_RELAY_URL||'').trim(), diag=window.__M55_DIAG__, PERIOD=60000, MAXQ=5;
-let timer=null,busy=false,toggle=null,status=null,consentEpoch=0,memoryQueue=[];const activeControllers=new Set();
-const consent=()=>{try{return localStorage.getItem(CONSENT)==='yes'}catch(_){return false}};
-const setConsent=v=>{try{v?localStorage.setItem(CONSENT,'yes'):localStorage.removeItem(CONSENT)}catch(_){}};
+let timer=null,busy=false,toggle=null,status=null,consentEpoch=0,memoryQueue=[],consentOverride=null;const activeControllers=new Set();
+const consent=()=>{if(consentOverride!==null)return consentOverride;try{if(sessionStorage.getItem(CONSENT)==='no')return false}catch(_){}try{return localStorage.getItem(CONSENT)==='yes'}catch(_){return false}};
+const setConsent=v=>{consentOverride=!!v;try{v?localStorage.setItem(CONSENT,'yes'):localStorage.removeItem(CONSENT);if(v)sessionStorage.removeItem(CONSENT)}catch(_){try{sessionStorage.setItem(CONSENT,v?'yes':'no')}catch(__){}}};
 const sessionId=(()=>{try{let x=sessionStorage.getItem(SESSION);if(!x){x=crypto.randomUUID?crypto.randomUUID():'m55-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);sessionStorage.setItem(SESSION,x)}return x}catch(_){return 'm55-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}})();
 function platform(){const u=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/i.test(u);
 return {os:ios?'iOS/iPadOS':android?'Android':/Windows/i.test(u)?'Windows':/Macintosh|Mac OS X/i.test(u)?'macOS':/Linux/i.test(u)?'Linux':'Other',
