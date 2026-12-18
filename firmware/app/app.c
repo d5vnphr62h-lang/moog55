@@ -1064,13 +1064,13 @@ void app_input_only(void)
         text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
         redraw = 1;
     }
-    if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
+    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
         select_edit_page(PAGE_EG);
-    if (!seq_ui_mode && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
+    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
         select_edit_page(PAGE_LFO);
-    if (!seq_ui_mode && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
+    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
         select_edit_page(PAGE_VCA);
-    if (!seq_ui_mode && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX)))
+    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX)))
         select_edit_page(PAGE_FX);
 
     if (seq_ui_mode) {
