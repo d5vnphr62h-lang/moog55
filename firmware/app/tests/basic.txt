@@ -334,6 +334,8 @@ wait 5
 expect arp_latch 0
 tap SEL
 wait 5
+tap ARP
+wait 5
 # Octave changes move only the physical key; an overlapping MIDI-held old pitch remains in the arp.
 key 7 down 100
 midi USB 90 3C 64
