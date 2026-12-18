@@ -11,11 +11,16 @@
 <style>
 
   :root {
-    --mint: #89d8c1;
-    --mint-hi: #a9ead7;
-    --mint-lo: #5aa993;
-    --mint-ink: #11241f;
-    --label: #cfd5dc;
+    /* FM-1 hardware palette: graphite chassis, charcoal rubber controls, white legends. */
+    --mint: #353a41;
+    --mint-hi: #555c65;
+    --mint-lo: #202328;
+    --mint-ink: #f2f4f7;
+    --label: #e4e7eb;
+    --fm1-chassis: #24272c;
+    --fm1-key: #30343a;
+    --fm1-key-edge: #17191d;
+    --fm1-key-mark: #d7dce3;
   }
 
   * {
@@ -287,7 +292,7 @@
   .keybed-well {
     height: 230px;
     border-radius: 22px;
-    background: linear-gradient(180deg, #74c4ad 0%, #89d8c1 14%, #6db9a3 100%);
+    background: linear-gradient(180deg, #34383e 0%, #24272c 18%, #1b1e22 100%);
     padding: 8px 10px 10px 10px;
     box-shadow:
       inset 0 2px 4px rgba(255, 255, 255, 0.45),
@@ -316,7 +321,7 @@
   .white-key {
     border: none;
     border-radius: 11px;
-    background: linear-gradient(180deg, #98e3cd 0%, #84d3bc 75%, #65b39d 100%);
+    background: linear-gradient(180deg, #41464e 0%, #30343a 75%, #25292e 100%);
     box-shadow:
       inset 0 2px 2px rgba(255, 255, 255, 0.55),
       inset 0 -4px 6px rgba(19, 53, 44, 0.35);
@@ -333,13 +338,13 @@
     bottom: 14px;
     height: 54px;
     border-radius: 999px;
-    border: 1.5px solid rgba(17, 36, 31, 0.24);
+    border: 1.5px solid rgba(225, 230, 237, 0.24);
     background: rgba(255, 255, 255, 0.08);
     pointer-events: none;
   }
 
   .white-key.active {
-    background: linear-gradient(180deg, #cffcf0 0%, #aaf2dd 85%, #7ec9b4 100%);
+    background: linear-gradient(180deg, #59616b 0%, #424951 85%, #343a42 100%);
     transform: translateY(2px);
   }
 
@@ -361,7 +366,7 @@
     pointer-events: auto;
     border: 3px solid #101316;
     border-radius: 12px;
-    background: linear-gradient(180deg, #9de6d1 0%, #7ecdb6 75%, #5ba892 100%);
+    background: linear-gradient(180deg, #41464e 0%, #30343a 75%, #25292e 100%);
     box-shadow:
       0 5px 8px rgba(0, 0, 0, 0.7),
       inset 0 1px 1px rgba(255, 255, 255, 0.6);
@@ -378,7 +383,7 @@
     width: 7px;
     height: 24px;
     border-radius: 4px;
-    background: #14221e;
+    background: #cbd1d9;
     margin-bottom: 6px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
   }
@@ -392,7 +397,7 @@
   }
 
   .black-key.active {
-    background: linear-gradient(180deg, #d7fff4 0%, #a6f2dc 85%, #77c4ae 100%);
+    background: linear-gradient(180deg, #59616b 0%, #424951 85%, #343a42 100%);
     transform: translateX(-50%) translateY(2px);
   }
 
@@ -402,7 +407,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: #12211d;
+    background: #aeb6c1;
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -428,8 +433,8 @@
 
   .mint-btn.lit { box-shadow: 0 0 10px var(--mint), inset 0 0 6px #fff8; }
 
-  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #0b1512ee; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
-  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #89d8c1; } #mon select { font: inherit; max-width: 180px; background: #17302a; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #a9c8bd; } #mon button { font: inherit; background: #17302a; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 6px; padding: 1px 6px; }
+  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #111418ee; color: #edf0f4; border: 1px solid #454c56; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
+  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #cbd2db; } #mon select { font: inherit; max-width: 180px; background: #22262c; color: #edf0f4; border: 1px solid #454c56; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #a9c8bd; } #mon button { font: inherit; background: #22262c; color: #edf0f4; border: 1px solid #454c56; border-radius: 6px; padding: 1px 6px; }
 
 </style>
 </head>
@@ -2292,7 +2297,7 @@ const LCD = (() => {
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
     ctx.fillStyle = C.box; ctx.fillRect(0, 0, 240, 16); ctx.strokeStyle = C.dim; ctx.strokeRect(0.5, 0.5, 239, 15); ctx.fillStyle = C.orangeHi; ctx.font = F(10, 1); ctx.textAlign = 'left';
-    ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
+    ctx.fillText(`${typeof v.no === 'number' ? String(v.no).padStart(3, '0') : String(v.no)} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
     ctx.strokeStyle = C.ochreDark; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
@@ -2519,6 +2524,8 @@ const FM1LINK = (() => {
     if (autoSelected) refreshPorts();
     return { ok: true, ports: L.ports, outputs: L.outs, autoSelected };
   }
+  /* Stable owner identity for overlapping MIDI notes: channel is part of the key. */
+  const noteOwnerKey = (channel, note) => 'm' + (Number.isInteger(channel) ? channel : 0) + ':' + note;
   /* ---- output: a selected FM-1 port for device-directed notes, or explicit broadcast. ---- */
   function bytesFor(kind, ch, a, b) { const c = (ch - 1) & 15; return kind === 'on' ? [0x90 | c, a & 127, b & 127] : kind === 'off' ? [0x80 | c, a & 127, 0] : kind === 'cc' ? [0xb0 | c, a & 127, b & 127] : [0xc0 | c, a & 127]; }
   function send(bytes, onlyFm1, outputIdOverride, quiet) {
@@ -2539,10 +2546,86 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, noteOwnerKey, escapeHTML };
 })();
 if (typeof window !== 'undefined') window.FM1LINK = FM1LINK;
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
+
+</script>
+<script>
+/* M55 Pocket patch bank: 12 immutable factory entries, 4 user slots, separate INIT workbuffer. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.M55PATCHBANK = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const USER_SLOTS = 4;
+  const keyFor = (slot) => 'm55.user.slot.' + (slot + 1);
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  function create(patches, storage, isValid) {
+    if (!Array.isArray(patches) || !storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
+      throw new TypeError('patch bank requires patches and storage getItem/setItem');
+    }
+    const init = patches.find(p => p && p.id === 'init');
+    const factory = patches.filter(p => p && p.id !== 'init');
+    if (!init || factory.length !== 12) throw new Error('patch bank requires M55 INIT and exactly 12 factory patches');
+    const valid = typeof isValid === 'function' ? isValid : () => true;
+    const initIndex = factory.length + USER_SLOTS;
+    const count = initIndex + 1;
+
+    function readSlot(slot) {
+      let raw;
+      try { raw = storage.getItem(keyFor(slot)); } catch (_) { return { empty: false, corrupt: true, patch: null }; }
+      if (raw == null) return { empty: true, corrupt: false, patch: null };
+      try {
+        const patch = JSON.parse(raw);
+        if (!patch || typeof patch !== 'object' || !valid(patch)) return { empty: false, corrupt: true, patch: null };
+        patch.id = 'user-slot-' + (slot + 1);
+        return { empty: false, corrupt: false, patch };
+      } catch (_) {
+        return { empty: false, corrupt: true, patch: null };
+      }
+    }
+
+    function getEntry(index) {
+      const i = ((index % count) + count) % count;
+      if (i < factory.length) return { index: i, kind: 'factory', number: i + 1, patch: clone(factory[i]), empty: false, corrupt: false };
+      if (i < initIndex) {
+        const slot = i - factory.length, saved = readSlot(slot);
+        const patch = saved.patch ? clone(saved.patch) : clone(init);
+        if (saved.empty) {
+          patch.id = 'user-slot-' + (slot + 1);
+          patch.name = 'USER ' + (slot + 1) + ' EMPTY';
+          if (patch.params) patch.params.name = patch.name;
+        }
+        return { index: i, kind: 'user', slot: slot + 1, patch, empty: saved.empty, corrupt: saved.corrupt };
+      }
+      return { index: initIndex, kind: 'init', patch: clone(init), empty: false, corrupt: false };
+    }
+
+    function save(index, patch) {
+      const i = ((index % count) + count) % count;
+      let slot = i >= factory.length && i < initIndex ? i - factory.length : -1;
+      if (slot >= 0) {
+        const current = readSlot(slot);
+        if (current.corrupt) return { ok: false, reason: 'corrupt', slot: slot + 1 };
+      } else {
+        slot = -1;
+        for (let n = 0; n < USER_SLOTS; n++) if (readSlot(n).empty) { slot = n; break; }
+      }
+      if (slot < 0) return { ok: false, reason: 'full' };
+      const saved = clone(patch);
+      saved.id = 'user-slot-' + (slot + 1);
+      try { storage.setItem(keyFor(slot), JSON.stringify(saved)); } catch (_) { return { ok: false, reason: 'storage', slot: slot + 1 }; }
+      return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved };
+    }
+
+    return Object.freeze({ factoryCount: factory.length, userSlotCount: USER_SLOTS, initIndex, count, getEntry, save });
+  }
+  return Object.freeze({ create, USER_SLOTS });
+});
 
 </script>
 <script>
@@ -2550,7 +2633,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
-  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, PATCH_BANK = M55PATCHBANK.create(window.M55_PATCHES, { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, p => Mo.validate(p).length === 0), TR = M55TRANSPORT;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -2562,7 +2645,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
+    idx: 16, no: 'INIT', patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, envA: 0, envB: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
@@ -2575,14 +2658,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
   function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    const entry = PATCH_BANK.getEntry(i); stopTransport(); S.ctl.ARP = false;
+    const p = clone(entry.patch);
+    S.patch = p; S.idx = entry.index;
+    S.no = entry.kind === 'factory' ? entry.number : entry.kind === 'user' ? 'U' + entry.slot : 'INIT';
+    S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
-    flash(p.origin.status);
+    flash(entry.corrupt ? 'USER ' + entry.slot + ' DATA ERROR' : entry.empty ? 'USER ' + entry.slot + ' EMPTY' : p.origin.status);
+  }
+  function savePatch() {
+    const result = PATCH_BANK.save(S.idx, S.patch);
+    if (!result.ok) {
+      flash(result.reason === 'full' ? 'USER SLOTS FULL' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : 'SAVE FAILED');
+      return;
+    }
+    S.patch = result.patch; S.idx = result.index; S.no = 'U' + result.slot;
+    flash('SAVED USER ' + result.slot);
   }
   function selectedFm1OutputId() {
     const c = FM1LINK.state.cfg;
@@ -2787,7 +2879,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     }
     switch (fn) {
       case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SAVE': savePatch(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
@@ -2936,7 +3028,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     if (ev.type === 'master') { A.setMaster(ev.value); return; }
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
-    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { const owner = FM1LINK.noteOwnerKey(ev.ch, ev.note); if (ev.on) pressNote(owner, ev.note, ev.vel); else releaseNote(owner); }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const r = await FM1LINK.connect();
@@ -2999,7 +3091,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   }
 
   /* ---------- start ---------- */
-  loadPatch(0);
+  loadPatch(PATCH_BANK.initIndex);
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;

@@ -17,6 +17,9 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
+t('EG2 CV is accepted as an LFO-rate modulation source', () => {
+  assert.strictEqual(M.cableCompatible(M.SRC.EG2, M.DST.LFO_RATE, M.SIG.CV), true);
+});
 t('13 patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);

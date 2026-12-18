@@ -39,6 +39,7 @@ gcc -std=gnu11 -O2 -I"$D" c_perf.c "$D/m55_dsp.c" -lm -o build/perf
 echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
 (cd ..; node tools/build_patches.js)
 node patches.test.js
+node patch_bank.test.js
 
 echo "== 9. transport (arp + sequencer, vaste klok) =="
 node transport.test.js
@@ -94,6 +95,9 @@ E=../engine-c
 )
 g++ -std=c++17 -I"$E" -fsyntax-only build/c.cpp
 echo "C++17 header (v2) OK"
+
+gcc -std=c11 -O1 -I"$E" engine_c_cable_compatibility.c "$E/m55_dsp.c" "$E/modules/m55_911.c" "$E/modules/m55_984.c" "$E/modules/m55_902.c" -lm -o build/cable_compatibility
+./build/cable_compatibility
 
 gcc -std=c11 -O1 -I"$E" c_filter_stability.c "$E/m55_dsp.c" "$E/modules/m55_911.c" "$E/modules/m55_984.c" "$E/modules/m55_902.c" -lm -o build/filt2
 ./build/filt2 > build/filt2.out

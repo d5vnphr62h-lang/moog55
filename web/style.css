@@ -1,10 +1,15 @@
 
   :root {
-    --mint: #89d8c1;
-    --mint-hi: #a9ead7;
-    --mint-lo: #5aa993;
-    --mint-ink: #11241f;
-    --label: #cfd5dc;
+    /* FM-1 hardware palette: graphite chassis, charcoal rubber controls, white legends. */
+    --mint: #353a41;
+    --mint-hi: #555c65;
+    --mint-lo: #202328;
+    --mint-ink: #f2f4f7;
+    --label: #e4e7eb;
+    --fm1-chassis: #24272c;
+    --fm1-key: #30343a;
+    --fm1-key-edge: #17191d;
+    --fm1-key-mark: #d7dce3;
   }
 
   * {
@@ -276,7 +281,7 @@
   .keybed-well {
     height: 230px;
     border-radius: 22px;
-    background: linear-gradient(180deg, #74c4ad 0%, #89d8c1 14%, #6db9a3 100%);
+    background: linear-gradient(180deg, #34383e 0%, #24272c 18%, #1b1e22 100%);
     padding: 8px 10px 10px 10px;
     box-shadow:
       inset 0 2px 4px rgba(255, 255, 255, 0.45),
@@ -305,7 +310,7 @@
   .white-key {
     border: none;
     border-radius: 11px;
-    background: linear-gradient(180deg, #98e3cd 0%, #84d3bc 75%, #65b39d 100%);
+    background: linear-gradient(180deg, #41464e 0%, #30343a 75%, #25292e 100%);
     box-shadow:
       inset 0 2px 2px rgba(255, 255, 255, 0.55),
       inset 0 -4px 6px rgba(19, 53, 44, 0.35);
@@ -322,13 +327,13 @@
     bottom: 14px;
     height: 54px;
     border-radius: 999px;
-    border: 1.5px solid rgba(17, 36, 31, 0.24);
+    border: 1.5px solid rgba(225, 230, 237, 0.24);
     background: rgba(255, 255, 255, 0.08);
     pointer-events: none;
   }
 
   .white-key.active {
-    background: linear-gradient(180deg, #cffcf0 0%, #aaf2dd 85%, #7ec9b4 100%);
+    background: linear-gradient(180deg, #59616b 0%, #424951 85%, #343a42 100%);
     transform: translateY(2px);
   }
 
@@ -350,7 +355,7 @@
     pointer-events: auto;
     border: 3px solid #101316;
     border-radius: 12px;
-    background: linear-gradient(180deg, #9de6d1 0%, #7ecdb6 75%, #5ba892 100%);
+    background: linear-gradient(180deg, #41464e 0%, #30343a 75%, #25292e 100%);
     box-shadow:
       0 5px 8px rgba(0, 0, 0, 0.7),
       inset 0 1px 1px rgba(255, 255, 255, 0.6);
@@ -367,7 +372,7 @@
     width: 7px;
     height: 24px;
     border-radius: 4px;
-    background: #14221e;
+    background: #cbd1d9;
     margin-bottom: 6px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
   }
@@ -381,7 +386,7 @@
   }
 
   .black-key.active {
-    background: linear-gradient(180deg, #d7fff4 0%, #a6f2dc 85%, #77c4ae 100%);
+    background: linear-gradient(180deg, #59616b 0%, #424951 85%, #343a42 100%);
     transform: translateX(-50%) translateY(2px);
   }
 
@@ -391,7 +396,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: #12211d;
+    background: #aeb6c1;
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -417,5 +422,5 @@
 
   .mint-btn.lit { box-shadow: 0 0 10px var(--mint), inset 0 0 6px #fff8; }
 
-  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #0b1512ee; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
-  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #89d8c1; } #mon select { font: inherit; max-width: 180px; background: #17302a; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #a9c8bd; } #mon button { font: inherit; background: #17302a; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 6px; padding: 1px 6px; }
+  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #111418ee; color: #edf0f4; border: 1px solid #454c56; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
+  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #cbd2db; } #mon select { font: inherit; max-width: 180px; background: #22262c; color: #edf0f4; border: 1px solid #454c56; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #a9c8bd; } #mon button { font: inherit; background: #22262c; color: #edf0f4; border: 1px solid #454c56; border-radius: 6px; padding: 1px 6px; }
