@@ -81,14 +81,14 @@ const FM1LINK = (() => {
       return { type: 'note', on, note: a, vel: b || 100, ch };
     }
     if (cmd === 0xb0) {
-      if (remote && (ch === 15 || ch === 16 || ch === 1) && a >= 16 && a <= 22) {
+      if (remote && ch === 15 && a >= 16 && a <= 22) {
         const e = a - 16, name = cfg.encoders[e]; let delta;
         if (cfg.mode === 'rel64') delta = b - 64;
         else if (cfg.mode === 'rel') delta = b < 64 ? b : b - 128;
         else { const prev = state['e' + e]; delta = prev == null ? 0 : b - prev; state['e' + e] = b; }
         return { type: 'enc', e, name, delta, raw: b, mode: cfg.mode };
       }
-      if (remote && (a === 7 || a === 39)) {
+      if (remote && ch === 15 && (a === 7 || a === 39)) {
         if (a === 7) state.m = [b, state.m ? state.m[1] : 0];
         else state.m = [state.m ? state.m[0] : 0, b];
         return { type: 'master', value: (state.m[0] * 128 + state.m[1]) / 16383 };
