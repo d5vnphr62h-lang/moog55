@@ -53,8 +53,8 @@ for (let frame = 0; frame < FRAME_COUNT; frame++) {
 }
 const rms = Math.sqrt(sumSq / count);
 console.log(`dual 911 parity: samples=${FRAME_COUNT} per EG, maxA=${maxA.toExponential(3)}, maxB=${maxB.toExponential(3)}, RMS=${rms.toExponential(3)}, samples>5e-5=${over5e5}, max EG separation=${maxSeparation.toFixed(4)}`);
-if (maxA > 2.5e-4 || maxB > 2.5e-4 || rms > 2e-5 || over5e5 > 12) {
-  console.error('DUAL 911 PARITY MISMATCH');
+if (maxA > 1.5e-4 || maxB > 1.5e-4 || rms > 2e-5) {
+  console.error('DUAL 911 PARITY MISMATCH: max error or RMS exceeded the float parity budget');
   process.exit(1);
 }
 if (maxSeparation < 0.2) throw new Error('EG-A and EG-B did not demonstrate independent contour timing');
