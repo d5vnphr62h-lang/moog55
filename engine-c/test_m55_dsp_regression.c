@@ -313,6 +313,30 @@ static void test_dual_911_production_voice_path(void) {
     assert(legacy.voices[0].eg_a_state.stage == M55_911_IDLE);
 }
 
+
+static void test_same_pitch_note_source_ownership(void) {
+    m55_engine_t e; m55_engine_init(&e, 48000.0f);
+    m55_patch_t p = e.current_patch; p.poly_mode = true; p.env_attack_s = 0.1f;
+    assert(m55_engine_try_set_patch(&e, &p)); render(&e, 1);
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=100, .owner_id=101u }));
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=90, .owner_id=202u }));
+    render(&e, 1);
+    unsigned owners = 0; for (int i=0;i<M55_MAX_VOICES;i++) if (e.voices[i].gate && e.voices[i].active_note==60) owners++;
+    assert(owners == 2u);
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_OFF, .note=60, .owner_id=101u }));
+    render(&e, 1);
+    bool owner101 = false, owner202 = false;
+    for (int i=0;i<M55_MAX_VOICES;i++) {
+        if (e.voices[i].gate && e.voices[i].owner_id==101u) owner101 = true;
+        if (e.voices[i].gate && e.voices[i].owner_id==202u) owner202 = true;
+    }
+    assert(!owner101 && owner202); /* one source's Note Off must not silence another source's same pitch */
+    /* Owner 0 preserves the legacy wildcard release semantics. */
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_OFF, .note=60 }));
+    render(&e, 1);
+    for (int i=0;i<M55_MAX_VOICES;i++) assert(!e.voices[i].gate || e.voices[i].active_note != 60);
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -336,6 +360,7 @@ int main(void) {
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
     test_dual_911_production_voice_path();
+    test_same_pitch_note_source_ownership();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;
