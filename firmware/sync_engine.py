@@ -14,6 +14,8 @@ FILES = (
     "modules/m55_902.h",
     "modules/m55_984.c",
     "modules/m55_984.h",
+    "modules/m55_911.c",
+    "modules/m55_911.h",
 )
 
 def main() -> None:
