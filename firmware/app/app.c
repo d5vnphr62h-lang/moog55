@@ -169,6 +169,10 @@ static void select_preset(int index, int initial)
     m55_patch_t p;
     if ((unsigned)index == M55_INIT_PATCH_INDEX) p = base_patch;
     else if (!m55_factory_patch_get((unsigned)index, &p)) return;
+    /* The factory JSON preserves intended poly/mono metadata, but the first
+     * PI32v2 firmware build remains mono until worst-case target render timing
+     * has been measured and the owner explicitly accepts a polyphony budget. */
+    p.poly_mode = false;
     if (initial) {
         engine.current_patch = p;
     } else if (m55_engine_try_set_patch(&engine, &p)) {
