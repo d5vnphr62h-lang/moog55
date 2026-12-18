@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../web/m55-telemetry.js'), 'utf8');
 const CONSENT = 'm55.diag.telemetry.consent.v1', QUEUE = 'm55.diag.telemetry.queue.v1';
 const values = new Map();
-let blockedQueueStorage = false, fetchMode = 'ok', pendingSignal = null;
+let blockedQueueStorage = false, fetchMode = 'ok'; const pendingSignals = [];
 const listeners = {};
 const makeElement = () => ({
   listeners: {}, attrs: {}, disabled: false, textContent: '',
@@ -39,7 +39,7 @@ const sandbox = {
   crypto: require('node:crypto').webcrypto,
   setInterval: () => 1, clearInterval() {},
   fetch: async (_url, init) => {
-    pendingSignal = init.signal;
+    pendingSignals.push(init.signal);
     if (fetchMode === 'network-error') throw Error('offline');
     if (fetchMode === 'pending') return new Promise((resolve, reject) => {
       init.signal.addEventListener('abort', () => reject(Object.assign(Error('aborted'), { name: 'AbortError' })), { once: true });
@@ -74,13 +74,14 @@ const api = win.__M55_TELEMETRY__;
   assert.equal(api.queueRead().length, 0, 'in-memory queue survives storage recovery and flushes');
 
   fetchMode = 'pending';
-  const inFlight = api.send('revoke-in-flight');
+  const inFlights = [api.send('revoke-in-flight-a'), api.send('revoke-in-flight-b')];
   await Promise.resolve();
-  assert.ok(pendingSignal, 'upload has an AbortSignal');
+  assert.equal(pendingSignals.length, 2, 'two concurrent telemetry sends can be in flight');
+  assert.ok(pendingSignals.every(signal => signal && typeof signal.aborted === 'boolean'), 'each upload has its own AbortSignal');
   api.revoke();
-  await inFlight;
+  await Promise.all(inFlights);
   assert.equal(api.enabled(), false, 'revocation disables consent');
-  assert.equal(pendingSignal.aborted, true, 'revocation aborts the active request');
+  assert.ok(pendingSignals.every(signal => signal.aborted), 'revocation aborts every active request');
   assert.equal(api.queueRead().length, 0, 'revocation clears queued reports');
   console.log('M55 telemetry runtime tests: PASS');
 })().catch(error => { console.error(error); process.exitCode = 1; });
