@@ -34,6 +34,8 @@ static m55_patch_t ui_patch;
 static uint8_t patch_pending;
 static uint8_t edit_page;
 static uint8_t edit_mode;
+static uint8_t user_save_ok;
+static uint8_t user_load_ok;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
 static uint8_t key_note[NKEYS];
@@ -299,7 +301,8 @@ static void select_preset(int index, int initial)
         if (!m55_factory_patch_get((unsigned)index, &p)) return;
     } else {
         const uint8_t slot = (uint8_t)((unsigned)index - M55_USER_PRESET_FIRST);
-        if (!m55_user_patch_load(slot, &p)) {
+        user_load_ok = (uint8_t)m55_user_patch_load(slot, &p);
+        if (!user_load_ok) {
             p = base_patch;
             user_empty = 1;
         }
@@ -362,9 +365,11 @@ static void save_current(void)
     if (preset_index >= M55_USER_PRESET_FIRST) {
         const uint8_t slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
         if (m55_user_patch_save(slot, &ui_patch) == 0) {
+            user_save_ok = 1u;
             settings_save();
             text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
         } else {
+            user_save_ok = 0u;
             text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
         }
         redraw = 1;
@@ -733,6 +738,10 @@ int app_expect(const char *what, int *got)
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
         *got = (int)ui_patch.vco_wave[0];
+    else if (!strcmp(what, "user_saved"))
+        *got = user_save_ok;
+    else if (!strcmp(what, "user_loaded"))
+        *got = user_load_ok;
     else
         return 0;
     return 1;
