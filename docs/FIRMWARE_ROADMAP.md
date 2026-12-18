@@ -187,3 +187,34 @@ User-agent detection is only a platform/browser hint. Runtime Web MIDI support m
 - Audio integration point: identified in upstream `app/board/audio.c`; custom renderer integration not yet implemented.
 - Physical FM-1 M55 firmware: not built or flashed.
 - GarageBand AUv3: separate architecture path identified; no AUv3 app exists yet.
+
+
+## Platform decision — 2026-12-18
+
+The preferred first hardware target is now **fm1-base**, pinned to
+`charlesvestal/fm1-base@aa9042691c1a51c9c0360a708e9f94196cbd4e8b`.
+
+Reasons:
+- Its app/platform boundary is narrow: `app_render` receives 256-frame stereo 24-bit blocks at 44.1 kHz; `app_input_only` is the main-loop input path; the app can use the physical 27 keys, 14 buttons, seven encoders, MASTER, LEDs, 240×240 display and internal settings storage.
+- The platform already provides USB-MIDI IN/OUT, TRS MIDI IN, optional BLE-MIDI, and USB audio input/output. USB audio input is the FM-1's rendered master output and is documented as recordable by a computer/phone over USB.
+- The same app can be built for the device, host simulator and browser emulator. Host tests can therefore exercise note ownership and DSP integration before a hardware build.
+- The project documents MPL-2.0 file-level licensing. Its `felucca-bsp` submodule is MPL-2.0; an app built on fm1-base may use its own licence. The default JieLi Bluetooth libraries are separate binary components; the optional own Bluetooth stack is a distinct implementation choice.
+- The base is still beta and `include/plat.h` may change. Pin the exact commit and update it only after an explicit API/ABI review.
+
+**Rejected as the M55 code base:** `Wesleyx88/mvave-fm1-diy` / Dinghy is explicitly GPL-3.0-only and derives from Felucca/SLOOP. It is a useful implementation reference, but not a clean licensing base for this project. Do not copy its app, HAL, update or audio code.
+
+**Not selected for the first M55 port:** official `m-vave/fm1_open` V14. It remains a useful SDK/audio-path reference, but its GPLv3 application source, SDK linking exception and proprietary engine binary make the distribution boundary more complicated than the MPL-2.0 fm1-base route.
+
+### First port constraints
+
+- Compile only `engine-c/m55_dsp.c`, `engine-c/modules/m55_902.c` and `engine-c/modules/m55_984.c` in the first renderer slice. The 911 contour helper is not wired into the production M55 renderer and is excluded for now.
+- The FM-1 is 44.1 kHz with 256 frames per render block (about 5.8 ms). Keep the render path allocation-free and bounded.
+- The FM-1 PI32v2 FPU is float-only and the platform build does not link libm. The firmware app supplies a target-math prefix mapping the M55 float math calls to fm1-base's tested `fastmath.h`; host and device builds use the same math implementation.
+- Start with a conservative mono voice limit. Raise polyphony only after measuring worst-case target render time and CPU headroom on the physical FM-1.
+- MIDI input is polled on the platform main-loop input path and is the sole producer of the M55 SPSC event queue. The audio callback is its sole consumer.
+- Track note ownership by source/port/channel/note plus the local key source. Emit an engine Note On only on the first owner and Note Off only after the final owner releases. If the bounded event queue cannot accept a Note Off, request an audio-thread panic/release rather than silently leaving a voice gated.
+- USB audio, USB MIDI and BLE-MIDI remain separate transports and are validated separately before combined use.
+
+### Current implementation status
+
+The first app scaffold is in `firmware/app/`. The source synchronizer copies the canonical `engine-c/` files into the app's generated DSP directory at build time; those copies are ignored by Git and are not an independent source of truth. `firmware/build.sh --host` is the first build gate. A device `.fwsc` is not accepted as flash-ready until the pinned target toolchain build, package hash, backup and recovery checks all pass.
