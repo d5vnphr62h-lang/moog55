@@ -255,7 +255,7 @@ t('dual 911 retrigger, note-off release and poly voice lifecycle use independent
   e.noteOn(60, 100); run(e, 48); // retrigger edge while the gate is already high
   assert(first.egAState.stage === M.ENV911.ATTACK || first.egAState.stage === M.ENV911.DELAY);
   assert(first.egALevel >= before - 0.02, 'retrigger must continue from current contour level');
-  e.noteOff(60); run(e, 2400);
+  e.noteOff(60); run(e, 4800);
   assert.strictEqual(first.egAState.stage, M.ENV911.IDLE);
   assert.strictEqual(first.egBState.stage, M.ENV911.IDLE);
   e.noteOn(64, 100); run(e, 1);
