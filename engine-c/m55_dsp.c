@@ -197,6 +197,11 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
         reset_filter(v);
         memset(v->phase, 0, sizeof(v->phase));
         memset(v->prev_osc_sample, 0, sizeof(v->prev_osc_sample));
+        if (p->env_model == M55_ENV_MODEL_911_DUAL) {
+            m55_911_init(&v->eg_a_state);
+            m55_911_init(&v->eg_b_state);
+            v->eg_a_level = v->eg_b_level = 0.0f;
+        }
     }
     /* glide: mono glides from the last pitch, poly only when a voice is stolen */
     if (!(p->glide_s > 0.0f) || !v->pitch_set || (p->poly_mode && was_idle)) v->pitch = (float)note;
