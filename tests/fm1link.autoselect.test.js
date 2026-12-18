@@ -35,7 +35,49 @@ const withNav = async (acc, f) => {
   // 4. an existing choice is kept; a disconnected FM-1 input is not auto-chosen
   reset(); const off = mkPort('z', 'FM-1 USB', 'disconnected'); acc = mkAccess([off]);
   await withNav(acc, async () => { await FM1LINK.connect(); }); assert.strictEqual(FM1LINK.state.cfg.inputId, ''); ok('a disconnected FM-1 input is not chosen');
-  // 5. platform detection
+  // 5. an auto-selected input disconnects without failing over to another FM-1 input;
+  //    the same device ID can reconnect, and only the selected input emits events.
+  reset();
+  let primary = mkPort('auto-usb', 'FM-1 USB');
+  const standby = mkPort('standby-ble', 'FM-1 Bluetooth');
+  acc = mkAccess([primary]);
+  let disconnects = 0, received = 0;
+  FM1LINK.state.onDisconnect = () => { disconnects++; };
+  FM1LINK.state.onEvent = ev => { if (ev && ev.type === 'note') received++; };
+  await withNav(acc, async () => {
+    await FM1LINK.connect();
+    assert.strictEqual(FM1LINK.state.cfg.inputId, 'auto-usb');
+    acc.inputs.set(standby.id, standby);
+    acc.onstatechange();
+    assert.strictEqual(typeof primary.onmidimessage, 'function');
+    assert.strictEqual(standby.onmidimessage, null, 'second input must remain unbound');
+    primary.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) });
+    assert.strictEqual(received, 1, 'one selected input produces one event');
+
+    acc.inputs.delete(primary.id);
+    acc.onstatechange();
+    assert.strictEqual(primary.onmidimessage, null, 'disconnected input is detached');
+    assert.strictEqual(standby.onmidimessage, null, 'disconnect must not silently fail over to BLE');
+    assert.strictEqual(FM1LINK.state.cfg.inputId, 'auto-usb', 'selected ID is retained across disconnect');
+    assert.strictEqual(disconnects, 1, 'disconnect callback is invoked to release input-owned notes');
+
+    primary = mkPort('auto-usb', 'FM-1 USB');
+    acc.inputs.set(primary.id, primary);
+    acc.onstatechange();
+    assert.strictEqual(typeof primary.onmidimessage, 'function', 'same selected ID rebinds on reconnect');
+    assert.strictEqual(standby.onmidimessage, null, 'reconnect does not bind the standby input');
+    primary.onmidimessage({ data: new Uint8Array([0x90, 61, 100]) });
+    assert.strictEqual(received, 2, 'reconnected selected input is handled once');
+
+    assert.strictEqual(FM1LINK.selectInput('standby-ble'), true, 'switching to standby requires explicit user selection');
+    assert.strictEqual(primary.onmidimessage, null, 'previous input is detached after explicit switch');
+    assert.strictEqual(typeof standby.onmidimessage, 'function', 'explicitly selected standby is bound');
+    standby.onmidimessage({ data: new Uint8Array([0x90, 62, 100]) });
+    assert.strictEqual(received, 3, 'explicitly selected input is handled once');
+  });
+  ok('auto-selected input disconnect/reconnect: no failover, stable ID, single-source event delivery');
+
+  // 6. platform detection
   const P = FM1LINK.platformInfo;
   assert.deepStrictEqual(['chrome-ios', 'firefox-ios', 'edge-ios', 'safari-ios'].map(b => P({ 'chrome-ios': 'Mozilla/5.0 (iPhone) CriOS/130', 'firefox-ios': 'Mozilla/5.0 (iPhone) FxiOS/130', 'edge-ios': 'Mozilla/5.0 (iPhone) EdgiOS/130', 'safari-ios': 'Mozilla/5.0 (iPhone) Version/18 Mobile Safari/604.1' }[b], 5).browser), ['chrome-ios', 'firefox-ios', 'edge-ios', 'safari-ios']);
   assert.strictEqual(P('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18 Safari/605', 5).os, 'ios', 'iPadOS with desktop UA'); assert.strictEqual(P('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18 Safari/605', 0).os, 'desktop');
