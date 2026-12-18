@@ -3,6 +3,7 @@
 #include "app.h"
 #include "m55_dsp.h"
 #include "factory_patches.h"
+#include "factory_aux.h"
 #include "user_patches.h"
 #include "touch.h"
 #include <string.h>
@@ -28,9 +29,11 @@ static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
  * nestable and safe inside app_render, including when interrupts are already off. */
 static volatile uint8_t panic_pending;
 static m55_patch_t base_patch;
+static m55_patch_aux_t base_aux;
 /* Main-loop-owned edit mirror. The audio thread sees changes only through the
  * engine's SPSC patch queue; app code never reads current_patch concurrently. */
 static m55_patch_t ui_patch;
+static m55_patch_aux_t ui_aux;
 static uint8_t patch_pending;
 static uint8_t edit_page;
 static uint8_t edit_mode;
@@ -292,39 +295,48 @@ static void select_edit_page(uint8_t page)
 static void select_preset(int index, int initial)
 {
     int user_empty = 0;
+    m55_patch_t p;
+    m55_patch_aux_t aux;
     while (index < 0) index += (int)M55_PRESET_SLOT_COUNT;
     index %= (int)M55_PRESET_SLOT_COUNT;
-    m55_patch_t p;
     if ((unsigned)index == M55_INIT_PATCH_INDEX) {
         p = base_patch;
+        aux = base_aux;
     } else if ((unsigned)index < M55_FACTORY_PATCH_COUNT) {
-        if (!m55_factory_patch_get((unsigned)index, &p)) return;
+        if (!m55_factory_patch_get((unsigned)index, &p) ||
+            !m55_factory_aux_get((unsigned)index, &aux)) return;
     } else {
         const uint8_t slot = (uint8_t)((unsigned)index - M55_USER_PRESET_FIRST);
-        user_load_ok = (uint8_t)m55_user_patch_load(slot, &p);
-        if (!user_load_ok) {
+        m55_saved_patch_t saved;
+        user_load_ok = (uint8_t)m55_user_patch_load(slot, &saved);
+        if (user_load_ok) {
+            p = saved.dsp;
+            aux = saved.aux;
+        } else {
             p = base_patch;
+            aux = base_aux;
             user_empty = 1;
         }
         text_copy(p.name, sizeof p.name, PRESET_NAMES[index]);
     }
-    /* The factory JSON preserves intended poly/mono metadata, but the first
-     * PI32v2 firmware build remains mono until worst-case target render timing
-     * has been measured and the owner explicitly accepts a polyphony budget. */
+    /* The first PI32v2 firmware build remains mono until worst-case target
+     * render timing has been measured and the owner accepts a polyphony budget. */
     p.poly_mode = false;
     if (initial) {
         engine.current_patch = p;
-    } else if (m55_engine_try_set_patch(&engine, &p)) {
-    } else {
+    } else if (!m55_engine_try_set_patch(&engine, &p)) {
         text_copy(status_line, sizeof status_line, "PATCH QUEUE FULL");
         redraw = 1;
         return;
     }
     preset_index = (uint8_t)index;
     ui_patch = p;
+    ui_aux = aux;
     patch_pending = 0u;
-    if (preset_index == M55_INIT_PATCH_INDEX)
+    if (preset_index == M55_INIT_PATCH_INDEX) {
         base_patch = p;
+        base_aux = aux;
+    }
     if (user_empty)
         text_copy(status_line, sizeof status_line, "USER EMPTY - EDIT/SAVE");
     else
@@ -364,7 +376,10 @@ static void save_current(void)
     }
     if (preset_index >= M55_USER_PRESET_FIRST) {
         const uint8_t slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
-        if (m55_user_patch_save(slot, &ui_patch) == 0) {
+        m55_saved_patch_t saved;
+        saved.dsp = ui_patch;
+        saved.aux = ui_aux;
+        if (m55_user_patch_save(slot, &saved) == 0) {
             user_save_ok = 1u;
             settings_save();
             text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
@@ -436,6 +451,8 @@ void app_init(void)
     m55_engine_init(&engine, 44100.0f);
     base_patch = engine.current_patch;
     ui_patch = engine.current_patch;
+    (void)m55_factory_aux_get(M55_INIT_PATCH_INDEX, &base_aux);
+    ui_aux = base_aux;
     settings_load();
     select_preset(preset_index, 1);
 }
