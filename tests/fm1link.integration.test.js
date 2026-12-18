@@ -33,7 +33,9 @@ const FM1LINK = require('../web/fm1link.js');
       value: { userAgent: 'Node.js test' },
     });
     const unsupported = await FM1LINK.connect();
-    assert.deepStrictEqual(unsupported, { ok: false, reason: 'nomidi' }, 'missing Web MIDI should be surfaced');
+    assert.strictEqual(unsupported.ok, false, 'missing Web MIDI should be surfaced');
+    assert.strictEqual(unsupported.reason, 'nomidi');
+    assert.strictEqual(unsupported.platform.engine, 'unknown', 'missing Web MIDI must not infer the browser engine');
 
     Object.defineProperty(global, 'navigator', {
       configurable: true,
