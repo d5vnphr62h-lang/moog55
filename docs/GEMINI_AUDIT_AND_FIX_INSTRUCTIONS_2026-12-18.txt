@@ -20,7 +20,7 @@ Independently verify the supplied technical audit against the actual repository,
 
 A. PR #54 — REVIEW THE ACTUAL DIFF
 - Inspect the complete PR #54 diff against its base, not only the PR description.
-- Review web/fm1link.js, web/ui.js, tests/fm1link.autoselect.test.js, tests/fm1link.integration.test.js, the standalone bundle, and relevant docs.
+- Review web/fm1link.js, web/ui.js, web/audio.js, web/transport.js, web/m55-worklet.js, web/model.js, web/lcd.js, tests/fm1link.autoselect.test.js, tests/fm1link.integration.test.js, tests/engine.test.js, tests/transport.test.js, tests/patches.test.js, the standalone bundle, and relevant docs.
 - Check first-run 0/1/2 input selection, persisted explicit selection including explicit no-input, later-arriving second input, disconnect/reconnect of selected input, no silent failover, handler ownership and duplicate event delivery.
 - Check platform capability detection: navigator.requestMIDIAccess is authoritative; user-agent must not be used to infer the rendering engine or actual Web MIDI support.
 - Report any remaining gaps in note ownership, output-route capture, duplicate delivery, echo prevention and critical release behaviour. Do not claim RESYNC exists unless concrete implementation is found.
@@ -36,7 +36,7 @@ B. TEST-RUNNER CORRECTNESS — HIGH PRIORITY
 
 C. DSP / 911 — REVIEW THE NEW DUAL-ENVELOPE IMPLEMENTATION
 - Review engine-c/m55_dsp.h/.c, engine-c/modules/m55_911.c/.h, web/m55-worklet.js, web/model.js, web/lcd.js, web/ui.js, web/audio.js, tests/engine.test.js, tests/patches.test.js, tests/parity_dump_911.c, tests/parity_911.js and tests/fixtures/dual911.schema2.json.
-- The candidate branch introduces ABI v3 fields, M55_ENV_MODEL_DUAL_911, EG2 source routing, schema-2 patch parameters egA/egB, independent per-voice contour states, separate meter channels and a synthetic schema-2 fixture. Check this end-to-end implementation carefully; do not assume it is correct because tests were added.
+- The candidate branch introduces ABI v3 dual-envelope fields plus ABI v4 owner_id events, M55_ENV_MODEL_DUAL_911, EG2 source routing, schema-2 patch parameters egA/egB and explicit params.vcaEnv selection (EG-A / EG-B / NONE), independent per-voice contour states, separate meter channels and a synthetic schema-2 fixture. Check this end-to-end implementation carefully; do not assume it is correct because tests were added.
 - Check the 1 ms trigger pulse/retrigger edge behaviour for repeated Note On while a voice remains gated, gate-off/release, voice stealing, panic, patch switches, poly/mono, EG-A -> VCF and EG-B -> VCA.
 - Verify C and JS semantics, inspect the sample-by-sample dual 911 parity gate in tests/parity_dump_911.c + tests/parity_911.js, and check that all C build, sanitizer, parity and performance targets link modules/m55_911.c.
 - Confirm schema-1 patches retain the legacy ADSR path and all 13 existing product/test patches remain unchanged. The new schema-2 fixture must remain test-only, not enter patches/*.json or the 12+4 product layout.
