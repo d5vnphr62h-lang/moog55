@@ -762,7 +762,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
         seq_ui_mode = (uint8_t)!seq_ui_mode;
         ++seq_toggle_count;
-        if (seq_ui_mode) { seq_cursor = 0u; text_copy(status_line, sizeof status_line, "SEQ EDIT"); }
+        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 0u; text_copy(status_line, sizeof status_line, "SEQ EDIT"); }
         redraw = 1u;
     }
     if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
