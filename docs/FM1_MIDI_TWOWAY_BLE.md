@@ -120,6 +120,8 @@ The owner tests the web player on an FM-1 running either **stock firmware V16** 
 
 Do not infer the active firmware from the device name. Record the selected firmware/profile before interpreting MIDI captures. Stock V16 and RemoteFM1 results must never be merged into one protocol claim.
 
+For iOS, do not infer the browser engine from the user-agent either. Mainstream iOS browser apps commonly use WebKit, but sideloaded alternative-engine projects such as [Reynard](https://github.com/minh-ton/reynard-browser) exist. The FM1LINK platform helper therefore reports the engine as unknown and relies on runtime feature detection for Web MIDI.
+
 ## 6. Sources
 
 - M-VAVE FM-1 product page (stock V16 listing and USB-C / BLE-MIDI features): https://www.m-vave.com/product?id=fm-1
