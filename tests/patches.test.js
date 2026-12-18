@@ -87,8 +87,16 @@ t('macros resolve and change the engine patch', () => {
   }
 });
 t('every parameter: set(fromNorm) -> get round-trips inside range', () => {
-  for (const [k, d] of Object.entries(Mo.PARAMS)) { if (k.startsWith('cable:')) continue; const s = { patch: clone(patches[0]), step: 3 };
-    for (const n of [0, 0.5, 1]) { d.set(s, Mo.fromNorm(d, n)); const v = d.get(s); assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`); } }
+  const dual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  for (const [k, d] of Object.entries(Mo.PARAMS)) {
+    if (k.startsWith('cable:')) continue;
+    const schema2Only = k.startsWith('egA.') || k.startsWith('egB.') || k === 'vca.env';
+    const s = { patch: clone(schema2Only ? dual : patches[0]), step: 3 };
+    for (const n of [0, 0.5, 1]) {
+      d.set(s, Mo.fromNorm(d, n)); const v = d.get(s);
+      assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`);
+    }
+  }
 });
 
 t('schema-2 dual 911 fixture validates and routes EG-A to VCF plus EG-B to VCA', () => {
