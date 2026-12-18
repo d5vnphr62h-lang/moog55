@@ -544,7 +544,8 @@ const M55 = (() => {
   const WAVE = { SINE: 0, TRIANGLE: 1, SAW: 2, RECT: 3, COUNT: 4 };
   const NOISE = { WHITE: 0, PINK: 1, COUNT: 2 };
   const ENV = { IDLE: 0, ATTACK: 1, DECAY: 2, SUSTAIN: 3, RELEASE: 4 };
-  const SRC = { VCO1: 0, VCO2: 1, VCO3: 2, LFO: 3, EG1: 4, NOISE: 5, VCF: 6, TRIG1: 7, EXT1: 8, EXT2: 9, COUNT: 10 };
+  const SRC = { VCO1: 0, VCO2: 1, VCO3: 2, LFO: 3, EG1: 4, NOISE: 5, VCF: 6, TRIG1: 7, EXT1: 8, EXT2: 9, EG2: 10, COUNT: 11 };
+  const ENV_MODEL = { LEGACY_ADSR: 0, DUAL_911: 1 };
   const DST = { VCO1_1V: 0, VCO1_FM: 1, VCO2_1V: 2, VCO2_FM: 3, VCO3_1V: 4, VCF_CUT: 5, VCA: 6, LFO_RATE: 7, COUNT: 8 };
   const SIG = { AUDIO: 0, CV: 1, GATE: 2, TRIGGER: 3, COUNT: 4 };
   const TWO_PI = 2 * Math.PI;
@@ -612,8 +613,9 @@ const M55 = (() => {
       case SIG.CV:
         if (dst === DST.LFO_RATE) return src === SRC.LFO || src === SRC.EG1 || src === SRC.VCF || src === SRC.TRIG1 || src === SRC.EXT1 || src === SRC.EXT2 ||
                                          src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3;
-        return (src === SRC.LFO || src === SRC.EG1 || src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3 || src === SRC.VCF || src === SRC.EXT1 || src === SRC.EXT2) &&
-               (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCF_CUT || dst === DST.VCA);
+        return (src === SRC.LFO || src === SRC.EG1 || src === SRC.EG2 || src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3 || src === SRC.VCF || src === SRC.EXT1 || src === SRC.EXT2) &&
+               (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCF_CUT || dst === DST.VCA) &&
+               (src !== SRC.EG2 || dst === DST.VCA);
       case SIG.GATE:
       case SIG.TRIGGER:
         return (src === SRC.LFO || src === SRC.EG1 || src === SRC.TRIG1) &&
@@ -686,6 +688,9 @@ const M55 = (() => {
   function defaultPatch() {
     return sanitizePatch({
       name: 'M55_INIT', poly: true, octave: 0, master: 0.75,
+      envModel: ENV_MODEL.LEGACY_ADSR,
+      egA: { delay: 0, attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 },
+      egB: { delay: 0, attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 },
       wave: [WAVE.SAW, WAVE.TRIANGLE, WAVE.SINE], baseHz: [440, 440, 440], fine: [0, 0, 0], pw: [0.5, 0.5, 0.5], fmIndex: [0.25, 0.25, 0.25],
       lfoHz: 4, noise: NOISE.WHITE, attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25,
       cutoff: 1800, res: 0.25, vcaExp: true, vcaGain: 0.8,
@@ -705,6 +710,11 @@ const M55 = (() => {
     p.decay = clampF(+s.decay, 0.001, 10, 0.2);
     p.sustain = clampF(+s.sustain, 0, 1, 0);
     p.release = clampF(+s.release, 0.001, 10, 0.25);
+    p.envModel = s.envModel === ENV_MODEL.DUAL_911 ? ENV_MODEL.DUAL_911 : ENV_MODEL.LEGACY_ADSR;
+    const egA = s.egA || {}, egB = s.egB || {};
+    /* Quantize patch parameters to the native C float ABI before sample processing. */
+    p.egA = { delay: Math.fround(clampF(+egA.delay, 0, 10, 0)), attack: Math.fround(clampF(+egA.attack, 0, 10, p.attack)), decay: Math.fround(clampF(+egA.decay, 0, 10, p.decay)), sustain: Math.fround(clampF(+egA.sustain, 0, 1, p.sustain)), release: Math.fround(clampF(+egA.release, 0, 10, p.release)) };
+    p.egB = { delay: Math.fround(clampF(+egB.delay, 0, 10, 0)), attack: Math.fround(clampF(+egB.attack, 0, 10, p.attack)), decay: Math.fround(clampF(+egB.decay, 0, 10, p.decay)), sustain: Math.fround(clampF(+egB.sustain, 0, 1, p.sustain)), release: Math.fround(clampF(+egB.release, 0, 10, p.release)) };
     p.cutoff = clampF(+s.cutoff, 20, 18000, 1000);
     p.res = clampF(+s.res, 0, 0.96, 0);
     p.vcaExp = !!s.vcaExp;
@@ -742,7 +752,19 @@ const M55 = (() => {
 
   function newVoice() {
     return { phase: [0, 0, 0], prevOsc: [0, 0, 0], envLevel: 0, relStart: 0, stage: ENV.IDLE, note: 0, vel: 0, gate: false,
-             trigRem: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0 };
+             trigRem: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0,
+             egAState: new911State(), egBState: new911State(), egALevel: 0, egBLevel: 0 };
+  }
+  function voiceIdle(v, p) {
+    return !v.gate && (p.envModel === ENV_MODEL.DUAL_911
+      ? v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE
+      : v.stage === ENV.IDLE);
+  }
+  function ensureDual911(p) {
+    if (p.envModel === ENV_MODEL.DUAL_911) return;
+    p.envModel = ENV_MODEL.DUAL_911;
+    p.egA = Object.assign({}, p.egA || { delay: 0 }, { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
+    p.egB = Object.assign({}, p.egB || { delay: 0 }, { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
   }
 
   class Engine {
@@ -771,7 +793,7 @@ const M55 = (() => {
       let idx = 0;
       if (p.poly) {
         idx = -1;
-        for (let i = 0; i < MAX_VOICES; i++) if (!this.voices[i].gate && this.voices[i].stage === ENV.IDLE) { idx = i; break; }
+        for (let i = 0; i < MAX_VOICES; i++) if (voiceIdle(this.voices[i], p)) { idx = i; break; }
         if (idx < 0) { /* D2: oldest releasing voice first, else oldest held */
           let best = -1;
           for (let i = 0; i < MAX_VOICES; i++) {
@@ -783,12 +805,14 @@ const M55 = (() => {
         }
       }
       const v = this.voices[idx];
-      if (v.stage === ENV.IDLE) { v.s = [0, 0, 0, 0]; v.fbPrev = v.inPrev = v.outPrev = 0; v.phase = [0, 0, 0]; v.prevOsc = [0, 0, 0]; v.envLevel = 0; }
+      const wasIdle = voiceIdle(v, p);
+      if (wasIdle) { v.s = [0, 0, 0, 0]; v.fbPrev = v.inPrev = v.outPrev = 0; v.phase = [0, 0, 0]; v.prevOsc = [0, 0, 0]; v.envLevel = 0; }
       /* D3: do not reset envLevel when stealing/retriggering */
       /* glide (portamento): mono glides from the last pitch, poly only when a voice is stolen */
       if (!(p.glide > 0) || !v.pitchSet || (p.poly && v.stage === ENV.IDLE)) v.pitch = note;
       v.pitchSet = true;
       v.note = note; v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
+      if (p.envModel === ENV_MODEL.DUAL_911 && wasIdle) { v.egAState = new911State(); v.egBState = new911State(); v.egALevel = v.egBLevel = 0; }
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
     }
@@ -861,7 +885,8 @@ const M55 = (() => {
           if (c.dst !== DST.LFO_RATE) continue;
           let src = 0;
           switch (c.src) {
-            case SRC.EG1: src = v0.envLevel; break;
+            case SRC.EG1: src = p.envModel === ENV_MODEL.DUAL_911 ? v0.egALevel : v0.envLevel; break;
+            case SRC.EG2: src = v0.egBLevel; break;
             case SRC.LFO: src = this.lfoPrev; break;
             case SRC.VCF: src = v0.outPrev; break;
             case SRC.TRIG1: src = v0.trigRem ? 1 : 0; break;
@@ -880,10 +905,14 @@ const M55 = (() => {
         let mix = 0, mixL = 0, mixR = 0, active = 0;
         for (let vi = 0; vi < vlimit; vi++) {
           const v = this.voices[vi];
-          const env = this.envStep(v, dt);
           const trig = v.trigRem ? 1 : 0;
           if (v.trigRem) v.trigRem--;
-          if (v.stage === ENV.IDLE && !v.gate) continue;
+          const dual911 = p.envModel === ENV_MODEL.DUAL_911;
+          const env = dual911 ? 0 : this.envStep(v, dt);
+          const egA = dual911 ? process911(v.egAState, p.egA, v.gate, trig > 0, Math.fround(dt)) : env;
+          const egB = dual911 ? process911(v.egBState, p.egB, v.gate, trig > 0, Math.fround(dt)) : env;
+          v.egALevel = egA; v.egBLevel = egB;
+          if (dual911 ? (!v.gate && v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE) : (v.stage === ENV.IDLE && !v.gate)) continue;
           active++;
           let cv0 = 0, cv1 = 0, cv2 = 0, fm0 = 0, fm1 = 0, cutMod = 0, gainMod = 0;
           for (const c of cables) {
@@ -891,7 +920,7 @@ const M55 = (() => {
             let src;
             switch (c.src) {
               case SRC.VCO1: src = v.prevOsc[0]; break; case SRC.VCO2: src = v.prevOsc[1]; break; case SRC.VCO3: src = v.prevOsc[2]; break;
-              case SRC.LFO: src = lfo; break; case SRC.EG1: src = env; break; case SRC.NOISE: src = noise; break;
+              case SRC.LFO: src = lfo; break; case SRC.EG1: src = egA; break; case SRC.EG2: src = egB; break; case SRC.NOISE: src = noise; break;
               case SRC.VCF: src = v.outPrev; break; case SRC.TRIG1: src = trig; break;
               case SRC.EXT1: src = this.ext[0]; break; case SRC.EXT2: src = this.ext[1]; break; default: continue;
             }
@@ -918,7 +947,7 @@ const M55 = (() => {
           sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = vca902(p.vcaGain, env, v.vel, gainMod, p.vcaExp);
+          let gain = vca902(p.vcaGain, dual911 ? egB : env, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           const voiceSample = filtered * gain;
           mix += voiceSample;
@@ -943,7 +972,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, ENV_MODEL, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
@@ -1017,7 +1046,8 @@ const M55 = (() => {
   const WAVE = { SINE: 0, TRIANGLE: 1, SAW: 2, RECT: 3, COUNT: 4 };
   const NOISE = { WHITE: 0, PINK: 1, COUNT: 2 };
   const ENV = { IDLE: 0, ATTACK: 1, DECAY: 2, SUSTAIN: 3, RELEASE: 4 };
-  const SRC = { VCO1: 0, VCO2: 1, VCO3: 2, LFO: 3, EG1: 4, NOISE: 5, VCF: 6, TRIG1: 7, EXT1: 8, EXT2: 9, COUNT: 10 };
+  const SRC = { VCO1: 0, VCO2: 1, VCO3: 2, LFO: 3, EG1: 4, NOISE: 5, VCF: 6, TRIG1: 7, EXT1: 8, EXT2: 9, EG2: 10, COUNT: 11 };
+  const ENV_MODEL = { LEGACY_ADSR: 0, DUAL_911: 1 };
   const DST = { VCO1_1V: 0, VCO1_FM: 1, VCO2_1V: 2, VCO2_FM: 3, VCO3_1V: 4, VCF_CUT: 5, VCA: 6, LFO_RATE: 7, COUNT: 8 };
   const SIG = { AUDIO: 0, CV: 1, GATE: 2, TRIGGER: 3, COUNT: 4 };
   const TWO_PI = 2 * Math.PI;
@@ -1085,8 +1115,9 @@ const M55 = (() => {
       case SIG.CV:
         if (dst === DST.LFO_RATE) return src === SRC.LFO || src === SRC.EG1 || src === SRC.VCF || src === SRC.TRIG1 || src === SRC.EXT1 || src === SRC.EXT2 ||
                                          src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3;
-        return (src === SRC.LFO || src === SRC.EG1 || src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3 || src === SRC.VCF || src === SRC.EXT1 || src === SRC.EXT2) &&
-               (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCF_CUT || dst === DST.VCA);
+        return (src === SRC.LFO || src === SRC.EG1 || src === SRC.EG2 || src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3 || src === SRC.VCF || src === SRC.EXT1 || src === SRC.EXT2) &&
+               (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCF_CUT || dst === DST.VCA) &&
+               (src !== SRC.EG2 || dst === DST.VCA);
       case SIG.GATE:
       case SIG.TRIGGER:
         return (src === SRC.LFO || src === SRC.EG1 || src === SRC.TRIG1) &&
@@ -1159,6 +1190,9 @@ const M55 = (() => {
   function defaultPatch() {
     return sanitizePatch({
       name: 'M55_INIT', poly: true, octave: 0, master: 0.75,
+      envModel: ENV_MODEL.LEGACY_ADSR,
+      egA: { delay: 0, attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 },
+      egB: { delay: 0, attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25 },
       wave: [WAVE.SAW, WAVE.TRIANGLE, WAVE.SINE], baseHz: [440, 440, 440], fine: [0, 0, 0], pw: [0.5, 0.5, 0.5], fmIndex: [0.25, 0.25, 0.25],
       lfoHz: 4, noise: NOISE.WHITE, attack: 0.01, decay: 0.2, sustain: 0.7, release: 0.25,
       cutoff: 1800, res: 0.25, vcaExp: true, vcaGain: 0.8,
@@ -1178,6 +1212,11 @@ const M55 = (() => {
     p.decay = clampF(+s.decay, 0.001, 10, 0.2);
     p.sustain = clampF(+s.sustain, 0, 1, 0);
     p.release = clampF(+s.release, 0.001, 10, 0.25);
+    p.envModel = s.envModel === ENV_MODEL.DUAL_911 ? ENV_MODEL.DUAL_911 : ENV_MODEL.LEGACY_ADSR;
+    const egA = s.egA || {}, egB = s.egB || {};
+    /* Quantize patch parameters to the native C float ABI before sample processing. */
+    p.egA = { delay: Math.fround(clampF(+egA.delay, 0, 10, 0)), attack: Math.fround(clampF(+egA.attack, 0, 10, p.attack)), decay: Math.fround(clampF(+egA.decay, 0, 10, p.decay)), sustain: Math.fround(clampF(+egA.sustain, 0, 1, p.sustain)), release: Math.fround(clampF(+egA.release, 0, 10, p.release)) };
+    p.egB = { delay: Math.fround(clampF(+egB.delay, 0, 10, 0)), attack: Math.fround(clampF(+egB.attack, 0, 10, p.attack)), decay: Math.fround(clampF(+egB.decay, 0, 10, p.decay)), sustain: Math.fround(clampF(+egB.sustain, 0, 1, p.sustain)), release: Math.fround(clampF(+egB.release, 0, 10, p.release)) };
     p.cutoff = clampF(+s.cutoff, 20, 18000, 1000);
     p.res = clampF(+s.res, 0, 0.96, 0);
     p.vcaExp = !!s.vcaExp;
@@ -1215,7 +1254,19 @@ const M55 = (() => {
 
   function newVoice() {
     return { phase: [0, 0, 0], prevOsc: [0, 0, 0], envLevel: 0, relStart: 0, stage: ENV.IDLE, note: 0, vel: 0, gate: false,
-             trigRem: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0 };
+             trigRem: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0,
+             egAState: new911State(), egBState: new911State(), egALevel: 0, egBLevel: 0 };
+  }
+  function voiceIdle(v, p) {
+    return !v.gate && (p.envModel === ENV_MODEL.DUAL_911
+      ? v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE
+      : v.stage === ENV.IDLE);
+  }
+  function ensureDual911(p) {
+    if (p.envModel === ENV_MODEL.DUAL_911) return;
+    p.envModel = ENV_MODEL.DUAL_911;
+    p.egA = Object.assign({}, p.egA || { delay: 0 }, { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
+    p.egB = Object.assign({}, p.egB || { delay: 0 }, { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
   }
 
   class Engine {
@@ -1244,7 +1295,7 @@ const M55 = (() => {
       let idx = 0;
       if (p.poly) {
         idx = -1;
-        for (let i = 0; i < MAX_VOICES; i++) if (!this.voices[i].gate && this.voices[i].stage === ENV.IDLE) { idx = i; break; }
+        for (let i = 0; i < MAX_VOICES; i++) if (voiceIdle(this.voices[i], p)) { idx = i; break; }
         if (idx < 0) { /* D2: oldest releasing voice first, else oldest held */
           let best = -1;
           for (let i = 0; i < MAX_VOICES; i++) {
@@ -1256,12 +1307,14 @@ const M55 = (() => {
         }
       }
       const v = this.voices[idx];
-      if (v.stage === ENV.IDLE) { v.s = [0, 0, 0, 0]; v.fbPrev = v.inPrev = v.outPrev = 0; v.phase = [0, 0, 0]; v.prevOsc = [0, 0, 0]; v.envLevel = 0; }
+      const wasIdle = voiceIdle(v, p);
+      if (wasIdle) { v.s = [0, 0, 0, 0]; v.fbPrev = v.inPrev = v.outPrev = 0; v.phase = [0, 0, 0]; v.prevOsc = [0, 0, 0]; v.envLevel = 0; }
       /* D3: do not reset envLevel when stealing/retriggering */
       /* glide (portamento): mono glides from the last pitch, poly only when a voice is stolen */
       if (!(p.glide > 0) || !v.pitchSet || (p.poly && v.stage === ENV.IDLE)) v.pitch = note;
       v.pitchSet = true;
       v.note = note; v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
+      if (p.envModel === ENV_MODEL.DUAL_911 && wasIdle) { v.egAState = new911State(); v.egBState = new911State(); v.egALevel = v.egBLevel = 0; }
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
     }
@@ -1334,7 +1387,8 @@ const M55 = (() => {
           if (c.dst !== DST.LFO_RATE) continue;
           let src = 0;
           switch (c.src) {
-            case SRC.EG1: src = v0.envLevel; break;
+            case SRC.EG1: src = p.envModel === ENV_MODEL.DUAL_911 ? v0.egALevel : v0.envLevel; break;
+            case SRC.EG2: src = v0.egBLevel; break;
             case SRC.LFO: src = this.lfoPrev; break;
             case SRC.VCF: src = v0.outPrev; break;
             case SRC.TRIG1: src = v0.trigRem ? 1 : 0; break;
@@ -1353,10 +1407,14 @@ const M55 = (() => {
         let mix = 0, mixL = 0, mixR = 0, active = 0;
         for (let vi = 0; vi < vlimit; vi++) {
           const v = this.voices[vi];
-          const env = this.envStep(v, dt);
           const trig = v.trigRem ? 1 : 0;
           if (v.trigRem) v.trigRem--;
-          if (v.stage === ENV.IDLE && !v.gate) continue;
+          const dual911 = p.envModel === ENV_MODEL.DUAL_911;
+          const env = dual911 ? 0 : this.envStep(v, dt);
+          const egA = dual911 ? process911(v.egAState, p.egA, v.gate, trig > 0, Math.fround(dt)) : env;
+          const egB = dual911 ? process911(v.egBState, p.egB, v.gate, trig > 0, Math.fround(dt)) : env;
+          v.egALevel = egA; v.egBLevel = egB;
+          if (dual911 ? (!v.gate && v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE) : (v.stage === ENV.IDLE && !v.gate)) continue;
           active++;
           let cv0 = 0, cv1 = 0, cv2 = 0, fm0 = 0, fm1 = 0, cutMod = 0, gainMod = 0;
           for (const c of cables) {
@@ -1364,7 +1422,7 @@ const M55 = (() => {
             let src;
             switch (c.src) {
               case SRC.VCO1: src = v.prevOsc[0]; break; case SRC.VCO2: src = v.prevOsc[1]; break; case SRC.VCO3: src = v.prevOsc[2]; break;
-              case SRC.LFO: src = lfo; break; case SRC.EG1: src = env; break; case SRC.NOISE: src = noise; break;
+              case SRC.LFO: src = lfo; break; case SRC.EG1: src = egA; break; case SRC.EG2: src = egB; break; case SRC.NOISE: src = noise; break;
               case SRC.VCF: src = v.outPrev; break; case SRC.TRIG1: src = trig; break;
               case SRC.EXT1: src = this.ext[0]; break; case SRC.EXT2: src = this.ext[1]; break; default: continue;
             }
@@ -1391,7 +1449,7 @@ const M55 = (() => {
           sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
-          let gain = vca902(p.vcaGain, env, v.vel, gainMod, p.vcaExp);
+          let gain = vca902(p.vcaGain, dual911 ? egB : env, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
           const voiceSample = filtered * gain;
           mix += voiceSample;
@@ -1416,7 +1474,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, ENV_MODEL, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
@@ -1498,16 +1556,20 @@ const M55MODEL = (() => {
     MIX:  { name: 'MIXER',     type: '984',  col: 2, row: 1 },
     LFO:  { name: 'LFO',       type: '921LF', col: 3, row: 0 },   /* a 921 in its low range; not a separate System 55 module */
     VCF:  { name: 'FILTER',    type: '904A', col: 3, row: 1 },
-    EG:   { name: 'ENVELOPE',  type: '911*', col: 3, row: 2 },   /* * = modelled as ADSR, not the 911 contour */
+    EG:   { name: 'ENV MODE',  type: '911*', col: 3, row: 2 },   /* legacy ADSR / dual 911 selector */
+    EGA:  { name: 'ENVELOPE A', type: '911', col: 2, row: 2 },
+    EGB:  { name: 'ENVELOPE B', type: '911', col: 4, row: 0 },
     VCA:  { name: 'AMP',       type: '902',  col: 4, row: 1 },
     FX:   { name: 'REVERB/FX', type: 'FX*',  col: 4, row: 2 },
     OUT:  { name: 'OUTPUT',    type: 'OUT',  col: 4, row: 3 },
   };
-  const MODULE_ORDER = ['VCO1', 'VCO2', 'VCO3', 'NOISE', 'MIX', 'VCF', 'EG', 'LFO', 'VCA', 'FX', 'KBD', 'SEQ', 'S960', 'ARP', 'OUT'];
+  const MODULE_ORDER = ['VCO1', 'VCO2', 'VCO3', 'NOISE', 'MIX', 'VCF', 'EG', 'EGA', 'EGB', 'LFO', 'VCA', 'FX', 'KBD', 'SEQ', 'S960', 'ARP', 'OUT'];
 
   /* ---------- patch-cable endpoints -> engine ids (these are the ONLY patchable cables) ---------- */
-  const SRC_MAP = { 'VCO1.OUT': SRC.VCO1, 'VCO2.OUT': SRC.VCO2, 'VCO3.OUT': SRC.VCO3, 'LFO.OUT': SRC.LFO, 'EG.OUT': SRC.EG1,
+  const SRC_MAP = { 'VCO1.OUT': SRC.VCO1, 'VCO2.OUT': SRC.VCO2, 'VCO3.OUT': SRC.VCO3, 'LFO.OUT': SRC.LFO,
+                    'EG.OUT': SRC.EG1, 'EGA.OUT': SRC.EG1, 'EGB.OUT': SRC.EG2,
                     'NOISE.OUT': SRC.NOISE, 'VCF.OUT': SRC.VCF, 'EG.TRIG': SRC.TRIG1,
+                    'EGA.TRIG': SRC.TRIG1, 'EGB.TRIG': SRC.TRIG1,
                     'S960.CV2': SRC.EXT1, 'S960.CV3': SRC.EXT2 };   /* 960 rows 2 and 3 as control voltages */
   const DST_MAP = { 'VCO1.CV': DST.VCO1_1V, 'VCO1.FM': DST.VCO1_FM, 'VCO2.CV': DST.VCO2_1V, 'VCO2.FM': DST.VCO2_FM, 'VCO3.CV': DST.VCO3_1V,
                     'VCF.CV': DST.VCF_CUT, 'VCA.CV': DST.VCA, 'LFO.RATE': DST.LFO_RATE };
@@ -1549,10 +1611,31 @@ const M55MODEL = (() => {
   def('vcf.lfo',    { label: 'LFO>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'LFO.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'LFO.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 1, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('vca.curve',  { label: 'CURVE',  mod: 'VCA', kind: 'enum', labels: ['LIN', 'EXP'], min: 0, max: 1, get: s => s.patch.params.vcaExp ? 1 : 0, set: (s, v) => { s.patch.params.vcaExp = !!v; } });
-  def('eg.a', { label: 'ATTACK',  mod: 'EG', kind: 'log', min: 0.0005, max: 10, get: s => s.patch.params.attack,  set: (s, v) => { s.patch.params.attack = v; },  fmt: secs });
-  def('eg.d', { label: 'DECAY',   mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.decay,   set: (s, v) => { s.patch.params.decay = v; },   fmt: secs });
-  def('eg.s', { label: 'SUSTAIN', mod: 'EG', min: 0, max: 1,                     get: s => s.patch.params.sustain, set: (s, v) => { s.patch.params.sustain = v; }, fmt: v => Math.round(v * 100) + '%' });
-  def('eg.r', { label: 'RELEASE', mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.release, set: (s, v) => { s.patch.params.release = v; }, fmt: secs });
+  const legacyEg = p => ({ delay: 0, attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
+  const readEg = (s, which, field) => {
+    const p = s.patch.params, eg = p[which] || legacyEg(p);
+    return eg[field] === undefined ? (field === 'delay' ? 0 : p[field]) : eg[field];
+  };
+  const writeEg = (s, which, field, value) => {
+    const p = s.patch.params;
+    if (!p[which]) p[which] = legacyEg(p);
+    p[which][field] = value;
+    p.envModel = 1;
+  };
+  def('eg.model', { label: 'MODEL', mod: 'EG', kind: 'enum', labels: ['ADSR', '911 A/B'], min: 0, max: 1,
+    get: s => s.patch.params.envModel === 1 ? 1 : 0,
+    set: (s, v) => { const p = s.patch.params; p.envModel = v ? 1 : 0; if (p.envModel === 1) { if (!p.egA) p.egA = legacyEg(p); if (!p.egB) p.egB = legacyEg(p); } } });
+  def('eg.a', { label: 'ATTACK',  mod: 'EG', kind: 'log', min: 0.0005, max: 10, get: s => s.patch.params.attack,  set: (s, v) => { s.patch.params.envModel = 0; s.patch.params.attack = v; },  fmt: secs });
+  def('eg.d', { label: 'DECAY',   mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.decay,   set: (s, v) => { s.patch.params.envModel = 0; s.patch.params.decay = v; },   fmt: secs });
+  def('eg.s', { label: 'SUSTAIN', mod: 'EG', min: 0, max: 1,                     get: s => s.patch.params.sustain, set: (s, v) => { s.patch.params.envModel = 0; s.patch.params.sustain = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('eg.r', { label: 'RELEASE', mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.release, set: (s, v) => { s.patch.params.envModel = 0; s.patch.params.release = v; }, fmt: secs });
+  for (const [which, mod, prefix] of [['egA', 'EGA', 'ega'], ['egB', 'EGB', 'egb']]) {
+    def(prefix + '.delay',   { label: 'DELAY',   mod, kind: 'log', min: 0.001, max: 10, get: s => readEg(s, which, 'delay'),   set: (s, v) => writeEg(s, which, 'delay', v), fmt: secs });
+    def(prefix + '.attack',  { label: 'ATTACK',  mod, kind: 'log', min: 0.001, max: 10, get: s => readEg(s, which, 'attack'),  set: (s, v) => writeEg(s, which, 'attack', v), fmt: secs });
+    def(prefix + '.decay',   { label: 'DECAY',   mod, kind: 'log', min: 0.001, max: 10, get: s => readEg(s, which, 'decay'),   set: (s, v) => writeEg(s, which, 'decay', v), fmt: secs });
+    def(prefix + '.sustain', { label: 'SUSTAIN', mod, min: 0, max: 1, get: s => readEg(s, which, 'sustain'), set: (s, v) => writeEg(s, which, 'sustain', v), fmt: v => Math.round(v * 100) + '%' });
+    def(prefix + '.release', { label: 'RELEASE', mod, kind: 'log', min: 0.001, max: 10, get: s => readEg(s, which, 'release'), set: (s, v) => writeEg(s, which, 'release', v), fmt: secs });
+  }
   def('lfo.wave', { label: 'WAVE',  mod: 'LFO', kind: 'enum', labels: ['SIN', 'TRI', 'SAW', 'SQR'], min: 0, max: 3, get: s => s.patch.params.lfoWave, set: (s, v) => { s.patch.params.lfoWave = v; } });
   def('lfo.rate', { label: 'RATE',  mod: 'LFO', kind: 'log', min: 0.05, max: 40, get: s => s.patch.params.lfoHz, set: (s, v) => { s.patch.params.lfoHz = v; }, fmt: v => fx(v, v < 10 ? 2 : 1) + 'Hz' });
   def('lfo.pmd',  { label: 'PMD>VCO', mod: 'LFO', min: 0, max: 1, get: s => s.patch.params.lfoPitch, set: (s, v) => { s.patch.params.lfoPitch = v; }, fmt: v => Math.round(v * 100) + '%' });
@@ -1635,7 +1718,9 @@ const M55MODEL = (() => {
     NOISE: [['noise.level', 'noise.color']],
     MIX: [['vco1.level', 'vco2.level', 'vco3.level', 'noise.level']],
     VCF: [['vcf.cutoff', 'vcf.res', 'vcf.env', 'vcf.lfo']],
-    EG: [['eg.a', 'eg.d', 'eg.s', 'eg.r']],
+    EG: [['eg.model', 'eg.a', 'eg.d', 'eg.s'], ['eg.r']],
+    EGA: [['ega.delay', 'ega.attack', 'ega.decay', 'ega.sustain'], ['ega.release']],
+    EGB: [['egb.delay', 'egb.attack', 'egb.decay', 'egb.sustain'], ['egb.release']],
     LFO: [['lfo.wave', 'lfo.rate', 'lfo.pmd', 'lfo.amd']],
     VCA: [['vca.gain', 'vca.curve', 'vca.lfo']],
     FX: [['fx.rev.mix', 'fx.rev.decay', 'fx.dly.mix', 'fx.dly.time'], ['fx.dly.fb', 'fx.drive']],
@@ -1648,8 +1733,10 @@ const M55MODEL = (() => {
   /* pages of a module = its fixed pages + every patch cable that ends in or starts at it (4 per page) */
   function pagesFor(patch, mod) {
     const pages = (PAGES[mod] || []).map(pg => pg.slice());
-    const cs = patch.cables.filter(c => c.to.split('.')[0] === mod || c.from.split('.')[0] === mod)
-      .filter(c => !(c.from === 'EG.OUT' && c.to === 'VCF.CV') && !(c.from === 'LFO.OUT' && c.to === 'VCF.CV'))
+    const cs = patch.cables.filter(c => {
+      const fromMod = patch.params.envModel === 1 && c.from === 'EG.OUT' ? 'EGA' : c.from.split('.')[0];
+      return c.to.split('.')[0] === mod || fromMod === mod;
+    }).filter(c => !(c.from === 'EG.OUT' && c.to === 'VCF.CV') && !(c.from === 'LFO.OUT' && c.to === 'VCF.CV'))
       .map(c => { cableParam(c.from, c.to); return `cable:${c.from}>${c.to}`; });
     for (let i = 0; i < cs.length; i += 4) pages.push(cs.slice(i, i + 4));
     return pages;
@@ -1676,7 +1763,8 @@ const M55MODEL = (() => {
     if (p.noiseMix > 0) add('NOISE.OUT', 'MIX.IN', 'AUDIO', 'normal', Math.min(1, p.noiseMix), 'audio');
     add('MIX.OUT', 'VCF.IN', 'AUDIO', 'normal', 1, 'audio');
     add('VCF.OUT', 'VCA.IN', 'AUDIO', 'normal', 1, 'audio');
-    add('EG.OUT', 'VCA.CV', 'CV', 'normal', p.vcaGain, 'env');
+    if (p.envModel === 1) add('EGB.OUT', 'VCA.CV', 'CV', 'normal', 1, 'env');
+    else add('EG.OUT', 'VCA.CV', 'CV', 'normal', p.vcaGain, 'env');
     const fxOn = patch.fx.rev.mix > 0 || patch.fx.dly.mix > 0 || patch.fx.drive > 0;
     if (fxOn) { add('VCA.OUT', 'FX.IN', 'AUDIO', 'normal', 1, 'audio'); add('FX.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio'); }
     else add('VCA.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio');
@@ -1684,14 +1772,16 @@ const M55MODEL = (() => {
       if (src !== 'KBD' && !ctl[src]) continue;
       const trig = src === 'KBD' ? 'GATE' : 'TRIG', tt = src === 'KBD' ? 'GATE' : 'TRIGGER';
       for (let n = 1; n <= 3; n++) if (p.mix[n - 1] > 0) add(src === 'S960' ? 'S960.CV1' : `${src}.CV`, `VCO${n}.CV`, 'CV', 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
-      add(`${src}.${trig}`, 'EG.GATE', tt, 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
+      const gateTargets = p.envModel === 1 ? ['EGA.GATE', 'EGB.GATE'] : ['EG.GATE'];
+      for (const target of gateTargets) add(`${src}.${trig}`, target, tt, 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
     }
     if (p.lfoPitch > 0) for (let n = 1; n <= 3; n++) if (p.mix[n - 1] > 0) add('LFO.OUT', `VCO${n}.CV`, 'CV', 'depth', p.lfoPitch, 'lfo');
     if (p.lfoAmp > 0) add('LFO.OUT', 'VCA.CV', 'CV', 'depth', p.lfoAmp, 'lfo');
     for (const c of patch.cables) {
       if (!(c.amount !== 0)) continue;
       const live = c.from.startsWith('LFO') ? 'lfo' : c.from.startsWith('EG') ? 'env' : c.from.startsWith('S960') ? 'step' : 'audio';
-      add(c.from, c.to, c.type, 'patch', c.amount, live);
+      const displayFrom = p.envModel === 1 && c.from === 'EG.OUT' ? 'EGA.OUT' : c.from;
+      add(displayFrom, c.to, c.type, 'patch', c.amount, live);
     }
     return out;
   }
@@ -1700,6 +1790,7 @@ const M55MODEL = (() => {
     const s = new Set(patch.modules);
     if (patch.seq.kind === '960') s.add('S960');
     ['VCF', 'VCA', 'EG', 'MIX', 'OUT'].forEach(m => s.add(m));
+    if (patch.params.envModel === 1) { s.add('EGA'); s.add('EGB'); }
     for (const c of connections(patch, ctl)) { s.add(c.from.split('.')[0]); s.add(c.to.split('.')[0]); }
     for (let n = 0; n < 3; n++) if (patch.params.mix[n] > 0) s.add('VCO' + (n + 1));
     if (patch.params.noiseMix > 0) s.add('NOISE');
