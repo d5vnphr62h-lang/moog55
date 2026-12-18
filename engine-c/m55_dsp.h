@@ -35,7 +35,7 @@ typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M5
 typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
 typedef enum { M55_EVT_NOTE_ON=1, M55_EVT_NOTE_OFF=2, M55_EVT_PARAM=3, M55_EVT_BEND=4 /* value = semitones */, M55_EVT_EXT=5 /* param_id 0/1, value -1..1 */ } m55_evt_type_t;
 
-typedef struct { m55_evt_type_t type; uint8_t note, velocity; uint16_t param_id; float value; } m55_event_t;
+typedef struct { m55_evt_type_t type; uint8_t note, velocity; uint16_t param_id; uint32_t owner_id; float value; } m55_event_t;
 typedef struct { uint8_t src, dst; m55_sig_type_t sig_type; float amount; bool enabled; } m55_cable_t;
 typedef struct {
     char name[16]; bool poly_mode; int8_t octave_shift; float master_gain;
@@ -54,7 +54,7 @@ typedef struct {
 } m55_patch_t;
 typedef struct {
     float phase[3], prev_osc_sample[3], env_level, release_start_level, pitch; bool pitch_set;
-    m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate;
+    m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate; uint32_t owner_id;
     m55_911_state_t eg_a_state, eg_b_state; float eg_a_level, eg_b_level;
     uint32_t trig_samples_rem, age; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
 } m55_voice_t;
