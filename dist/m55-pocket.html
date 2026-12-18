@@ -1774,8 +1774,16 @@ const M55MODEL = (() => {
     return err;
   }
 
+  function presetBank(patches) {
+    if (!Array.isArray(patches)) throw new TypeError('patches must be an array');
+    const template = patches.find(p => p && p.id === 'init');
+    const factory = patches.filter(p => p && p.id !== 'init');
+    if (!template || factory.length !== 12) throw new Error('preset bank requires 12 factory patches plus the M55 INIT working template');
+    return { factory: factory.slice(), template: JSON.parse(JSON.stringify(template)), factoryCount: 12, userSlotCount: 4, totalSlots: 16, firstUserSlot: 13 };
+  }
+
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName, presetBank };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
 
@@ -2426,18 +2434,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  const BANK = Mo.presetBank(PATCHES), FACTORY_PATCHES = BANK.factory, INIT_TEMPLATE = BANK.template;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 
   /* GLO extras that are not part of a patch */
   Mo.PARAMS['glo.bend'] = { key: 'glo.bend', label: 'BEND', mod: 'KBD', kind: 'int', min: 1, max: 24, step: 1, get: s => s.g.bend, set: (s, v) => { s.g.bend = v; }, fmt: v => '±' + v + 'st' };
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
+    idx: -1, no: 0, patch: null, saveMode: false, saveTarget: 12, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
@@ -2449,15 +2458,40 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
-  function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+  function applyLoadedPatch(p, index, slotNumber, message) {
+    S.patch = p; S.idx = index; S.no = slotNumber; S.saveMode = false; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
-    flash(p.origin.status);
+    flash(message);
+  }
+  function loadPatch(i) {
+    i = (i + BANK.totalSlots) % BANK.totalSlots; stopTransport(); S.ctl.ARP = false;
+    let p, saved = false;
+    if (i < BANK.factoryCount) p = clone(FACTORY_PATCHES[i]);
+    else {
+      const key = 'm55.user.slot.' + (i + 1), raw = lsGet(key);
+      if (raw) { try { const q = JSON.parse(raw); if (!Mo.validate(q).length) { p = q; saved = true; } } catch (e) { /* ignore invalid slot data */ } }
+      if (!p) { p = clone(INIT_TEMPLATE); p.id = 'user-slot-' + (i + 1); p.name = 'USER ' + (i + 1); }
+    }
+    applyLoadedPatch(p, i, i + 1, i < BANK.factoryCount ? 'FACTORY ' + (i + 1) : (saved ? 'USER ' + (i + 1) : 'EMPTY USER ' + (i + 1)));
+  }
+  function loadWorkingTemplate() {
+    stopTransport(); S.ctl.ARP = false;
+    const p = clone(INIT_TEMPLATE); p.id = 'working-buffer'; p.name = 'M55 INIT';
+    applyLoadedPatch(p, -1, 0, 'WORKING TEMPLATE');
+  }
+  function saveUserPatch() {
+    const slot = S.saveTarget, slotNo = slot + 1, key = 'm55.user.slot.' + slotNo;
+    const existing = lsGet(key);
+    if (existing && typeof window.confirm === 'function' && !window.confirm('Overwrite user patch slot ' + slotNo + '?')) {
+      S.saveMode = false; flash('SAVE CANCELLED'); return;
+    }
+    const p = clone(S.patch); p.id = 'user-slot-' + slotNo;
+    if (!p.name || p.name === 'M55 INIT' || p.name === 'USER ' + slotNo) p.name = 'USER ' + slotNo;
+    const errors = Mo.validate(p);
+    if (errors.length) { S.saveMode = false; flash('INVALID PATCH'); return; }
+    if (!lsSet(key, JSON.stringify(p))) { S.saveMode = false; flash('SAVE FAILED'); return; }
+    applyLoadedPatch(p, slot, slotNo, 'SAVED USER ' + slotNo);
   }
   function selectedFm1OutputId() {
     const c = FM1LINK.state.cfg;
@@ -2645,7 +2679,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   });
   function encStep(name, dir) {
     setRot(name, (rot[name] || 0) + dir * 24);
-    if (name === 'presets') loadPatch(S.idx + dir);
+    if (name === 'presets') { if (S.saveMode) { S.saveTarget = clamp(S.saveTarget + dir, BANK.factoryCount, BANK.totalSlots - 1); flash('TARGET USER ' + (S.saveTarget + 1), 3000); } else loadPatch(S.idx + dir); }
     else if (name === 'select') turnSelect(dir);
     else if (name === 'algorithm' && S.mode === 'SEQ' && S.patch.seq.kind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
     else if (name === 'algorithm' && S.mode === 'SEQ') { const q = S.patch.seq; q.pat = (q.pat + dir + 16) % 16; flash('PATTERN ' + (q.pat + 1)); }
@@ -2661,8 +2695,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       return;
     }
     switch (fn) {
-      case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SEL': if (S.saveMode) { S.saveMode = false; flash('SAVE CANCELLED'); } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } } break;
+      case 'SAVE': if (!S.saveMode) { S.saveMode = true; S.saveTarget = S.idx >= BANK.factoryCount ? S.idx : BANK.factoryCount; flash('TARGET USER ' + (S.saveTarget + 1), 4000); } else saveUserPatch(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
@@ -2871,7 +2905,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   }
 
   /* ---------- start ---------- */
-  loadPatch(0);
+  loadWorkingTemplate();
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
