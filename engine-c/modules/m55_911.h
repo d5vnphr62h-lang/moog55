@@ -26,7 +26,7 @@ typedef struct {
     float level;
     float segment_start;
     float release_start;
-    double elapsed_s;
+    float elapsed_s;
     m55_911_stage_t stage;
     bool gate_prev;
     bool trigger_prev;
