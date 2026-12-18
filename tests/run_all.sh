@@ -46,6 +46,15 @@ node fm1link.test.js
 node fm1link.integration.test.js
 node diag.test.js
 node telemetry.test.js
+
+echo "== standalone webplayer build + committed bundle drift check =="
+(cd ..; python3 tools/build_standalone.py)
+if command -v git >/dev/null 2>&1; then
+  (cd ..; git diff --exit-code -- dist/m55-pocket.html) || {
+    echo "dist/m55-pocket.html is stale; rebuild and commit the standalone bundle"
+    exit 1
+  }
+fi
 if [ -f fm1link.autoselect.test.js ]; then
   node fm1link.autoselect.test.js
 else
@@ -55,7 +64,6 @@ node --input-type=module --check < ../infra/diagnostics-relay/worker.js
 
 echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
 if python3 -c "import playwright" 2>/dev/null; then
-  (cd ..; python3 tools/build_standalone.py)
   if python3 tests/ui_smoke.py web tests/build/shots > build/ui-smoke.out 2>&1; then
     tr -d '\n ' < build/ui-smoke.out
     echo
