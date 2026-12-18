@@ -933,10 +933,15 @@ const M55 = (() => {
         const mono = clampF(norm * p.master, -1, 1, 0);
         if (rightOut) {
           const voiceNorm = active ? 1 / Math.sqrt(active) : 0;
-          const dryL = clampF(mixL * voiceNorm * p.master, -1, 1, 0);
-          const dryR = clampF(mixR * voiceNorm * p.master, -1, 1, 0);
-          out[off + f] = dryL;
-          rightOut[off + f] = dryR;
+          /* Do not clip L/R independently: that breaks the mono fold-down
+           * when a polyphonic peak saturates only one side. */
+          const dryL = clampF(mixL * voiceNorm * p.master, -8, 8, 0);
+          const dryR = clampF(mixR * voiceNorm * p.master, -8, 8, 0);
+          const side = 0.5 * (dryR - dryL);
+          const sideLimit = 1 - Math.abs(mono);
+          const boundedSide = clampF(side, -sideLimit, sideLimit, 0);
+          out[off + f] = mono - boundedSide;
+          rightOut[off + f] = mono + boundedSide;
         } else out[off + f] = mono;
       }
     }
@@ -1406,10 +1411,15 @@ const M55 = (() => {
         const mono = clampF(norm * p.master, -1, 1, 0);
         if (rightOut) {
           const voiceNorm = active ? 1 / Math.sqrt(active) : 0;
-          const dryL = clampF(mixL * voiceNorm * p.master, -1, 1, 0);
-          const dryR = clampF(mixR * voiceNorm * p.master, -1, 1, 0);
-          out[off + f] = dryL;
-          rightOut[off + f] = dryR;
+          /* Do not clip L/R independently: that breaks the mono fold-down
+           * when a polyphonic peak saturates only one side. */
+          const dryL = clampF(mixL * voiceNorm * p.master, -8, 8, 0);
+          const dryR = clampF(mixR * voiceNorm * p.master, -8, 8, 0);
+          const side = 0.5 * (dryR - dryL);
+          const sideLimit = 1 - Math.abs(mono);
+          const boundedSide = clampF(side, -sideLimit, sideLimit, 0);
+          out[off + f] = mono - boundedSide;
+          rightOut[off + f] = mono + boundedSide;
         } else out[off + f] = mono;
       }
     }
