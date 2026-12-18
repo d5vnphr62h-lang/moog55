@@ -1,6 +1,7 @@
 # Patchbibliotheek (gegenereerd)
 
 > Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
+> 12 beschermde fabriekspatches; vier afzonderlijke gebruikersslots worden lokaal opgeslagen. M55 INIT is een aparte werkbuffer en telt niet als patchslot.
 > Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
 ## 01 LUCKY MAN — HISTORICAL
@@ -412,17 +413,13 @@ Style reconstruction: evolving sequence, layered oscillators, slow LFO, filter m
 | LFO.OUT | VCF.CV | CV | patch | +50% |
 | EG.OUT | VCF.CV | CV | patch | +40% |
 
-## 13 M55 INIT — INSPIRED
+## M55 INIT — WORKBUFFER
 
 Neutral starting patch
 
+**Rol:** aparte neutrale werkbuffer. Dit is geen fabrieksslot en neemt geen gebruikersslot in.
+
 **Speelgedrag:** Poly saw/triangle/sine with an envelope on the filter.
-
-**Bron:** —
-
-**Staat in de bron:** —
-
-**Reconstructiekeuzes:** all; v0.7: cutoff 1800 Hz -> 912 Hz en res 0.25 -> 0.21 behouden de toon van v0.6 na de filterkalibratie (zelfde echte filterhoek en terugkoppeling); niet beluisterd
 
 | van | naar | type | soort | diepte |
 |---|---|---|---|---|
@@ -446,6 +443,5 @@ Neutral starting patch
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +45% |
-
 
 Soorten: `patch` = kabel in de engine-patchlijst; `depth` = ingebouwde modulatiediepte (PMD/AMD); `normal` = vaste interne verbinding; `ctl` = toetsen/sequencer/arp → noteOn/gate.
