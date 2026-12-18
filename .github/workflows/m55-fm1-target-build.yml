@@ -2,6 +2,16 @@ name: M55 FM-1 target package
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - firmware/first-flashable-mvp-plan-2026-12-18
+    paths:
+      - "engine-c/**"
+      - "firmware/app/**"
+      - "firmware/build.sh"
+      - "firmware/sync_engine.py"
+      - "firmware/generate_factory_patches.py"
+      - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:
   contents: read
