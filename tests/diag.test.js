@@ -59,6 +59,11 @@ assert.equal(win.__M55_DIAG__.state.counts.midiOut, 1, 'MIDI output is observed'
 assert.equal(win.__M55_DIAG__.state.caps.isIOS, true, 'iOS is detected');
 assert.equal(win.__M55_DIAG__.state.caps.isChromeOnIOS, true, 'Chrome branding is reported without inferring Web MIDI');
 const report = JSON.parse(win.__M55_DIAG__.getReport('test'));
+const shareable = JSON.parse(win.__M55_DIAG__.getShareableReport('test'));
+assert.equal(shareable.caps.url, '[redacted]', 'copied report redacts full URL');
+assert.equal(shareable.caps.userAgent, '[redacted]', 'copied report redacts raw user agent');
+assert.equal(shareable.sharePrivacy.includes('MIDI port ID suffixes'), true, 'redaction is disclosed');
+assert.ok(!JSON.stringify(shareable.midi).includes('idSuffix'), 'copied report omits MIDI port ID suffixes');
 assert.equal(report.midi.state, 'available-not-connected', 'Web MIDI API exists but no FM1LINK access');
 assert.ok(report.limitations.some(x => x.includes('suspend')), 'iOS background limitation is explicit');
 console.log('M55 diagnostics tests: PASS');
