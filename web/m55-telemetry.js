@@ -15,7 +15,7 @@ function eventSummary(events){return (events||[]).slice(-60).map(e=>({t:Number(e
 data:e.data&&typeof e.data==='object'?{event:e.data.event&&typeof e.data.event==='object'?{type:e.data.event.type,on:e.data.event.on,note:e.data.event.note,vel:e.data.event.vel,ch:e.data.event.ch}:undefined,
 bytes:Array.isArray(e.data.bytes)?e.data.bytes.slice(0,16).map(n=>Number(n)&255):undefined,hex:typeof e.data.hex==='string'?e.data.hex.slice(0,64):typeof e.data.bytes==='string'?e.data.bytes.slice(0,64):undefined,
 state:typeof e.data.state==='string'?e.data.state.slice(0,24):undefined,reason:typeof e.data.reason==='string'?e.data.reason.slice(0,80):undefined,
-error:typeof e.data.error==='string'?e.data.error.slice(0,120):undefined,sentPorts:Number.isFinite(e.data.sentPorts)?e.data.sentPorts:undefined}:undefined}));}
+error:typeof e.data.error==='string'?e.data.error.slice(0,120):undefined,sentPorts:Number.isFinite(e.data.sentPorts)?e.data.sentPorts:undefined,autoSelected:typeof e.data.autoSelected==='boolean'?e.data.autoSelected:undefined,inputCount:Number.isFinite(e.data.inputCount)?e.data.inputCount:undefined,outputCount:Number.isFinite(e.data.outputCount)?e.data.outputCount:undefined}:undefined}));}
 function payload(reason){const r=diag?JSON.parse(diag.getReport('automatic telemetry')):{},c=r.caps||{},m=r.midi||{},l=window.FM1LINK&&window.FM1LINK.state;
 return {schema:'m55-pocket-diagnostic-v1',sessionId,timestamp:new Date().toISOString(),reason,platformInfo:platform(),
 runtime:{secureContext:!!c.secureContext,requestMIDIAccess:!!c.hasRequestMIDIAccess,midiState:String(m.state||'unknown'),
