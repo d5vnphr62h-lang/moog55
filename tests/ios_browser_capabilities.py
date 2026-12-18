@@ -65,7 +65,7 @@ class AudioBrowserContractTests(unittest.TestCase):
           });
         """)
         try:
-            page.locator("#start").click()
+            page.mouse.click(422, 195)
             page.wait_for_function("window.M55APP.S.started === true", timeout=10000)
             self.assertTrue(
                 page.evaluate("typeof A.capabilities === 'function'"),
@@ -98,6 +98,7 @@ class AudioBrowserContractTests(unittest.TestCase):
     def test_missing_audio_worklet_fails_cleanly(self):
         context, page = self.make_page("""
           const AC = window.AudioContext || window.webkitAudioContext;
+          window.AudioWorkletNode = undefined;
           Object.defineProperty(AC.prototype, 'audioWorklet', {
             configurable: true, get() { return undefined; }
           });
