@@ -285,7 +285,15 @@ const M55MODEL = (() => {
     return err;
   }
 
+  function presetBank(patches) {
+    if (!Array.isArray(patches)) throw new TypeError('patches must be an array');
+    const template = patches.find(p => p && p.id === 'init');
+    const factory = patches.filter(p => p && p.id !== 'init');
+    if (!template || factory.length !== 12) throw new Error('preset bank requires 12 factory patches plus the M55 INIT working template');
+    return { factory: factory.slice(), template: clone(template), factoryCount: 12, userSlotCount: 4, totalSlots: 16, firstUserSlot: 13 };
+  }
+
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName, presetBank };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
