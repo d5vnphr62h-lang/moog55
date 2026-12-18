@@ -318,6 +318,8 @@ static void cycle_wave(m55_wave_t *wave, int32_t turns)
     *wave = (m55_wave_t)next;
 }
 
+static void ensure_dual_eg(m55_patch_t *p);
+
 static void edit_parameter(uint8_t knob, int32_t turns)
 {
     m55_patch_t p;
