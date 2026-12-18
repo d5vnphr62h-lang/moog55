@@ -36,7 +36,7 @@ The current firmware branch now exposes a compact 240×240 parameter editor usin
 
 - **EDIT** toggles edit lock/unlock. K1–K4 detents are drained while locked so stale movement cannot be applied after unlocking.
 - **SEL** cycles eight pages: VCO1, VCO2, VCO3, MIX, VCF, EG, LFO and VCA/OUT.
-- **ENV**, **LFO** and **GLO** jump directly to their respective pages. **FX** explicitly reports that effects are not ported yet.
+- **ENV**, **LFO** and **GLO** jump directly to their respective pages. **B_FX** opens the FX page; a second press toggles to REVERB.
 - VCO pages: waveform, base frequency, pulse width and FM index.
 - MIX: VCO1/2/3 levels and noise mix. VCF: cutoff and resonance (K3/K4 reserved). EG: attack, decay, sustain, release. LFO: waveform, rate, PMD and AMD. VCA/OUT: curve, VCA gain, glide and master gain.
 - Frequency/time controls use bounded relative increments; all exposed parameters are clamped to defined ranges.
@@ -66,7 +66,7 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 - The scheduler processes at most one step per main-loop pass. If the main loop stalls by more than two step intervals it skips stale events rather than bursting catch-up notes. Unsigned deadline subtraction is wrap-safe for the bounded intervals.
 - Gate-off is scheduled in the main loop; note-offs have explicit source ownership and are also sent to USB/BLE MIDI. Repeated notes close the previous gate before reopening it. Stop/panic releases the active step note.
 - B_SEQ opens/closes the sequencer editor. ALGO selects one of 16 patterns; SELECT chooses one of 16 steps. On the step page K1 edits pitch, K2 toggles gate/rest, K3 toggles accent, and K4 changes pattern length. SEL switches to the settings page where K1–K4 edit tempo, rate, gate and swing.
-- REC captures physical-key note presses into the selected step and advances the cursor. PLAY/STOP starts/stops the pattern. This first recording pass is physical-key-only; MIDI input recording/quantization remains outstanding.
+- REC captures physical-key presses and external USB/BLE/TRS MIDI Note Ons into successive steps, including velocity-based accents, and advances the cursor. PLAY/STOP starts/stops the pattern. Quantization and note-duration/gate capture remain outstanding.
 - The Moog 960 uses a separate runtime from the digital 16-step pattern sequencer. It implements three 8-stage rows, 2/4/8 V ranges, NORMAL/SKIP/STOP, 8/16/24-stage chaining, row-1/2/3 pitch progression, row-2/3 internal CV sources, optional row-3 timing, 5 ms minimum gate and bounded no-burst recovery. It uses the existing 240×240 FM-1 screen and encoders. Host acceptance passes for KARN EVIL 9 playback, its two internal CV values and editor controls; the PI32v2 target package also compiles and packages successfully. Physical FM-1 behaviour is not yet validated.
 
 ## Native arpeggiator — first physical-key implementation
@@ -76,7 +76,7 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 - Physical held keys are transferred from direct-play ownership into arp ownership on enable and restored on disable. Separate output-note ownership prevents one local source from sending Note Off while another still owns the pitch. Stop/panic releases the active arp gate.
 - Host tests cover modes, limits, latch, deterministic UP ordering, stop release and mutual exclusion with the sequence editor.
 - External MIDI capture is now implemented for USB, BLE and TRS input. Each source/channel has independent per-note ownership; duplicate pitches from multiple sources remain held until the final source releases. MIDI notes already held when ARP starts are transferred into arp ownership and restored to direct-play ownership on stop. Physical and MIDI owners of the same pitch are reference-counted separately, including octave changes on a held physical key. Host acceptance covers source overlap, pre-held note transfer, stop restoration and octave changes. MIDI clock sync and latch persistence of runtime enabled/disabled state remain outstanding. Arp settings themselves are saved in schema-2 user patch state.
-- Host acceptance covers pattern mode, tempo persistence through USER slot save/reload, playback gate activation/release, and the 960 guard. The target build compiles and packages the scheduler; no PI32v2 timing measurement or physical FM-1 listening test exists yet.
+- Host acceptance covers pattern mode, tempo persistence through USER slot save/reload, playback gate activation/release, and the native 960 playback/CV path. The PI32v2 target package compiles and packages the scheduler; no PI32v2 runtime timing measurement or physical FM-1 listening test exists yet.
 
 ## Native drive, delay and reverb — first FX port implemented
 
