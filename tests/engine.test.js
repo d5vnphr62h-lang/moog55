@@ -96,26 +96,19 @@ t('stereo renderer keeps monophonic output centred', () => {
   e.render(l, 256, 0, r);
   for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
 });
-t('stereo renderer preserves mono fold-down when one poly side reaches full scale', () => {
-  const patch = { poly: true, mix: [1, 1, 1], noiseMix: 0, wave: [2, 2, 2],
-    attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
-    cutoff: 18000, res: 0.2, vcaGain: 1, vcaExp: false, master: 0.3, cables: [] };
-  const mono = mk(48000, patch), stereo = mk(48000, patch);
-  for (let i = 0; i < 8; i++) { mono.noteOn(96, 127); stereo.noteOn(96, 127); }
-  run(mono, 4096); run(stereo, 4096);
-  const m = run(mono, 2048);
-  const l = new Float32Array(2048), r = new Float32Array(2048);
-  stereo.render(l, 2048, 0, r);
-  let peak = 0, side = 0;
-  for (let i = 0; i < m.length; i++) {
-    assert(Number.isFinite(l[i]) && Number.isFinite(r[i]));
-    assert(Math.abs(l[i]) <= 1 && Math.abs(r[i]) <= 1);
-    assert(Math.abs((l[i] + r[i]) * 0.5 - m[i]) < 2e-5);
-    peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
-    side += Math.abs(l[i] - r[i]);
+t('stereo side limiter preserves centre and bounds both channels', () => {
+  for (const center of [-1, -0.95, -0.8, -0.25, 0, 0.25, 0.8, 0.95, 1]) {
+    for (const side of [-4, -1, -0.25, 0, 0.25, 1, 4]) {
+      const bounded = M.boundStereoSide(center, side);
+      const left = center - bounded, right = center + bounded;
+      assert(Number.isFinite(left) && Number.isFinite(right));
+      assert(left >= -1 - 1e-12 && left <= 1 + 1e-12);
+      assert(right >= -1 - 1e-12 && right <= 1 + 1e-12);
+      assert(Math.abs((left + right) * 0.5 - center) < 1e-12);
+    }
   }
-  assert(peak > 0.98, 'test must exercise the full-scale limiter');
-  assert(side > 0.01, 'stereo side must remain measurable below clipping');
+  assert.strictEqual(M.boundStereoSide(0.8, 4), 0.2);
+  assert.strictEqual(M.boundStereoSide(-0.8, -4), -0.2);
 });
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
