@@ -249,6 +249,24 @@ expect seq_gate 0
 tap SEQ
 wait 20
 
+# External MIDI Note On records a note, gate and accent into the active pattern while REC is enabled.
+tap SEQ
+wait 10
+tap REC
+wait 5
+midi USB 90 3C 78
+wait 10
+expect seq_cursor 1
+expect seq_step_note 60
+expect seq_step_gate 1
+expect seq_step_accent 1
+midi USB 80 3C 00
+wait 10
+tap REC
+wait 5
+tap SEQ
+wait 10
+
 # 960 factory patches are explicitly gated until the 960 engine is ported.
 turn PRESET 3
 wait 40
