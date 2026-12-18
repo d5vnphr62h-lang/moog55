@@ -25,7 +25,7 @@ const win = {
 };
 const fm1 = {
   state: {
-    access: null, cfg: { profile: 'stock', inputId: '', outputId: '' },
+    access: { inputs: new Map([['input-123456', { id: 'input-123456', name: 'Secret FM Device', manufacturer: 'Secret Maker', type: 'input', state: 'connected', connection: 'open' }]]), outputs: new Map([['output-123456', { id: 'output-123456', name: 'Secret FM Device Out', manufacturer: 'Secret Maker', type: 'output', state: 'connected', connection: 'open' }]]), sysexEnabled: false, onstatechange: null }, cfg: { profile: 'stock', inputId: '', outputId: '' },
     onEvent() { midiCalls.appEvent++; }, onChange() { midiCalls.appChange++; },
   },
   noteOn() { midiCalls.output++; return 1; },
@@ -58,12 +58,16 @@ assert.equal(win.__M55_DIAG__.state.counts.midiIn, 1, 'MIDI input is observed');
 assert.equal(win.__M55_DIAG__.state.counts.midiOut, 1, 'MIDI output is observed');
 assert.equal(win.__M55_DIAG__.state.caps.isIOS, true, 'iOS is detected');
 assert.equal(win.__M55_DIAG__.state.caps.isChromeOnIOS, true, 'Chrome branding is reported without inferring Web MIDI');
+win.__M55_DIAG__.logEvent('midi-in', 'midi_statechange', { name: 'Secret FM Device', manufacturer: 'Secret Maker', idSuffix: 'abcdef' });
 const report = JSON.parse(win.__M55_DIAG__.getReport('test'));
 const shareable = JSON.parse(win.__M55_DIAG__.getShareableReport('test'));
 assert.equal(shareable.caps.url, '[redacted]', 'copied report redacts full URL');
 assert.equal(shareable.caps.userAgent, '[redacted]', 'copied report redacts raw user agent');
-assert.equal(shareable.sharePrivacy.includes('MIDI port ID suffixes'), true, 'redaction is disclosed');
+assert.equal(shareable.sharePrivacy.includes('MIDI port names/manufacturers/IDs'), true, 'device-label redaction is disclosed');
+assert.ok(!JSON.stringify(shareable.midi).includes('Secret'), 'copied report redacts MIDI port names and manufacturers');
 assert.ok(!JSON.stringify(shareable.midi).includes('idSuffix'), 'copied report omits MIDI port ID suffixes');
+assert.ok(!JSON.stringify(shareable.recentEvents).includes('Secret'), 'copied report redacts device labels in event data');
+assert.ok(!JSON.stringify(shareable.recentEvents).includes('abcdef'), 'copied report redacts event ID suffixes');
 assert.equal(report.midi.state, 'available-not-connected', 'Web MIDI API exists but no FM1LINK access');
 assert.ok(report.limitations.some(x => x.includes('suspend')), 'iOS background limitation is explicit');
 console.log('M55 diagnostics tests: PASS');
