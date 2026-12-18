@@ -2,7 +2,7 @@
 
 Moog System 55-geïnspireerde synth als webapp met een **FM-1-paneel** (27 pianotoetsen, 240×240-scherm), 13 patches met echte kabels, arpeggiator en sequencer. Doel op termijn: firmware voor de M-VAVE FM-1.
 
-- **Starten:** open de bestaande GitHub Pages-webplayerlink of `dist/m55-pocket.html`; tik om audio te starten. Telefoon draaien: portret wordt automatisch gedraaid.
+- **Starten:** open https://d5vnphr62h-lang.github.io/moog55/ of `dist/m55-pocket.html`; tik om audio te starten. Telefoon draaien: portret wordt automatisch gedraaid.
 - **Bediening in het kort:** HOME = patchdiagram + 4 macro's · EDIT + SELECT = module kiezen · ENV/LFO/FX/GLO = pagina's · ARP: knop 4 op pagina 1 = aan/uit · SEQ: SELECT kiest stap, knop 1 = noot · PLAY/STOP = sequencer · REC = stap-opname met de toetsen · SEL = lijst van alle kabels · ALGORITHM = kabel kiezen · PRESETS = patch · SAVE = bewaar in deze browser. Volledige tabel: `docs/FM1_VS_M55_MAPPING.md`.
 - **Diagnostiek:** open DIAG rechtsonder voor iOS/browser-, audio- en FM1LINK MIDI RX/TX-logging. Copy JSON exporteert de laatste gebeurtenissen. iOS kan timers/audio in de achtergrond opschorten; continue achtergrondlogging wordt niet beloofd.
 - **Echte FM-1 aansluiten:** knop *FM-1 / MIDI* (desktop/Android met Web MIDI; USB-C of gekoppelde BLE-MIDI indien als MIDI-poort aangeboden). Op iPhone bepaalt de daadwerkelijke Web MIDI-API-beschikbaarheid de verbinding; Chrome en Safari gebruiken WebKit. DIAG toont dit expliciet. De touch-synth blijft onafhankelijk bruikbaar. USB/BLE/Wi-Fi op echte FM-1-hardware is nog niet gevalideerd. Zie `docs/FM1_VS_M55_MAPPING.md`.
