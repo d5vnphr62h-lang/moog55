@@ -1,14 +1,15 @@
 // First-use input auto-selection and platform detection (follow-up to PR #38 review).
 const assert = require('assert');
 const priorStorage = Object.getOwnPropertyDescriptor(global, 'localStorage');
-Object.defineProperty(global, 'localStorage', { configurable: true, value: { getItem: () => JSON.stringify({ inputChosen: 'false' }), setItem: () => {} } });
+Object.defineProperty(global, 'localStorage', { configurable: true, value: { getItem: () => JSON.stringify({ inputId: 42, inputChosen: 'false' }), setItem: () => {} } });
 const FM1LINK = require('../web/fm1link.js');
 if (priorStorage) Object.defineProperty(global, 'localStorage', priorStorage); else delete global.localStorage;
 const mkPort = (id, name, state) => ({ id, name, state: state || 'connected', onmidimessage: null, send() {} });
 const mkAccess = (ins, outs) => ({ inputs: new Map(ins.map(p => [p.id, p])), outputs: new Map((outs || []).map(p => [p.id, p])), onstatechange: null });
 let n = 0; const ok = (name) => { n++; console.log('ok  -', name); };
 assert.strictEqual(FM1LINK.state.cfg.inputChosen, false, 'invalid persisted inputChosen string is normalized to boolean false');
-ok('persisted inputChosen is validated as a boolean');
+assert.strictEqual(FM1LINK.state.cfg.inputId, '', 'non-string persisted inputId is normalized to empty');
+ok('persisted inputChosen and inputId are type-validated');
 const reset = () => { FM1LINK.state.cfg.inputId = ''; delete FM1LINK.state.cfg.inputChosen; FM1LINK.state.access = null; FM1LINK.state.boundInput = null; FM1LINK.state.boundHandler = null; };
 const withNav = async (acc, f) => {
   const prior = Object.getOwnPropertyDescriptor(global, 'navigator');
