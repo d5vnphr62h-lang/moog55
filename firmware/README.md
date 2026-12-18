@@ -12,14 +12,14 @@ From the repository root:
 
 ```sh
 # Compile and run the host simulator first (no Jieli device toolchain needed).
-firmware/build.sh --host
+sh firmware/build.sh --host
 
 # Run the scripted host acceptance tests.
 firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
 
 # For a device package, install the pinned JieLi toolchain and AC79 SDK first.
 firmware/.deps/fm1-base/tools/setup_toolchain.sh
-firmware/build.sh
+sh firmware/build.sh
 
 # The device package, if the target build passes, is:
 # firmware/app/build/m55pocket.fwsc
