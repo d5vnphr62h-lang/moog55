@@ -293,7 +293,13 @@ bool m55_engine_try_set_patch(m55_engine_t *e, const m55_patch_t *p) {
     const unsigned head = atomic_load_explicit(&e->patch_head, memory_order_relaxed);
     const unsigned tail = atomic_load_explicit(&e->patch_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_PATCH_QUEUE_CAP;
-    if (next == tail) { atomic_fetch_add_explicit(&e->dropped_patches, 1u, memory_order_relaxed); return false; }
+    if (next == tail) {
+        /* Single producer: relaxed load/store avoids PI32v2's unavailable
+         * fetch-add CAS helper while preserving the SPSC queue contract. */
+        const unsigned dropped = atomic_load_explicit(&e->dropped_patches, memory_order_relaxed);
+        atomic_store_explicit(&e->dropped_patches, dropped + 1u, memory_order_relaxed);
+        return false;
+    }
     e->patch_queue[head] = sanitize_patch(p);
     atomic_store_explicit(&e->patch_head, next, memory_order_release);
     return true;
@@ -310,7 +316,12 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
     const unsigned head = atomic_load_explicit(&e->evt_head, memory_order_relaxed);
     const unsigned tail = atomic_load_explicit(&e->evt_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_EVENT_QUEUE_CAP;
-    if (next == tail) { atomic_fetch_add_explicit(&e->dropped_events, 1u, memory_order_relaxed); return false; }
+    if (next == tail) {
+        /* Event queue has one producer; see the patch queue note above. */
+        const unsigned dropped = atomic_load_explicit(&e->dropped_events, memory_order_relaxed);
+        atomic_store_explicit(&e->dropped_events, dropped + 1u, memory_order_relaxed);
+        return false;
+    }
     e->evt_ring[head] = event;
     atomic_store_explicit(&e->evt_head, next, memory_order_release);
     return true;
