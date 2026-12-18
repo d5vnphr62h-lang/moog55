@@ -1,1 +1,1 @@
-Retry PI32v2 target package build after replacing the byte-sized panic atomic with a 32-bit atomic and declaring the BSP-provided memset. No flash operation is part of this job.
+Run PI32v2 target package after switching the panic flag to 32-bit atomic and declaring BSP memset. No flashing is performed.
