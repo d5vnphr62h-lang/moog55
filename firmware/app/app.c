@@ -302,10 +302,13 @@ static void edit_parameter(uint8_t knob, int32_t turns)
     const uint8_t vco = edit_page <= PAGE_VCO3 ? edit_page : 0u;
     if (!turns) return;
     if (edit_page == PAGE_FX) {
-        if (knob == 0u) {
-            ui_aux.fx.drive = fclamp(ui_aux.fx.drive + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f);
-            commit_ui_fx();
+        switch (knob) {
+        case 0: ui_aux.fx.drive = fclamp(ui_aux.fx.drive + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f); break;
+        case 1: ui_aux.fx.delay_mix = fclamp(ui_aux.fx.delay_mix + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f); break;
+        case 2: ui_aux.fx.delay_time = adjust_relative(ui_aux.fx.delay_time, turns, 0.01f, 1.2f); break;
+        case 3: ui_aux.fx.delay_feedback = fclamp(ui_aux.fx.delay_feedback + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 0.9f); break;
         }
+        commit_ui_fx();
         redraw = 1u;
         return;
     }
@@ -1190,9 +1193,9 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char 
         break;
     case PAGE_FX:
         if (knob == 0u) { text_copy(label, 8, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DELAY"); text_copy(value, 16, "NOT YET"); }
-        else if (knob == 2u) { text_copy(label, 8, "DLY TIME"); text_copy(value, 16, "NOT YET"); }
-        else { text_copy(label, 8, "REVERB"); text_copy(value, 16, "NOT YET"); }
+        else if (knob == 1u) { text_copy(label, 8, "DLY MIX"); value_text(ui_aux.fx.delay_mix, 2, value); }
+        else if (knob == 2u) { text_copy(label, 8, "DLY MS"); value_text(ui_aux.fx.delay_time * 1000.0f, 0, value); }
+        else { text_copy(label, 8, "FEEDBACK"); value_text(ui_aux.fx.delay_feedback, 2, value); }
         break;
     case PAGE_LFO:
         if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
@@ -1366,6 +1369,14 @@ int app_expect(const char *what, int *got)
         *got = (int)(ui_aux.fx.drive * 100.0f + 0.5f);
     else if (!strcmp(what, "fx_drive"))
         *got = (int)(engine.fx_current.drive * 100.0f + 0.5f);
+    else if (!strcmp(what, "delay_mix"))
+        *got = (int)(ui_aux.fx.delay_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "delay_feedback"))
+        *got = (int)(ui_aux.fx.delay_feedback * 100.0f + 0.5f);
+    else if (!strcmp(what, "delay_time_ms"))
+        *got = (int)(ui_aux.fx.delay_time * 1000.0f + 0.5f);
+    else if (!strcmp(what, "fx_delay_mix"))
+        *got = (int)(engine.fx_current.delay_mix * 100.0f + 0.5f);
     else if (!strcmp(what, "user_saved"))
         *got = user_save_ok;
     else if (!strcmp(what, "user_loaded"))
