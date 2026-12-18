@@ -50,7 +50,7 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 
 - **Target build passed** on the current firmware source in [Actions run 50330967183](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183), PR source head `5877bd5fbbba377f3864181ff422b31dca45f7ca`.
 - Development package identity: `FM-1_1200`; file size 616,895 bytes; SHA-256: `27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf`.
-- [Download the verified Actions artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183/artifacts/17242221299). The ZIP includes the `.fwsc`, `firmware.json`, SHA-256 manifest, size report and target disassembly. ZIP size: 643,112 bytes; ZIP SHA-256: `2544309eac6c1a14c3a6a22e08a06c2a22f1e7a5a18e62ccf6d4f1e0a6b0d7d1`.
+- [Download the verified Actions artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183/artifacts/17242221299). The ZIP includes the `.fwsc`, `firmware.json`, SHA-256 manifest, size report and target disassembly. ZIP size: 643,112 bytes; ZIP SHA-256: `254430888a304a4b4a0c7d342f433a1e869d345a2614fde3bfe481ede0ef6b12`.
 - The build proves compilation and packaging only. It does not prove a successful flash, boot, audio performance, USB/BLE operation, or GarageBand routing.
 - **Do not flash yet** until the physical FM-1 reports the matching identity `FM-1_1200`, a full-flash backup exists, and a recovery path is confirmed.
 - The target package's `firmware.json` is intentionally incomplete (author, licence, install, repository and screenshot metadata are not set); the release builder refuses this metadata state. This is a private development artifact, not a distributable release.
