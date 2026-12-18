@@ -175,6 +175,8 @@ const FM1LINK = (() => {
     if (autoSelected) refreshPorts();
     return { ok: true, ports: L.ports, outputs: L.outs, autoSelected };
   }
+  /* Stable owner identity for overlapping MIDI notes: channel is part of the key. */
+  const noteOwnerKey = (channel, note) => 'm' + (Number.isInteger(channel) ? channel : 0) + ':' + note;
   /* ---- output: a selected FM-1 port for device-directed notes, or explicit broadcast. ---- */
   function bytesFor(kind, ch, a, b) { const c = (ch - 1) & 15; return kind === 'on' ? [0x90 | c, a & 127, b & 127] : kind === 'off' ? [0x80 | c, a & 127, 0] : kind === 'cc' ? [0xb0 | c, a & 127, b & 127] : [0xc0 | c, a & 127]; }
   function send(bytes, onlyFm1, outputIdOverride, quiet) {
@@ -195,7 +197,7 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, noteOwnerKey, escapeHTML };
 })();
 if (typeof window !== 'undefined') window.FM1LINK = FM1LINK;
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
