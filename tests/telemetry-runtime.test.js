@@ -74,6 +74,7 @@ const api = win.__M55_TELEMETRY__;
   assert.equal(api.queueRead().length, 0, 'in-memory queue survives storage recovery and flushes');
 
   fetchMode = 'pending';
+  pendingSignals.length = 0;
   const inFlights = [api.send('revoke-in-flight-a'), api.send('revoke-in-flight-b')];
   await Promise.resolve();
   assert.equal(pendingSignals.length, 2, 'two concurrent telemetry sends can be in flight');
