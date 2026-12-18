@@ -176,7 +176,9 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     if (p->poly_mode) {
         index = -1;
         for (int i = 0; i < M55_MAX_VOICES; ++i) {
-            if (!e->voices[i].gate && e->voices[i].env_stage == M55_ENV_IDLE) { index = i; break; }
+            if (!e->voices[i].gate && (p->env_model == M55_ENV_MODEL_911_DUAL
+                ? (e->voices[i].eg_a_state.stage == M55_911_IDLE && e->voices[i].eg_b_state.stage == M55_911_IDLE)
+                : e->voices[i].env_stage == M55_ENV_IDLE)) { index = i; break; }
         }
         if (index < 0) { /* prefer the oldest voice that is already releasing, else the oldest held one */
             for (int i = 0; i < M55_MAX_VOICES; ++i)
@@ -188,7 +190,9 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
         }
     }
     m55_voice_t *v = &e->voices[index];
-    const bool was_idle = v->env_stage == M55_ENV_IDLE;
+    const bool was_idle = p->env_model == M55_ENV_MODEL_911_DUAL
+        ? (v->eg_a_state.stage == M55_911_IDLE && v->eg_b_state.stage == M55_911_IDLE)
+        : v->env_stage == M55_ENV_IDLE;
     if (was_idle) {
         reset_filter(v);
         memset(v->phase, 0, sizeof(v->phase));
@@ -296,6 +300,9 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     p.mix[0] = p.mix[1] = p.mix[2] = 1.0f;
     p.lfo_rate_hz = 4.0f; p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = 0.01f; p.env_decay_s = 0.2f; p.env_sustain = 0.7f; p.env_release_s = 0.25f;
+    p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    p.eg_a_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.01f, .decay_s=0.2f, .sustain=0.7f, .release_s=0.25f };
+    p.eg_b_params = p.eg_a_params;
     p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f;
     p.cable_count = 1; p.cables[0] = (m55_cable_t){ M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.45f, true };
     e->current_patch = sanitize_patch(&p);
