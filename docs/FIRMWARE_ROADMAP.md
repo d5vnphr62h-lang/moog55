@@ -217,4 +217,4 @@ Reasons:
 
 ### Current implementation status
 
-The first app scaffold is in `firmware/app/`. The source synchronizer copies the canonical `engine-c/` files into the app's generated DSP directory at build time; those copies are ignored by Git and are not an independent source of truth. `firmware/build.sh --host` is the first build gate. A device `.fwsc` is not accepted as flash-ready until the pinned target toolchain build, package hash, backup and recovery checks all pass.
+The first app scaffold is in `firmware/app/`. The source synchronizer copies the canonical `engine-c/` files into the app's generated DSP directory at build time; those copies are ignored by Git and are not an independent source of truth. The pinned fm1-base host build and scripted note-ownership/preset tests passed in GitHub Actions run [50326404081](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081). Its 0.6% render figure is host-CPU-only and is not a target performance claim. A device `.fwsc` is not accepted as flash-ready until the pinned target toolchain build, package hash, memory/render-budget review, backup and recovery checks all pass.
