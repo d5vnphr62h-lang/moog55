@@ -431,7 +431,7 @@ static void seq_input(void)
 {
     int32_t turns;
     m55_seq_config_t *seq = &ui_aux.seq;
-    m55_seq_pattern_t *pattern = &seq->patterns[seq->pattern];
+    m55_seq_pattern_t *pattern;
     turns = plat_enc(EN_ALGO);
     if (turns) {
         int32_t next = ((int32_t)seq->pattern + turns) % (int32_t)M55_SEQ_PATTERN_COUNT;
@@ -440,6 +440,7 @@ static void seq_input(void)
         seq_cursor = 0u;
         redraw = 1u;
     }
+    pattern = &seq->patterns[seq->pattern];
     turns = plat_enc(EN_SELECT);
     if (turns) {
         int32_t next = clamp((int32_t)seq_cursor + turns, 0, 15);
@@ -730,7 +731,7 @@ void app_input_only(void)
             const uint8_t velocity = (uint8_t)clamp((int32_t)touch_vel(k), 1, 127);
             key_note[k] = note;
             key_velocity[k] = velocity;
-            if (seq_ui_mode && seq_recording) {
+            if (seq_ui_mode && seq_recording && ui_aux.seq.kind == M55_SEQ_PATTERN) {
                 m55_seq_pattern_t *pat = &ui_aux.seq.patterns[ui_aux.seq.pattern];
                 m55_seq_step_t *st = &pat->steps[seq_cursor];
                 st->note = note;
