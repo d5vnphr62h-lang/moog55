@@ -52,7 +52,10 @@
   function saveUserPatch() {
     const slot = S.saveTarget, slotNo = slot + 1, key = 'm55.user.slot.' + slotNo;
     const existing = lsGet(key);
-    if (existing && typeof window.confirm === 'function' && !window.confirm('Overwrite user patch slot ' + slotNo + '?')) {
+    if (!Mo.confirmUserSlotOverwrite(existing, () => {
+      if (typeof window.confirm !== 'function') return false;
+      return window.confirm('Overwrite user patch slot ' + slotNo + '?');
+    })) {
       S.saveMode = false; flash('SAVE CANCELLED'); return;
     }
     const p = clone(S.patch); p.id = 'user-slot-' + slotNo;
