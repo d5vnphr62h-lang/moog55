@@ -20,10 +20,8 @@ typedef struct {
 static m55_engine_t engine PLAT_POOL;
 static float render_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
-/* PI32v2 provides lock-free 32-bit atomics; 8-bit atomic exchange pulls in an unavailable runtime helper. */
-/* A short platform interrupt lock hands the panic request to app_render.
- * PI32v2's compiler runtime does not provide __sync_lock_test_and_set_*
- * for C11 atomic_exchange; plat_lock is documented safe inside app_render. */
+/* Shared main-loop/audio-ISR panic flag. fm1-base documents plat_lock as
+ * nestable and safe inside app_render, including when interrupts are already off. */
 static volatile uint8_t panic_pending;
 static m55_patch_t base_patch;
 static settings_t settings;
