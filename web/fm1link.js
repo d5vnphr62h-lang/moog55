@@ -13,7 +13,7 @@
 'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
-  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
+  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1, inputChosen: false };
   const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
@@ -34,6 +34,7 @@ const FM1LINK = (() => {
   if (L.cfg.keyBase !== 53) L.cfg.keyBase = DEFAULT_CFG.keyBase;
   if (!Number.isInteger(L.cfg.noteChannel) || L.cfg.noteChannel < 1 || L.cfg.noteChannel > 16) L.cfg.noteChannel = DEFAULT_CFG.noteChannel;
   if (typeof L.cfg.inputId !== 'string') L.cfg.inputId = '';
+  if (typeof L.cfg.inputChosen !== 'boolean') L.cfg.inputChosen = DEFAULT_CFG.inputChosen;
   if (typeof L.cfg.outputId !== 'string') L.cfg.outputId = '';
   if (!Array.isArray(L.cfg.learned)) L.cfg.learned = [];
   L.cfg.learned = L.cfg.learned.filter(m => m && ['cc', 'note'].includes(m.src) && Number.isInteger(m.ch) && m.ch >= 1 && m.ch <= 16 && Number.isInteger(m.num) && m.num >= 0 && m.num <= 127 && canonicalTarget(m.name) && (m.mode == null || ['abs', 'rel', 'rel64'].includes(m.mode))).map(m => Object.assign({}, m, { name: canonicalTarget(m.name) }));
@@ -135,6 +136,12 @@ const FM1LINK = (() => {
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
     L.ports = inputs.map(inp => ({ id: portId(inp), name: String(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
     L.outs = outputs.map(out => ({ id: portId(out), name: String(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
+    /* First use only: select the sole connected FM-1 input. Never guess when multiple devices exist,
+     * and never override a deliberate choice (including the explicit empty/none selection). */
+    if (!L.cfg.inputId && !L.cfg.inputChosen) {
+      const candidates = inputs.filter(inp => isFm1(inp) && inp.state !== 'disconnected');
+      if (candidates.length === 1) { L.cfg.inputId = portId(candidates[0]); save(); }
+    }
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
     if (L.boundInput !== selected) detachInput();
     if (selected && !L.boundInput) {
@@ -149,7 +156,7 @@ const FM1LINK = (() => {
   function selectInput(id) {
     id = id == null ? '' : String(id);
     if (id && !L.ports.some(p => p.id === id && p.state !== 'disconnected')) return false;
-    L.cfg.inputId = id || ''; save(); refreshPorts(); return true;
+    L.cfg.inputId = id || ''; L.cfg.inputChosen = true; save(); refreshPorts(); return true;
   }
   function selectOutput(id) {
     id = id == null ? '' : String(id);
