@@ -2,6 +2,9 @@ name: M55 FM-1 target package
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:
   contents: read
