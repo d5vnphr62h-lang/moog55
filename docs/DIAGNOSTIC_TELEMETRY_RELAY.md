@@ -30,6 +30,7 @@ The browser sends only to the Worker. GitHub authentication happens server-side.
 - Automatic upload is OFF by default and is enabled only after an explicit confirmation.
 - The report includes session ID, timestamp, OS/browser/engine category, runtime capability flags, selected firmware profile, MIDI port counts, audio state, event counts and a bounded recent-event sample. MIDI event bytes can reveal played notes; the consent prompt says this explicitly.
 - It excludes the full URL, raw user-agent string, cookies, credentials, raw MIDI port IDs and GitHub tokens. The Worker independently rebuilds an allow-listed payload before writing it.
+- The user-facing **Copy JSON** report also redacts the full page URL, raw user-agent string and MIDI port ID suffixes before it can be shared. The in-memory diagnostic view may retain these values for local troubleshooting.
 - Uploads are asynchronous; a failure does not block audio or the MIDI UI. Up to five reports are retained locally for retry. Disabling consent clears the local pending queue.
 - Periodic reports are sent while the page is foregrounded. A best-effort `sendBeacon` is attempted on visibility/page exit. iOS may suspend JavaScript and cannot guarantee a final background upload.
 - The Worker uses a GitHub Contents API commit per report. Keep the logs repository private and apply Cloudflare rate limiting. GitHub API limits still apply.
