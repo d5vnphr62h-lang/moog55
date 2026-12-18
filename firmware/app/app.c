@@ -23,7 +23,6 @@ typedef struct {
 } settings_t;
 
 static m55_engine_t engine PLAT_POOL;
-static float render_buffer[APP_BLOCK] PLAT_POOL;
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
