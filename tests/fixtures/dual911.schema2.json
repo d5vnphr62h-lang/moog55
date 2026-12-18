@@ -89,7 +89,8 @@
       "decay": 0,
       "sustain": 0.5,
       "release": 0.2
-    }
+    },
+    "vcaEnv": "EG-B"
   },
   "cables": [
     {
