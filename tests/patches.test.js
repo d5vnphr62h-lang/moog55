@@ -104,6 +104,12 @@ t('schema-2 dual 911 fixture validates and routes EG-A to VCF plus EG-B to VCA',
   assert.deepStrictEqual(Mo.validate(dual), []);
   assert.strictEqual(Mo.toEngine(dual).envModel, '911');
   assert.strictEqual(Mo.toEngine(dual).vcaEnv, 'EG-B');
+  const vcfDual = { patch: JSON.parse(JSON.stringify(dual)), step: 0 };
+  Mo.PARAMS['vcf.env'].set(vcfDual, 0.6);
+  assert(vcfDual.patch.cables.some(x => x.from === 'EG-A.OUT' && x.to === 'VCF.CV'));
+  const vcfLegacy = { patch: JSON.parse(JSON.stringify(patches[0])), step: 0 };
+  Mo.PARAMS['vcf.env'].set(vcfLegacy, 0.6);
+  assert(vcfLegacy.patch.cables.some(x => x.from === 'EG.OUT' && x.to === 'VCF.CV'));
   const egA = JSON.parse(JSON.stringify(dual)); egA.params.vcaEnv = 'EG-A';
   assert(Mo.connections(egA, {}).some(x => x.from === 'EG-A.OUT' && x.to === 'VCA.CV'));
   const noEnv = JSON.parse(JSON.stringify(dual)); noEnv.params.vcaEnv = 'NONE';
