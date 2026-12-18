@@ -1769,6 +1769,8 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.s960.chain;
     else if (!strcmp(what, "s960_root"))
         *got = ui_aux.s960.root;
+    else if (!strcmp(what, "s960_clock_x100"))
+        *got = (int)(ui_aux.s960.clock * 100.0f + 0.5f);
     else if (!strcmp(what, "s960_row3_time"))
         *got = ui_aux.s960.row3_time;
     else if (!strcmp(what, "s960_cv1"))
