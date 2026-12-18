@@ -1,6 +1,6 @@
 # M55 Pocket webplayer ↔ firmware parity design
 
-**Status:** proposed design for owner review  
+**Status:** approved by project owner on 2026-12-19  
 **Date:** 2026-12-19  
 **Working branch:** `feat/webplayer-firmware-parity-2026-12-19`  
 **Baseline:** PR #88 head `a6ef6eec1df87a7cbb9b6aa83f6711842f0ef6a3`  
