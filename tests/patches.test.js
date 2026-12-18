@@ -20,8 +20,12 @@ const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(
 t('EG2 CV is accepted as an LFO-rate modulation source', () => {
   assert.strictEqual(M.cableCompatible(M.SRC.EG2, M.DST.LFO_RATE, M.SIG.CV), true);
 });
-t('13 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+t('12 factory patches plus one separate M55 INIT workbuffer', () => {
+  const factory = patches.filter(p => p.id !== 'init');
+  const init = patches.filter(p => p.id === 'init');
+  assert.strictEqual(factory.length, 12);
+  assert.strictEqual(init.length, 1);
+  assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('every patch is audible, finite and within [-1,1]', () => {
