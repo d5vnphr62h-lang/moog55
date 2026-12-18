@@ -110,6 +110,85 @@ const char *m55_factory_patch_name(unsigned index)
 """ % (",\n".join(rows), ", ".join('"%s"' % n for n, _, _ in patches))
     OUT.write_text(source, encoding="utf-8")
     print(f"generated {len(patches)} factory patches -> {OUT.relative_to(ROOT)}")
+    generate_aux()
+
+
+AUX_OUT = ROOT / "firmware" / "app" / "factory_aux.c"
+RATE = {"1/8": "M55_RATE_1_8", "1/16": "M55_RATE_1_16", "1/32": "M55_RATE_1_32"}
+ARP_MODE = {"UP": "M55_ARP_UP", "DOWN": "M55_ARP_DOWN", "INCL": "M55_ARP_INCL",
+            "EXCL": "M55_ARP_EXCL", "RAND": "M55_ARP_RAND", "ORDER": "M55_ARP_ORDER",
+            "REPEAT": "M55_ARP_REPEAT"}
+
+def generate_aux() -> None:
+    paths = sorted(PATCH_DIR.glob("[0-9][0-9]-*.json"))[:13]
+    if len(paths) != 13:
+        raise SystemExit(f"expected 12 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
+    rows = []
+    for path in paths:
+        patch = json.loads(path.read_text(encoding="utf-8"))
+        q = patch["seq"]
+        a = patch["arp"]
+        z = patch["s960"]
+        fx = patch["fx"]
+        if len(q["patterns"]) != 16:
+            raise SystemExit(f"{path.name}: expected 16 patterns")
+        pattern_rows = []
+        for pat in q["patterns"]:
+            steps = pat["steps"]
+            if not 1 <= int(pat["len"]) <= 16 or len(steps) != 16:
+                raise SystemExit(f"{path.name}: each pattern needs length 1..16 and exactly 16 steps")
+            step_rows = []
+            for st in steps:
+                note = int(st["n"])
+                if not 0 <= note <= 127:
+                    raise SystemExit(f"{path.name}: step note outside MIDI range")
+                step_rows.append("{ %d, %d, %d }" % (note, 1 if st["g"] else 0, 1 if st["a"] else 0))
+            pattern_rows.append("{ .length = %d, .steps = { %s } }" %
+                                (int(pat["len"]), ", ".join(step_rows)))
+        kind = "M55_SEQ_960" if q.get("kind") == "960" else "M55_SEQ_PATTERN"
+        if q["rate"] not in RATE or a["rate"] not in RATE or a["mode"] not in ARP_MODE:
+            raise SystemExit(f"{path.name}: unsupported rate or arpeggiator mode")
+        if not 30 <= int(q["bpm"]) <= 300 or not 30 <= int(a["bpm"]) <= 300:
+            raise SystemExit(f"{path.name}: tempo outside 30..300 BPM")
+        rows3 = ", ".join(c_array(row, cf) for row in z["rows"])
+        ranges = c_array(z["ranges"], cf)
+        stages = c_array(z["stage"], lambda v: str(int(v)))
+        row = """    {
+      .seq = { .bpm = %d, .rate = %s, .gate_percent = %d, .swing_percent = %d,
+        .pattern = %d, .kind = %s, .patterns = { %s } },
+      .arp = { .mode = %s, .octaves = %d, .rate = %s, .gate_percent = %d,
+        .swing_percent = %d, .bpm = %d, .latch = %d },
+      .s960 = { .rows = { %s }, .ranges = %s, .stage = %s, .chain = %d,
+        .clock = %s, .gate = %s, .root = %d, .row3_time = %d },
+      .fx = { .drive = %s, .delay_mix = %s, .delay_time = %s,
+        .delay_feedback = %s, .reverb_mix = %s, .reverb_decay = %s }
+    }""" % (
+        int(q["bpm"]), RATE[q["rate"]], round(float(q["gate"]) * 100), int(q["swing"]),
+        int(q["pat"]), kind, ", ".join(pattern_rows),
+        ARP_MODE[a["mode"]], int(a["oct"]), RATE[a["rate"]], round(float(a["gate"]) * 100),
+        int(a["swing"]), int(a["bpm"]), 1 if a["latch"] else 0,
+        rows3, ranges, stages, int(z["chain"]), cf(z["clock"]), cf(z["gate"]),
+        int(z["root"]), 1 if z["r3t"] else 0,
+        cf(fx["drive"]), cf(fx["dly"]["mix"]), cf(fx["dly"]["time"]),
+        cf(fx["dly"]["fb"]), cf(fx["rev"]["mix"]), cf(fx["rev"]["decay"])
+    )
+        rows.append(row)
+    source = """/* Generated from patches/01..13 JSON. Do not edit by hand.
+ * Contains sequencer, arpeggiator, 960 and FX metadata; unsupported DSP modules
+ * remain stored but are not executed by the current firmware. */
+#include "factory_aux.h"
+static const m55_patch_aux_t FACTORY_AUX[M55_FACTORY_AUX_COUNT] = {
+%s
+};
+bool m55_factory_aux_get(unsigned index, m55_patch_aux_t *out)
+{
+    if (!out || index >= M55_FACTORY_AUX_COUNT) return false;
+    *out = FACTORY_AUX[index];
+    return true;
+}
+""" % ",\n".join(rows)
+    AUX_OUT.write_text(source, encoding="utf-8")
+    print(f"generated {len(rows)} factory aux states -> {AUX_OUT.relative_to(ROOT)}")
 
 if __name__ == "__main__":
     main()
