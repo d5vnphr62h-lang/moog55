@@ -1307,6 +1307,10 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.seq.bpm;
     else if (!strcmp(what, "seq_gate"))
         *got = seq_gate_active;
+    else if (!strcmp(what, "arp_running"))
+        *got = arp_enabled;
+    else if (!strcmp(what, "arp_gate"))
+        *got = arp_gate_active;
     else
         return 0;
     return 1;
