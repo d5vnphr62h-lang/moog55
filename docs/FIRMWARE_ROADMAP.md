@@ -211,7 +211,7 @@ Reasons:
 - The FM-1 is 44.1 kHz with 256 frames per render block (about 5.8 ms). Keep the render path allocation-free and bounded.
 - The FM-1 PI32v2 FPU is float-only and the platform build does not link libm. The firmware app supplies a target-math prefix mapping the M55 float math calls to fm1-base's tested `fastmath.h`; host and device builds use the same math implementation.
 - Start with a conservative mono voice limit. Raise polyphony only after measuring worst-case target render time and CPU headroom on the physical FM-1.
-- MIDI input is polled on the platform main-loop input path and is the sole producer of the M55 SPSC event queue. The audio callback is its sole consumer.
+- MIDI input is polled on the platform main-loop input path and is the sole producer of the M55 SPSC event and patch queues. The audio callback is their sole consumer. Host builds use C11 atomics; the PI32v2 build uses aligned 32-bit volatile indices plus compiler barriers under an explicit single-core constraint (`cpu2 = false`). The panic flag uses fm1-base's nestable interrupt lock.
 - Track note ownership by source/port/channel/note plus the local key source. Emit an engine Note On only on the first owner and Note Off only after the final owner releases. If the bounded event queue cannot accept a Note Off, request an audio-thread panic/release rather than silently leaving a voice gated.
 - USB audio, USB MIDI and BLE-MIDI remain separate transports and are validated separately before combined use.
 
