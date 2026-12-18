@@ -294,6 +294,17 @@ static void test_dual_911_production_voice_path(void) {
     assert(dual.voices[0].eg_a_level > dual.voices[0].eg_b_level);
     assert(!dual.voices[0].gate);
 
+    /* Switching models while a note is held closes the gate and preserves a release tail. */
+    m55_engine_t switched; m55_engine_init(&switched, 48000.0f);
+    p = switched.current_patch; p.poly_mode = false; p.env_model = M55_ENV_MODEL_DUAL_911;
+    p.eg_a = (m55_911_params_t){ .attack_s=0.02f, .decay_s=0.0f, .sustain=1.0f, .release_s=0.2f };
+    p.eg_b = (m55_911_params_t){ .attack_s=0.02f, .decay_s=0.0f, .sustain=0.5f, .release_s=0.2f };
+    assert(m55_engine_try_set_patch(&switched, &p)); render(&switched, 1); note_on(&switched, 60); render(&switched, 2400);
+    p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    assert(m55_engine_try_set_patch(&switched, &p)); render(&switched, 1);
+    assert(!switched.voices[0].gate && switched.voices[0].env_stage == M55_ENV_RELEASE);
+    assert(switched.voices[0].env_level > 0.1f);
+
     /* Schema-1/default patches remain on the original ADSR code path. */
     m55_engine_t legacy; m55_engine_init(&legacy, 48000.0f);
     assert(legacy.current_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR);
