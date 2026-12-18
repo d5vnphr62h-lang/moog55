@@ -198,7 +198,8 @@ const LCD = (() => {
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
     ctx.fillStyle = C.box; ctx.fillRect(0, 0, 240, 16); ctx.strokeStyle = C.dim; ctx.strokeRect(0.5, 0.5, 239, 15); ctx.fillStyle = C.orangeHi; ctx.font = F(10, 1); ctx.textAlign = 'left';
-    ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
+    const bankLabel = /^(U[1-4]|INIT)$/.test(String(v.no)) ? String(v.no) : String(v.no).padStart(3, '0');
+    ctx.fillText(`${bankLabel} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
     ctx.strokeStyle = C.ochreDark; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
