@@ -1,0 +1,84 @@
+# Webplayer → native FM-1 firmware parity plan
+
+Updated: 18 December 2026
+
+## Objective
+
+Port the already implemented M55 Pocket webplayer instrument features into the native FM-1 firmware in controlled, testable slices. The FM-1 screen, 27-key layout and physical controls remain the fixed UI target. This is a feature-port plan, not a redesign.
+
+The browser implementation is the behavioural reference, but not every browser implementation detail can be copied into a real-time embedded target. The C DSP and firmware scheduler remain native, allocation-free and deterministic. No GPL-3.0-only Felucca/Fune/RemoteFM1 code is copied.
+
+## Current native foundation
+
+- 44.1 kHz, 256-frame audio callback: one callback block is 5.805 ms.
+- The FM-1's nominal 360 MHz clock represents about 2.09 million CPU cycles per callback; 396 MHz represents about 2.30 million cycles. These are theoretical budgets, not measured M55 execution costs.
+- The target package linker report: flash 137,504 / 581,564 bytes; RAM 37,724 / 98,304 bytes; pool 77,216 / 344,064 bytes; app slot 137,504 / 581,564 bytes. Static build figures only.
+- Remaining reported capacity: RAM 60,580 bytes; pool 266,848 bytes; app slot 444,060 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
+- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement.
+- Native renderer already contains three band-limited VCOs, white/pink noise, mixer, calibrated 4-pole ladder filter, ADSR envelope, VCA, LFO, glide, cable-based CV/FM modulation, event and patch queues, and up to eight engine voices.
+- The first FM-1 firmware uses a mono safety cap even when a factory patch's source metadata says polyphonic. Polyphony is gated on worst-case device timing.
+
+## Factory patch bank — implemented in this development branch
+
+The native firmware now loads all 12 canonical factory patch JSON files into a generated C table. The JSON files remain the source of truth; `firmware/generate_factory_patches.py` regenerates `firmware/app/factory_patches.c` on every build.
+
+- 12 factory slots: LUCKY MAN, TOMITA CHOIR, FRANKEN SWOOSH, POP CORN, ALIEN DRONE, MONO GLIDE, MODULAR FX, ENGINE IN G, LEAD SEQ, EPIC BRASS, KARN EVIL 9 SEQ, TD SCHULZE SEQ.
+- INIT is a separate thirteenth working buffer, selected with HOME.
+- Factory patch parameters currently ported: oscillator waves/tuning/PW/FM, oscillator mix, noise type/level, LFO shape/rate/PMD/AMD, ADSR, filter cutoff/resonance, VCA curve/level, glide, mono/poly metadata and supported patch cables.
+- The first target firmware intentionally forces all patches to mono until target CPU headroom is measured.
+- FX, 16-step sequence data, arpeggiator settings and 960 stage data are not yet executed by the firmware, even when present in the JSON patch. They must not be presented as working merely because the patch metadata contains them.
+- Four user slots and durable patch editing/saving are still outstanding. Do not repurpose the existing settings object or invent flash object IDs; inspect the fm1-base storage map and pool contract first.
+
+## Webplayer feature inventory and port status
+
+| Webplayer feature | Native C/firmware status | Next work |
+|---|---|---|
+| VCO1–3, four waveforms, tuning, pulse width, FM | DSP core present; factory data now loaded | Physical listening, parameter editor |
+| Noise white/pink and mix | DSP core present; factory data now loaded | Verify level and colour on hardware |
+| 904A-style ladder VCF and resonance | DSP core present | PI32v2 stability/CPU and audio validation |
+| ADSR / 911-inspired contour | ADSR present; not a full historical 911 contour generator | Port the additional contour stages only if the webplayer's actual patch behaviour needs them |
+| LFO wave/rate/PMD/AMD | DSP core present | Parameter editor and MIDI CC mapping |
+| VCA and glide | DSP core present | Parameter editor and note ownership tests |
+| Patch cables / CV / FM | Core supports a bounded 12-cable patch graph and validates cable types | Port complete JSON cable parity; audit each endpoint's real DSP effect |
+| Drive | Webplayer only | Port a bounded, alias-aware waveshaper; benchmark |
+| Delay | Webplayer only | Port bounded mono delay with feedback/tone control; calculate memory before allocation |
+| Reverb | Webplayer only | Port compact algorithmic reverb; avoid a large convolution IR on FM-1 |
+| 16-step pattern sequencer | Webplayer only | Native timer scheduler using the platform 24 MHz tick clock; preserve gate, accent, swing and rest semantics |
+| Arpeggiator | Webplayer only | Native held-note set and UP/DOWN/INCL/EXCL/RAND/ORDER/REPEAT modes; latch and octave range |
+| Moog 960 sequencer | Webplayer only | Three rows × eight stages, NORMAL/SKIP/STOP, 2/4/8 V ranges, chaining to 16/24 stages and row-3 timing |
+| Patch edit pages / macros | Webplayer only | Map four edit parameters per page to K1–K4 and FM-1 EDIT/module buttons; no new UI layout |
+| Record / sequence capture | Webplayer only | REC captures physical/MIDI note events into the active pattern; test quantization and overwrite rules |
+| 12 factory + 4 user patch bank | 12 factory + separate INIT now; user slots absent | Add four persistent user slots with explicit storage map and versioned schema |
+| MIDI learn / panel feedback | Existing MIDI note routing only; no full panel parameter mapping | Normalized adapter; standard CC/NRPN first, no proprietary decoder dependency |
+| MIDI clock / external sync | Not implemented in firmware scheduler | Validate timestamp semantics and external clock loss/restart handling |
+| Standalone USB audio / GarageBand | USB audio enabled in build, not physically tested | Owner's iPhone test: audio input separately from USB MIDI |
+| AUv3 instrument | Separate iOS deliverable, not FM-1 firmware | Continue after embedded DSP interface stabilizes |
+
+## Port order
+
+1. **Factory bank and INIT** — done in this branch; host build must verify generated table and all 13 selectable indices.
+2. **Patch edit controls** — K1–K4 parameter pages using the existing FM-1 EDIT/module controls; start with VCO, MIX, VCF, EG, LFO, VCA and OUT. Parameter changes must be queued, never write DSP state concurrently.
+3. **Four user slots** — versioned patch serialization, flash map review, save/restore CRC and power-loss-safe writes. Keep the 12 factory patches immutable.
+4. **16-step sequencer + arpeggiator** — main-loop scheduler based on `plat_ticks24()`; no dynamic allocation, no audio-thread timer, note-off priority and bounded catch-up after a delayed loop.
+5. **Drive, delay and reverb** — add one effect at a time; calculate RAM/pool use and worst-case cycle cost before increasing buffer size.
+6. **Moog 960** — 3×8 CV/stage model and 962-style chaining; only after the simple sequencer is stable.
+7. **MIDI learn, external clock and GarageBand acceptance** — test USB MIDI, BLE-MIDI, USB audio and physical feedback independently on the owner's iPhone.
+
+## Timing and memory rules
+
+- A 256-frame block at 44.1 kHz lasts (256 / 44100 = 5.805) ms.
+- At 360 MHz the theoretical total is (360,000,000 × 256 / 44,100 ≈ 2.09) million cycles per block; at 396 MHz ≈ 2.30 million.
+- The native target currently uses one SPSC producer (main loop) and one audio consumer. Do not add a second queue producer or enable CPU2 without replacing the target synchronization model.
+- Scheduler resolution is bounded by the main-loop cadence unless timestamped events are added to the engine. Use the platform's 24 MHz free-running clock, handle 32-bit wrap with unsigned subtraction, and do not replay a burst of missed steps after a stall.
+- Every scheduled Note On must have a bounded Note Off path. Reserve output-queue capacity for Note Off/STOP/PANIC before sending more Note Ons.
+- Never put patch decoding, flash writes, memory allocation, filesystem access, UI drawing or MIDI port enumeration in the audio callback.
+- Do not infer polyphony from host CPU figures. Benchmark worst-case target render at maximum active voices, high resonance, all three oscillators, noise, modulation and effects enabled.
+
+## Acceptance criteria for each ported feature
+
+- A host test covers normal operation, boundary values, wraparound, queue overflow and stop/panic.
+- The same patch or pattern data is compared against webplayer reference behaviour where practical.
+- Target compilation and linker reports pass.
+- PI32v2 render-time and xrun measurements are recorded before increasing CPU load.
+- Physical FM-1 test is performed only after matching device identity, verified whole-flash backup and recovery path.
+- GarageBand claims are based on owner-supplied physical iPhone test results, not host CI or simulator assumptions.
