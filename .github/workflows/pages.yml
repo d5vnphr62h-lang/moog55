@@ -2,7 +2,7 @@ name: Deploy M55 Pocket to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/ios-diagnostics-2026-12-18]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run host regression suite before publishing
+        run: sh tests/run_all.sh
 
       - name: Set up Python
         uses: actions/setup-python@v5
