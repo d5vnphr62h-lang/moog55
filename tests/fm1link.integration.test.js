@@ -33,7 +33,7 @@ const FM1LINK = require('../web/fm1link.js');
       value: { userAgent: 'Node.js test' },
     });
     const unsupported = await FM1LINK.connect();
-    assert.deepStrictEqual(unsupported, { ok: false, reason: 'nomidi' }, 'missing Web MIDI should be surfaced');
+    assert.deepStrictEqual([unsupported.ok, unsupported.reason], [false, 'nomidi'], 'missing Web MIDI should be surfaced');
 
     Object.defineProperty(global, 'navigator', {
       configurable: true,

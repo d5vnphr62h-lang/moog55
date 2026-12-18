@@ -19,6 +19,7 @@ echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het gel
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
+node fm1link.autoselect.test.js
 echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
 if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tools/build_standalone.py && python3 tests/ui_smoke.py web tests/build/shots | tr -d '\n '; echo); else echo "playwright ontbreekt: overgeslagen"; fi
 echo "== 11. C-engine v2 (engine-c): regressie, sanitizers, C++17-header, parity met calibratie uit en aan =="

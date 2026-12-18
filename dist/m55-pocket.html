@@ -2293,6 +2293,13 @@ const FM1LINK = (() => {
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
     L.onChange(); L.onEvent(ev, d); return ev;
   }
+  /* Platform facts from the user agent only. Every iOS/iPadOS browser (Safari, Chrome = CriOS, Firefox = FxiOS, Edge = EdgiOS) runs on WebKit (EU alternative engines excepted, none shipped so far);
+     none of them is known to offer Web MIDI. Android and desktop Chromium do. The runtime check (requestMIDIAccess present or not) stays the authority. */
+  function platformInfo(ua, touchPoints) {
+    ua = String(ua || ''); const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (touchPoints || 0) > 1);
+    const browser = /CriOS/.test(ua) ? 'chrome-ios' : /FxiOS/.test(ua) ? 'firefox-ios' : /EdgiOS/.test(ua) ? 'edge-ios' : ios ? 'safari-ios' : /Android/.test(ua) ? (/Firefox/.test(ua) ? 'firefox-android' : 'chrome-android') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Firefox\//.test(ua) ? 'firefox' : /Safari\//.test(ua) ? 'safari' : 'other';
+    return { os: ios ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop', browser, webkitOnly: ios };
+  }
   function portId(port) { return String(port && port.id || ''); }
   function isFm1(port) { return /fm-?1|m-?vave/i.test(port && port.name || ''); }
   function portHint(port) {
@@ -2313,6 +2320,11 @@ const FM1LINK = (() => {
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
     L.ports = inputs.map(inp => ({ id: portId(inp), name: escapeHTML(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
     L.outs = outputs.map(out => ({ id: portId(out), name: escapeHTML(out.name || ''), state: out.state, fm1: isFm1(out), hint: portHint(out), port: out }));
+    /* first use only: exactly one connected FM-1 input and no choice ever made -> take it. After any deliberate choice (even "none") nothing is chosen for the user. */
+    if (!L.cfg.inputId && !L.cfg.inputChosen) {
+      const cand = inputs.filter(inp => isFm1(inp) && inp.state !== 'disconnected');
+      if (cand.length === 1) { L.cfg.inputId = portId(cand[0]); save(); }
+    }
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
     if (L.boundInput !== selected) detachInput();
     if (selected && !L.boundInput) {
@@ -2327,7 +2339,7 @@ const FM1LINK = (() => {
   function selectInput(id) {
     id = id == null ? '' : String(id);
     if (id && !L.ports.some(p => p.id === id && p.state !== 'disconnected')) return false;
-    L.cfg.inputId = id || ''; save(); refreshPorts(); return true;
+    L.cfg.inputId = id || ''; L.cfg.inputChosen = true; save(); refreshPorts(); return true;
   }
   function selectOutput(id) {
     id = id == null ? '' : String(id);
@@ -2335,7 +2347,7 @@ const FM1LINK = (() => {
     L.cfg.outputId = id || ''; save(); L.onChange(); return true;
   }
   async function connect() {
-    if (!navigator.requestMIDIAccess) return { ok: false, reason: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'nomidi' };
+    if (!navigator.requestMIDIAccess) { const platform = platformInfo(navigator.userAgent, navigator.maxTouchPoints); return { ok: false, reason: platform.os === 'ios' ? 'ios' : 'nomidi', platform }; }
     if (!L.access) {
       try { L.access = await navigator.requestMIDIAccess({ sysex: false }); } catch (e) { return { ok: false, reason: 'denied' }; }
       L.access.onstatechange = () => refreshPorts();
@@ -2363,7 +2375,7 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
+  return { decode, handle, connect, platformInfo, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 
@@ -2766,7 +2778,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     if (!r.ok) {
       flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'GEEN WEBMIDI', 3000);
       mon.style.display = 'block'; mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' + (r.reason === 'ios'
-        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
+        ? 'Geen Web MIDI op iPhone/iPad: Safari én Chrome/Firefox/Edge op iOS draaien op Apples WebKit. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
         : r.reason === 'denied' ? 'Toestemming voor MIDI is geweigerd. Sta het toe in de site-instellingen en probeer opnieuw.' : 'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge.');
       $('#mon-x').onclick = () => { mon.style.display = 'none'; }; return;
     }
