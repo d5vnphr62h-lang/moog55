@@ -30,13 +30,14 @@ typedef enum { M55_WAVE_SINE, M55_WAVE_TRIANGLE, M55_WAVE_SAW, M55_WAVE_RECT, M5
 typedef enum { M55_NOISE_WHITE, M55_NOISE_PINK, M55_NOISE_COUNT } m55_noise_mode_t;
 typedef enum { M55_ENV_IDLE, M55_ENV_ATTACK, M55_ENV_DECAY, M55_ENV_SUSTAIN, M55_ENV_RELEASE } m55_env_stage_t;
 typedef enum { M55_ENV_MODEL_LEGACY_ADSR = 0, M55_ENV_MODEL_DUAL_911 = 1 } m55_env_model_t;
-typedef enum { M55_VCA_ENV_EG_A = 0, M55_VCA_ENV_EG_B = 1, M55_VCA_ENV_NONE = 2 } m55_vca_env_source_t;
+/* ABI v4: zero means default EG-B for older/zero-initialized patch producers. */
+typedef enum { M55_VCA_ENV_DEFAULT = 0, M55_VCA_ENV_EG_A = 1, M55_VCA_ENV_EG_B = 2, M55_VCA_ENV_NONE = 3 } m55_vca_env_source_t;
 typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_EXT1, M55_SRC_EXT2, M55_SRC_EG2_OUT, M55_SRC_COUNT } m55_src_t;
 typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_COUNT } m55_dst_t;
 typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
 typedef enum { M55_EVT_NOTE_ON=1, M55_EVT_NOTE_OFF=2, M55_EVT_PARAM=3, M55_EVT_BEND=4 /* value = semitones */, M55_EVT_EXT=5 /* param_id 0/1, value -1..1 */ } m55_evt_type_t;
 
-/* ABI v4: owner_id==0 preserves legacy wildcard Note Off; nonzero IDs scope release to one source. Zero-initialize events. */
+/* ABI v5: owner_id==0 preserves legacy wildcard Note Off; nonzero IDs scope release to one source. Zero-initialize events. */
 typedef struct { m55_evt_type_t type; uint8_t note, velocity; uint16_t param_id; uint32_t owner_id; float value; } m55_event_t;
 typedef struct { uint8_t src, dst; m55_sig_type_t sig_type; float amount; bool enabled; } m55_cable_t;
 typedef struct {
