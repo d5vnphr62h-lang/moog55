@@ -55,6 +55,7 @@ li{margin:6px 0}.status{font-weight:700}
 <ul>
 <li><code>firmware/app/app.c</code> — app lifecycle, note ownership, MIDI, presetselectie, render callback en UI-input.</li>
 <li><code>firmware/app/factory_patches.c</code> / <code>factory_patches.h</code> — gegenereerde fabrieks-patchtabel.</li>
+<li><code>firmware/app/user_patches.c</code> / <code>user_patches.h</code> — versioned user-patch records en opslagvalidatie.</li>
 <li><code>firmware/generate_factory_patches.py</code> — JSON naar C-generator.</li>
 <li><code>firmware/build.sh</code> en <code>firmware/app/fm1.toml</code> — buildintegratie.</li>
 <li><code>docs/WEBPLAYER_TO_FIRMWARE_PARITY_PLAN_2026-12-18.md</code> — feature-inventaris, portvolgorde en realtime-/geheugenregels.</li>
@@ -72,8 +73,9 @@ li{margin:6px 0}.status{font-weight:700}
 <h3>B. Patch-state en persistentie</h3>
 <ul>
 <li>Beoordeel de datamodellering voor 12 read-only factory patches + 4 user patches + aparte INIT-working-buffer.</li>
-<li>Definieer wat FullState minimaal moet bewaren: moduleparameters, kabels, sequencing/arp/effect state waar ondersteund, versie/schema, checksum en compatibiliteit.</li>
-<li>Controleer atomic save, power-loss recovery, flash wear, object-ID's en de pinned fm1-base storage contract. Verzin geen object-ID en gebruik <code>OBJ_SETTINGS</code> niet als patchopslag.</li>
+<li>Audit de nieuwe user-patch record (magic/schema/size + <code>m55_patch_t</code>): ABI-stabiliteit, schema-bump discipline, validatie, migratie en gedrag bij corrupt/unknown records.</li>
+<li>Controleer de A/B-store map op basis van pinned fm1-base: <code>OBJ_SETTINGS</code> blijft ongemoeid; de eerste drie object-ID's blijven stabiel; USER 1–4 gebruiken de vier nieuwe A/B objecten op 0x97000..0x9EFFF. Beoordeel power-loss recovery en flash wear; de host store is niet hetzelfde als fysieke flash.</li>
+<li>Beoordeel wat nog ontbreekt voor een volledige FullState die ook sequencing/arp/effect state kan bewaren wanneer die features later worden uitgevoerd.</li>
 <li>Leg vast welke state gemeenschappelijk is tussen webplayer, firmware en AUv3 en welke adapters platformafhankelijk blijven.</li>
 </ul>
 <h3>C. Licenties en hergebruik</h3>
@@ -123,5 +125,13 @@ li{margin:6px 0}.status{font-weight:700}
 <li><a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50333872148">Latest 12-patch target build</a></li>
 <li><a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50324441880">PR #75 host suite and standalone parity</a></li>
 </ul>
+<h2>8. Laatste validatie na de editor en user-slot port</h2>
+<ul>
+<li>Firmware host simulator + acceptance script: <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857413">run 50343857413</a> — geslaagd, inclusief EDIT/encoder, page navigation en user patch save/reload assertions.</li>
+<li>Volledige C/JavaScript suite + standalone parity: <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343865199">run 50343865199</a> — geslaagd.</li>
+<li>PI32v2 target package build: <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857430">run 50343857430</a> — geslaagd. Artifact ID <code>17247312688</code>; package identity <code>FM-1_1200</code>; firmware SHA-256 <code>70081a001d1e0e35f2011a5c5c4a52fded0f4ba6f268a634cbbc2951b85cee3f</code>; ZIP SHA-256 <code>48c36b3d2801a6125a336c840baff53341ce629e43852783a9fb32f4c5550cbe</code>.</li>
+<li>Static target sizes: image 146,784 / 581,564 bytes; RAM 38,076 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes.</li>
+</ul>
+<p><strong>Hardware status blijft ongewijzigd:</strong> geen fysieke flash, boot, audio, USB/BLE, reboot/power-loss of GarageBand test is uitgevoerd. Het artifact is een private development build en geen toestemming om te flashen.</p>
 <p class="meta">Einde overdracht. Deze brief is zelfstandig leesbaar; controleer altijd de live branch/head voordat je code of conclusies beoordeelt.</p>
 </main></body></html>
