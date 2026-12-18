@@ -762,6 +762,24 @@ const M55 = (() => {
       this.lastPoly = np.poly;
       this.patch = np;
     }
+    switchEnvelopeModel(nextModel) {
+      const oldModel = this.patch.envModel;
+      for (const v of this.voices) {
+        const level = oldModel === '911' ? v.egBLevel : v.envLevel;
+        v.gate = false;
+        if (nextModel === '911') {
+          v.egAState = new911State(); v.egBState = new911State();
+          if (level > 0.000001) {
+            v.egAState.level = v.egBState.level = level;
+            v.egAState.releaseStart = v.egBState.releaseStart = level;
+            v.egAState.stage = v.egBState.stage = ENV911.RELEASE;
+          }
+          v.egALevel = v.egBLevel = level;
+        } else {
+          v.envLevel = level; v.relStart = level; v.stage = level > 0.000001 ? ENV.RELEASE : ENV.IDLE;
+        }
+      }
+    }
     panic() {
       for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
     }
@@ -1220,6 +1238,24 @@ const M55 = (() => {
       if (np.poly !== this.lastPoly) this.panic(); /* D4 */
       this.lastPoly = np.poly;
       this.patch = np;
+    }
+    switchEnvelopeModel(nextModel) {
+      const oldModel = this.patch.envModel;
+      for (const v of this.voices) {
+        const level = oldModel === '911' ? v.egBLevel : v.envLevel;
+        v.gate = false;
+        if (nextModel === '911') {
+          v.egAState = new911State(); v.egBState = new911State();
+          if (level > 0.000001) {
+            v.egAState.level = v.egBState.level = level;
+            v.egAState.releaseStart = v.egBState.releaseStart = level;
+            v.egAState.stage = v.egBState.stage = ENV911.RELEASE;
+          }
+          v.egALevel = v.egBLevel = level;
+        } else {
+          v.envLevel = level; v.relStart = level; v.stage = level > 0.000001 ? ENV.RELEASE : ENV.IDLE;
+        }
+      }
     }
     panic() {
       for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
