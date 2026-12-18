@@ -61,6 +61,18 @@ li{margin:6px 0}.status{font-weight:700}
 <li><code>docs/WEBPLAYER_TO_FIRMWARE_PARITY_PLAN_2026-12-18.md</code> — feature-inventaris, portvolgorde en realtime-/geheugenregels.</li>
 </ul>
 
+<h2>3A. Nieuwe voortgang na deze overdracht — 18 december 2026, 17:30</h2>
+<p>De branch is inmiddels verder gegaan dan de oorspronkelijke overdracht. Claude's reeds aanwezige firmwarewerk is behouden en uitgebreid; controleer de actuele head <code>4a7c66a9ba2cd943036e628fa01788469442d890</code>.</p>
+<ul>
+<li><strong>FM-1 parametereditor:</strong> fysieke K1–K4 editorpagina's voor VCO1/2/3, MIX, VCF, EG, LFO en VCA/OUT. De app gebruikt een main-loop-owned <code>ui_patch</code> mirror en de engine SPSC patch queue.</li>
+<li><strong>Vier user slots:</strong> vier onafhankelijke A/B storage objects, schema 2. De opgeslagen toestand bevat DSP, 16×16 sequencerpatronen, arp-configuratie, 960-stage metadata en FX-parameters. Schema-1 DSP-only records krijgen INIT auxiliary defaults bij migratie.</li>
+<li><strong>16-step sequencer:</strong> 16 patronen per patch; tempo, rate, gate, swing, rests en accents. B_SEQ editor, ALGO pattern, SELECT step, K1 pitch, K2 gate, K3 accent, K4 length; SEL timingpagina; REC fysieke toetsopname; PLAY/STOP. Main-loop scheduler met wrap-safe 24 MHz deadlines, bounded one-step processing en no-burst catch-up.</li>
+<li><strong>Arpeggiator:</strong> fysieke toetsen, UP/DOWN/INCL/EXCL/RAND/ORDER/REPEAT, 1–4 octaves, latch en tempo/rate/gate/swing. B_ARP toggles; ALGO mode, SELECT octaves, SEL settings, REC latch. Note ownership voorkomt voortijdige Note Off bij overlappende lokale bronnen. MIDI-input arpeggiation en externe MIDI clock zijn nog niet geïmplementeerd.</li>
+<li><strong>Bewuste grenzen:</strong> FX playback en Moog 960 playback blijven uitgeschakeld; 960-factorypatches worden expliciet geweigerd in plaats van verkeerd als een gewone pattern te spelen. Firmware blijft mono totdat PI32v2 timing op echte hardware is gemeten.</li>
+</ul>
+<p>Validatie op de huidige featurebranch: native FM-1 host acceptance <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50349533227">run 50349533227</a> geslaagd; volledige C/JavaScript suite en standalone parity <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50349533146">run 50349533146</a> geslaagd; PI32v2 target package <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50349525063">run 50349525063</a> geslaagd. Artifact ID <code>17249733340</code>; package identity <code>FM-1_1200</code>; firmware SHA-256 <code>afcb3ce60288ed6a04a2728e6146719d004bb74dcfc3764db91dc4adb6cab566</code>. Dit blijft targetcompilatie/packagevorming, geen fysieke flash- of GarageBand-test.</p>
+<p>Volgende beste reviewtaken: onafhankelijk beoordelen van arpeggiator-held-note lifecycle bij gelijktijdige MIDI-input, scheduler jitter en no-burst semantics; controleer flash schema-2 A/B recovery en ABI; daarna plan MIDI-input arp, external clock, FX en 960. Geen fysieke flash zonder geverifieerde backup/recovery en expliciet akkoord.</p>
+
 <h2>4. Jouw hervatte opdracht — onafhankelijke technische audit</h2>
 <p>Werk onafhankelijk en bewijsgericht. Je hoeft geen code te schrijven tenzij je een concrete, kleine correctie voorstelt; vraag eerst om toestemming voordat je bestanden wijzigt. Rapporteer per punt: <em>bevestigd</em>, <em>weerlegd</em>, <em>onbekend</em> of <em>alleen simulator/host bewezen</em>.</p>
 <h3>A. AUv3 en GarageBand iOS</h3>
