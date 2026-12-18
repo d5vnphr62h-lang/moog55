@@ -50,6 +50,11 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(inputA.onmidimessage, null, 'no input is consumed until the user selects it');
     assert.strictEqual(FM1LINK.selectInput('in-a'), true, 'explicit input selection succeeds');
     assert.strictEqual(typeof inputA.onmidimessage, 'function', 'selected input is bound');
+    // A partial MASTER pair is scoped to the current input and must not survive detach.
+    FM1LINK.state.cfg.profile = 'remotefm1';
+    FM1LINK.handle([0xbe, 7, 127], 'FM-1');
+    assert(FM1LINK.state.last.m, 'MASTER MSB is retained while this input remains selected');
+
     assert.strictEqual(FM1LINK.state.outs[1].name, '<img src=x onerror=1>', 'output port names remain raw data until rendering');
     assert.strictEqual(FM1LINK.selectOutput('out-a'), true, 'explicit FM-1 output selection succeeds');
     assert.strictEqual(FM1LINK.selectOutput('out-b'), true, 'other outputs can be selected explicitly');
@@ -78,6 +83,7 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(inputB.onmidimessage, null, 'a second simultaneous input is not attached automatically');
     assert.strictEqual(FM1LINK.selectInput('in-b'), true, 'switching input is explicit');
     assert.strictEqual(disconnectCount, 1, 'switching selected input releases the old source');
+    assert.deepStrictEqual(FM1LINK.state.last, {}, 'switching input clears decoder history and partial MASTER bytes');
     assert.strictEqual(inputA.onmidimessage, null, 'previous input is detached when selection changes');
     assert.strictEqual(typeof inputB.onmidimessage, 'function', 'only newly selected input is attached');
     assert.strictEqual(FM1LINK.selectOutput('out-c'), true, 'BLE output can be selected explicitly');
@@ -89,6 +95,7 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(inputB.onmidimessage, null, 'disconnected selected input is detached');
     assert.strictEqual(FM1LINK.state.cfg.inputId, selectedInputId, 'selection is retained for reconnect without silently switching to USB');
     assert.strictEqual(disconnectCount, 2, 'disconnecting selected input triggers release callback');
+    assert.deepStrictEqual(FM1LINK.state.last, {}, 'disconnect clears decoder history');
 
     // A selected output reconnects under the same ID; the adapter signals the UI to clear stale notes/LEDs.
     outputs.delete('out-c'); access.onstatechange({});
