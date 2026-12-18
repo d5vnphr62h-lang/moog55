@@ -39,6 +39,17 @@ The current public M-VAVE FM1 Open V14 repository documents:
 
 Primary upstream: https://github.com/m-vave/fm1_open
 
+### Pinned baseline package
+
+The public V14 release currently exposes this matching development kit:
+
+- Archive: https://github.com/m-vave/fm1_open/releases/download/V14/FM1-Open-V14-Development-Kit.zip
+- Release tag / source commit: V14 / 4d266850f8a46bd5154a0d495c1f60317156c9f7
+- Archive size: 1,751,387 bytes
+- Published SHA-256: `6324230590b8e332bc544128abd7b919a2efd5982db60ea9a11663d4ea820344`
+
+Verify the downloaded archive against the published digest before extracting or building. Use the complete matching source + SDK kit; do not combine it with a different SDK/toolchain package.
+
 ### Audio integration finding
 
 In upstream `app/board/audio.c`, the FM-1 audio interrupt calls:
