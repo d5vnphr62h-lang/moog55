@@ -85,7 +85,7 @@ The M55 repository's distribution licence must be confirmed from its own source 
 
 ## 5. Existing M55 implementation gap
 
-At M55 main commit 6599fbe2ca55b19b6f9aac30cc3249b41ed67120:
+At M55 main commit 6599fbe2ca55b19b6f9aac30f1c9566a55d63430:
 - web/fm1link.js decodes RemoteFM1 keys, buttons, encoder CCs and MASTER in an opt-in profile.
 - MIDI learn supports observed stock-V16 CC/note messages.
 - It does not implement RemoteFM1 HELLO/session SysEx, PANEL_R snapshots/reconciliation, TOUCH negotiation, LEDS SysEx or TILES screen updates.
