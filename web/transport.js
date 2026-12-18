@@ -26,7 +26,7 @@ const M55TRANSPORT = (() => {
   }
 
   class Transport {
-    /* opts: now():s  noteOn(note,vel,when)  noteOff(note,when)  getHeld():[notes in press order]  getCfg():{seq,arp,transpose}
+    /* opts: now():s  noteOn(note,vel,when,owner)  noteOff(note,when,owner)  getHeld():[notes in press order]  getCfg():{seq,arp,transpose}
      *       onStep(info)  info={kind:'SEQ'|'ARP', index, when}    rand():[0,1) */
     constructor(opts) {
       this.o = opts; this.kind = null; this.running = false;
@@ -97,7 +97,7 @@ const M55TRANSPORT = (() => {
         }
       }
       if (note != null) {
-        if (this.sounding.has(note)) this.o.noteOff(note, t);              /* same note again: close the old gate first */
+        if (this.sounding.has(note)) this.o.noteOff(note, t, 'transport:' + this.kind); /* same note again: close the old gate first */
         this.o.noteOn(note, vel, t, 'transport:' + this.kind); this.o.noteOff(note, t + gateLen, 'transport:' + this.kind);
         this.sounding.set(note, t + gateLen);
       }
