@@ -11,8 +11,8 @@ Deze audit is uitgevoerd op de repository-branch `main` na merge van PR #45. De 
 | 921 / 921B VCO | Drie oscillatorcores in `engine-c/m55_dsp.c`; waveform, PWM, FM en pitchmodulatie | Ja, oscillator-output wordt naar de mixer gevoerd | In de engine geïntegreerd, maar nog geen zelfstandige 921-module/driver-bank |
 | 903A noise | White/pink noise-generator in C-engine | Ja, als vierde input van 984 | Geïntegreerd als bron |
 | 984 mixer | `modules/m55_984.c` | Ja, VCO1–3 plus noise worden via `m55_984_process_sample` opgeteld | Geïntegreerd |
-| 904A LPF | Vierpolige ladderfilterfunctie in `engine-c/m55_dsp.c` | Ja, na de 984 en vóór de 902 | Geïntegreerd als inline DSP-blok; nog geen afzonderlijke module-API |
-| 911 EG | `modules/m55_911.c/.h`, met eigen state en unit tests | Nee; de renderroute gebruikt nog `envelope_step()` uit de oudere engine | Alleen geïsoleerde primitive, niet geïntegreerd |
+| 904A LPF | Vierpolige ladderkernel achter `engine-c/modules/m55_904a.h/.c` (`m55_904a_init/process`) | Ja, na de 984 en vóór de 902 | Afzonderlijke module-API in production C; browser-equivalent blijft inline |
+| 911 EG | `modules/m55_911.c/.h`, met onafhankelijke EG-A- en EG-B-state per stem | Ja, opt-in dual mode in C en browser AudioWorklet; schema 1 blijft legacy ADSR | Geïntegreerd in host-renderroutes; FM-1 editor en volledige trigger-/legato-verificatie blijven open |
 | 902 VCA | `modules/m55_902.c` | Ja, `m55_902_gain()` wordt na de filter gebruikt | Geïntegreerd |
 | FX | Web Audio buiten C-DSP | Alleen in webplayer | Niet firmware-ready |
 | 904B / 914 / 911A / 961 / 962 | Niet aanwezig als werkende C-modules | Nee | Ontbreekt |
@@ -21,13 +21,13 @@ Deze audit is uitgevoerd op de repository-branch `main` na merge van PR #45. De 
 
 `3 × 921B-achtige VCO + 903A noise → 984 summing → 904A-achtige 4-pole LPF → 902 gain stage → output`
 
-Per stem wordt de envelope berekend en gebruikt voor filter- en VCA-modulatie. De huidige implementatie gebruikt één ADSR-state per stem. De afzonderlijke 911-module wordt niet door `m55_dsp.c` aangeroepen en is niet opgenomen in de productie-renderroute.
+Per stem blijven twee modi beschikbaar: legacy schema-1 patches gebruiken één ADSR-state; opt-in schema-2 dual mode gebruikt onafhankelijke EG-A- en EG-B-state. EG-A stuurt de 904A cutoff-contour; EG-B stuurt de 902 amplitude-contour. De C- en AudioWorklet-renderroutes roepen de 911-inspired primitive aan.
 
 ### Belangrijke nuance
 
-De 984 en 902 zijn echte, afzonderlijke C-helperfuncties die door de renderroute worden aangeroepen. De 904A is wel degelijk actief in de renderroute, maar is nog inline in de engine. De drie 921-oscillatoren zijn actief, maar niet gemodelleerd als een volledige 921A-driver + meerdere 921B-bankarchitectuur. De 911 primitive heeft tests, maar die tests bewijzen niet dat de productie-engine haar gebruikt.
+De 984 en 902 zijn afzonderlijke C-helperfuncties die door de renderroute worden aangeroepen. De 904A-kernel is uit de engine gehaald en wordt via de expliciete C-module-API aangeroepen; de browser AudioWorklet heeft nog een inline equivalent. De drie 921-oscillatoren zijn actief, maar niet gemodelleerd als een volledige 921A-driver + meerdere 921B-bankarchitectuur. Dual EG is opt-in; schema-1 patches blijven op de oude ADSR.
 
-De huidige 911 primitive is een lineaire delay/attack/decay/sustain/release-benadering. Ze is nog geen historisch exacte Moog 911-contour. De volgende stap is niet simpelweg de functie aanroepen: we moeten de productievoice-state, gate/trigger-events, envelope-to-filter/VCA-routing, patchparameters en JS/C-parity samen aanpassen.
+De huidige 911 primitive is een lineaire delay/attack/decay/sustain/release-benadering. Ze is nog geen historisch exacte Moog 911-contour. De C/JS dual-envelope route en schema-2 parameters zijn aanwezig en host-getest; de volgende stap is de trigger-/gate-/legato-/panic-semantiek vollediger te verifiëren en de EG-A/EG-B bediening en patchgraph op het FM-1-scherm te implementeren.
 
 ## 2. Aanbevolen modulevolgorde
 
