@@ -137,6 +137,16 @@ static void send_key_midi(uint8_t note, uint8_t velocity, int on)
     plat_midi_send(packet, TO_USB | TO_BLE);
 }
 
+/* Panic must release notes already sent from the physical keyboard to GarageBand
+ * as well as release the internal M55 voices. Duplicate Note Offs are harmless. */
+static void release_local_key_outputs(uint32_t held_keys)
+{
+    uint32_t k;
+    for (k = 0; k < NKEYS; ++k)
+        if (held_keys & (1u << k))
+            send_key_midi(key_note[k], 0u, 0);
+}
+
 static void panic_audio_thread(void)
 {
     uint32_t i;
@@ -311,6 +321,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
 void app_panic(void)
 {
+    release_local_key_outputs(keys_prev);
     memset(note_owners, 0, sizeof note_owners);
     keys_prev = touch_keys();
     last_note = -1;
@@ -379,6 +390,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         settings_save();
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
+        release_local_key_outputs(keys_prev);
         memset(note_owners, 0, sizeof note_owners);
         keys_prev = keys;
         last_note = -1;
