@@ -36,6 +36,7 @@ static m55_patch_aux_t base_aux;
 static m55_patch_t ui_patch;
 static m55_patch_aux_t ui_aux;
 static uint8_t patch_pending;
+static uint8_t fx_pending;
 static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t user_save_ok;
@@ -220,11 +221,11 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_LFO, PAGE_VCA, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ENVELOPE", "LFO", "VCA / OUT"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ENVELOPE", "LFO", "VCA / OUT", "FX"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -257,6 +258,28 @@ static void flush_patch_update(void)
         patch_pending = 0u;
 }
 
+static void flush_fx_update(void)
+{
+    m55_fx_params_t fx;
+    if (!fx_pending) return;
+    fx.drive = ui_aux.fx.drive;
+    fx.delay_mix = ui_aux.fx.delay_mix;
+    fx.delay_time_s = ui_aux.fx.delay_time;
+    fx.delay_feedback = ui_aux.fx.delay_feedback;
+    fx.reverb_mix = ui_aux.fx.reverb_mix;
+    fx.reverb_decay_s = ui_aux.fx.reverb_decay;
+    if (m55_engine_try_set_fx(&engine, &fx))
+        fx_pending = 0u;
+}
+
+static void commit_ui_fx(void)
+{
+    if (preset_index == M55_INIT_PATCH_INDEX)
+        base_aux = ui_aux;
+    fx_pending = 1u;
+    flush_fx_update();
+}
+
 static void commit_ui_patch(const m55_patch_t *candidate)
 {
     ui_patch = *candidate;
@@ -278,6 +301,14 @@ static void edit_parameter(uint8_t knob, int32_t turns)
     m55_patch_t p;
     const uint8_t vco = edit_page <= PAGE_VCO3 ? edit_page : 0u;
     if (!turns) return;
+    if (edit_page == PAGE_FX) {
+        if (knob == 0u) {
+            ui_aux.fx.drive = fclamp(ui_aux.fx.drive + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f);
+            commit_ui_fx();
+        }
+        redraw = 1u;
+        return;
+    }
     p = ui_patch;
 
     if (edit_page <= PAGE_VCO3) {
@@ -1154,6 +1185,12 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char 
         else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(p->env_decay_s * 1000.0f, 0, value); }
         else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
         else { text_copy(label, 8, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
+        break;
+    case PAGE_FX:
+        if (knob == 0u) { text_copy(label, 8, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
+        else if (knob == 1u) { text_copy(label, 8, "DELAY"); text_copy(value, 16, "NOT YET"); }
+        else if (knob == 2u) { text_copy(label, 8, "DLY TIME"); text_copy(value, 16, "NOT YET"); }
+        else { text_copy(label, 8, "REVERB"); text_copy(value, 16, "NOT YET"); }
         break;
     case PAGE_LFO:
         if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
