@@ -14,8 +14,8 @@ Stand 2026-12-18 (v0.7 + engine-c v2; PR #45 gemerged). 🟢 = in deze repo aant
 | B2 | D5/D6 filter/oscillator parity | 🟢 | paritytests |
 | B3 | JS-extra's naar C: glide, mix, noiseMix, EXT, LFO, bend | 🟢 | parity_v3 |
 | B4 | libm-vervanging voor FM-1-target | ⬜ | foutmeting tegen libm + target build |
-| B5 | 911 contour in productie-renderroute; daarna onafhankelijke EG-A/EG-B | 🔵 primitive getest, productie niet geïntegreerd | C/JS parity, note/gate/retrigger tests, backward compatibility |
-| B6 | 904A expliciete module-interface; 904B HPF en 914 filterbank | 🔵 904A inline aanwezig; 904B/914 ontbreken | moduletests + hoorbare patchtests |
+| B5 | 911 contour in productie-renderroute; onafhankelijke EG-A/EG-B | 🟢 opt-in dual EG in C + AudioWorklet; schema 1 blijft legacy ADSR | FM-1 EG-pagina's, graph-endpoints, retrigger/legato/STOP-PANIC en hardwaretests |
+| B6 | 904A expliciete module-interface; 904B HPF en 914 filterbank | 🟢 904A C-module-API actief; 904B/914 ontbreken | 904B als aparte HPF-route ontwerpen; 914 later |
 | B7 | 921A/921B-bankfuncties: sync, PWM-chain, lin/exp FM | ⬜ | afzonderlijke oscillator-/patchtests |
 | B8 | C-transport: ARP, Pattern Seq en 960 | ⬜ | deterministische parity met web/transport.js |
 | B9 | Eén patchbron → C-tabellen + LCD-model | ⬜ | gegenereerde tabellen en graph-parity |
