@@ -85,7 +85,7 @@ typedef struct {
     float sample_rate; bool calibrated; /* v2: D5 filter calibration + D6 band-limited oscillators; false = v0.3.1 behaviour */
     m55_patch_t current_patch;
     m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; m55_atomic_uint patch_head, patch_tail;
-    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail; uint32_t dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
     float bend, ext[2]; float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
 } m55_engine_t;
