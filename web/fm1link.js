@@ -149,14 +149,31 @@ const FM1LINK = (() => {
     if (id && !L.outs.some(p => p.id === id && p.state !== 'disconnected')) return false;
     L.cfg.outputId = id || ''; save(); L.onChange(); return true;
   }
+  function autoSelectUniquePairedFm1() {
+    // First-use only: never replace a saved selection or guess between USB/BLE endpoints.
+    if (L.cfg.inputId || L.cfg.outputId) return false;
+    const inputs = []; L.access.inputs.forEach(p => { if (p.state !== 'disconnected' && isFm1(p)) inputs.push(p); });
+    const outputs = []; L.access.outputs.forEach(p => { if (p.state !== 'disconnected' && isFm1(p)) outputs.push(p); });
+    if (inputs.length !== 1 || outputs.length !== 1) return false;
+    const identity = p => [String(p.manufacturer || '').trim().toLowerCase(), String(p.name || '').trim().toLowerCase()]
+      .map(x => x.replace(/[^a-z0-9]+/g, ' ').trim()).join('|');
+    // Input/output IDs differ across browsers; require a matching physical-device label.
+    if (!identity(inputs[0]) || identity(inputs[0]) !== identity(outputs[0])) return false;
+    L.cfg.inputId = portId(inputs[0]); L.cfg.outputId = portId(outputs[0]); save();
+    L.log.push('AUTO-SELECT paired FM-1 IN/OUT: ' + escapeHTML(inputs[0].name || 'FM-1'));
+    return true;
+  }
   async function connect() {
     if (!navigator.requestMIDIAccess) return { ok: false, reason: /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'nomidi' };
     if (!L.access) {
       try { L.access = await navigator.requestMIDIAccess({ sysex: false }); } catch (e) { return { ok: false, reason: 'denied' }; }
       L.access.onstatechange = () => refreshPorts();
     }
+    // requestMIDIAccess is called only from the explicit FM-1 / MIDI user action.
     refreshPorts();
-    return { ok: true, ports: L.ports, outputs: L.outs };
+    const autoSelected = autoSelectUniquePairedFm1();
+    if (autoSelected) refreshPorts();
+    return { ok: true, ports: L.ports, outputs: L.outs, autoSelected };
   }
   /* ---- output: a selected FM-1 port for device-directed notes, or explicit broadcast. ---- */
   function bytesFor(kind, ch, a, b) { const c = (ch - 1) & 15; return kind === 'on' ? [0x90 | c, a & 127, b & 127] : kind === 'off' ? [0x80 | c, a & 127, 0] : kind === 'cc' ? [0xb0 | c, a & 127, b & 127] : [0xc0 | c, a & 127]; }
@@ -180,4 +197,4 @@ const FM1LINK = (() => {
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
   return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
 })();
-if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
+if (typeof window !== 'undefined') window.FM1LINK = FM1LINK;\nif (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
