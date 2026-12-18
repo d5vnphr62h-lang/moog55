@@ -277,6 +277,7 @@ tap PLAY
 wait 35
 expect seq_running 1
 expect s960_running 1
+expect s960_play_step 0
 expect seq_gate 1
 expect s960_note 48
 # KARN EVIL 9: row 2 = 0.2/4 V, row 3 = 2/4 V.
