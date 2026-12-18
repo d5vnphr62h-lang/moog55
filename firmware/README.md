@@ -11,6 +11,9 @@ The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied 
 From the repository root:
 
 ```sh
+# Install the host font-generation dependency once.
+python3 -m pip install Pillow
+
 # Compile and run the host simulator first (no Jieli device toolchain needed).
 sh firmware/build.sh --host
 
