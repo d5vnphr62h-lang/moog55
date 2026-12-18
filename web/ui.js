@@ -14,7 +14,7 @@
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 16, no: 'INIT', patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0, envFocus: 'EG-A', graphEdit: false, graphFrom: 0, graphTo: 0, graphAmount: 0.5,
+    idx: 16, no: 'INIT', patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0, envFocus: 'EG-A', graphEdit: false, graphFrom: 0, graphTo: 0, graphAmount: 0.5, templateMode: false, templateIdx: 0, templateSlot: 1,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, envA: 0, envB: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
@@ -174,6 +174,7 @@
     }
     if (S.list) view = 'list';
     if (S.graphEdit) { view = 'patch'; focus = null; keys = []; pages = 1; }
+    if (S.templateMode) { view = 'template'; focus = null; keys = []; pages = 1; }
     if (focus) hl.add(focus);
     return { keys: keys.slice(0, 4), focus, pages, hl, view };
   }
@@ -181,6 +182,7 @@
   function knobDesc(i) { const L = layout(); const k = L.keys[i]; return k ? Mo.PARAMS[k] : null; }
 
   function turnK(i, delta) {
+    if (S.templateMode) return;
     if (S.graphEdit) { if (i === 0) { S.graphAmount = clamp(S.graphAmount + delta * 2, -1, 1); S.touched = i; S.touchedAt = performance.now(); } return; }
     const d = knobDesc(i); if (!d) return; const s = state(), cur = d.get(s);
     if (S.acc[i].key !== d.key) S.acc[i] = { key: d.key, n: clamp(Mo.toNorm(d, cur), 0, 1) };
@@ -197,6 +199,7 @@
   function stepsFor(d) { return (d.kind === 'int' || d.kind === 'enum') ? 1 / Math.max(1, d.max - d.min) : 0.03; }
 
   function turnSelect(dir) {
+    if (S.templateMode) { const a = window.M55_DESIGN_TEMPLATES || []; if (a.length) S.templateIdx = (S.templateIdx + dir + a.length) % a.length; return; }
     if (S.graphEdit) { const a = Mo.sourceEndpoints(S.patch); if (a.length) S.graphFrom = (S.graphFrom + dir + a.length) % a.length; return; }
     if (S.list) { moveCable(dir); return; }
     if (S.mode === 'EDIT') { const l = editMods(); S.modIdx = (S.modIdx + dir + l.length) % l.length; S.page = 0; }
@@ -238,8 +241,10 @@
   });
   function encStep(name, dir) {
     setRot(name, (rot[name] || 0) + dir * 24);
-    if (name === 'presets') loadPatch(S.idx + dir);
+    if (name === 'presets' && S.templateMode) { const a = window.M55_DESIGN_TEMPLATES || []; if (a.length) S.templateIdx = (S.templateIdx + dir + a.length) % a.length; }
+    else if (name === 'presets') loadPatch(S.idx + dir);
     else if (name === 'select') turnSelect(dir);
+    else if (name === 'algorithm' && S.templateMode) S.templateSlot = ((S.templateSlot - 1 + dir + 4) % 4) + 1;
     else if (name === 'algorithm' && S.graphEdit) { const a = Object.keys(Mo.DST_MAP); if (a.length) S.graphTo = (S.graphTo + dir + a.length) % a.length; }
     else if (name === 'algorithm' && S.mode === 'SEQ' && S.patch.seq.kind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
     else if (name === 'algorithm' && S.mode === 'SEQ') { const q = S.patch.seq; q.pat = (q.pat + dir + 16) % 16; flash('PATTERN ' + (q.pat + 1)); }
@@ -251,22 +256,34 @@
   function pressFn(fn) {
     if (MODE_BTN.includes(fn)) {
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'ENV' && S.patch.schema === 2) { S.envFocus = S.envFocus === 'EG-A' ? 'EG-B' : 'EG-A'; S.page = 0; } else if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
-      else { S.mode = fn; S.page = 0; S.list = false; S.graphEdit = false; }
+      else { S.mode = fn; S.page = 0; S.list = false; S.graphEdit = false; S.templateMode = false; }
       return;
     }
     switch (fn) {
       case 'SEL':
-        if (!S.list) { S.list = true; S.graphEdit = false; S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); moveCable(0); }
-        else if (!S.graphEdit) { S.graphEdit = true; const froms = Mo.sourceEndpoints(S.patch), tos = Object.keys(Mo.DST_MAP); S.graphFrom = Math.max(0, froms.indexOf('LFO.OUT')); S.graphTo = Math.max(0, tos.indexOf('VCF.CV')); S.graphAmount = 0.5; flash('PATCH EDIT'); }
-        else { S.graphEdit = false; S.list = false; S.cableSel = null; }
+        if (!S.list) { S.list = true; S.graphEdit = false; S.templateMode = false; S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); moveCable(0); }
+        else if (S.templateMode) { S.templateMode = false; S.list = false; S.cableSel = null; }
+        else if (S.graphEdit) { S.graphEdit = false; S.templateMode = true; S.templateIdx = 0; S.templateSlot = 1; flash('TEMPLATE IMPORT'); }
+        else { S.graphEdit = true; const froms = Mo.sourceEndpoints(S.patch), tos = Object.keys(Mo.DST_MAP); S.graphFrom = Math.max(0, froms.indexOf('LFO.OUT')); S.graphTo = Math.max(0, tos.indexOf('VCF.CV')); S.graphAmount = 0.5; flash('PATCH EDIT'); }
         break;
       case 'SAVE': savePatch(); break;
       case 'PLAY':
-        if (S.graphEdit) { const froms = Mo.sourceEndpoints(S.patch), tos = Object.keys(Mo.DST_MAP), result = Mo.addCable(S.patch, froms[S.graphFrom] || froms[0], tos[S.graphTo] || tos[0], S.graphAmount); flash(result.ok ? 'CABLE ADDED' : result.reason === 'full' ? 'CABLE LIMIT' : result.reason === 'exists' ? 'CABLE EXISTS' : 'INVALID ROUTE'); if (result.ok) { S.cableSel = { ...result.cable, kind: 'patch' }; commit(); } }
+        if (S.templateMode) {
+          const templates = window.M55_DESIGN_TEMPLATES || [], template = templates[S.templateIdx];
+          if (!template) { flash('NO DESIGN TEMPLATES'); break; }
+          const targetIndex = 11 + S.templateSlot, entry = PATCH_BANK.getEntry(targetIndex);
+          if (entry.corrupt) { flash('USER SLOT DATA ERROR'); break; }
+          if (!entry.empty && !window.confirm('Replace USER ' + S.templateSlot + ' with ' + template.name + '?')) { flash('IMPORT CANCELLED'); break; }
+          const imported = PATCH_BANK.importTemplate(targetIndex, template, { confirmOverwrite: !entry.empty });
+          if (!imported.ok) { flash(imported.reason === 'confirm' ? 'CONFIRM OVERWRITE' : 'IMPORT FAILED'); break; }
+          S.templateMode = false; S.graphEdit = false; S.list = false; loadPatch(imported.index); flash('IMPORTED USER ' + imported.slot);
+        }
+        else if (S.graphEdit) { const froms = Mo.sourceEndpoints(S.patch), tos = Object.keys(Mo.DST_MAP), result = Mo.addCable(S.patch, froms[S.graphFrom] || froms[0], tos[S.graphTo] || tos[0], S.graphAmount); flash(result.ok ? 'CABLE ADDED' : result.reason === 'full' ? 'CABLE LIMIT' : result.reason === 'exists' ? 'CABLE EXISTS' : 'INVALID ROUTE'); if (result.ok) { S.cableSel = { ...result.cable, kind: 'patch' }; commit(); } }
         else toggleSeq();
         break;
       case 'REC':
-        if (S.graphEdit) { const ok = Mo.removePatchCable(S.patch, S.cableSel); flash(ok ? 'CABLE REMOVED' : 'SELECT PATCH CABLE'); if (ok) { S.cableSel = null; commit(); } }
+        if (S.templateMode) { S.templateMode = false; S.list = false; flash('IMPORT CANCELLED'); }
+        else if (S.graphEdit) { const ok = Mo.removePatchCable(S.patch, S.cableSel); flash(ok ? 'CABLE REMOVED' : 'SELECT PATCH CABLE'); if (ok) { S.cableSel = null; commit(); } }
         else { S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; S.graphEdit = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); }
         break;
     }
@@ -461,7 +478,8 @@
     const recentTouch = performance.now() - S.touchedAt < 900 && S.touched >= 0;
     if (recentTouch && lay.keys[S.touched]) lay.hl = new Set([Mo.PARAMS[lay.keys[S.touched]].mod]);   /* turning a knob lights the module it drives */
     const froms = Mo.sourceEndpoints(P), tos = Object.keys(Mo.DST_MAP), graphFrom = froms[S.graphFrom] || froms[0], graphTo = tos[S.graphTo] || tos[0], graphType = graphFrom && graphTo ? Mo.cableTypeFor(graphFrom, graphTo) : null;
-    const knobs = S.graphEdit ? [{mod:'PATCH',label:'AMOUNT',text:Math.round(S.graphAmount*100)+'%',norm:(S.graphAmount+1)/2},{mod:'FROM',label:'SOURCE',text:graphFrom||'—',norm:froms.length>1?S.graphFrom/(froms.length-1):0},{mod:'TO',label:'DEST',text:graphTo||'—',norm:tos.length>1?S.graphTo/(tos.length-1):0},{mod:'TYPE',label:'TYPE',text:graphType||'INVALID',norm:graphType?1:0}] : lay.keys.map((k) => { const d = Mo.PARAMS[k]; const v = d.get(s); return { mod: d.mod, label: d.label, text: Mo.format(d, v), norm: Mo.toNorm(d, v) }; });
+    const designTemplates = window.M55_DESIGN_TEMPLATES || [], activeTemplate = designTemplates[S.templateIdx] || null;
+    const knobs = S.templateMode ? [{mod:'TEMPLATE',label:'DESIGN',text:activeTemplate ? activeTemplate.name : 'NONE',norm:designTemplates.length>1?S.templateIdx/(designTemplates.length-1):0},{mod:'USER',label:'TARGET',text:'USER '+S.templateSlot,norm:(S.templateSlot-1)/3},{mod:'IMPORT',label:'PLAY',text:'IMPORT',norm:1},{mod:'CANCEL',label:'REC',text:'CANCEL',norm:0}] : S.graphEdit ? [{mod:'PATCH',label:'AMOUNT',text:Math.round(S.graphAmount*100)+'%',norm:(S.graphAmount+1)/2},{mod:'FROM',label:'SOURCE',text:graphFrom||'—',norm:froms.length>1?S.graphFrom/(froms.length-1):0},{mod:'TO',label:'DEST',text:graphTo||'—',norm:tos.length>1?S.graphTo/(tos.length-1):0},{mod:'TYPE',label:'TYPE',text:graphType||'INVALID',norm:graphType?1:0}] : lay.keys.map((k) => { const d = Mo.PARAMS[k]; const v = d.get(s); return { mod: d.mod, label: d.label, text: Mo.format(d, v), norm: Mo.toNorm(d, v) }; });
     while (knobs.length < 4) knobs.push(null);
     ['k1', 'k2', 'k3', 'k4'].forEach((n, i) => { if (knobs[i]) setRot(n, -135 + clamp(knobs[i].norm, 0, 1) * 270); });
     setRot('master', -135 + A.masterPot * 270);
@@ -473,7 +491,8 @@
       live: { env: L.env, envA: L.envA, envB: L.envB, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx,
-       graphEdit: S.graphEdit, graphFrom, graphTo, graphType, graphAmount: S.graphAmount, graphCableCount: P.cables.length, graphCableLimit: Mo.MAX_CABLES };
+       graphEdit: S.graphEdit, graphFrom, graphTo, graphType, graphAmount: S.graphAmount, graphCableCount: P.cables.length, graphCableLimit: Mo.MAX_CABLES,
+      templateMode: S.templateMode, templateName: activeTemplate ? activeTemplate.name : '', templatePlay: activeTemplate ? activeTemplate.play : '', templateSlot: S.templateSlot, templateIndex: S.templateIdx + 1, templateCount: designTemplates.length };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
     $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });

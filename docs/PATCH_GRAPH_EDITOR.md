@@ -9,7 +9,7 @@ This editor changes only user patch cables in the active working patch. It does 
 3. Press **SEL** again to enter graph-edit mode. The selected patch cable remains selected for possible removal.
 4. Turn **SELECT** to choose a source endpoint and **ALGORITHM** to choose a destination endpoint.
 5. Turn **KNOB 1** to set the signed modulation amount (-100% to +100%). The display reports the derived signal type and rejects incompatible pairs.
-6. Press **PLAY/STOP** to add the selected route. Press **REC** to remove the selected patch cable. Press **SEL** a third time to exit.
+6. Press **PLAY/STOP** to add the selected route. Press **REC** to remove the selected patch cable. Press **SEL** a third time to open the design-template importer; press **SEL** again to exit.
 
 ## Guardrails
 
@@ -20,6 +20,10 @@ This editor changes only user patch cables in the active working patch. It does 
 - Added cables are stored in the patch model, drawn by the LCD graph, and passed to `toEngine()`. There is no decorative-only cable.
 - Schema-1 patches expose the legacy EG endpoint; schema-2 patches expose EG-A/EG-B independently. 960 CV sources are offered only when the patch uses the 960 sequencer.
 - Save remains a separate explicit action through the FM-1 SAVE button and the 12+4 bank contract.
+
+## Design-template import
+
+In the importer, PRESETS or SELECT chooses one of the three source-grounded templates, ALGORITHM chooses USER 1–4, PLAY imports into that explicitly selected slot, REC cancels, and SEL exits. An occupied slot requires confirmation. The templates remain outside the factory bank and never pre-fill a user slot.
 
 ## 911 editor access
 

@@ -237,6 +237,21 @@ const LCD = (() => {
     ctx.textAlign = 'right'; ctx.fillText('CABLES ' + v.graphCableCount + '/' + v.graphCableLimit, 235, 32);
     ctx.textAlign = 'left';
   }
+  function templateEditor(ctx, v) {
+    ctx.fillStyle = C.fg; ctx.textAlign = 'left'; ctx.font = F(9, 1);
+    ctx.fillText('DESIGN TEMPLATE IMPORT', 6, 32);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(11, 1); ctx.fillText(String(v.templateName || 'NO TEMPLATE').slice(0, 27), 7, 57);
+    ctx.fillStyle = C.CV; ctx.font = F(8); ctx.fillText('TARGET  USER ' + v.templateSlot + '     ' + v.templateIndex + '/' + v.templateCount, 7, 76);
+    ctx.fillStyle = C.fg; ctx.font = F(7);
+    const words = String(v.templatePlay || '').split(/\\s+/); let line = '', y = 96;
+    for (const word of words) { const next = line ? line + ' ' + word : word; if (ctx.measureText(next).width > 220 && line) { ctx.fillText(line, 7, y); y += 11; line = word; } else line = next; if (y > 135) break; }
+    if (line && y <= 146) ctx.fillText(line, 7, y);
+    ctx.fillStyle = C.dim; ctx.font = F(6);
+    ctx.fillText('PRESETS / SELECT = TEMPLATE', 6, 153);
+    ctx.fillText('ALGORITHM = USER SLOT', 6, 163);
+    ctx.fillText('PLAY = IMPORT   REC = CANCEL   SEL = EXIT', 6, 173);
+    ctx.textAlign = 'left';
+  }
   function list(ctx, v) {
     const cs = v.connsList, first = Math.max(0, Math.min(v.cableIdx - 5, Math.max(0, cs.length - 12)));
     ctx.font = F(8); ctx.textAlign = 'left';
@@ -250,7 +265,8 @@ const LCD = (() => {
   function draw(ctx, v) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 240, 240); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     topBar(ctx, v);
-    if (v.view === 'patch') patchEditor(ctx, v);
+    if (v.view === 'template') templateEditor(ctx, v);
+    else if (v.view === 'patch') patchEditor(ctx, v);
     else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
       diagram(ctx, v, false);
