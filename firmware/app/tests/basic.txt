@@ -350,6 +350,20 @@ expect s960_note 73
 tap PLAY
 wait 20
 expect s960_running 0
+
+# Clock range must match the runtime's 0.1–20 Hz limit and reject stale >20 Hz records.
+tap SEL
+wait 10
+spin K1 300
+spin K1 300
+wait 10
+expect s960_clock_x100 2000
+tap SEL
+wait 10
+turn PRESET 1
+wait 30
+turn PRESET -1
+wait 30
 tap SEQ
 wait 20
 
