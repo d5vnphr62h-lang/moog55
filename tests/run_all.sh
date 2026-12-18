@@ -19,14 +19,10 @@ gcc -std=c11 -I"$D" c_voice_steal.c "$D/m55_dsp.c" -lm -o build/steal
 ./build/steal > build/steal.out
 sed -n '1p;8p' build/steal.out
 
-echo "== 4. legacy dsp-c C++17 header diagnostic (known non-gating finding H1) =="
+echo "== 4. legacy dsp-c C++17 header compatibility (H1 syntax fix) =="
 printf '#include "m55_dsp.h"\nint main(){return 0;}\n' > build/c.cpp
-if g++ -std=c++17 -I"$D" -fsyntax-only build/c.cpp > build/cpp-header.log 2>&1; then
-  echo "legacy dsp-c C++17 header: OK"
-else
-  echo "KNOWN NON-GATING: legacy dsp-c C++17 header check failed (see review/FINDINGS.md H1)"
-  sed -n '1,2p' build/cpp-header.log
-fi
+g++ -std=c++17 -I"$D" -fsyntax-only build/c.cpp
+echo "legacy dsp-c C++17 header syntax: OK"
 
 echo "== 5. JS engine vs C reference (parity) =="
 gcc -std=c11 -O1 -I"$D" parity_dump.c "$D/m55_dsp.c" -lm -o build/dump
