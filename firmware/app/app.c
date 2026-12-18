@@ -557,7 +557,10 @@ static void s960_tick(uint32_t now)
     gate_ticks = (uint32_t)((float)duration * fclamp(s->gate, 0.05f, 1.0f));
     if (gate_ticks < 120000u) gate_ticks = 120000u; /* webplayer's 5 ms minimum gate */
     late = now - seq_next_tick;
-    start_tick = late > duration * 2u ? now : seq_next_tick; /* bounded no-burst recovery */
+    /* A deadline missed by more than half a step is stale. Re-anchor at the
+     * current scheduler tick so the next main-loop pass cannot emit a burst
+     * of catch-up stages. Smaller jitter keeps the existing clock phase. */
+    start_tick = late > duration / 2u ? now : seq_next_tick;
 
     /* Keep the same normalized CV semantics as web/m55-worklet.js and transport.js. */
     if (!queue_external_cv(0u, v2 / range2) || !queue_external_cv(1u, v3 / range3)) {
@@ -573,7 +576,9 @@ static void s960_tick(uint32_t now)
         seq_gate_note = (uint8_t)note;
         seq_gate_active = 1u;
         send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 100u, 1);
-        seq_gate_off_tick = start_tick + gate_ticks;
+        /* The note is queued now, not at the ideal deadline. Gate length
+         * must therefore be measured from this actual dispatch time. */
+        seq_gate_off_tick = now + gate_ticks;
     } else {
         text_copy(status_line, sizeof status_line, "960 NOTE QUEUE FULL");
     }
