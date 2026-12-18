@@ -20,12 +20,21 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;v
 <ul>
 <li>Platform: <code>charlesvestal/fm1-base</code> pinned at <code>aa9042691c1a51c9c0360a708e9f94196cbd4e8b</code>.</li>
 <li>Submodule: <code>hugelton/felucca-bsp</code> pinned at <code>e8258822aea502324422b74e9984f8bfce76ac35</code>.</li>
-<li>PI32v2 target build and package verification passed in <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330716548">Actions run 50330716548</a>, source head <code>7d2f20135be6fdd53ec2a108d2cbeec31a7d6a58</code>.</li>
-<li>Development package <code>m55pocket.fwsc</code>: 616,895 bytes; SHA-256 <code>27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf</code>.</li>
-<li>Artifact ZIP digest: <code>08b5784b73538c2299ad1eb66fc46bf6010c770deb3ef9ea7d6b8908f194f5db</code>.</li>
+<li>PI32v2 target build and package verification passed in <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183">Actions run 50330967183</a>, source head <code>5877bd5fbbba377f3864181ff422b31dca45f7ca</code>.</li>
+<li>Development package identity <code>FM-1_1200</code>; <code>m55pocket.fwsc</code>: 616,895 bytes; SHA-256 <code>27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf</code>.</li>
+<li>Verified downloadable artifact: <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183/artifacts/17242221299">M55-Pocket-FM1-dev-package</a> (643,112-byte ZIP; SHA-256 <code>254430888a304a4b4a0c7d342f433a1e869d345a2614fde3bfe481ede0ef6b12</code>).</li>
+<li>Artifact ZIP digest: <code>254430888a304a4b4a0c7d342f433a1e869d345a2614fde3bfe481ede0ef6b12</code>.</li>
 <li>Linker size report: flash 137,504 bytes; RAM 37,724 bytes; pool 77,216 bytes; RAM text 3,752 bytes; app slot 581,564 bytes. These are static build sizes, not real-time CPU measurements.</li>
-<li>Host simulator build + firmware acceptance script also passed in the same run. A separate complete C/JavaScript suite was still running at the moment this report was prepared.</li>
+<li>Host simulator build + firmware acceptance script also passed in the same run. The complete C/JavaScript host suite and standalone bundle parity passed in <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330887462">Actions run 50330887462</a>.</li>
 <li>Target build does not prove physical flash/boot, real-time CPU budget, audio quality, USB/BLE, backup/recovery or GarageBand compatibility.</li>
+</ul>
+
+<h2>Flash-safety gate</h2>
+<ul>
+<li>The package identity is <code>FM-1_1200</code>. Read the physical device identity first; do not install if the reported identity differs.</li>
+<li>No physical FM-1 flash or boot test has been performed. A successful target build is not permission to flash.</li>
+<li>Require a verified whole-flash backup and recovery path before installation. The <a href="https://github.com/ocean/FM-SWITCH">FM-SWITCH project</a> documents whole-flash backup/restore in its Mac app; its iOS app is a firmware-swapping client and should not be treated as the whole-flash backup tool. <a href="https://jvitkauskas.github.io/m-apps/flasher/guide">M-Flasher guide</a> documents the desktop backup/restore route.</li>
+<li>The development <code>firmware.json</code> intentionally lacks author, licence, install, repository and screenshot metadata. This package is not a distributable release.</li>
 </ul>
 
 <h2>2. Project constraints</h2>
