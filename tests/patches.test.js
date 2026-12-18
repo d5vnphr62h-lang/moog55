@@ -21,6 +21,19 @@ t('13 patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
+t('schema 2 explicitly carries two independent 911-inspired contours', () => {
+  const q = clone(patches[0]);
+  q.schema = 2;
+  q.params.envModel = 1;
+  q.params.egA = { delay: 0, attack: 0.004, decay: 0.008, sustain: 0.85, release: 0.02 };
+  q.params.egB = { delay: 0, attack: 0.12, decay: 0.08, sustain: 0.25, release: 0.10 };
+  assert.deepStrictEqual(Mo.validate(q), []);
+  const e = new M.Engine(48000); e.setPatch(Mo.toEngine(q)); e.noteOn(60, 100);
+  const out = new Float32Array(2400); e.render(out, out.length);
+  assert(e.voices[0].egALevel > e.voices[0].egBLevel);
+  const bad = clone(q); delete bad.params.egB;
+  assert(Mo.validate(bad).some(x => x.includes('egB')));
+});
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
 });
