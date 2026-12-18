@@ -21,7 +21,8 @@ typedef struct {
 static m55_engine_t engine PLAT_POOL;
 static float render_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
-static atomic_bool panic_pending = ATOMIC_VAR_INIT(false);
+/* PI32v2 provides lock-free 32-bit atomics; 8-bit atomic exchange pulls in an unavailable runtime helper. */
+static atomic_uint panic_pending = ATOMIC_VAR_INIT(0u);
 static m55_patch_t base_patch;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
@@ -77,7 +78,7 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     if (m55_engine_push_event(&engine, event))
         return 1;
     /* A full queue must not silently lose a release and leave a gated voice. */
-    atomic_store_explicit(&panic_pending, true, memory_order_release);
+    atomic_store_explicit(&panic_pending, 1u, memory_order_release);
     return 0;
 }
 
@@ -280,7 +281,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i;
     const float gain = ((float)master_q12 / 4096.0f) * 8300000.0f;
-    if (atomic_exchange_explicit(&panic_pending, false, memory_order_acq_rel))
+    if (atomic_exchange_explicit(&panic_pending, 0u, memory_order_acq_rel))
         panic_audio_thread();
     m55_engine_render_f32(&engine, render_buffer, n);
     for (i = 0; i < n; ++i) {
@@ -295,7 +296,7 @@ void app_panic(void)
     memset(note_owners, 0, sizeof note_owners);
     keys_prev = touch_keys();
     last_note = -1;
-    atomic_store_explicit(&panic_pending, true, memory_order_release);
+    atomic_store_explicit(&panic_pending, 1u, memory_order_release);
 }
 
 void app_say(const char *a, const char *b)
