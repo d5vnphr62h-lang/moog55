@@ -199,6 +199,9 @@ wait 10
 tap ARP
 wait 30
 expect arp_running 1
+tap FX
+wait 10
+expect edit_page 0
 tap SEQ
 wait 10
 expect arp_running 0
