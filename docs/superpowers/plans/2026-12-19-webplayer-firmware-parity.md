@@ -45,11 +45,11 @@
 - Status values are restricted to: `matched`, `partial`, `missing`, `hardware-only`, `blocked`, `not-yet-verified`.
 - Every nontrivial claim must identify a repository path and symbol/test name; do not infer support from a roadmap or screenshot alone.
 
-- [ ] **Step 1: Inspect native firmware capability sources** and record exact symbols/paths for synthesis, dual 911/legacy ADSR, CV/patch cables, FX, presets, pattern sequencer, Moog 960, arpeggiator, physical controls, MIDI and persistence.
-- [ ] **Step 2: Inspect browser implementation and tests** and record the corresponding modules, public UI workflows and tests. Include explicit partial/missing items already identified in the design, including V16 CC70–93 FX control and FM-1 screen feedback.
-- [ ] **Step 3: Write the matrix** with evidence and status for every required capability family in the approved design. Separate stock V16, RemoteFM1 and browser-only capabilities.
-- [ ] **Step 4: Review for unsupported claims** by checking each row against source and test files. Mark hardware-only or not-yet-verified where no automated or physical evidence exists.
-- [ ] **Step 5: Run `sh tests/run_all.sh`** and `python3 tools/build_standalone.py && git diff --exit-code -- dist/m55-pocket.html`; record the actual result and any pre-existing failures in the matrix or handoff.
+- [x] **Step 1: Inspect native firmware capability sources** and record exact symbols/paths for synthesis, dual 911/legacy ADSR, CV/patch cables, FX, presets, pattern sequencer, Moog 960, arpeggiator, physical controls, MIDI and persistence.
+- [x] **Step 2: Inspect browser implementation and tests** and record the corresponding modules, public UI workflows and tests. Include explicit partial/missing items already identified in the design, including V16 CC70–93 FX control and FM-1 screen feedback.
+- [x] **Step 3: Write the matrix** with evidence and status for every required capability family in the approved design. Separate stock V16, RemoteFM1 and browser-only capabilities.
+- [x] **Step 4: Review for unsupported claims** by checking each row against source and test files. Mark hardware-only or not-yet-verified where no automated or physical evidence exists.
+- [x] **Step 5: Run `sh tests/run_all.sh`** and `python3 tools/build_standalone.py && git diff --exit-code -- dist/m55-pocket.html`; record the actual result and any pre-existing failures in the matrix or handoff.
 
 ### Task 2: Make browser audio capability and startup failure explicit
 
