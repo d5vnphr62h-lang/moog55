@@ -188,8 +188,9 @@ const M55 = (() => {
     p.release = clampF(+s.release, 0.001, 10, 0.25);
     p.envModel = s.envModel === ENV_MODEL.DUAL_911 ? ENV_MODEL.DUAL_911 : ENV_MODEL.LEGACY_ADSR;
     const egA = s.egA || {}, egB = s.egB || {};
-    p.egA = { delay: clampF(+egA.delay, 0, 10, 0), attack: clampF(+egA.attack, 0, 10, p.attack), decay: clampF(+egA.decay, 0, 10, p.decay), sustain: clampF(+egA.sustain, 0, 1, p.sustain), release: clampF(+egA.release, 0, 10, p.release) };
-    p.egB = { delay: clampF(+egB.delay, 0, 10, 0), attack: clampF(+egB.attack, 0, 10, p.attack), decay: clampF(+egB.decay, 0, 10, p.decay), sustain: clampF(+egB.sustain, 0, 1, p.sustain), release: clampF(+egB.release, 0, 10, p.release) };
+    /* Quantize patch parameters to the native C float ABI before sample processing. */
+    p.egA = { delay: Math.fround(clampF(+egA.delay, 0, 10, 0)), attack: Math.fround(clampF(+egA.attack, 0, 10, p.attack)), decay: Math.fround(clampF(+egA.decay, 0, 10, p.decay)), sustain: Math.fround(clampF(+egA.sustain, 0, 1, p.sustain)), release: Math.fround(clampF(+egA.release, 0, 10, p.release)) };
+    p.egB = { delay: Math.fround(clampF(+egB.delay, 0, 10, 0)), attack: Math.fround(clampF(+egB.attack, 0, 10, p.attack)), decay: Math.fround(clampF(+egB.decay, 0, 10, p.decay)), sustain: Math.fround(clampF(+egB.sustain, 0, 1, p.sustain)), release: Math.fround(clampF(+egB.release, 0, 10, p.release)) };
     p.cutoff = clampF(+s.cutoff, 20, 18000, 1000);
     p.res = clampF(+s.res, 0, 0.96, 0);
     p.vcaExp = !!s.vcaExp;
@@ -384,8 +385,8 @@ const M55 = (() => {
           if (v.trigRem) v.trigRem--;
           const dual911 = p.envModel === ENV_MODEL.DUAL_911;
           const env = dual911 ? 0 : this.envStep(v, dt);
-          const egA = dual911 ? process911(v.egAState, p.egA, v.gate, trig > 0, dt) : env;
-          const egB = dual911 ? process911(v.egBState, p.egB, v.gate, trig > 0, dt) : env;
+          const egA = dual911 ? process911(v.egAState, p.egA, v.gate, trig > 0, Math.fround(dt)) : env;
+          const egB = dual911 ? process911(v.egBState, p.egB, v.gate, trig > 0, Math.fround(dt)) : env;
           v.egALevel = egA; v.egBLevel = egB;
           if (dual911 ? (!v.gate && v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE) : (v.stage === ENV.IDLE && !v.gate)) continue;
           active++;
