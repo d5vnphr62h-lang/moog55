@@ -7,6 +7,12 @@ t('stock profile is the default and does not misread MIDI channels 15/16 as Remo
   assert.deepStrictEqual(L.decode([0x9e, 0, 100], c, {}), { type: 'note', on: true, note: 0, vel: 100, ch: 15 });
   assert.strictEqual(L.decode([0xbf, 16, 65], c, {}).type, 'other', 'stock mode does not infer a RemoteFM1 encoder');
 });
+t('MIDI note ownership includes channel so equal pitches remain independent', () => {
+  assert.strictEqual(L.noteOwnerKey(1, 60), 'm1:60');
+  assert.strictEqual(L.noteOwnerKey(2, 60), 'm2:60');
+  assert.notStrictEqual(L.noteOwnerKey(1, 60), L.noteOwnerKey(2, 60));
+  assert.strictEqual(L.noteOwnerKey(1, 61), L.noteOwnerKey(1, 61));
+});
 t('keys: channel 16, note 53 = key 0 (F3), 79 = key 26; 80 rejected', () => {
   assert.deepStrictEqual(L.decode([0x9f, 53, 100], cfg(), {}), { type: 'key', on: true, note: 53, vel: 100, k: 0 });
   assert.strictEqual(L.decode([0x8f, 79, 0], cfg(), {}).on, false); assert.strictEqual(L.decode([0x9f, 80, 100], cfg(), {}).type, 'unknown');

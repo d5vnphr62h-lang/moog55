@@ -2,7 +2,7 @@
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
-  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, PATCH_BANK = M55PATCHBANK.create(window.M55_PATCHES, { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, p => Mo.validate(p).length === 0), TR = M55TRANSPORT;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -14,10 +14,10 @@
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
+    idx: 16, no: 'INIT', patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
-    live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
+    live: { env: 0, envA: 0, envB: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
@@ -27,14 +27,23 @@
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
   function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    const entry = PATCH_BANK.getEntry(i); stopTransport(); S.ctl.ARP = false;
+    const p = clone(entry.patch);
+    S.patch = p; S.idx = entry.index;
+    S.no = entry.kind === 'factory' ? entry.number : entry.kind === 'user' ? 'U' + entry.slot : 'INIT';
+    S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
-    flash(p.origin.status);
+    flash(entry.corrupt ? 'USER ' + entry.slot + ' DATA ERROR' : entry.empty ? 'USER ' + entry.slot + ' EMPTY' : p.origin.status);
+  }
+  function savePatch() {
+    const result = PATCH_BANK.save(S.idx, S.patch);
+    if (!result.ok) {
+      flash(result.reason === 'full' ? 'USER SLOTS FULL' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : 'SAVE FAILED');
+      return;
+    }
+    S.patch = result.patch; S.idx = result.index; S.no = 'U' + result.slot;
+    flash('SAVED USER ' + result.slot);
   }
   function selectedFm1OutputId() {
     const c = FM1LINK.state.cfg;
@@ -44,8 +53,8 @@
   const midiOutSeqNotes = new Map();
   const tr = new TR.Transport({
     now: () => A.now(),
-    noteOn: (n, v, w) => {
-      A.noteOn(n, v, w);
+    noteOn: (n, v, w, owner) => {
+      A.noteOn(n, v, w, owner || 'transport:' + S.mode);
       if (!S.midiOut) return;
       const outputId = selectedFm1OutputId(), channel = FM1LINK.state.cfg.noteChannel;
       if (outputId && FM1LINK.noteOn(channel, n, v, true, outputId)) {
@@ -54,8 +63,8 @@
         midiOutSeqNotes.set(n, q);
       }
     },
-    noteOff: (n, w) => {
-      A.noteOff(n, w);
+    noteOff: (n, w, owner) => {
+      A.noteOff(n, w, owner || 'transport:' + S.mode);
       const q = midiOutSeqNotes.get(n);
       if (!q || !q.length) return;
       const route = q.shift();
@@ -110,7 +119,7 @@
     }
     if (!S.patch.arp.on) {
       e.direct = true;
-      A.noteOn(note, vel || 100);
+      A.noteOn(note, vel || 100, undefined, 'key:' + id);
       if (e.midiOutPortId) e.midiOut = FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, true, e.midiOutPortId) > 0;
     }
   }
@@ -119,7 +128,7 @@
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
     if (e.keyLed) FM1LINK.sendKeyLed(e.keyLed.index, false, e.keyLed.channel, e.keyLed.outputId);
-    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
+    if (e.direct) A.noteOff(e.note, undefined, 'key:' + id); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
   function refreshHeldKeyLeds(outputId, channel, enabled) {
@@ -239,7 +248,7 @@
     }
     switch (fn) {
       case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SAVE': savePatch(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
@@ -388,14 +397,14 @@
     if (ev.type === 'master') { A.setMaster(ev.value); return; }
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
-    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { const owner = FM1LINK.noteOwnerKey(ev.ch, ev.note); if (ev.on) pressNote(owner, ev.note, ev.vel); else releaseNote(owner); }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const r = await FM1LINK.connect();
     if (!r.ok) {
       flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'GEEN WEBMIDI', 3000);
       mon.style.display = 'block'; mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' + (r.reason === 'ios'
-        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
+        ? 'iOS WebKit biedt in deze browsercontext geen Web MIDI. De speler blijft werken met aanraking en WebAudio; directe USB-C/BLE-MIDI vanuit deze webpagina is hier niet beschikbaar.'
         : r.reason === 'denied' ? 'Toestemming voor MIDI is geweigerd. Sta het toe in de site-instellingen en probeer opnieuw.' : 'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge.');
       $('#mon-x').onclick = () => { mon.style.display = 'none'; }; return;
     }
@@ -422,8 +431,11 @@
     requestAnimationFrame(frame); if (t - lastDraw < 33) return; lastDraw = t;
     const now = A.now(), mt = A.meter;
     while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; }
-    const L = S.live; let env = 0; for (const e of (mt.env || [])) env = Math.max(env, e);
-    L.env = env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
+    const L = S.live; let env = 0, envA = 0, envB = 0;
+    for (const e of (mt.env || [])) env = Math.max(env, e);
+    for (const e of (mt.envA || [])) envA = Math.max(envA, e);
+    for (const e of (mt.envB || [])) envB = Math.max(envB, e);
+    L.env = env; L.envA = Array.isArray(mt.envA) ? envA : env; L.envB = Array.isArray(mt.envB) ? envB : env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
     L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.ARP) && env > 0.02 ? 1 : 0;
     L.step = Math.max(0, 1 - (performance.now() - S.lastStepAt) / 140);
     let sq = 0; for (let i = 0; i < 256; i += 4) sq += L.scope[i] * L.scope[i]; L.audio = Math.min(1, Math.sqrt(sq / 64) * 4);
@@ -439,7 +451,7 @@
     else if (S.homeFocus) { const m = Mo.MODULES[S.homeFocus]; caption = `${S.homeFocus} · ${m.type} ${m.name}`; }
     const active = S.msgUntil > performance.now();
     const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl,
-      live: { env: L.env, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
+      live: { env: L.env, envA: L.envA, envB: L.envB, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
@@ -448,7 +460,7 @@
   }
 
   /* ---------- start ---------- */
-  loadPatch(0);
+  loadPatch(PATCH_BANK.initIndex);
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
