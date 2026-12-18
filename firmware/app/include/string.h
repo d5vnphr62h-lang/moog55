@@ -7,6 +7,10 @@
 #include_next <string.h>
 #else
 typedef __SIZE_TYPE__ size_t;
+/* Implemented by the pinned felucca-bsp freestanding libc. */
+void *memset(void *dst, int value, size_t n);
+void *memcpy(void *dst, const void *src, size_t n);
+int memcmp(const void *a, const void *b, size_t n);
 static inline char *strncpy(char *dst, const char *src, size_t n)
 {
     size_t i = 0;
