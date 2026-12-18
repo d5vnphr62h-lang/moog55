@@ -1,7 +1,7 @@
 # FM-1 / M55 event routing contract
 
-**Status:** architecture proposal for the next implementation stage.  
-**Related work:** PR #44's MIDI output/reconnect hardening is being re-based onto current `main` for PR #45. This document does not claim that a central event router, USB/BLE dual routing, AUv3 adapter, or physical-device validation is already implemented.
+**Status:** architecture proposal for a future central router; partial note-ownership implementation exists on Draft PR #56 only.  
+**Related work:** PR #54 contains the current FM1LINK input-selection work. PR #56 is a separate candidate for owner-aware notes and dual 911. This document does not claim that a central event router, USB/BLE dual routing, AUv3 adapter, or physical-device validation is implemented.
 
 ## 1. Target pipeline
 
@@ -61,9 +61,18 @@ Rules:
 3. A sequencer Note Off must not silence a same-pitch note held by the local keyboard or external MIDI.
 4. Output/channel changes must clean up the old route before changing configuration. Future Note Off events must not be redirected to the new route.
 5. Input and selected-output disconnect, STOP and PANIC must invalidate or release the affected owners/routes deterministically; a disconnected output must not retain stale route ownership until a later reconnect. Cleanup must not send a broad CC123 to unrelated MIDI devices or channels.
-6. Repeated same-pitch notes require a defined overlap policy. The web transport currently schedules gates by pitch; the external MIDI adapter therefore keeps a FIFO of successful route captures per pitch. A future unified router should replace this adapter-local bookkeeping with explicit owner tokens.
+6. Repeated same-pitch notes require a defined overlap policy. The candidate branch now carries an owner token from local keyboard/FM-1 key input and sequencer/arpeggiator transport through AudioWorklet events into per-voice ownership; C engine events also have a bounded numeric owner ID. A Note Off with an owner releases only that owner's matching note. An owner-less legacy Note Off retains wildcard behaviour for compatibility.
+7. External MIDI output route capture remains adapter-local: virtual keys retain their output ID/channel per key-down; sequencer/arpeggiator output retains a FIFO of successful route captures per pitch. This is not yet one unified route/owner ledger.
 
-The current PR #45 code work hardens the webplayer's existing sequencer and virtual-key paths. It is not yet a full cross-source ownership implementation inside the DSP engine.
+
+### Candidate implementation evidence (Draft PR #56; not yet merged)
+
+- `web/ui.js` assigns a unique owner token to each physical/local key press and passes it through `web/audio.js` to the AudioWorklet.
+- `web/transport.js` tags sequencer, arpeggiator and 960 notes with a transport owner token.
+- `web/m55-worklet.js` stores the owner on the allocated voice; owner-scoped Note Off releases only matching note/owner pairs. Owner-less calls preserve the previous wildcard API.
+- `engine-c/m55_dsp.h/.c` carries a numeric `owner_id` in the bounded event and voice state. Zero retains wildcard compatibility; nonzero IDs scope Note Off to that owner.
+- C and JS host regression tests cover two sources holding the same pitch and one source releasing without silencing the other. These are candidate-branch tests and must be confirmed by CI before acceptance.
+- This does not yet prove USB/BLE physical route ownership, echo prevention or DAW round trips on hardware.
 
 ## 4. Echo prevention and output filtering
 

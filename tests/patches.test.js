@@ -87,7 +87,40 @@ t('macros resolve and change the engine patch', () => {
   }
 });
 t('every parameter: set(fromNorm) -> get round-trips inside range', () => {
-  for (const [k, d] of Object.entries(Mo.PARAMS)) { if (k.startsWith('cable:')) continue; const s = { patch: clone(patches[0]), step: 3 };
-    for (const n of [0, 0.5, 1]) { d.set(s, Mo.fromNorm(d, n)); const v = d.get(s); assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`); } }
+  const dual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  for (const [k, d] of Object.entries(Mo.PARAMS)) {
+    if (k.startsWith('cable:')) continue;
+    const schema2Only = k.startsWith('egA.') || k.startsWith('egB.') || k === 'vca.env';
+    const s = { patch: clone(schema2Only ? dual : patches[0]), step: 3 };
+    for (const n of [0, 0.5, 1]) {
+      d.set(s, Mo.fromNorm(d, n)); const v = d.get(s);
+      assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`);
+    }
+  }
 });
+
+t('schema-2 dual 911 fixture validates and routes EG-A to VCF plus EG-B to VCA', () => {
+  const dual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  assert.deepStrictEqual(Mo.validate(dual), []);
+  assert.strictEqual(Mo.toEngine(dual).envModel, '911');
+  assert.strictEqual(Mo.toEngine(dual).vcaEnv, 'EG-B');
+  const vcfDual = { patch: JSON.parse(JSON.stringify(dual)), step: 0 };
+  Mo.PARAMS['vcf.env'].set(vcfDual, 0.6);
+  assert(vcfDual.patch.cables.some(x => x.from === 'EG-A.OUT' && x.to === 'VCF.CV'));
+  const vcfLegacy = { patch: JSON.parse(JSON.stringify(patches[0])), step: 0 };
+  Mo.PARAMS['vcf.env'].set(vcfLegacy, 0.6);
+  assert(vcfLegacy.patch.cables.some(x => x.from === 'EG.OUT' && x.to === 'VCF.CV'));
+  const egA = JSON.parse(JSON.stringify(dual)); egA.params.vcaEnv = 'EG-A';
+  assert(Mo.connections(egA, {}).some(x => x.from === 'EG-A.OUT' && x.to === 'VCA.CV'));
+  const noEnv = JSON.parse(JSON.stringify(dual)); noEnv.params.vcaEnv = 'NONE';
+  assert(!Mo.connections(noEnv, {}).some(x => x.to === 'VCA.CV' && x.from.startsWith('EG-')));
+  const links = Mo.connections(dual, { SEQ: true, ARP: true });
+  assert(links.some(x => x.from === 'EG-A.OUT' && x.to === 'VCF.CV'));
+  assert(links.some(x => x.from === 'EG-B.OUT' && x.to === 'VCA.CV'));
+  const e = new M.Engine(48000); e.setPatch(Mo.toEngine(dual)); e.noteOn(60, 100);
+  const out = new Float32Array(4800); e.render(out, out.length);
+  assert(e.voices[0].egALevel > 0.999);
+  assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
+});
+
 console.log(`\n${pass} tests passed`);
