@@ -249,3 +249,46 @@ expect arp_running 0
 expect arp_gate 0
 key 7 up
 wait 30
+
+# The four user slots persist the complete arpeggiator configuration, not just DSP parameters.
+spin PRESET 6
+wait 10
+expect preset 13
+tap ARP
+wait 5
+spin ALGO 6
+spin SELECT 4
+tap SEL
+wait 5
+spin K1 99
+spin K2 99
+spin K3 99
+spin K4 99
+wait 5
+expect arp_mode 6
+expect arp_octaves 4
+expect arp_bpm 300
+expect arp_rate 2
+expect arp_gate_percent 100
+expect arp_swing 75
+tap ARP
+wait 5
+tap SAVE
+wait 80
+expect user_saved 1
+spin PRESET 1
+wait 20
+spin PRESET -1
+wait 30
+expect preset 13
+expect user_loaded 1
+tap ARP
+wait 5
+expect arp_mode 6
+expect arp_octaves 4
+expect arp_bpm 300
+expect arp_rate 2
+expect arp_gate_percent 100
+expect arp_swing 75
+tap ARP
+wait 5
