@@ -103,3 +103,43 @@ At M55 main commit 6599fbe2ca55b19b6f9aac30f1c9566a55d63430:
 6. **iOS/AUv3:** separately decide whether the GPL RemoteFM1 iOS host and FM1VST .rfm1 shim are acceptable for the intended distribution. Do not make this a prerequisite for native M55 firmware or desktop/Android webplayer control.
 
 No DSP engine changes are needed for steps 1–5. The work belongs in the transport/control adapter.
+
+
+## 7. RemoteFM1 iOS / AUv3: exact host boundary
+
+RemoteFM1IOS README and PLAN at commit bb83b0aa9cee44ab6167ea6430046566e2a5a3aa describe a native Swift app plus AUv3 instrument. The AU already has:
+- host MIDI input to the core;
+- core MIDI output back to the AU host;
+- firmware flash/state stored in AU fullState;
+- per-instance settings for Keys from MIDI and Use learned knobs;
+- MIDI learn for seven encoders, MASTER and fourteen buttons;
+- host clock/transport conversion and sample-time-stamped MIDI output;
+- one shared physical FM-1 session managed through a lease between app and AU instances.
+
+This is more than a generic .rfm1 loader: the AU has its own MIDI-to-panel/parameter mapping and can expose core audio as an instrument. It is a credible host candidate for M55 if the core ABI and licensing are accepted.
+
+However, the current plan explicitly marks the real GarageBand/AUM host path as untested. In PLAN.md section 5:
+- CoreMIDI from inside an AUv3 extension is not confirmed by Apple's documentation;
+- fallback A is the standalone RemoteFM1 app as a bridge through an App Group shared-memory ring;
+- fallback B is host MIDI routing from AU MIDI out to FM-1 and FM-1 back to AU MIDI in; the plan says this works in AUM, not GarageBand;
+- simulator MIDI endpoints are absent, so whether the extension can see the FM-1 and run a real panel session still needs device validation.
+
+The plan's M2/M4 host MIDI/render tests are simulator or Mac tests. It explicitly leaves real host timing, MIDI output routing and project save/restore in GarageBand for device/host validation. Its top-level status reports iPhone tests for RemoteFM1 Bluetooth, imported .rfm1 cores and USB audio through the FM-1 after render-ahead, but not a real GarageBand/AUM host test. Do not merge these distinct test claims.
+
+**Practical consequence for our design:** the most promising GarageBand route is:
+1. FM-1 running RemoteFM1 firmware, connected to the RemoteFM1 iOS app/AU panel session;
+2. M55 engine packaged as a compatible core for that host;
+3. GarageBand hosts the RemoteFM1 AUv3 and supplies MIDI/transport, with audio returned to its instrument track;
+4. if the AU extension cannot own the CoreMIDI panel link on device, the standalone RemoteFM1 app must act as the bridge, with its shared-state/lease mechanism;
+5. validate this exact arrangement on the user's iPhone and GarageBand, including project restore and concurrent audio routing.
+
+The AU's MIDI learn may provide an additional route for mapping incoming MIDI to the core's encoders/buttons, but it does not prove that GarageBand routes the physical FM-1's external MIDI into that AU instance. That needs a real host test.
+
+## 8. Alternative if GPL AUv3 is not acceptable
+
+The RemoteFM1 panel transport can be reused separately from its GPL iOS host. The MPL-2.0 portable panel/session/codec code is a candidate for:
+- a native iOS CoreMIDI bridge for the existing M55 webplayer;
+- a future M55-specific iOS app;
+- a native M55 AUv3 wrapper, with RemoteFM1 panel session in an app/bridge process.
+
+This avoids making the GPL RemoteFM1 AUv3 a mandatory part of the distributed M55 product, but requires building and validating our own iOS host/AUv3 and its inter-process bridge. It is a fallback architecture, not the fastest first milestone.
