@@ -90,6 +90,9 @@ expect edit_mode 0
 turn PRESET 13
 wait 40
 expect preset 13
+tap SEL
+wait 20
+expect edit_page 0
 tap EDIT
 wait 20
 turn K1 1
