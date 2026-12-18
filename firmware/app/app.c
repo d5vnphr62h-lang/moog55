@@ -464,6 +464,7 @@ static void seq_start(void)
     s960_stop_after_gate = 0u;
     seq_next_tick = seq_clock_ticks() + 480000u; /* 20 ms count-in */
     if (ui_aux.seq.kind == M55_SEQ_960) {
+        seq_next_tick = seq_clock_ticks() + 1440000u; /* match webplayer's 60 ms count-in */
         text_copy(status_line, sizeof status_line, "MOOG 960 PLAY");
         redraw = 1u;
         return;
