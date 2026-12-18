@@ -134,6 +134,25 @@ spin K4 -18
 wait 20
 expect delay_feedback 0
 expect fx_delay_feedback 0
+tap FX
+wait 20
+expect edit_page 9
+spin K1 30
+wait 20
+expect reverb_mix 30
+expect fx_reverb_mix 30
+spin K1 -30
+wait 20
+expect reverb_mix 0
+expect fx_reverb_mix 0
+spin K2 1
+wait 20
+expect reverb_decay_ms 2050
+expect fx_reverb_decay_ms 2050
+spin K2 -1
+wait 20
+expect reverb_decay_ms 2000
+expect fx_reverb_decay_ms 2000
 tap EDIT
 wait 30
 expect edit_mode 0
@@ -180,6 +199,15 @@ expect delay_time_ms 360
 spin K4 25
 wait 20
 expect delay_feedback 60
+tap FX
+wait 20
+expect edit_page 9
+spin K1 30
+wait 20
+expect reverb_mix 30
+spin K2 1
+wait 20
+expect reverb_decay_ms 2050
 tap SAVE
 wait 80
 expect user_saved 1
@@ -200,6 +228,10 @@ expect delay_time_ms 360
 expect fx_delay_time_ms 360
 expect delay_feedback 60
 expect fx_delay_feedback 60
+expect reverb_mix 30
+expect fx_reverb_mix 30
+expect reverb_decay_ms 2050
+expect fx_reverb_decay_ms 2050
 
 # Native 16-step pattern scheduler: ENGINE IN G is a pattern patch, not a 960 patch.
 turn PRESET -6
