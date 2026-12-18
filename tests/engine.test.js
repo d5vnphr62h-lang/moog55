@@ -72,6 +72,31 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
   assert.strictEqual(dead.length, 0);
 });
+t('dual 911 mode keeps EG-A filter and EG-B amplitude contours independent', () => {
+  const base = { poly: false, envModel: 1, cables: [{ src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true }],
+    egA: { delay: 0, attack: 0.004, decay: 0.008, sustain: 0.85, release: 0.02 },
+    egB: { delay: 0, attack: 0.12, decay: 0.08, sustain: 0.25, release: 0.10 } };
+  const a = mk(48000, base);
+  const b = mk(48000, Object.assign({}, base, { egA: { delay: 0, attack: 0.20, decay: 0.008, sustain: 0.85, release: 0.02 } }));
+  const c = mk(48000, Object.assign({}, base, { egB: { delay: 0, attack: 0.30, decay: 0.08, sustain: 0.25, release: 0.10 } }));
+  for (const e of [a, b, c]) { e.noteOn(60, 100); run(e, 2400); }
+  assert(a.voices[0].egALevel > b.voices[0].egALevel + 0.1);
+  assert(Math.abs(a.voices[0].egBLevel - b.voices[0].egBLevel) < 1e-9);
+  assert(Math.abs(a.voices[0].egALevel - c.voices[0].egALevel) < 1e-9);
+  assert(Math.abs(a.voices[0].egBLevel - c.voices[0].egBLevel) > 0.1);
+  assert.strictEqual(a.voices[0].egA.stage, M.ENV911.SUSTAIN);
+  assert.strictEqual(a.voices[0].egB.stage, M.ENV911.ATTACK);
+  const x = run(a, 512), y = run(c, 512);
+  let diff = 0; for (let i = 0; i < 512; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / 512) > 1e-6, 'EG-B must measurably control the VCA amplitude');
+  a.noteOff(60); run(a, 12000);
+  assert.strictEqual(a.voices[0].egA.stage, M.ENV911.IDLE);
+  assert.strictEqual(a.voices[0].egB.stage, M.ENV911.IDLE);
+});
+t('EG-B cable source is restricted to the VCA CV destination', () => {
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  assert(!M.cableCompatible(SRC.EG2, DST.VCF_CUT, SIG.CV));
+});
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {
