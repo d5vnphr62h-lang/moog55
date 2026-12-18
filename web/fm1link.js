@@ -125,6 +125,10 @@ const FM1LINK = (() => {
     const hadInput = !!L.boundInput;
     if (L.boundInput && L.boundInput.onmidimessage === L.boundHandler) L.boundInput.onmidimessage = null;
     L.boundInput = null; L.boundHandler = null;
+    // Decoder history belongs to the selected physical input. Never carry absolute-CC
+    // encoder history or a partial 14-bit MASTER value across an input change/disconnect.
+    L.last = {};
+    L.master = [0, 0];
     if (hadInput) L.onDisconnect();
   }
   function refreshPorts() {
