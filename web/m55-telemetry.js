@@ -40,7 +40,7 @@ function update(){if(!toggle)return;toggle.textContent=consent()?'Auto-upload: A
 setStatus(!relay?'Relay niet geconfigureerd':consent()?'Toestemming actief':'Upload uitgeschakeld')}
 function mount(){const h=document.querySelector('#m55-diag-hdr');if(!h||toggle)return;
 toggle=document.createElement('button');toggle.type='button';toggle.id='m55-diag-upload-toggle';toggle.addEventListener('click',async()=>{
-if(consent()){setConsent(false);if(timer)clearInterval(timer);timer=null;update();setStatus('Automatische upload uit');return}
+if(consent()){setConsent(false);try{localStorage.removeItem(QUEUE)}catch(_){}if(timer)clearInterval(timer);timer=null;update();setStatus('Automatische upload uit');return}
 if(!window.confirm('Automatische diagnostische upload inschakelen? Rapporten bevatten apparaat-/browsercategorie, FM-1-profiel, audio/MIDI-status en ontvangen MIDI-eventbytes. Geen GitHub-token, cookies, volledige URL of ruwe apparaat-ID wordt meegestuurd.'))return;
 setConsent(true);update();await send('consent-start',false);flush();if(!timer)timer=setInterval(()=>{if(document.visibilityState==='visible')send('periodic',false).then(flush)},PERIOD)});
 status=document.createElement('span');status.id='m55-diag-upload-status';status.setAttribute('aria-live','polite');h.append(toggle,status);update();
