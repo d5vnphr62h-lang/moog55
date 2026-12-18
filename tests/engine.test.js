@@ -109,6 +109,62 @@ console.log(`\n${pass} tests passed`);
     assert(ring(0.96) > 0.005, 'no self-oscillation'); assert(ring(0) < 1e-6);
   });
 })();
+
+t('dual 911 production voice path keeps EG-A and EG-B independent; legacy ADSR remains default', () => {
+  const e = mk(48000, {
+    poly: false, envModel: '911',
+    egA: { delay: 0, attack: 0.05, decay: 0, sustain: 1, release: 0.10 },
+    egB: { delay: 0, attack: 0.20, decay: 0, sustain: 0.5, release: 0.20 },
+    cables: [
+      { src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true },
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.25, enabled: true },
+    ],
+  });
+  assert.strictEqual(e.patch.envModel, '911');
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  e.noteOn(60, 100); run(e, 4800);
+  assert(e.voices[0].egALevel > 0.999);
+  assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
+  assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.SUSTAIN);
+  assert.strictEqual(e.voices[0].egBState.stage, M.ENV911.ATTACK);
+  e.noteOff(60); run(e, 2400);
+  assert(e.voices[0].egALevel > e.voices[0].egBLevel);
+  assert(!e.voices[0].gate);
+
+  const legacy = mk(48000, { poly: false, cables: [] });
+  assert.strictEqual(legacy.patch.envModel, 'legacy');
+  legacy.noteOn(60, 100); run(legacy, 4800);
+  assert(legacy.voices[0].envLevel > 0.8);
+});
+
+
+t('dual 911 production voice path keeps EG-A and EG-B independent; legacy ADSR remains default', () => {
+  const e = mk(48000, {
+    poly: false, envModel: '911',
+    egA: { delay: 0, attack: 0.05, decay: 0, sustain: 1, release: 0.10 },
+    egB: { delay: 0, attack: 0.20, decay: 0, sustain: 0.5, release: 0.20 },
+    cables: [
+      { src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true },
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.25, enabled: true },
+    ],
+  });
+  assert.strictEqual(e.patch.envModel, '911');
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  e.noteOn(60, 100); run(e, 4800);
+  assert(e.voices[0].egALevel > 0.999);
+  assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
+  assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.SUSTAIN);
+  assert.strictEqual(e.voices[0].egBState.stage, M.ENV911.ATTACK);
+  e.noteOff(60); run(e, 2400);
+  assert(e.voices[0].egALevel > e.voices[0].egBLevel);
+  assert(!e.voices[0].gate);
+
+  const legacy = mk(48000, { poly: false, cables: [] });
+  assert.strictEqual(legacy.patch.envModel, 'legacy');
+  legacy.noteOn(60, 100); run(legacy, 4800);
+  assert(legacy.voices[0].envLevel > 0.8);
+});
+
 console.log(pass + ' tests passed (incl. D5, D6)');
 
 // D6: band-limiting must beat the 2-point polyBLEP (cal=false) at 2 kHz, for every non-sine wave
