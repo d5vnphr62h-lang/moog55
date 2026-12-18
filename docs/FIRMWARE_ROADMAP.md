@@ -1,34 +1,167 @@
-# Firmware-roadmap (bijgewerkt 2026-12-15)
+# M55 Pocket — first flashable FM-1 firmware plan
 
-**Status: niets hiervan is op echte FM-1-hardware gedaan of getest.** Alles hieronder is plan of onderzoek.
+Updated: 2026-12-18
 
-## Feiten (bron: handleiding en repo's, zie `REFERENCES.md`)
-- SoC JieLi **AC791N** (WL82), twee pi32v2-kernen, klok ≈ 240 MHz (reverse-engineered, fm1-emu). Flash XIP op 0x02000000. **RAM- en flashgrootte niet gedocumenteerd.**
-- Scherm **240×240** (handleiding + fm1-emu bevestigen; de oude "onzeker" is vervallen). Engine van de fabrieksfirmware = Dexed/msfa-afgeleide 6-operator FM, **12 stemmen**.
-- 27 toetsen (F3–G5), USB-C, MIDI-in 3,5 mm, BLE-MIDI, accu 2000 mAh.
-- De officiële SDK (`m-vave/fm1_open`) bouwt **dezelfde C-code** als WASM (web-preview) en als pi32v2-firmware (`FM1_OFFICIAL_OPEN.fwsc`). Toolchain: Jieli PI32v2 clang 4.0.1 (`FM1_PI32_TOOLCHAIN`), WASI SDK 27 voor web; build is Windows-gericht (`build.bat --web | --package`). **Nog niet lokaal geprobeerd.**
+## Product decision
 
-## Aanpak: één C-codebase, adapteren
-1. **Patchformaat en model zijn al bruikbaar**: `patches/*.json` + `web/model.js` beschrijven modules, kabels, parameters. De engine is C11 (`dsp-c/m55_dsp.c`). De JS-engine heeft extra's (glide, mix, noiseMix, LFO-golf/PMD/AMD, bend) die **nog niet in C zitten**; port die eerst naar C met dezelfde parity-test (`tests/parity.js`).
-2. Pas de C-fixes toe (`review/m55_dsp_fixes.patch`) — H1 (C++-header), H2 (filterverzadiging bij lage samplerate), M1 (voice-steal), M2 (klik).
-3. Hang `m55_dsp` achter de SDK-API (voice-callback, audio-buffer, toetsen/encoders) en bouw eerst de **WASM-variant** → draai in de web-workbench of in fm1-emu. Dat is de hardware-vrije test.
-4. Meet CPU in de emulator als indicatie (**geen** bewijs voor hardware). De C-engine kost 14,6 % van één host-core bij 8 stemmen (6,8× realtime, gemeten op x86); op een ~240 MHz-kern zonder bekende FPU is dat vrijwel zeker te zwaar → LUT/fixed-point, minder stemmen.
-5. Scherm: render het diagram uit `web/lcd.js`-logica opnieuw in C (RGB565, 240×240); de routelogica is eenvoudig geometrie.
-6. Pas dán een opoffer-FM-1: eerst flash-dump, herstelroute klaar (FM-1 Transporter RP2040, jl-uboot-tool, MvaveFM1Unbricker). **Er is geen aangetoond herstel na een mislukte OTA.**
+The webplayer interface is frozen as the reference design. Do not redesign, reposition, recolour or otherwise churn its controls. Future changes to the webplayer are limited to substantive synthesizer work: module behaviour, signal routing, DSP correctness and patch data.
 
-## Flashen vanaf een telefoon
-| Route | Stand van zaken |
-|---|---|
-| Android + Chrome (WebMIDI/WebUSB) | Bestaat al in community-installers (fm1-custom-fw hub). Snelste route. |
-| iPhone: Safari | **Kan niet**: geen Web MIDI (caniuse), geen WebUSB. |
-| iPhone: WebMIDI-browser-app (App Store) | Bestaan; **SysEx en flashen onbevestigd** → test eerst met een onschuldig SysEx-bericht. |
-| iPhone: eigen native CoreMIDI-app | Betrouwbaarste; vereist Apple-ontwikkelaarsaccount; protocol porten uit fm1_open / FM-1-RE. |
+The next product milestone is a **first flashable M55 firmware for the physical M-VAVE FM-1**. The first release is a practical instrument for owner testing, not feature parity with the complete webplayer.
 
-## Fasen
-P0 patch- en weblaag (✔ v0.5) · P1 C-engine bijwerken + parity · P2 SDK-WASM-build in workbench/fm1-emu · P3 scherm/UI in C · P4 CPU-optimalisatie · P5 hardware (opoffer-toestel) · P6 telefoon-installer.
+## User acceptance target
 
-## Harde regels
-27 toetsen = pianotoetsen · scherm 240×240 · geen SD · geen hardwareclaims zonder target-build + hardwaretest · altijd onderscheid uitgevoerd/gelezen.
+The owner should be able to:
 
-## Open vragen
-FM-1-variant van de eigenaar (flashchip)? RAM/flash-budget? Mag de patchbibliotheek de 128 FM-presets vervangen of moet ze ernaast bestaan (flash-ruimte)? Licentie: `fm1_open` is GPL-3.0 — onze firmware wordt dan ook GPL.
+1. Install a project-built firmware image on an FM-1, with a verified backup and recovery path.
+2. Play the M55 sound engine from the FM-1's physical 27-key keyboard.
+3. Receive MIDI notes over USB and BLE, with no doubled notes when both transports are connected.
+4. Hear the M55 engine from the FM-1's own audio output.
+5. Connect the FM-1 to an iPhone and use it in a GarageBand workflow.
+
+The GarageBand requirement has two distinct implementation routes:
+
+- **FM-1 standalone sound source:** the M55 engine runs on FM-1; USB audio routing must be tested to determine whether GarageBand can record the FM-1 as an external audio input.
+- **M55 as a GarageBand instrument:** build a separate iOS AUv3 instrument extension that shares the portable M55 C DSP. GarageBand for iPhone hosts AUv3; FM-1 can act as its USB/BLE MIDI controller. A firmware image is not itself an iOS Audio Unit.
+
+Do not describe these routes as interchangeable. AUv3 is a parallel deliverable after the embedded DSP interface is stable; it must not block the first FM-1 firmware.
+
+## Verified SDK entry point and constraints
+
+The current public M-VAVE FM1 Open V14 repository documents:
+
+- Windows x64 build environment.
+- JieLi Windows toolchain 2.5.3, including PI32v2 clang 4.0.1.
+- Firmware-only local build command:
+  `./sdk/Build.ps1 -FirmwareOnly -Toolchain 'C:\\JL\\pi32'`
+- The source + SDK kit checks 22 toolchain files against `sdk/manifest.json`.
+- Firmware package build uses the matching source archive and `FM1_SOURCE_URL`; do not use a moving GitHub `tree/main` URL as a distribution source archive.
+- M-VAVE application sources are GPLv3 with an FM1 SDK linking exception. The proprietary engine archive has a separate FM1-device-only binary grant; third-party terms remain applicable.
+
+Primary upstream: https://github.com/m-vave/fm1_open
+
+### Audio integration finding
+
+In upstream `app/board/audio.c`, the FM-1 audio interrupt calls:
+
+```c
+fm1_engine_render(rendered, FM1_BLOCK_FRAMES)
+fm1_output_mix(rendered)
+```
+
+The comment explicitly says the library renders the instrument and the application mixes external audio. This is the first concrete integration point to investigate for the M55 renderer. The existing upstream `app/instrument.h` describes the official multi-source instrument API; it is not evidence of a documented arbitrary third-party DSP plug-in ABI.
+
+The M55 integration must therefore prove how the custom renderer can be called from the real-time audio path without breaking the board audio DMA, USB/Bluetooth audio, MIDI, control task, or update/recovery functions. Do not assume the historical 44.1 kHz / 128-frame target until the current SDK headers and runtime constants confirm it.
+
+## MVP scope — deliberately narrow
+
+### Include in first firmware
+
+- M55 C DSP renderer integrated into the FM-1 audio callback.
+- A conservative initial voice budget chosen from measurements on the PI32v2 target; do not assume eight voices until worst-case CPU and RAM tests pass.
+- Core sound path: oscillators, mixer, noise, 904A-style ladder filter, VCA and envelope.
+- A minimal set of stable factory patches drawn from the existing M55 patch definitions.
+- Physical 27-key keyboard note-on/note-off and reliable voice release.
+- USB MIDI and BLE MIDI input, with channel-aware ownership and duplicate suppression.
+- Essential physical controls only: master level, patch selection and a safe panic/release action.
+- Native 240×240 display feedback sufficient to identify the selected patch and operating state.
+- Audio output through the FM-1's normal output path.
+- Reproducible firmware-only build and a packaged install candidate.
+
+### Defer until after owner testing
+
+- Full 12+4 patch editing and persistent user-save adapter.
+- Full patchgraph editor and virtual cable editing on device.
+- Complete ARP, Pattern Sequencer and Moog 960 port.
+- 904B, 914 and unsupported module buses.
+- Advanced effects and full webplayer feature parity.
+- iOS AUv3 implementation (parallel follow-up once DSP API stabilizes).
+
+The agreed patchbank policy remains 12 protected factory patches + 4 user slots, with M55 INIT as a separate working buffer. The MVP may initially expose a smaller read-only subset, but must not redefine or corrupt that storage contract.
+
+## Work packages and acceptance gates
+
+### F0 — Reproducible upstream SDK baseline
+
+- Obtain the matching official Source + SDK archive for the current FM1 Open release.
+- Install the matching JieLi 2.5.3 / PI32v2 clang 4.0.1 toolchain on Windows x64.
+- Build the unmodified firmware with the documented FirmwareOnly command.
+- Record archive URL, source commit, manifest result, toolchain hash, build logs and output hash.
+- Confirm the stock recovery image and the exact recovery procedure for the owner's hardware revision.
+
+**Gate:** an unmodified official baseline builds reproducibly. No M55 code yet.
+
+### F1 — Board/audio/MIDI adapter
+
+- Identify exact SDK audio rate, frame count, sample format, DMA ownership and interrupt budget from headers and source.
+- Define a narrow platform adapter for audio render, MIDI events, physical keys, encoders, display and nonvolatile storage.
+- Establish whether the custom M55 renderer can replace or coexist with `fm1_engine_render`; document all required symbols and licensing implications.
+- Keep audio rendering allocation-free and bounded; no filesystem, UI, logging or blocking work in the audio interrupt.
+- Preserve USB/BLE MIDI input and output behaviour.
+
+**Gate:** a minimal test oscillator renders through the FM-1 audio path with stable timing and no DMA underruns.
+
+### F2 — M55 renderer on target
+
+- Port/link the existing C engine and only the required module primitives.
+- Resolve target math functions (`tanhf`, `expf`, `powf`, `tanf`, `sinf`) or replace them with measured target-safe implementations.
+- Measure worst-case render time and RAM for every supported voice and modulation path.
+- Run deterministic C regression/parity tests on host and target.
+- Add clipping, denormal, note-stuck and voice-steal tests.
+
+**Gate:** a stable M55 tone and envelope render on physical FM-1, with documented CPU headroom and no audible dropouts during a sustained test.
+
+### F3 — Minimum playable instrument
+
+- Map the 27 physical keys to MIDI note events and reliable release.
+- Verify USB MIDI and BLE MIDI independently, then together; prevent duplicate note-ons and cross-transport stuck notes.
+- Add essential panel feedback and patch selection without changing the webplayer UI.
+- Verify audio through the FM-1's own output.
+
+**Gate:** owner can play and evaluate the instrument on the physical FM-1.
+
+### F4 — GarageBand workflow
+
+- Test FM-1 USB audio enumeration and direction on iPhone/GarageBand. Confirm whether GarageBand can record the FM-1's M55 output as an external audio source.
+- Separately prototype an iOS AUv3 instrument using the same portable M55 DSP. GarageBand for iPhone supports Audio Unit Extensions.
+- Test FM-1 as a USB/BLE MIDI controller for the AUv3 instrument.
+- Document latency, sample rate, channel routing and whether simultaneous USB MIDI + USB audio works reliably on iPhone.
+
+**Gate:** at least one clearly documented GarageBand workflow works end-to-end. Preferably both standalone audio recording and AUv3 instrument use.
+
+### F5 — Safe release candidate
+
+- Verify backup of the owner's current firmware/data and a tested recovery route before flashing.
+- Produce a versioned `.fwsc` package with source, licenses, manifest, build logs and SHA-256.
+- Verify update identity and compatibility with the exact FM-1 hardware revision.
+- Flash only after the owner explicitly approves the physical installation.
+
+**Gate:** recoverable, reproducible, owner-approved first firmware release.
+
+## iPhone/browser priority
+
+For the existing webplayer and its MIDI connection tests, priorities are:
+
+1. iPhone — Chrome on iOS.
+2. Desktop — Chrome.
+3. Android — Chrome.
+4. iPad — secondary compatibility.
+
+User-agent detection is only a platform/browser hint. Runtime Web MIDI support must be detected from the actual browser API and proven by device tests. Do not claim iPhone Chrome Web MIDI support based on UA detection or native iOS CoreMIDI tests.
+
+## Safety and scope rules
+
+- No redesign or layout churn in the webplayer.
+- No physical flashing before backup and recovery are proven and the owner explicitly approves.
+- No unsupported claim of hardware success from host CI or emulator results.
+- No assumption that the stock firmware's proprietary synth engine is replaceable through a public plug-in ABI.
+- Keep the 12+4 patch policy and separate INIT working buffer.
+- Preserve license notices and review the M-VAVE SDK linking exception, proprietary FM1-only engine grant, and all third-party terms before distribution.
+
+## Current status (2026-12-18)
+
+- Webplayer UI: frozen by product decision.
+- M55 host C engine and tests: existing; target build not yet demonstrated.
+- M-VAVE SDK: source and current build instructions inspected; local reproducible build not yet demonstrated in this environment.
+- Audio integration point: identified in upstream `app/board/audio.c`; custom renderer integration not yet implemented.
+- Physical FM-1 M55 firmware: not built or flashed.
+- GarageBand AUv3: separate architecture path identified; no AUv3 app exists yet.
