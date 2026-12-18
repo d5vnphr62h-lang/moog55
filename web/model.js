@@ -25,15 +25,17 @@ const M55MODEL = (() => {
     MIX:  { name: 'MIXER',     type: '984',  col: 2, row: 1 },
     LFO:  { name: 'LFO',       type: '921LF', col: 3, row: 0 },   /* a 921 in its low range; not a separate System 55 module */
     VCF:  { name: 'FILTER',    type: '904A', col: 3, row: 1 },
-    EG:   { name: 'ENVELOPE',  type: '911*', col: 3, row: 2 },   /* * = modelled as ADSR, not the 911 contour */
+    EG:   { name: 'ENVELOPE',  type: 'ADSR*', col: 3, row: 2 },   /* schema-1 legacy envelope */
+    'EG-A': { name: 'FILTER EG', type: '911*', col: 3, row: 2 },
+    'EG-B': { name: 'AMP EG', type: '911*', col: 3, row: 3 },
     VCA:  { name: 'AMP',       type: '902',  col: 4, row: 1 },
     FX:   { name: 'REVERB/FX', type: 'FX*',  col: 4, row: 2 },
     OUT:  { name: 'OUTPUT',    type: 'OUT',  col: 4, row: 3 },
   };
-  const MODULE_ORDER = ['VCO1', 'VCO2', 'VCO3', 'NOISE', 'MIX', 'VCF', 'EG', 'LFO', 'VCA', 'FX', 'KBD', 'SEQ', 'S960', 'ARP', 'OUT'];
+  const MODULE_ORDER = ['VCO1', 'VCO2', 'VCO3', 'NOISE', 'MIX', 'VCF', 'EG', 'EG-A', 'EG-B', 'LFO', 'VCA', 'FX', 'KBD', 'SEQ', 'S960', 'ARP', 'OUT'];
 
   /* ---------- patch-cable endpoints -> engine ids (these are the ONLY patchable cables) ---------- */
-  const SRC_MAP = { 'VCO1.OUT': SRC.VCO1, 'VCO2.OUT': SRC.VCO2, 'VCO3.OUT': SRC.VCO3, 'LFO.OUT': SRC.LFO, 'EG.OUT': SRC.EG1,
+  const SRC_MAP = { 'VCO1.OUT': SRC.VCO1, 'VCO2.OUT': SRC.VCO2, 'VCO3.OUT': SRC.VCO3, 'LFO.OUT': SRC.LFO, 'EG.OUT': SRC.EG1, 'EG-A.OUT': SRC.EG1, 'EG-B.OUT': SRC.EG2,
                     'NOISE.OUT': SRC.NOISE, 'VCF.OUT': SRC.VCF, 'EG.TRIG': SRC.TRIG1,
                     'S960.CV2': SRC.EXT1, 'S960.CV3': SRC.EXT2 };   /* 960 rows 2 and 3 as control voltages */
   const DST_MAP = { 'VCO1.CV': DST.VCO1_1V, 'VCO1.FM': DST.VCO1_FM, 'VCO2.CV': DST.VCO2_1V, 'VCO2.FM': DST.VCO2_FM, 'VCO3.CV': DST.VCO3_1V,
@@ -72,14 +74,25 @@ const M55MODEL = (() => {
   def('noise.color', { label: 'COLOR', mod: 'NOISE', kind: 'enum', labels: ['WHITE', 'PINK'], min: 0, max: 1, get: s => s.patch.params.noise, set: (s, v) => { s.patch.params.noise = v; } });
   def('vcf.cutoff', { label: 'CUTOFF', mod: 'VCF', kind: 'log', min: 20, max: 18000, get: s => s.patch.params.cutoff, set: (s, v) => { s.patch.params.cutoff = v; }, fmt: v => v >= 1000 ? fx(v / 1000, 1) + 'k' : Math.round(v) + '' });
   def('vcf.res',    { label: 'RES',    mod: 'VCF', min: 0, max: 0.96, get: s => s.patch.params.res, set: (s, v) => { s.patch.params.res = v; }, fmt: v => Math.round(v / 0.96 * 100) + '%' });
-  def('vcf.env',    { label: 'EG>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'EG.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'EG.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
+  def('vcf.env',    { label: 'EG>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, s.patch.schema === 2 ? 'EG-A.OUT' : 'EG.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, s.patch.schema === 2 ? 'EG-A.OUT' : 'EG.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vcf.lfo',    { label: 'LFO>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'LFO.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'LFO.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 1, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('vca.curve',  { label: 'CURVE',  mod: 'VCA', kind: 'enum', labels: ['LIN', 'EXP'], min: 0, max: 1, get: s => s.patch.params.vcaExp ? 1 : 0, set: (s, v) => { s.patch.params.vcaExp = !!v; } });
+  const VCA_ENV_SOURCES = ['EG-A', 'EG-B', 'NONE'];
+  def('vca.env', { label: 'ENV SOURCE', mod: 'VCA', kind: 'enum', labels: VCA_ENV_SOURCES, min: 0, max: 2,
+    get: s => Math.max(0, VCA_ENV_SOURCES.indexOf(s.patch.params.vcaEnv || 'EG-B')),
+    set: (s, v) => { s.patch.params.vcaEnv = VCA_ENV_SOURCES[v]; } });
   def('eg.a', { label: 'ATTACK',  mod: 'EG', kind: 'log', min: 0.0005, max: 10, get: s => s.patch.params.attack,  set: (s, v) => { s.patch.params.attack = v; },  fmt: secs });
   def('eg.d', { label: 'DECAY',   mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.decay,   set: (s, v) => { s.patch.params.decay = v; },   fmt: secs });
   def('eg.s', { label: 'SUSTAIN', mod: 'EG', min: 0, max: 1,                     get: s => s.patch.params.sustain, set: (s, v) => { s.patch.params.sustain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('eg.r', { label: 'RELEASE', mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.release, set: (s, v) => { s.patch.params.release = v; }, fmt: secs });
+  for (const [prefix, mod] of [['egA', 'EG-A'], ['egB', 'EG-B']]) {
+    for (const [key, label] of [['delay', 'DELAY'], ['attack', 'ATTACK'], ['decay', 'DECAY'], ['sustain', 'SUSTAIN'], ['release', 'RELEASE']]) {
+      def(prefix + '.' + key, { label, mod, min: 0, max: key === 'sustain' ? 1 : 10,
+        get: s => s.patch.params[prefix][key], set: (s, v) => { s.patch.params[prefix][key] = v; },
+        fmt: key === 'sustain' ? (v => Math.round(v * 100) + '%') : secs });
+    }
+  }
   def('lfo.wave', { label: 'WAVE',  mod: 'LFO', kind: 'enum', labels: ['SIN', 'TRI', 'SAW', 'SQR'], min: 0, max: 3, get: s => s.patch.params.lfoWave, set: (s, v) => { s.patch.params.lfoWave = v; } });
   def('lfo.rate', { label: 'RATE',  mod: 'LFO', kind: 'log', min: 0.05, max: 40, get: s => s.patch.params.lfoHz, set: (s, v) => { s.patch.params.lfoHz = v; }, fmt: v => fx(v, v < 10 ? 2 : 1) + 'Hz' });
   def('lfo.pmd',  { label: 'PMD>VCO', mod: 'LFO', min: 0, max: 1, get: s => s.patch.params.lfoPitch, set: (s, v) => { s.patch.params.lfoPitch = v; }, fmt: v => Math.round(v * 100) + '%' });
@@ -163,8 +176,10 @@ const M55MODEL = (() => {
     MIX: [['vco1.level', 'vco2.level', 'vco3.level', 'noise.level']],
     VCF: [['vcf.cutoff', 'vcf.res', 'vcf.env', 'vcf.lfo']],
     EG: [['eg.a', 'eg.d', 'eg.s', 'eg.r']],
+    'EG-A': [['egA.delay', 'egA.attack', 'egA.decay', 'egA.sustain'], ['egA.release']],
+    'EG-B': [['egB.delay', 'egB.attack', 'egB.decay', 'egB.sustain'], ['egB.release']],
     LFO: [['lfo.wave', 'lfo.rate', 'lfo.pmd', 'lfo.amd']],
-    VCA: [['vca.gain', 'vca.curve', 'vca.lfo']],
+    VCA: [['vca.gain', 'vca.curve', 'vca.lfo', 'vca.env']],
     FX: [['fx.rev.mix', 'fx.rev.decay', 'fx.dly.mix', 'fx.dly.time'], ['fx.dly.fb', 'fx.drive']],
     KBD: [['kbd.glide', 'kbd.mode', 'kbd.octave']],
     OUT: [['out.master']],
@@ -176,7 +191,7 @@ const M55MODEL = (() => {
   function pagesFor(patch, mod) {
     const pages = (PAGES[mod] || []).map(pg => pg.slice());
     const cs = patch.cables.filter(c => c.to.split('.')[0] === mod || c.from.split('.')[0] === mod)
-      .filter(c => !(c.from === 'EG.OUT' && c.to === 'VCF.CV') && !(c.from === 'LFO.OUT' && c.to === 'VCF.CV'))
+      .filter(c => !(c.from === (patch.schema === 2 ? 'EG-A.OUT' : 'EG.OUT') && c.to === 'VCF.CV') && !(c.from === 'LFO.OUT' && c.to === 'VCF.CV'))
       .map(c => { cableParam(c.from, c.to); return `cable:${c.from}>${c.to}`; });
     for (let i = 0; i < cs.length; i += 4) pages.push(cs.slice(i, i + 4));
     return pages;
@@ -186,6 +201,8 @@ const M55MODEL = (() => {
   function toEngine(patch) {
     const e = JSON.parse(JSON.stringify(patch.params));
     e.name = patch.name;
+    e.envModel = patch.schema === 2 ? patch.envModel : 'legacy';
+    e.vcaEnv = patch.schema === 2 ? patch.params.vcaEnv : 'EG-B';
     e.cables = [];
     for (const c of patch.cables) {
       if (!(c.amount !== 0)) continue;
@@ -203,7 +220,11 @@ const M55MODEL = (() => {
     if (p.noiseMix > 0) add('NOISE.OUT', 'MIX.IN', 'AUDIO', 'normal', Math.min(1, p.noiseMix), 'audio');
     add('MIX.OUT', 'VCF.IN', 'AUDIO', 'normal', 1, 'audio');
     add('VCF.OUT', 'VCA.IN', 'AUDIO', 'normal', 1, 'audio');
-    add('EG.OUT', 'VCA.CV', 'CV', 'normal', p.vcaGain, 'env');
+    if (patch.schema === 2) {
+      if (p.vcaEnv === 'EG-A') add('EG-A.OUT', 'VCA.CV', 'CV', 'normal', 1, 'envA');
+      else if (p.vcaEnv === 'EG-B') add('EG-B.OUT', 'VCA.CV', 'CV', 'normal', 1, 'envB');
+    }
+    else add('EG.OUT', 'VCA.CV', 'CV', 'normal', p.vcaGain, 'env');
     const fxOn = patch.fx.rev.mix > 0 || patch.fx.dly.mix > 0 || patch.fx.drive > 0;
     if (fxOn) { add('VCA.OUT', 'FX.IN', 'AUDIO', 'normal', 1, 'audio'); add('FX.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio'); }
     else add('VCA.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio');
@@ -211,13 +232,16 @@ const M55MODEL = (() => {
       if (src !== 'KBD' && !ctl[src]) continue;
       const trig = src === 'KBD' ? 'GATE' : 'TRIG', tt = src === 'KBD' ? 'GATE' : 'TRIGGER';
       for (let n = 1; n <= 3; n++) if (p.mix[n - 1] > 0) add(src === 'S960' ? 'S960.CV1' : `${src}.CV`, `VCO${n}.CV`, 'CV', 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
-      add(`${src}.${trig}`, 'EG.GATE', tt, 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
+      if (patch.schema === 2) {
+        add(`${src}.${trig}`, 'EG-A.GATE', tt, 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
+        add(`${src}.${trig}`, 'EG-B.GATE', tt, 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
+      } else add(`${src}.${trig}`, 'EG.GATE', tt, 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
     }
     if (p.lfoPitch > 0) for (let n = 1; n <= 3; n++) if (p.mix[n - 1] > 0) add('LFO.OUT', `VCO${n}.CV`, 'CV', 'depth', p.lfoPitch, 'lfo');
     if (p.lfoAmp > 0) add('LFO.OUT', 'VCA.CV', 'CV', 'depth', p.lfoAmp, 'lfo');
     for (const c of patch.cables) {
       if (!(c.amount !== 0)) continue;
-      const live = c.from.startsWith('LFO') ? 'lfo' : c.from.startsWith('EG') ? 'env' : c.from.startsWith('S960') ? 'step' : 'audio';
+      const live = c.from.startsWith('EG-B') ? 'envB' : c.from.startsWith('EG') ? 'envA' : c.from.startsWith('LFO') ? 'lfo' : c.from.startsWith('S960') ? 'step' : 'audio';
       add(c.from, c.to, c.type, 'patch', c.amount, live);
     }
     return out;
@@ -226,7 +250,8 @@ const M55MODEL = (() => {
   function activeModules(patch, ctl) {
     const s = new Set(patch.modules);
     if (patch.seq.kind === '960') s.add('S960');
-    ['VCF', 'VCA', 'EG', 'MIX', 'OUT'].forEach(m => s.add(m));
+    ['VCF', 'VCA', 'MIX', 'OUT'].forEach(m => s.add(m));
+    if (patch.schema === 2) { s.add('EG-A'); s.add('EG-B'); } else s.add('EG');
     for (const c of connections(patch, ctl)) { s.add(c.from.split('.')[0]); s.add(c.to.split('.')[0]); }
     for (let n = 0; n < 3; n++) if (patch.params.mix[n] > 0) s.add('VCO' + (n + 1));
     if (patch.params.noiseMix > 0) s.add('NOISE');
@@ -237,7 +262,19 @@ const M55MODEL = (() => {
   function validate(patch) {
     const err = [];
     const e = (m) => err.push(`${patch.id || '?'}: ${m}`);
-    if (patch.schema !== 1) e('schema must be 1');
+    if (![1, 2].includes(patch.schema)) e('schema must be 1 or 2');
+    if (patch.schema === 2 && patch.envModel !== '911') e('schema 2 must declare envModel: 911');
+    if (patch.schema === 2 && !['EG-A', 'EG-B', 'NONE'].includes(patch.params && patch.params.vcaEnv)) e('schema 2 must select VCA envelope source EG-A, EG-B or NONE');
+    if (patch.schema === 2) {
+      if (!patch.params || !patch.params.egA || !patch.params.egB) e('schema 2 requires independent params.egA and params.egB');
+      else for (const key of ['delay', 'attack', 'decay', 'sustain', 'release']) {
+        for (const env of [patch.params.egA, patch.params.egB]) {
+          const value = env[key];
+          if (!Number.isFinite(value) || value < 0 || value > (key === 'sustain' ? 1 : 10)) e('schema-2 envelope ' + key + ' out of range');
+        }
+      }
+      if (!patch.modules.includes('EG-A') || !patch.modules.includes('EG-B')) e('schema 2 must declare EG-A and EG-B modules');
+    }
     if (!patch.name || patch.name.length > 15) e('name missing or longer than 15 chars (LCD)');
     if (!['HISTORICAL', 'RECONSTRUCTION', 'INSPIRED'].includes(patch.origin && patch.origin.status)) e('origin.status must be HISTORICAL|RECONSTRUCTION|INSPIRED');
     if (!patch.origin || !Array.isArray(patch.origin.stated) || !Array.isArray(patch.origin.reconstructed)) e('origin.stated / origin.reconstructed missing');

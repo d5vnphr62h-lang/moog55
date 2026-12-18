@@ -2,7 +2,7 @@ const { Transport, arpPattern } = require('../web/transport.js'); const assert =
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 function rig(cfg, held = []) {
   const ev = [], steps = []; let clock = 0;
-  const tr = new Transport({ now: () => clock, noteOn: (n, v, w) => ev.push({ k: 'on', n, v, w }), noteOff: (n, w) => ev.push({ k: 'off', n, w }),
+  const tr = new Transport({ now: () => clock, noteOn: (n, v, w, owner) => ev.push({ k: 'on', n, v, w, owner }), noteOff: (n, w, owner) => ev.push({ k: 'off', n, w, owner }),
     getHeld: () => held, getCfg: () => cfg, onStep: (s) => steps.push(s), rand: () => 0.5 });
   const run = (secs) => { const end = clock + secs; while (clock < end) { clock += 0.025; tr.tick(); } };
   return { tr, ev, steps, run, held, clock: () => clock, jump: (d) => { clock += d; } };
@@ -32,6 +32,14 @@ t('SEQ: stop closes gates; restart begins at step 1; throttled tab does not burs
   const before = r2.steps.length; r2.jump(3); r2.tr.tick();
   assert(r2.steps.length - before <= 2, 'stale steps must be skipped, got ' + (r2.steps.length - before));
 });
+
+t('transport notes carry a stable owner token through Note On, gate Note Off and STOP', () => {
+  const r = rig({ seq: mkSeq(), arp: {} }); r.tr.start('SEQ'); r.run(.3); r.tr.stop();
+  const notes = r.ev.filter(e => e.n != null);
+  assert(notes.length > 0);
+  assert(notes.every(e => e.owner === 'transport:SEQ'), JSON.stringify(notes.slice(0, 4)));
+});
+
 t('arpPattern: UP DOWN INCL EXCL ORDER REPEAT + octaves', () => {
   assert.deepStrictEqual(arpPattern([64, 60, 67], 'UP', 1), [60, 64, 67]);
   assert.deepStrictEqual(arpPattern([64, 60, 67], 'DOWN', 1), [67, 64, 60]);

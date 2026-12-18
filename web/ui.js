@@ -17,7 +17,7 @@
     idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
-    live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
+    live: { env: 0, envA: 0, envB: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
@@ -44,8 +44,8 @@
   const midiOutSeqNotes = new Map();
   const tr = new TR.Transport({
     now: () => A.now(),
-    noteOn: (n, v, w) => {
-      A.noteOn(n, v, w);
+    noteOn: (n, v, w, owner) => {
+      A.noteOn(n, v, w, owner || 'transport:' + S.mode);
       if (!S.midiOut) return;
       const outputId = selectedFm1OutputId(), channel = FM1LINK.state.cfg.noteChannel;
       if (outputId && FM1LINK.noteOn(channel, n, v, true, outputId)) {
@@ -54,8 +54,8 @@
         midiOutSeqNotes.set(n, q);
       }
     },
-    noteOff: (n, w) => {
-      A.noteOff(n, w);
+    noteOff: (n, w, owner) => {
+      A.noteOff(n, w, owner || 'transport:' + S.mode);
       const q = midiOutSeqNotes.get(n);
       if (!q || !q.length) return;
       const route = q.shift();
@@ -110,7 +110,7 @@
     }
     if (!S.patch.arp.on) {
       e.direct = true;
-      A.noteOn(note, vel || 100);
+      A.noteOn(note, vel || 100, undefined, 'key:' + id);
       if (e.midiOutPortId) e.midiOut = FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, true, e.midiOutPortId) > 0;
     }
   }
@@ -119,7 +119,7 @@
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
     if (e.keyLed) FM1LINK.sendKeyLed(e.keyLed.index, false, e.keyLed.channel, e.keyLed.outputId);
-    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
+    if (e.direct) A.noteOff(e.note, undefined, 'key:' + id); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
   function refreshHeldKeyLeds(outputId, channel, enabled) {
@@ -395,7 +395,7 @@
     if (!r.ok) {
       flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'GEEN WEBMIDI', 3000);
       mon.style.display = 'block'; mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' + (r.reason === 'ios'
-        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
+        ? 'iOS WebKit biedt in deze browsercontext geen Web MIDI. De speler blijft werken met aanraking en WebAudio; directe USB-C/BLE-MIDI vanuit deze webpagina is hier niet beschikbaar.'
         : r.reason === 'denied' ? 'Toestemming voor MIDI is geweigerd. Sta het toe in de site-instellingen en probeer opnieuw.' : 'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge.');
       $('#mon-x').onclick = () => { mon.style.display = 'none'; }; return;
     }
@@ -422,8 +422,11 @@
     requestAnimationFrame(frame); if (t - lastDraw < 33) return; lastDraw = t;
     const now = A.now(), mt = A.meter;
     while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; }
-    const L = S.live; let env = 0; for (const e of (mt.env || [])) env = Math.max(env, e);
-    L.env = env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
+    const L = S.live; let env = 0, envA = 0, envB = 0;
+    for (const e of (mt.env || [])) env = Math.max(env, e);
+    for (const e of (mt.envA || [])) envA = Math.max(envA, e);
+    for (const e of (mt.envB || [])) envB = Math.max(envB, e);
+    L.env = env; L.envA = Array.isArray(mt.envA) ? envA : env; L.envB = Array.isArray(mt.envB) ? envB : env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
     L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.ARP) && env > 0.02 ? 1 : 0;
     L.step = Math.max(0, 1 - (performance.now() - S.lastStepAt) / 140);
     let sq = 0; for (let i = 0; i < 256; i += 4) sq += L.scope[i] * L.scope[i]; L.audio = Math.min(1, Math.sqrt(sq / 64) * 4);
@@ -439,7 +442,7 @@
     else if (S.homeFocus) { const m = Mo.MODULES[S.homeFocus]; caption = `${S.homeFocus} · ${m.type} ${m.name}`; }
     const active = S.msgUntil > performance.now();
     const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl,
-      live: { env: L.env, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
+      live: { env: L.env, envA: L.envA, envB: L.envB, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;

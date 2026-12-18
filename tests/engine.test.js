@@ -109,6 +109,101 @@ console.log(`\n${pass} tests passed`);
     assert(ring(0.96) > 0.005, 'no self-oscillation'); assert(ring(0) < 1e-6);
   });
 })();
+
+t('dual 911 production voice path keeps EG-A and EG-B independent; legacy ADSR remains default', () => {
+  const e = mk(48000, {
+    poly: false, envModel: '911',
+    egA: { delay: 0, attack: 0.05, decay: 0, sustain: 1, release: 0.10 },
+    egB: { delay: 0, attack: 0.20, decay: 0, sustain: 0.5, release: 0.20 },
+    cables: [
+      { src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true },
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.25, enabled: true },
+    ],
+  });
+  assert.strictEqual(e.patch.envModel, '911');
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  e.noteOn(60, 100); run(e, 4800);
+  assert(e.voices[0].egALevel > 0.999);
+  assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
+  assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.SUSTAIN);
+  assert.strictEqual(e.voices[0].egBState.stage, M.ENV911.ATTACK);
+  e.noteOff(60); run(e, 2400);
+  assert(e.voices[0].egALevel > e.voices[0].egBLevel);
+  assert(!e.voices[0].gate);
+
+  const switching = mk(48000, {
+    poly: false, envModel: '911',
+    egA: { delay: 0, attack: 0.02, decay: 0, sustain: 1, release: 0.2 },
+    egB: { delay: 0, attack: 0.02, decay: 0, sustain: 0.5, release: 0.2 },
+    cables: [],
+  });
+  switching.noteOn(60, 100); run(switching, 2400);
+  const oldLevel = switching.voices[0].egBLevel;
+  switching.setPatch(Object.assign(M.defaultPatch(), { poly: false, envModel: 'legacy', cables: [] }));
+  assert(!switching.voices[0].gate);
+  assert.strictEqual(switching.voices[0].stage, ENV.RELEASE);
+  assert(switching.voices[0].envLevel > oldLevel - 0.02 && switching.voices[0].envLevel > 0.1);
+
+  const rmsFor = source => {
+    const x = mk(48000, {
+      poly: false, envModel: '911', vcaEnv: source, vcaGain: 1, vcaExp: false, cables: [],
+      egA: { delay: 0, attack: 0.05, decay: 0, sustain: 1, release: 0.1 },
+      egB: { delay: 0, attack: 0.20, decay: 0, sustain: 0.5, release: 0.2 },
+    });
+    x.noteOn(60, 100); const samples = new Float32Array(4800); x.render(samples, samples.length);
+    return Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
+  };
+  assert(rmsFor('EG-A') > rmsFor('EG-B') * 1.8);
+  assert(rmsFor('NONE') > rmsFor('EG-B') * 1.8);
+
+  const legacy = mk(48000, { poly: false, cables: [] });
+  assert.strictEqual(legacy.patch.envModel, 'legacy');
+  legacy.noteOn(60, 100); run(legacy, 4800);
+  assert(legacy.voices[0].envLevel > 0.8);
+});
+
+
+t('dual 911 production voice path keeps EG-A and EG-B independent; legacy ADSR remains default', () => {
+  const e = mk(48000, {
+    poly: false, envModel: '911',
+    egA: { delay: 0, attack: 0.05, decay: 0, sustain: 1, release: 0.10 },
+    egB: { delay: 0, attack: 0.20, decay: 0, sustain: 0.5, release: 0.20 },
+    cables: [
+      { src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true },
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.25, enabled: true },
+    ],
+  });
+  assert.strictEqual(e.patch.envModel, '911');
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  e.noteOn(60, 100); run(e, 4800);
+  assert(e.voices[0].egALevel > 0.999);
+  assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
+  assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.SUSTAIN);
+  assert.strictEqual(e.voices[0].egBState.stage, M.ENV911.ATTACK);
+  e.noteOff(60); run(e, 2400);
+  assert(e.voices[0].egALevel > e.voices[0].egBLevel);
+  assert(!e.voices[0].gate);
+
+  const legacy = mk(48000, { poly: false, cables: [] });
+  assert.strictEqual(legacy.patch.envModel, 'legacy');
+  legacy.noteOn(60, 100); run(legacy, 4800);
+  assert(legacy.voices[0].envLevel > 0.8);
+});
+
+
+t('same-pitch Note Off releases only its owning source', () => {
+  const e = mk(48000, { poly: true, attack: 0.1, cables: [] });
+  e.noteOn(60, 100, 'keyboard:pointer-1');
+  e.noteOn(60, 90, 'transport:SEQ');
+  run(e, 1);
+  assert.strictEqual(e.voices.filter(v => v.gate && v.note === 60).length, 2);
+  e.noteOff(60, 'keyboard:pointer-1'); run(e, 1);
+  assert(!e.voices.some(v => v.gate && v.owner === 'keyboard:pointer-1'));
+  assert(e.voices.some(v => v.gate && v.note === 60 && v.owner === 'transport:SEQ'));
+  e.noteOff(60, 'transport:SEQ'); run(e, 1);
+  assert(!e.voices.some(v => v.gate && v.note === 60));
+});
+
 console.log(pass + ' tests passed (incl. D5, D6)');
 
 // D6: band-limiting must beat the 2-point polyBLEP (cal=false) at 2 kHz, for every non-sine wave
