@@ -97,9 +97,9 @@ t('stereo renderer keeps monophonic output centred', () => {
   for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
 });
 t('stereo renderer preserves mono fold-down when one poly side reaches full scale', () => {
-  const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
+  const patch = { poly: true, mix: [1, 1, 1], noiseMix: 0, wave: [2, 2, 2],
     attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
-    cutoff: 18000, res: 0.2, vcaGain: 1, vcaExp: false, master: 1, cables: [] };
+    cutoff: 18000, res: 0.2, vcaGain: 1, vcaExp: false, master: 0.35, cables: [] };
   const mono = mk(48000, patch), stereo = mk(48000, patch);
   for (let i = 0; i < 8; i++) { mono.noteOn(72, 127); stereo.noteOn(72, 127); }
   run(mono, 4096); run(stereo, 4096);
