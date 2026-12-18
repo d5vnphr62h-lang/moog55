@@ -57,10 +57,11 @@ The main loop is the sole producer of the M55 event and patch queues; the audio 
 
 ## Explicit non-claims
 
-- **Latest target build passed** on the editor + user-patch source in [Actions run 50343857430](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857430).
-- Development package identity: `FM-1_1200`; `m55pocket.fwsc` SHA-256: `70081a001d1e0e35f2011a5c5c4a52fded0f4ba6f268a634cbbc2951b85cee3f`.
-- [Download the latest development artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857430/artifacts/17247312688). Artifact ID `17247312688`; ZIP size 668,499 bytes; ZIP SHA-256 `48c36b3d2801a6125a336c840baff53341ce629e43852783a9fb32f4c5550cbe`.
-- The current target build includes 12 factory patches, INIT, K1–K4 parameter pages, four schema-2 full-state user-patch objects and the native 16-step pattern sequencer. It proves compilation and packaging only; it does not prove physical flash writes, reboot persistence, boot, audio performance, USB/BLE operation, or GarageBand routing.
+- **Latest target build passed** with the parameter editor, four schema-2 user slots, native 16-step pattern sequencer and physical-key arpeggiator in [Actions run 50349525063](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50349525063).
+- Development package identity: `FM-1_1200`; `m55pocket.fwsc` SHA-256: `afcb3ce60288ed6a04a2728e6146719d004bb74dcfc3764db91dc4adb6cab566`.
+- [Download the latest development artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50349525063/artifacts/17249733340). Artifact ID `17249733340`; ZIP size 709,130 bytes; ZIP SHA-256 `147b9671d35675519e70382aeeb351c1776d3c8c581fd37ce016f81c1a47e171`.
+- Linker report: app image 166,552 bytes; RAM `.data+.bss` 40,076 / 98,304 bytes; pool 78,752 / 344,064 bytes; RAM text 3,752 / 32,768 bytes. Static build sizes only; no PI32v2 runtime CPU measurement.
+- The package proves compilation and packaging only; it does not prove physical flash writes, reboot persistence, boot, audio performance, USB/BLE operation, or GarageBand routing.
 - **Do not flash yet** until the physical FM-1 reports the matching identity `FM-1_1200`, a full-flash backup exists, and a recovery path is confirmed.
 - The target package's `firmware.json` is intentionally incomplete (author, licence, install, repository and screenshot metadata are not set); the release builder refuses this metadata state. This is a private development artifact, not a distributable release.
 - The build enables USB MIDI, USB audio IN/OUT and BLE-MIDI peripheral operation. BLE central mode, Bluetooth audio, USB MIDI host and CPU2 are not built.
