@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include "modules/m55_902.h"
 #include "modules/m55_984.h"
+#include "modules/m55_911.h"
 #ifdef __cplusplus
 #include <atomic>
 typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
@@ -64,7 +65,8 @@ extern "C" {
 typedef enum { M55_WAVE_SINE, M55_WAVE_TRIANGLE, M55_WAVE_SAW, M55_WAVE_RECT, M55_WAVE_COUNT } m55_wave_t;
 typedef enum { M55_NOISE_WHITE, M55_NOISE_PINK, M55_NOISE_COUNT } m55_noise_mode_t;
 typedef enum { M55_ENV_IDLE, M55_ENV_ATTACK, M55_ENV_DECAY, M55_ENV_SUSTAIN, M55_ENV_RELEASE } m55_env_stage_t;
-typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_EXT1, M55_SRC_EXT2, M55_SRC_COUNT } m55_src_t;
+typedef enum { M55_ENV_MODEL_LEGACY_ADSR = 0, M55_ENV_MODEL_911_DUAL = 1 } m55_env_model_t;
+typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_EXT1, M55_SRC_EXT2, M55_SRC_EG2_OUT, M55_SRC_COUNT } m55_src_t;
 typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_COUNT } m55_dst_t;
 typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
 typedef enum { M55_EVT_NOTE_ON=1, M55_EVT_NOTE_OFF=2, M55_EVT_PARAM=3, M55_EVT_BEND=4 /* value = semitones */, M55_EVT_EXT=5 /* param_id 0/1, value -1..1 */ } m55_evt_type_t;
@@ -92,11 +94,16 @@ typedef struct {
     float lfo_pitch, lfo_amp;         /* PMD 1.0 = +-0.5 octave; AMD 1.0 = full tremolo */
     float glide_s, noise_mix;         /* portamento seconds (0 = off); noise level into the mixer (0..2) */
     float mix[3];                     /* per-VCO level into the mixer */
+    m55_env_model_t env_model;       /* zero preserves schema-1 legacy ADSR */
+    m55_911_params_t eg_a_params;    /* EG-A: filter contour */
+    m55_911_params_t eg_b_params;    /* EG-B: amplitude contour */
 } m55_patch_t;
 typedef struct {
     float phase[3], prev_osc_sample[3], env_level, release_start_level, pitch; bool pitch_set;
     m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate;
     uint32_t trig_samples_rem, age; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
+    m55_911_state_t eg_a_state, eg_b_state;
+    float eg_a_level, eg_b_level;
 } m55_voice_t;
 typedef struct {
     float sample_rate; bool calibrated; /* v2: D5 filter calibration + D6 band-limited oscillators; false = v0.3.1 behaviour */
