@@ -53,8 +53,10 @@ E. UI / PROVENANCE / LICENSING
 - Inspect provenance evidence for web/index.html and web/style.css, including repository history, reference files and documentation.
 - Do not infer copying solely from visual similarity; do not infer independent authorship without evidence.
 - Do not add LICENSE or SPDX headers, change license terms, or copy third-party code.
-- If provenance is unclear, report BLOCKED / OWNER DECISION REQUIRED and propose an independently authored replacement plan that preserves DOM IDs, script order, FM-1 constraints and accessibility.
-- Check HTML injection sinks and distinguish safe textContent usage from unsafe innerHTML. Do not perform broad UI rewrites unless evidence and a safe test plan exist.
+- The owner has already selected the safe route documented in docs/FIRMWARE_READINESS_2026-12-17.md: independently rewrite web/index.html and web/style.css from functional requirements, not by editing/copying the original reference source. You are authorised to perform this rewrite on your own branch.
+- Preserve every DOM ID/class contract consumed by web/*.js, script load order, keyboard range (27 keys F3-G5), 240x240 canvas, landscape chassis, controls and accessibility. Do not copy unique code or expressive styling from reference/original/ or other unlicensed source. Keep the visual design recognisably FM-1 but independently authored.
+- Before replacing files, inventory all selectors and DOM dependencies in web/*.js, tests and docs. Add/adjust tests for required IDs, 27-key generation and standalone build. Record the original file hashes and new hashes in your report.
+- Check HTML injection sinks and distinguish safe textContent usage from unsafe innerHTML. Prefer DOM construction/textContent for dynamic values; escape any unavoidable HTML interpolation. Run the existing tests and report screenshots/UI smoke coverage. If an independently authored replacement cannot be completed safely, do not partially overwrite the files; report exactly what remains.
 
 F. CI / BUILD / BUNDLE
 - Inspect .github/workflows/ci.yml, build scripts and tools/build_standalone.py.
