@@ -218,7 +218,7 @@ const M55 = (() => {
 
   function newVoice() {
     return { phase: [0, 0, 0], prevOsc: [0, 0, 0], envLevel: 0, relStart: 0, stage: ENV.IDLE, note: 0, vel: 0, gate: false,
-             trigRem: 0, age: 0, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0 };
+             trigRem: 0, age: 0, owner: null, pitch: 0, pitchSet: false, s: [0, 0, 0, 0], fbPrev: 0, inPrev: 0, outPrev: 0 };
   }
 
   class Engine {
@@ -242,7 +242,7 @@ const M55 = (() => {
       const oldModel = this.patch.envModel;
       for (const v of this.voices) {
         const level = oldModel === '911' ? v.egBLevel : v.envLevel;
-        v.gate = false;
+        v.gate = false; v.owner = null;
         if (nextModel === '911') {
           v.egAState = new911State(); v.egBState = new911State();
           if (level > 0.000001) {
@@ -259,7 +259,7 @@ const M55 = (() => {
     panic() {
       for (const v of this.voices) { v.gate = false; if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; } }
     }
-    noteOn(note, velocity) {
+    noteOn(note, velocity, owner) {
       const p = this.patch;
       if (!(note >= 0 && note <= 127) || !(velocity >= 1 && velocity <= 127)) return;
       let idx = 0;
@@ -282,16 +282,16 @@ const M55 = (() => {
       /* glide (portamento): mono glides from the last pitch, poly only when a voice is stolen */
       if (!(p.glide > 0) || !v.pitchSet || (p.poly && v.stage === ENV.IDLE)) v.pitch = note;
       v.pitchSet = true;
-      v.note = note; v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
+      v.note = note; v.owner = owner == null ? 'legacy' : String(owner).slice(0, 64); v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
     }
-    noteOff(note) {
+    noteOff(note, owner) {
       const count = this.patch.poly ? MAX_VOICES : 1;
       for (let i = 0; i < count; i++) {
         const v = this.voices[i];
-        if (v.gate && v.note === note) {
-          v.gate = false;
+        if (v.gate && v.note === note && (owner == null || v.owner === String(owner).slice(0, 64))) {
+          v.gate = false; v.owner = null;
           if (v.stage !== ENV.IDLE && v.stage !== ENV.RELEASE) { v.relStart = clampF(v.envLevel, 0, 1, 0); v.stage = ENV.RELEASE; }
         }
       }
@@ -441,8 +441,8 @@ if (typeof registerProcessor === 'function') {
     }
     apply(m) {
       const en = this.engine;
-      if (m.t === 'on') en.noteOn(m.note, m.vel);
-      else if (m.t === 'off') en.noteOff(m.note);
+      if (m.t === 'on') en.noteOn(m.note, m.vel, m.owner);
+      else if (m.t === 'off') en.noteOff(m.note, m.owner);
       else if (m.t === 'patch') en.setPatch(m.patch);
       else if (m.t === 'bend') en.setBend(m.semis);
       else if (m.t === 'ext') en.setExt(m.i, m.v);
