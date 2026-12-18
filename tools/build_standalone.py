@@ -10,11 +10,11 @@ html = re.sub(r'<link rel="manifest"[^>]*>\n', '', html)
 html = re.sub(r'<link rel="apple-touch-icon"[^>]*>', f'<link rel="apple-touch-icon" href="data:image/png;base64,{icon}">', html)
 html = re.sub(r'<link rel="icon"[^>]*>', f'<link rel="icon" href="data:image/png;base64,{icon}">', html)
 html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>\n{css}\n</style>')
-scripts = ['model.js', 'patches.js', 'transport.js', 'audio.js', 'lcd.js', 'fm1link.js', 'ui.js']
+scripts = ['model.js', 'patches.js', 'transport.js', 'audio.js', 'lcd.js', 'fm1link.js', 'ui.js', 'm55-diag.js']
 body = {s: (w / s).read_text().replace("navigator.serviceWorker.register('sw.js')", "Promise.resolve()") for s in scripts}
 assert '</script' not in worklet and not any('</script' in b for b in body.values())
 boot = "window.M55_WORKLET_SRC = document.getElementById('worklet-src').textContent; window.M55_WORKLET_URL = URL.createObjectURL(new Blob([window.M55_WORKLET_SRC], {type:'text/javascript'}));"
-old = re.search(r'<script src="m55-worklet.js"></script>.*?<script src="ui.js"></script>', html, re.S).group(0)
+old = re.search(r'<script src="m55-worklet.js"></script>.*?<script src="m55-diag.js"></script>', html, re.S).group(0)
 new = f'<script id="worklet-src" type="text/plain">\n{worklet}\n</script>\n<script>\n{worklet}\n</script>\n<script>\n{boot}\n</script>\n' + '\n'.join(f'<script>\n{body[s]}\n</script>' for s in scripts)
 html = html.replace(old, new)
 out = root / 'dist' / 'm55-pocket.html'; out.parent.mkdir(exist_ok=True); out.write_text(html)
