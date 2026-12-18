@@ -4,7 +4,13 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#ifdef __cplusplus
+#include <atomic>
+typedef std::atomic<unsigned> m55_atomic_uint;
+#else
 #include <stdatomic.h>
+typedef atomic_uint m55_atomic_uint;
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,8 +48,8 @@ typedef struct {
 } m55_voice_t;
 typedef struct {
     float sample_rate; m55_patch_t current_patch;
-    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; atomic_uint patch_head, patch_tail;
-    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; m55_atomic_uint patch_head, patch_tail;
+    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
     float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
 } m55_engine_t;
