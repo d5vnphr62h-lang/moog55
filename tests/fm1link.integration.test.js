@@ -44,6 +44,8 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(result.ok, true, 'MIDI access should connect');
     assert.strictEqual(FM1LINK.state.ports.length, 1, 'initial input scan');
     assert.strictEqual(FM1LINK.state.outs.length, 2, 'initial output scan');
+    assert.strictEqual(FM1LINK.selectInput('missing-input'), false, 'unknown input IDs must be rejected');
+    assert.strictEqual(FM1LINK.selectOutput('missing-output'), false, 'unknown output IDs must be rejected');
     assert.strictEqual(FM1LINK.state.outs[0].fm1, true, 'FM-1 output should be classified');
     assert.strictEqual(FM1LINK.state.ports[0].name, 'FM-1 <svg onload=1>', 'input port names remain raw until UI rendering');
     assert.strictEqual(FM1LINK.escapeHTML(FM1LINK.state.ports[0].name), 'FM-1 &lt;svg onload=1&gt;', 'raw input port names are safe when rendered');
