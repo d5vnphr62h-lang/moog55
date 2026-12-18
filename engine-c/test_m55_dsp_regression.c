@@ -305,6 +305,24 @@ static void test_dual_911_production_voice_path(void) {
     assert(!switched.voices[0].gate && switched.voices[0].env_stage == M55_ENV_RELEASE);
     assert(switched.voices[0].env_level > 0.1f);
 
+    /* The selected contour actually controls VCA amplitude; NONE bypasses it. */
+    m55_engine_t va, vb; m55_engine_init(&va, 48000.0f); m55_engine_init(&vb, 48000.0f);
+    m55_patch_t pa = va.current_patch; pa.poly_mode = false; pa.env_model = M55_ENV_MODEL_DUAL_911;
+    pa.eg_a = (m55_911_params_t){ .attack_s=0.05f, .decay_s=0.0f, .sustain=1.0f, .release_s=0.1f };
+    pa.eg_b = (m55_911_params_t){ .attack_s=0.20f, .decay_s=0.0f, .sustain=0.5f, .release_s=0.2f };
+    pa.vca_base_gain = 1.0f; pa.vca_exponential = false; pa.cable_count = 0;
+    pa.vca_env_source = M55_VCA_ENV_EG_A;
+    m55_patch_t pb = pa; pb.vca_env_source = M55_VCA_ENV_EG_B;
+    assert(m55_engine_try_set_patch(&va, &pa)); assert(m55_engine_try_set_patch(&vb, &pb));
+    render(&va, 1); render(&vb, 1); note_on(&va, 60); note_on(&vb, 60);
+    double sum_a = 0.0, sum_b = 0.0;
+    for (int i=0;i<4800;i++) {
+        float xa=0.0f, xb=0.0f; m55_engine_render_f32(&va, &xa, 1u); m55_engine_render_f32(&vb, &xb, 1u);
+        sum_a += (double)xa * xa; sum_b += (double)xb * xb;
+    }
+    const double rms_a = sqrt(sum_a / 4800.0), rms_b = sqrt(sum_b / 4800.0);
+    assert(rms_a > rms_b * 1.8);
+
     /* Schema-1/default patches remain on the original ADSR code path. */
     m55_engine_t legacy; m55_engine_init(&legacy, 48000.0f);
     assert(legacy.current_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR);
