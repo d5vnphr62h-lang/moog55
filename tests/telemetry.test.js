@@ -5,7 +5,11 @@ const w=fs.readFileSync(require('node:path').join(__dirname,'../infra/diagnostic
 assert.match(s,/localStorage\.getItem\(CONSENT\)==='yes'/,'upload is opt-in and defaults off');
 assert.match(s,/credentials:'omit'/,'browser does not send cookies');
 assert.match(s,/keepalive:true/,'foreground upload supports page lifecycle');
-assert.match(s,/navigator\.sendBeacon/,'pagehide beacon path exists');
+assert.doesNotMatch(s,/navigator\.sendBeacon/,'lifecycle delivery does not claim unconfirmed beacon success');
+assert.match(s,/new AbortController\(\)/,'uploads can be aborted when consent is revoked');
+assert.match(s,/activeController\.abort\(\)/,'revocation aborts the active request');
+assert.match(s,/permanentFailure\(status\)/,'permanent client errors are distinguished from retryable errors');
+assert.match(s,/memoryQueue/,'queue remains available when localStorage fails');
 assert.match(s,/QUEUE/,'offline ring buffer exists');
 assert.match(s,/requestMIDIAccess/,'runtime capability is reported');
 assert.match(s,/platformInfo/,'OS/browser/engine labels are included');
