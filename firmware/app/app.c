@@ -39,6 +39,17 @@ static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t user_save_ok;
 static uint8_t user_load_ok;
+static uint8_t seq_ui_mode;
+static uint8_t seq_settings_page;
+static uint8_t seq_recording;
+static uint8_t seq_playing;
+static uint8_t seq_cursor;
+static uint8_t seq_play_step;
+static uint8_t seq_gate_active;
+static uint8_t seq_gate_note;
+static uint32_t seq_next_tick;
+static uint32_t seq_gate_off_tick;
+#define OWNER_SEQ_SOURCE 91u
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
 static uint8_t key_note[NKEYS];
@@ -292,9 +303,165 @@ static void select_edit_page(uint8_t page)
     redraw = 1;
 }
 
+
+static int tick_due(uint32_t now, uint32_t deadline)
+{
+    return (int32_t)(now - deadline) >= 0;
+}
+
+static uint32_t seq_base_ticks(const m55_seq_config_t *seq)
+{
+    static const uint8_t divisors[3] = { 2u, 4u, 8u };
+    const uint32_t bpm = clamp((int32_t)seq->bpm, 30, 300);
+    const uint32_t rate = seq->rate < 3u ? seq->rate : 1u;
+    return 1440000000u / (bpm * divisors[rate]); /* 24 MHz ticks per beat fraction */
+}
+
+static uint32_t seq_interval_ticks(const m55_seq_config_t *seq, uint8_t step)
+{
+    const uint32_t base = seq_base_ticks(seq);
+    const uint32_t pair = base * 2u;
+    const uint32_t first = (pair * clamp((int32_t)seq->swing_percent, 50, 75)) / 100u;
+    return (step & 1u) ? pair - first : first;
+}
+
+static void seq_release_note(void)
+{
+    if (!seq_gate_active) return;
+    (void)owner_change(seq_gate_note, OWNER_SEQ_SOURCE, 0, 0u);
+    send_key_midi(seq_gate_note, 0u, 0);
+    seq_gate_active = 0u;
+}
+
+static void seq_stop(void)
+{
+    seq_release_note();
+    seq_playing = 0u;
+    seq_recording = 0u;
+    redraw = 1u;
+}
+
+static void seq_start(void)
+{
+    if (ui_aux.seq.kind == M55_SEQ_960) {
+        text_copy(status_line, sizeof status_line, "960 NOT PORTED");
+        redraw = 1u;
+        return;
+    }
+    seq_playing = 1u;
+    seq_play_step = 0u;
+    seq_cursor = 0u;
+    seq_next_tick = plat_ticks24() + 480000u; /* 20 ms count-in */
+    seq_gate_active = 0u;
+    text_copy(status_line, sizeof status_line, "PATTERN PLAY");
+    redraw = 1u;
+}
+
+static void seq_tick(void)
+{
+    const uint32_t now = plat_ticks24();
+    m55_seq_config_t *seq = &ui_aux.seq;
+    m55_seq_pattern_t *pattern;
+    uint32_t interval, start_tick, late;
+    m55_seq_step_t *step;
+    int32_t note;
+    if (!seq_playing) return;
+
+    if (seq_gate_active && tick_due(now, seq_gate_off_tick))
+        seq_release_note();
+    if (!tick_due(now, seq_next_tick)) return;
+
+    interval = seq_interval_ticks(seq, seq_play_step);
+    late = now - seq_next_tick;
+    if (late > interval * 2u) {
+        /* Main loop stalled: skip stale events instead of bursting catch-up notes. */
+        seq_next_tick = now;
+    }
+    start_tick = seq_next_tick;
+    seq_release_note(); /* also handles a 100% gate and repeated pitches */
+    pattern = &seq->patterns[seq->pattern];
+    if (seq_play_step >= pattern->length) seq_play_step = 0u;
+    step = &pattern->steps[seq_play_step];
+    if (step->gate) {
+        note = (int32_t)step->note + (int32_t)octave_shift * 12;
+        note = clamp(note, 0, 127);
+        if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, step->accent ? 127u : 90u)) {
+            seq_gate_note = (uint8_t)note;
+            seq_gate_active = 1u;
+            send_key_midi(seq_gate_note, step->accent ? 127u : 90u, 1);
+            seq_gate_off_tick = start_tick + (interval * seq->gate_percent) / 100u;
+        } else {
+            text_copy(status_line, sizeof status_line, "SEQ EVENT QUEUE FULL");
+        }
+    }
+    seq_cursor = seq_play_step;
+    ++seq_play_step;
+    if (seq_play_step >= pattern->length) seq_play_step = 0u;
+    seq_next_tick = start_tick + interval;
+    redraw = 1u;
+}
+
+static void seq_input(void)
+{
+    int32_t turns;
+    m55_seq_config_t *seq = &ui_aux.seq;
+    m55_seq_pattern_t *pattern = &seq->patterns[seq->pattern];
+    turns = plat_enc(EN_ALGO);
+    if (turns) {
+        int32_t next = ((int32_t)seq->pattern + turns) % (int32_t)M55_SEQ_PATTERN_COUNT;
+        if (next < 0) next += M55_SEQ_PATTERN_COUNT;
+        seq->pattern = (uint8_t)next;
+        seq_cursor = 0u;
+        redraw = 1u;
+    }
+    turns = plat_enc(EN_SELECT);
+    if (turns) {
+        int32_t next = clamp((int32_t)seq_cursor + turns, 0, 15);
+        seq_cursor = (uint8_t)next;
+        redraw = 1u;
+    }
+    if (seq_settings_page) {
+        turns = plat_enc(EN_K1);
+        if (turns) seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300);
+        turns = plat_enc(EN_K2);
+        if (turns) {
+            int32_t rate = clamp((int32_t)seq->rate + turns, 0, 2);
+            seq->rate = (uint8_t)rate;
+        }
+        turns = plat_enc(EN_K3);
+        if (turns) seq->gate_percent = (uint8_t)clamp((int32_t)seq->gate_percent + turns, 20, 100);
+        turns = plat_enc(EN_K4);
+        if (turns) seq->swing_percent = (uint8_t)clamp((int32_t)seq->swing_percent + turns, 50, 75);
+    } else {
+        m55_seq_step_t *step = &pattern->steps[seq_cursor];
+        turns = plat_enc(EN_K1);
+        if (turns) {
+            step->note = (uint8_t)clamp((int32_t)step->note + turns, 24, 96);
+            if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
+        }
+        turns = plat_enc(EN_K2);
+        if (turns) {
+            step->gate = (uint8_t)!step->gate;
+            if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
+        }
+        turns = plat_enc(EN_K3);
+        if (turns) step->accent = (uint8_t)!step->accent;
+        turns = plat_enc(EN_K4);
+        if (turns) pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16);
+    }
+    if (seq->pattern >= M55_SEQ_PATTERN_COUNT) seq->pattern = 0u;
+    if (pattern->length < 1u) pattern->length = 1u;
+    if (pattern->length > 16u) pattern->length = 16u;
+    if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+    redraw = 1u;
+}
+
+static void seq_stop(void);
+
 static void select_preset(int index, int initial)
 {
     int user_empty = 0;
+    if (!initial) seq_stop();
     m55_patch_t p;
     m55_patch_aux_t aux;
     while (index < 0) index += (int)M55_PRESET_SLOT_COUNT;
@@ -491,6 +658,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
 void app_panic(void)
 {
+    seq_stop();
     release_local_key_outputs(keys_prev);
     memset(note_owners, 0, sizeof note_owners);
     keys_prev = touch_keys();
@@ -535,6 +703,17 @@ void app_input_only(void)
             const uint8_t velocity = (uint8_t)clamp((int32_t)touch_vel(k), 1, 127);
             key_note[k] = note;
             key_velocity[k] = velocity;
+            if (seq_ui_mode && seq_recording) {
+                m55_seq_pattern_t *pat = &ui_aux.seq.patterns[ui_aux.seq.pattern];
+                m55_seq_step_t *st = &pat->steps[seq_cursor];
+                st->note = note;
+                st->gate = 1u;
+                st->accent = velocity >= 112u;
+                if (pat->length <= seq_cursor) pat->length = (uint8_t)(seq_cursor + 1u);
+                seq_cursor = (uint8_t)((seq_cursor + 1u) % pat->length);
+                if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+                redraw = 1u;
+            }
             owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
             send_key_midi(note, velocity, 1);
             last_note = note;
@@ -551,25 +730,46 @@ void app_input_only(void)
     turns = plat_enc(EN_PRESET);
     if (turns) select_preset((int)preset_index + turns, 0);
 
+    if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
+        seq_ui_mode = (uint8_t)!seq_ui_mode;
+        if (seq_ui_mode) { seq_cursor = 0u; text_copy(status_line, sizeof status_line, "SEQ EDIT"); }
+        redraw = 1u;
+    }
+    if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
+        text_copy(status_line, sizeof status_line, "ARP NOT PORTED");
+        redraw = 1u;
+    }
+    if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+        seq_settings_page = (uint8_t)!seq_settings_page;
+        redraw = 1u;
+    } else if (!seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+        select_edit_page((uint8_t)(edit_page + 1u));
+    }
+    if (seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+        seq_recording = (uint8_t)!seq_recording;
+        text_copy(status_line, sizeof status_line, seq_recording ? "STEP REC ON" : "STEP REC OFF");
+        redraw = 1u;
+    }
+
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
         edit_mode = (uint8_t)!edit_mode;
         text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
         redraw = 1;
     }
-    if ((buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL)))
-        select_edit_page((uint8_t)(edit_page + 1u));
-    if ((buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
+    if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
         select_edit_page(PAGE_EG);
-    if ((buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
+    if (!seq_ui_mode && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
         select_edit_page(PAGE_LFO);
-    if ((buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
+    if (!seq_ui_mode && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
         select_edit_page(PAGE_VCA);
-    if ((buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
+    if (!seq_ui_mode && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
         text_copy(status_line, sizeof status_line, "FX NOT PORTED");
         redraw = 1;
     }
 
-    if (edit_mode) {
+    if (seq_ui_mode) {
+        seq_input();
+    } else if (edit_mode) {
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
         uint8_t i;
         for (i = 0; i < 4u; ++i) {
@@ -582,6 +782,7 @@ void app_input_only(void)
         (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
     }
     flush_patch_update();
+    seq_tick();
 
     if ((buttons & (1u << B_OCTDN)) && !(buttons_prev & (1u << B_OCTDN)))
         change_octave(-1);
@@ -592,12 +793,20 @@ void app_input_only(void)
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
-        release_local_key_outputs(keys_prev);
-        memset(note_owners, 0, sizeof note_owners);
-        keys_prev = keys;
-        last_note = -1;
-        request_audio_panic();
-        text_copy(status_line, sizeof status_line, "PANIC / RELEASE");
+        if (seq_playing) {
+            seq_stop();
+            text_copy(status_line, sizeof status_line, "SEQ STOP");
+        } else if (seq_ui_mode) {
+            seq_start();
+        } else {
+            seq_stop();
+            release_local_key_outputs(keys_prev);
+            memset(note_owners, 0, sizeof note_owners);
+            keys_prev = keys;
+            last_note = -1;
+            request_audio_panic();
+            text_copy(status_line, sizeof status_line, "PANIC / RELEASE");
+        }
         redraw = 1;
     }
     buttons_prev = buttons;
@@ -690,9 +899,61 @@ static void draw_parameter(uint32_t x, uint32_t y, uint8_t knob)
     cv_text(x, y + 16u, &FONT_B, value, C_WHITE);
 }
 
+static void draw_seq(void)
+{
+    char line[24];
+    const m55_seq_config_t *seq = &ui_aux.seq;
+    const m55_seq_pattern_t *pat = &seq->patterns[seq->pattern];
+    cv_begin(240, 240, C_BLACK);
+    cv_text(8, 8, &FONT_B, "M55 PATTERN SEQ", C_WHITE);
+    int_text((int32_t)seq->pattern + 1, line);
+    cv_text(8, 38, &FONT_B, "PAT", C_GRAY);
+    cv_text(44, 38, &FONT_B, line, C_HI);
+    int_text(seq->bpm, line);
+    cv_text(96, 38, &FONT_B, "BPM", C_GRAY);
+    cv_text(136, 38, &FONT_B, line, C_WHITE);
+    if (seq_settings_page) {
+        static const char *const rates[3] = { "1/8", "1/16", "1/32" };
+        cv_text(8, 78, &FONT_B, "PATTERN SETTINGS", C_HI);
+        int_text(seq->gate_percent, line);
+        cv_text(8, 112, &FONT_XS, "GATE %", C_GRAY);
+        cv_text(80, 112, &FONT_B, line, C_WHITE);
+        int_text(seq->swing_percent, line);
+        cv_text(8, 146, &FONT_XS, "SWING %", C_GRAY);
+        cv_text(80, 146, &FONT_B, line, C_WHITE);
+        cv_text(8, 180, &FONT_XS, "RATE", C_GRAY);
+        cv_text(80, 180, &FONT_B, rates[seq->rate < 3u ? seq->rate : 1u], C_WHITE);
+        cv_text(8, 214, &FONT_XS, "K1 BPM  K2 RATE  K3 GATE  K4 SWING", C_GRAY);
+    } else {
+        int_text((int32_t)seq_cursor + 1, line);
+        cv_text(8, 68, &FONT_XS, "STEP", C_GRAY);
+        cv_text(48, 68, &FONT_B, line, C_HI);
+        int_text(pat->steps[seq_cursor].note, line);
+        cv_text(100, 68, &FONT_XS, "NOTE", C_GRAY);
+        cv_text(144, 68, &FONT_B, line, C_WHITE);
+        cv_text(8, 96, &FONT_XS, "16 STEPS", C_GRAY);
+        {
+            uint8_t i;
+            for (i = 0; i < 16u; ++i) {
+                char cell[8];
+                const uint32_t x = 8u + (uint32_t)(i % 4u) * 56u;
+                const uint32_t y = 122u + (uint32_t)(i / 4u) * 22u;
+                int_text((int32_t)i + 1, cell);
+                cv_text(x, y, &FONT_XS, cell, i == seq_cursor ? C_HI : C_GRAY);
+                cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
+            }
+        }
+        cv_text(8, 216, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
+        cv_text(80, 216, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
+        cv_text(8, 232, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
+    }
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
+    if (seq_ui_mode) { draw_seq(); return; }
     cv_begin(240, 240, C_BLACK);
     cv_text(8, 8, &FONT_B, "M55 POCKET", C_WHITE);
     cv_text(8, 40, &FONT_B, PRESET_NAMES[preset_index], C_HI);
@@ -703,14 +964,6 @@ static void draw(void)
     draw_parameter(128, 122, 1);
     draw_parameter(8, 166, 2);
     draw_parameter(128, 166, 3);
-
-    if (last_note >= 0 && owner_any((uint8_t)last_note)) {
-        int_text(last_note, line);
-        cv_text(8, 120, &FONT_B, "NOTE", C_DIM);
-        cv_text(72, 120, &FONT_B, line, C_WHITE);
-    } else {
-        cv_text(8, 120, &FONT_B, "READY", C_DIM);
-    }
 
     cv_text(8, 212, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
     cv_text(124, 212, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
@@ -759,6 +1012,16 @@ int app_expect(const char *what, int *got)
         *got = user_save_ok;
     else if (!strcmp(what, "user_loaded"))
         *got = user_load_ok;
+    else if (!strcmp(what, "seq_running"))
+        *got = seq_playing;
+    else if (!strcmp(what, "seq_step"))
+        *got = seq_play_step;
+    else if (!strcmp(what, "seq_pattern"))
+        *got = ui_aux.seq.pattern;
+    else if (!strcmp(what, "seq_kind"))
+        *got = ui_aux.seq.kind;
+    else if (!strcmp(what, "seq_gate"))
+        *got = seq_gate_active;
     else
         return 0;
     return 1;
