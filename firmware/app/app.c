@@ -52,6 +52,10 @@ static uint8_t seq_gate_note;
 static uint32_t seq_next_tick;
 static uint32_t seq_gate_off_tick;
 #define OWNER_SEQ_SOURCE 91u
+#define OWNER_ARP_SOURCE 92u
+static uint8_t arp_enabled, arp_settings_page, arp_order_count, arp_latched_count;
+static uint8_t arp_order[NKEYS], arp_latched[NKEYS], arp_step_index, arp_gate_active, arp_gate_note;
+static uint32_t arp_next_tick, arp_gate_off_tick, arp_rng = 0x55A17EEDu;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
 static uint8_t key_note[NKEYS];
@@ -371,6 +375,8 @@ static void seq_release_note(void)
     seq_gate_active = 0u;
 }
 
+static void arp_stop(void);
+
 static void seq_stop(void)
 {
     seq_release_note();
@@ -381,6 +387,7 @@ static void seq_stop(void)
 
 static void seq_start(void)
 {
+    if (arp_enabled) arp_stop();
     if (ui_aux.seq.kind == M55_SEQ_960) {
         text_copy(status_line, sizeof status_line, "960 NOT PORTED");
         redraw = 1u;
@@ -497,10 +504,185 @@ static void seq_input(void)
 
 static void seq_stop(void);
 
+
+static void arp_release_note(void)
+{
+    if (!arp_gate_active) return;
+    (void)owner_change(arp_gate_note, OWNER_ARP_SOURCE, 0, 0u);
+    send_owned_key_midi(arp_gate_note, OWNER_ARP_SOURCE, 0u, 0);
+    arp_gate_active = 0u;
+}
+
+static void arp_add_held(uint8_t note)
+{
+    uint8_t i;
+    for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == note) return;
+    if (arp_order_count < NKEYS) arp_order[arp_order_count++] = note;
+    if (ui_aux.arp.latch) {
+        arp_latched_count = arp_order_count;
+        for (i = 0; i < arp_latched_count; ++i) arp_latched[i] = arp_order[i];
+    }
+}
+
+static void arp_remove_held(uint8_t note)
+{
+    uint8_t i;
+    for (i = 0; i < arp_order_count; ++i) {
+        if (arp_order[i] == note) {
+            uint8_t j;
+            for (j = i + 1u; j < arp_order_count; ++j) arp_order[j - 1u] = arp_order[j];
+            --arp_order_count;
+            break;
+        }
+    }
+}
+
+static void arp_start(void)
+{
+    uint32_t k;
+    arp_enabled = 1u;
+    arp_settings_page = 0u;
+    arp_order_count = 0u;
+    arp_latched_count = 0u;
+    arp_step_index = 0u;
+    arp_gate_active = 0u;
+    /* Transfer already-held physical keys from direct-play ownership to the arp. */
+    for (k = 0; k < NKEYS; ++k) {
+        if (keys_prev & (1u << k)) {
+            const uint8_t note = key_note[k];
+            (void)owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
+            send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
+            arp_add_held(note);
+        }
+    }
+    arp_next_tick = seq_clock_ticks() + 480000u;
+    text_copy(status_line, sizeof status_line, "ARP ON");
+    redraw = 1u;
+}
+
+static void arp_stop(void)
+{
+    uint32_t k;
+    arp_release_note();
+    arp_enabled = 0u;
+    arp_order_count = 0u;
+    arp_latched_count = 0u;
+    /* Return still-held keys to normal direct-play ownership. */
+    for (k = 0; k < NKEYS; ++k) {
+        if (keys_prev & (1u << k)) {
+            const uint8_t note = key_note[k];
+            (void)owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, key_velocity[k]);
+            send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), key_velocity[k], 1);
+        }
+    }
+    text_copy(status_line, sizeof status_line, "ARP OFF");
+    redraw = 1u;
+}
+
+static uint32_t arp_interval_ticks(uint8_t step)
+{
+    const uint32_t bpm = (uint32_t)clamp((int32_t)ui_aux.arp.bpm, 30, 300);
+    const uint32_t divs[3] = { 2u, 4u, 8u };
+    const uint32_t rate = ui_aux.arp.rate < 3u ? ui_aux.arp.rate : 1u;
+    const uint32_t base = 1440000000u / (bpm * divs[rate]);
+    const uint32_t pair = base * 2u;
+    const uint32_t first = pair * (uint32_t)clamp((int32_t)ui_aux.arp.swing_percent, 50, 75) / 100u;
+    return (step & 1u) ? pair - first : first;
+}
+
+static void arp_tick(void)
+{
+    uint8_t notes[NKEYS], count, i, mode;
+    uint32_t now = seq_clock_ticks(), interval, start_tick, late, index, total, pat_len;
+    int32_t note;
+    if (!arp_enabled) return;
+    if (arp_gate_active && tick_due(now, arp_gate_off_tick)) arp_release_note();
+    if (!tick_due(now, arp_next_tick)) return;
+    interval = arp_interval_ticks(arp_step_index);
+    late = now - arp_next_tick;
+    if (late > interval * 2u) arp_next_tick = now; /* never burst stale arp steps */
+    start_tick = arp_next_tick;
+    arp_release_note();
+
+    count = arp_order_count;
+    if (!count && ui_aux.arp.latch) {
+        count = arp_latched_count;
+        for (i = 0; i < count; ++i) notes[i] = arp_latched[i];
+    } else {
+        for (i = 0; i < count; ++i) notes[i] = arp_order[i];
+    }
+    if (!count) {
+        arp_next_tick = start_tick + interval;
+        ++arp_step_index;
+        return;
+    }
+    mode = ui_aux.arp.mode < M55_ARP_MODE_COUNT ? ui_aux.arp.mode : M55_ARP_UP;
+    if (mode != M55_ARP_ORDER && mode != M55_ARP_REPEAT) {
+        for (i = 1; i < count; ++i) {
+            uint8_t v = notes[i], j = i;
+            while (j && notes[j - 1u] > v) { notes[j] = notes[j - 1u]; --j; }
+            notes[j] = v;
+        }
+    }
+    total = (uint32_t)count * (uint32_t)clamp((int32_t)ui_aux.arp.octaves, 1, 4);
+    pat_len = total;
+    if (mode == M55_ARP_INCL) pat_len = total * 2u;
+    else if (mode == M55_ARP_EXCL && total >= 3u) pat_len = total * 2u - 2u;
+    else if (mode == M55_ARP_REPEAT) pat_len = total * 2u;
+    index = arp_step_index % pat_len;
+    if (mode == M55_ARP_DOWN) index = total - 1u - index;
+    else if (mode == M55_ARP_INCL && index >= total) index = pat_len - 1u - index;
+    else if (mode == M55_ARP_EXCL && total >= 3u && index >= total) index = total - 2u - (index - total);
+    else if (mode == M55_ARP_REPEAT) index /= 2u;
+    else if (mode == M55_ARP_RAND) {
+        arp_rng = arp_rng * 1664525u + 1013904223u;
+        index = arp_rng % total;
+    }
+    note = (int32_t)notes[index % count] + (int32_t)(index / count) * 12 + (int32_t)octave_shift * 12;
+    note = clamp(note, 0, 127);
+    if (owner_change((uint8_t)note, OWNER_ARP_SOURCE, 1, (arp_step_index & 3u) == 0u ? 112u : 96u)) {
+        arp_gate_note = (uint8_t)note;
+        arp_gate_active = 1u;
+        send_owned_key_midi(arp_gate_note, OWNER_ARP_SOURCE, (arp_step_index & 3u) == 0u ? 112u : 96u, 1);
+        arp_gate_off_tick = start_tick + interval * (uint32_t)clamp((int32_t)ui_aux.arp.gate_percent, 20, 100) / 100u;
+    }
+    ++arp_step_index;
+    arp_next_tick = start_tick + interval;
+    redraw = 1u;
+}
+
+static void arp_input(void)
+{
+    int32_t turns;
+    static const char *const modes[M55_ARP_MODE_COUNT] = { "UP", "DOWN", "INCL", "EXCL", "RAND", "ORDER", "REPEAT" };
+    turns = plat_enc(EN_ALGO);
+    if (turns) ui_aux.arp.mode = (uint8_t)(((int32_t)ui_aux.arp.mode + turns + M55_ARP_MODE_COUNT) % M55_ARP_MODE_COUNT);
+    turns = plat_enc(EN_SELECT);
+    if (turns) ui_aux.arp.octaves = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
+    if (arp_settings_page) {
+        turns = plat_enc(EN_K1);
+        if (turns) ui_aux.arp.bpm = (uint16_t)clamp((int32_t)ui_aux.arp.bpm + turns, 30, 300);
+        turns = plat_enc(EN_K2);
+        if (turns) ui_aux.arp.rate = (uint8_t)clamp((int32_t)ui_aux.arp.rate + turns, 0, 2);
+        turns = plat_enc(EN_K3);
+        if (turns) ui_aux.arp.gate_percent = (uint8_t)clamp((int32_t)ui_aux.arp.gate_percent + turns, 20, 100);
+        turns = plat_enc(EN_K4);
+        if (turns) ui_aux.arp.swing_percent = (uint8_t)clamp((int32_t)ui_aux.arp.swing_percent + turns, 50, 75);
+    } else {
+        /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
+        turns = plat_enc(EN_K1);
+        if (turns) ui_aux.arp.latch = (uint8_t)!ui_aux.arp.latch;
+        (void)plat_enc(EN_K2); (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
+    }
+    (void)modes;
+    if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+    redraw = 1u;
+}
+
 static void select_preset(int index, int initial)
 {
     int user_empty = 0;
-    if (!initial) seq_stop();
+    if (!initial) { seq_stop(); if (arp_enabled) arp_stop(); }
     m55_patch_t p;
     m55_patch_aux_t aux;
     while (index < 0) index += (int)M55_PRESET_SLOT_COUNT;
@@ -698,6 +880,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     seq_stop();
+    if (arp_enabled) arp_stop();
     release_local_key_outputs(keys_prev);
     memset(note_owners, 0, sizeof note_owners);
     memset(midi_output_owners, 0, sizeof midi_output_owners);
@@ -743,7 +926,9 @@ void app_input_only(void)
             const uint8_t velocity = (uint8_t)clamp((int32_t)touch_vel(k), 1, 127);
             key_note[k] = note;
             key_velocity[k] = velocity;
-            if (seq_ui_mode && seq_recording && ui_aux.seq.kind == M55_SEQ_PATTERN) {
+            if (arp_enabled) {
+                arp_add_held(note);
+            } else if (seq_ui_mode && seq_recording && ui_aux.seq.kind == M55_SEQ_PATTERN) {
                 m55_seq_pattern_t *pat = &ui_aux.seq.patterns[ui_aux.seq.pattern];
                 m55_seq_step_t *st = &pat->steps[seq_cursor];
                 st->note = note;
@@ -754,14 +939,19 @@ void app_input_only(void)
                 if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
                 redraw = 1u;
             }
-            owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
-            send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), velocity, 1);
+            if (!arp_enabled) {
+                owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
+                send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), velocity, 1);
+            }
             last_note = note;
             last_velocity = velocity;
         } else if (!(keys & bit) && (keys_prev & bit)) {
             const uint8_t note = key_note[k];
-            owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
-            send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
+            if (arp_enabled) arp_remove_held(note);
+            else {
+                owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
+                send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
+            }
             if (last_note == note && !owner_any(note)) last_note = -1;
         }
     }
@@ -777,14 +967,23 @@ void app_input_only(void)
         redraw = 1u;
     }
     if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
-        text_copy(status_line, sizeof status_line, "ARP NOT PORTED");
-        redraw = 1u;
+        if (arp_enabled) arp_stop(); else arp_start();
+        if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         seq_settings_page = (uint8_t)!seq_settings_page;
         redraw = 1u;
-    } else if (!seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+        arp_settings_page = (uint8_t)!arp_settings_page;
+        redraw = 1u;
+    } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         select_edit_page((uint8_t)(edit_page + 1u));
+    }
+    if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+        ui_aux.arp.latch = (uint8_t)!ui_aux.arp.latch;
+        text_copy(status_line, sizeof status_line, ui_aux.arp.latch ? "ARP LATCH ON" : "ARP LATCH OFF");
+        if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+        redraw = 1u;
     }
     if (seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         seq_recording = (uint8_t)!seq_recording;
@@ -810,6 +1009,8 @@ void app_input_only(void)
 
     if (seq_ui_mode) {
         seq_input();
+    } else if (arp_enabled) {
+        arp_input();
     } else if (edit_mode) {
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
         uint8_t i;
@@ -824,6 +1025,7 @@ void app_input_only(void)
     }
     flush_patch_update();
     seq_tick();
+    arp_tick();
 
     if ((buttons & (1u << B_OCTDN)) && !(buttons_prev & (1u << B_OCTDN)))
         change_octave(-1);
@@ -841,6 +1043,7 @@ void app_input_only(void)
             seq_start();
         } else {
             seq_stop();
+            if (arp_enabled) arp_stop();
             release_local_key_outputs(keys_prev);
             memset(note_owners, 0, sizeof note_owners);
             memset(midi_output_owners, 0, sizeof midi_output_owners);
@@ -992,10 +1195,33 @@ static void draw_seq(void)
     cv_blit(0, 0);
 }
 
+static void draw_arp(void)
+{
+    char line[24];
+    static const char *const modes[M55_ARP_MODE_COUNT] = { "UP", "DOWN", "INCL", "EXCL", "RAND", "ORDER", "REPEAT" };
+    cv_begin(240, 240, C_BLACK);
+    cv_text(8, 8, &FONT_B, "M55 ARPEGGIATOR", C_WHITE);
+    cv_text(8, 52, &FONT_XS, "MODE", C_GRAY);
+    cv_text(72, 52, &FONT_B, modes[ui_aux.arp.mode < M55_ARP_MODE_COUNT ? ui_aux.arp.mode : 0], C_HI);
+    int_text(ui_aux.arp.octaves, line);
+    cv_text(8, 86, &FONT_XS, "OCTAVES", C_GRAY);
+    cv_text(96, 86, &FONT_B, line, C_WHITE);
+    int_text(ui_aux.arp.bpm, line);
+    cv_text(8, 120, &FONT_XS, "BPM", C_GRAY);
+    cv_text(72, 120, &FONT_B, line, C_WHITE);
+    int_text(arp_order_count, line);
+    cv_text(8, 154, &FONT_XS, "HELD KEYS", C_GRAY);
+    cv_text(96, 154, &FONT_B, line, C_WHITE);
+    cv_text(8, 198, &FONT_XS, ui_aux.arp.latch ? "LATCH ON" : "LATCH OFF", ui_aux.arp.latch ? C_HI : C_GRAY);
+    cv_text(8, 222, &FONT_XS, arp_settings_page ? "K1 BPM K2 RATE K3 GATE K4 SWING" : "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
     if (seq_ui_mode) { draw_seq(); return; }
+    if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
     cv_text(8, 8, &FONT_B, "M55 POCKET", C_WHITE);
     cv_text(8, 40, &FONT_B, PRESET_NAMES[preset_index], C_HI);
