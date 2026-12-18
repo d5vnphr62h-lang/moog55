@@ -205,7 +205,7 @@
       else if (act === 'clear') { state.events = []; state.counts = { total: 0, errors: 0, midiIn: 0, midiOut: 0, audio: 0, lifecycle: 0 }; renderPanel(); }
       else if (act === 'close') { state.panelOpen = false; panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
       else if (act === 'copy') {
-        const txt = buildReport('M55 Pocket diagnostics');
+        const txt = buildShareableReport('M55 Pocket diagnostics');
         try {
           if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard API unavailable');
           await navigator.clipboard.writeText(txt); pushEvent('diag', 'report_copied', { chars: txt.length });
@@ -234,10 +234,23 @@
     // Foreground-only polling. iOS can suspend this timer while the page is backgrounded.
     window.setInterval(() => { if (document.visibilityState === 'visible') { attachFM1Link(); attachAudio(); inspectMIDI(); inspectAudio(); } }, 2000);
   }
+  function buildShareableReport(note = '') {
+    const report = JSON.parse(buildReport(note));
+    if (report.caps) {
+      report.caps.url = '[redacted]';
+      report.caps.userAgent = '[redacted]';
+    }
+    for (const ports of [report.midi && report.midi.inputs, report.midi && report.midi.outputs]) {
+      if (Array.isArray(ports)) ports.forEach(port => { if (port && typeof port === 'object') delete port.idSuffix; });
+    }
+    report.sharePrivacy = 'Copied report redacts the full page URL, raw user-agent string and MIDI port ID suffixes.';
+    return JSON.stringify(report, null, 2);
+  }
   window.__M55_DIAG__ = {
     state,
     refresh() { detectCapabilities(); attachFM1Link(); attachAudio(); inspectMIDI(); inspectAudio(); return state; },
     getReport: buildReport,
+    getShareableReport: buildShareableReport,
     logEvent: pushEvent,
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
