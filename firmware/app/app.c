@@ -4,7 +4,6 @@
 #include "m55_dsp.h"
 #include "touch.h"
 #include <string.h>
-#include <stdatomic.h>
 
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
@@ -22,7 +21,10 @@ static m55_engine_t engine PLAT_POOL;
 static float render_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 /* PI32v2 provides lock-free 32-bit atomics; 8-bit atomic exchange pulls in an unavailable runtime helper. */
-static atomic_uint panic_pending = ATOMIC_VAR_INIT(0u);
+/* A short platform interrupt lock hands the panic request to app_render.
+ * PI32v2's compiler runtime does not provide __sync_lock_test_and_set_*
+ * for C11 atomic_exchange; plat_lock is documented safe inside app_render. */
+static volatile uint8_t panic_pending;
 static m55_patch_t base_patch;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
@@ -68,6 +70,22 @@ static void owner_set(uint8_t note, uint8_t source, int on)
     else note_owners[note][byte] &= (uint8_t)~bit;
 }
 
+static void request_audio_panic(void)
+{
+    const uint32_t irq = plat_lock();
+    panic_pending = 1u;
+    plat_unlock(irq);
+}
+
+static int take_audio_panic(void)
+{
+    const uint32_t irq = plat_lock();
+    const uint8_t pending = panic_pending;
+    panic_pending = 0u;
+    plat_unlock(irq);
+    return pending != 0u;
+}
+
 static int queue_note(uint8_t note, uint8_t velocity, int on)
 {
     m55_event_t event;
@@ -78,7 +96,7 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     if (m55_engine_push_event(&engine, event))
         return 1;
     /* A full queue must not silently lose a release and leave a gated voice. */
-    atomic_store_explicit(&panic_pending, 1u, memory_order_release);
+    request_audio_panic();
     return 0;
 }
 
@@ -281,7 +299,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i;
     const float gain = ((float)master_q12 / 4096.0f) * 8300000.0f;
-    if (atomic_exchange_explicit(&panic_pending, 0u, memory_order_acq_rel))
+    if (take_audio_panic())
         panic_audio_thread();
     m55_engine_render_f32(&engine, render_buffer, n);
     for (i = 0; i < n; ++i) {
