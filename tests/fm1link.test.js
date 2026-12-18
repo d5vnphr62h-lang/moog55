@@ -26,7 +26,7 @@ t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
 t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
   const st = {}; assert.strictEqual(L.decode([0xbe, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbe, 19, 63], cfg(), st).delta, 3);
-  assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).delta, -2); assert.strictEqual(L.decode([0xbf, 19, 61], cfg(), st).name, 'k1');
+  assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).delta, -2); assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).name, 'k1');
   const c = cfg(); c.mode = 'rel'; assert.strictEqual(L.decode([0xbf, 16, 2], c, {}).delta, 2); assert.strictEqual(L.decode([0xbf, 16, 126], c, {}).delta, -2);
 });
 t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
