@@ -507,7 +507,7 @@ static void s960_tick(uint32_t now)
 {
     const m55_s960_config_t *s = &ui_aux.s960;
     const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
-    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
+    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks, late;
     uint32_t start_tick;
     float v1, v2, v3, range1, range2, range3, seconds;
     int32_t note;
@@ -554,7 +554,9 @@ static void s960_tick(uint32_t now)
         seconds *= s960_time_factor(v3 / range3);
     duration = s960_step_ticks(seconds);
     gate_ticks = (uint32_t)((float)duration * fclamp(s->gate, 0.05f, 1.0f));
-    start_tick = seq_next_tick;
+    if (gate_ticks < 120000u) gate_ticks = 120000u; /* webplayer's 5 ms minimum gate */
+    late = now - seq_next_tick;
+    start_tick = late > duration * 2u ? now : seq_next_tick; /* bounded no-burst recovery */
 
     /* Keep the same normalized CV semantics as web/m55-worklet.js and transport.js. */
     if (!queue_external_cv(0u, v2 / range2) || !queue_external_cv(1u, v3 / range3)) {
@@ -657,7 +659,9 @@ static void s960_input(void)
     }
     turns = plat_enc(EN_SELECT);
     if (turns) {
-        s960_cursor = (uint8_t)(((int32_t)s960_cursor + turns) % 8 + 8) % 8u;
+        int32_t next = ((int32_t)s960_cursor + turns) % 8;
+        if (next < 0) next += 8;
+        s960_cursor = (uint8_t)next;
         redraw = 1u;
     }
     if (seq_settings_page) {
