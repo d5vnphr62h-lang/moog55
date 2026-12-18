@@ -364,7 +364,7 @@ void app_input_only(void)
         memset(note_owners, 0, sizeof note_owners);
         keys_prev = keys;
         last_note = -1;
-        atomic_store_explicit(&panic_pending, true, memory_order_release);
+        atomic_store_explicit(&panic_pending, 1u, memory_order_release);
         text_copy(status_line, sizeof status_line, "PANIC / RELEASE");
         redraw = 1;
     }
