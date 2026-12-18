@@ -84,11 +84,13 @@ expect edit_page 7
 tap FX
 wait 30
 expect edit_page 8
-spin K1 50
+spin K1 32
+spin K1 18
 wait 20
 expect drive 50
 expect fx_drive 50
-spin K1 -50
+spin K1 -32
+spin K1 -18
 wait 20
 expect drive 0
 expect fx_drive 0
@@ -101,8 +103,6 @@ expect edit_mode 0
 turn PRESET 13
 wait 40
 expect preset 13
-tap SEL
-wait 20
 expect edit_page 0
 tap EDIT
 wait 20
@@ -124,7 +124,8 @@ tap SEQ
 wait 20
 tap FX
 wait 10
-spin K1 50
+spin K1 32
+spin K1 18
 wait 20
 expect drive 50
 tap SAVE
