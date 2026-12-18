@@ -25,6 +25,7 @@ typedef struct {
 static m55_engine_t engine PLAT_POOL;
 static float render_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
+static uint8_t midi_output_owners[128][OWNER_BYTES] PLAT_POOL;
 /* Shared main-loop/audio-ISR panic flag. fm1-base documents plat_lock as
  * nestable and safe inside app_render, including when interrupts are already off. */
 static volatile uint8_t panic_pending;
@@ -156,12 +157,37 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
     return 1;
 }
 
-static void send_key_midi(uint8_t note, uint8_t velocity, int on)
+static int midi_output_any(uint8_t note)
+{
+    uint32_t i;
+    for (i = 0; i < OWNER_BYTES; ++i)
+        if (midi_output_owners[note][i]) return 1;
+    return 0;
+}
+
+static void send_key_midi_raw(uint8_t note, uint8_t velocity, int on)
 {
     const uint32_t packet = on
         ? (0x09u | (0x90u << 8) | ((uint32_t)note << 16) | ((uint32_t)velocity << 24))
         : (0x08u | (0x80u << 8) | ((uint32_t)note << 16));
     plat_midi_send(packet, TO_USB | TO_BLE);
+}
+
+/* Mirror note ownership to external MIDI too: one source releasing a shared
+ * pitch must not send Note Off while another local source still owns it. */
+static void send_owned_key_midi(uint8_t note, uint8_t source, uint8_t velocity, int on)
+{
+    const uint8_t byte = (uint8_t)(source >> 3);
+    const uint8_t bit = (uint8_t)(1u << (source & 7u));
+    const int before = midi_output_any(note);
+    if (byte >= OWNER_BYTES) return;
+    if (on) midi_output_owners[note][byte] |= bit;
+    else midi_output_owners[note][byte] &= (uint8_t)~bit;
+    {
+        const int after = midi_output_any(note);
+        if (!before && after) send_key_midi_raw(note, velocity ? velocity : 100u, 1);
+        else if (before && !after) send_key_midi_raw(note, 0u, 0);
+    }
 }
 
 /* Panic must release notes already sent from the physical keyboard to GarageBand
@@ -171,7 +197,7 @@ static void release_local_key_outputs(uint32_t held_keys)
     uint32_t k;
     for (k = 0; k < NKEYS; ++k)
         if (held_keys & (1u << k))
-            send_key_midi(key_note[k], 0u, 0);
+            send_owned_key_midi(key_note[k], (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
 }
 
 static void panic_audio_thread(void)
@@ -329,7 +355,7 @@ static void seq_release_note(void)
 {
     if (!seq_gate_active) return;
     (void)owner_change(seq_gate_note, OWNER_SEQ_SOURCE, 0, 0u);
-    send_key_midi(seq_gate_note, 0u, 0);
+    send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 0u, 0);
     seq_gate_active = 0u;
 }
 
@@ -388,7 +414,7 @@ static void seq_tick(void)
         if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, step->accent ? 127u : 90u)) {
             seq_gate_note = (uint8_t)note;
             seq_gate_active = 1u;
-            send_key_midi(seq_gate_note, step->accent ? 127u : 90u, 1);
+            send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, step->accent ? 127u : 90u, 1);
             seq_gate_off_tick = start_tick + (interval * seq->gate_percent) / 100u;
         } else {
             text_copy(status_line, sizeof status_line, "SEQ EVENT QUEUE FULL");
@@ -601,10 +627,10 @@ static void change_octave(int delta)
             const uint8_t old_note = key_note[k];
             const uint8_t new_note = (uint8_t)(53 + k + 12 * next);
             owner_change(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
-            send_key_midi(old_note, 0u, 0);
+            send_owned_key_midi(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
             key_note[k] = new_note;
             owner_change(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, key_velocity[k]);
-            send_key_midi(new_note, key_velocity[k], 1);
+            send_owned_key_midi(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), key_velocity[k], 1);
         }
     }
     octave_shift = (int8_t)next;
@@ -661,6 +687,7 @@ void app_panic(void)
     seq_stop();
     release_local_key_outputs(keys_prev);
     memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
     keys_prev = touch_keys();
     last_note = -1;
     request_audio_panic();
@@ -715,13 +742,13 @@ void app_input_only(void)
                 redraw = 1u;
             }
             owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
-            send_key_midi(note, velocity, 1);
+            send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), velocity, 1);
             last_note = note;
             last_velocity = velocity;
         } else if (!(keys & bit) && (keys_prev & bit)) {
             const uint8_t note = key_note[k];
             owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
-            send_key_midi(note, 0u, 0);
+            send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
             if (last_note == note && !owner_any(note)) last_note = -1;
         }
     }
@@ -802,6 +829,7 @@ void app_input_only(void)
             seq_stop();
             release_local_key_outputs(keys_prev);
             memset(note_owners, 0, sizeof note_owners);
+            memset(midi_output_owners, 0, sizeof midi_output_owners);
             keys_prev = keys;
             last_note = -1;
             request_audio_panic();
