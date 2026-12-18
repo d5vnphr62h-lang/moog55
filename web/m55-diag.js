@@ -51,8 +51,19 @@
       type: p && p.type || 'unknown', state: p && p.state || 'unknown',
       connection: p && p.connection || 'unknown', idSuffix: id.slice(-6) };
   }
+  function attachAccessStateObserver() {
+    const access = window.FM1LINK && window.FM1LINK.state && window.FM1LINK.state.access;
+    if (!access || access.__m55DiagStateHook) return;
+    access.__m55DiagStateHook = true;
+    const original = access.onstatechange;
+    access.onstatechange = function(e) {
+      pushEvent('midi-in', 'midi_statechange', { type: e && e.port && e.port.type, name: e && e.port && e.port.name, state: e && e.port && e.port.state });
+      if (typeof original === 'function') return original.apply(this, arguments);
+    };
+  }
   function inspectMIDI() {
     detectCapabilities();
+    attachAccessStateObserver();
     const access = window.FM1LINK && window.FM1LINK.state && window.FM1LINK.state.access;
     if (!state.caps.hasRequestMIDIAccess) {
       state.midi = { api: false, state: state.caps.isIOS ? 'web-midi-api-unavailable-on-this-ios-runtime' : 'web-midi-api-unavailable', inputs: [], outputs: [], sysex: false };
