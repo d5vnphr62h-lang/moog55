@@ -83,7 +83,10 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
-  const st = {}; L.decode([0xbe, 7, 127], cfg(), st); const m = L.decode([0xbe, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);\n  assert.strictEqual(L.decode([0xb0, 16, 65], cfg(), {}).type, 'other', 'RemoteFM1 encoders must be on channel 15');\n  assert.strictEqual(L.decode([0xbf, 16, 65], cfg(), {}).type, 'other', 'RemoteFM1 encoders must not be accepted on channel 16');\n  assert.strictEqual(L.decode([0xb0, 7, 127], cfg(), {}).type, 'other', 'RemoteFM1 MASTER must be on channel 15');
+  const st = {}; L.decode([0xbe, 7, 127], cfg(), st); const m = L.decode([0xbe, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);
+  assert.strictEqual(L.decode([0xb0, 16, 65], cfg(), {}).type, 'other', 'RemoteFM1 encoders must be on channel 15');
+  assert.strictEqual(L.decode([0xbf, 16, 65], cfg(), {}).type, 'other', 'RemoteFM1 encoders must not be accepted on channel 16');
+  assert.strictEqual(L.decode([0xb0, 7, 127], cfg(), {}).type, 'other', 'RemoteFM1 MASTER must be on channel 15');
   assert.strictEqual(L.decode([0xe0, 0, 64], cfg(), {}).value, 0); assert.strictEqual(L.decode([0x90, 60, 90], cfg(), {}).type, 'note');
 });
 
