@@ -30,6 +30,7 @@ typedef enum { M55_WAVE_SINE, M55_WAVE_TRIANGLE, M55_WAVE_SAW, M55_WAVE_RECT, M5
 typedef enum { M55_NOISE_WHITE, M55_NOISE_PINK, M55_NOISE_COUNT } m55_noise_mode_t;
 typedef enum { M55_ENV_IDLE, M55_ENV_ATTACK, M55_ENV_DECAY, M55_ENV_SUSTAIN, M55_ENV_RELEASE } m55_env_stage_t;
 typedef enum { M55_ENV_MODEL_LEGACY_ADSR = 0, M55_ENV_MODEL_DUAL_911 = 1 } m55_env_model_t;
+typedef enum { M55_VCA_ENV_EG_A = 0, M55_VCA_ENV_EG_B = 1, M55_VCA_ENV_NONE = 2 } m55_vca_env_source_t;
 typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_EXT1, M55_SRC_EXT2, M55_SRC_EG2_OUT, M55_SRC_COUNT } m55_src_t;
 typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_COUNT } m55_dst_t;
 typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
@@ -44,7 +45,7 @@ typedef struct {
     float lfo_rate_hz; m55_noise_mode_t noise_mode;
     float env_attack_s, env_decay_s, env_sustain, env_release_s;
     /* ABI v3: schema-2 opt-in dual 911 model; schema-1 remains legacy ADSR. */
-    m55_env_model_t env_model; m55_911_params_t eg_a, eg_b;
+    m55_env_model_t env_model; m55_911_params_t eg_a, eg_b; m55_vca_env_source_t vca_env_source;
     float vcf_cutoff_hz, vcf_resonance; bool vca_exponential; float vca_base_gain;
     uint8_t cable_count; m55_cable_t cables[M55_MAX_CABLES];
     /* v2 additions (ABI change: patches must now set mix[]; the engine default patch uses 1,1,1) */
