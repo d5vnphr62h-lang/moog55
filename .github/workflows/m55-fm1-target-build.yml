@@ -2,16 +2,6 @@ name: M55 FM-1 target package
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/m55-fm1-target-build.yml"
-      - "firmware/**"
-      - "engine-c/**"
-  pull_request:
-    paths:
-      - ".github/workflows/m55-fm1-target-build.yml"
-      - "firmware/**"
-      - "engine-c/**"
 
 permissions:
   contents: read
@@ -33,11 +23,16 @@ jobs:
         run: |
           find firmware/app/build -maxdepth 2 -type f -print
           test -n "$(find firmware/app/build -maxdepth 2 -type f -name '*.fwsc' -print -quit)"
+      - name: Write SHA-256 package manifest
+        run: |
+          cd firmware/app/build
+          sha256sum *.fwsc | tee M55-Pocket-SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: M55-Pocket-FM1-dev-package
           path: |
             firmware/app/build/*.fwsc
             firmware/app/build/firmware.json
+            firmware/app/build/M55-Pocket-SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
