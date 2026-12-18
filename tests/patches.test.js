@@ -17,6 +17,14 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
+t('user-save overwrite confirmation fails closed when confirmation is unavailable', () => {
+  assert.strictEqual(Mo.confirmUserSlotOverwrite(null, null), true);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('', null), true);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', null), false);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', () => false), false);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', () => true), true);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', () => { throw new Error('dialog unavailable'); }), false);
+});
 t('12 factory patches plus M55 INIT working template; all 13 assets validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   const bank = Mo.presetBank(patches);
