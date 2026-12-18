@@ -57,3 +57,30 @@ expect preset 11
 tap HOME
 wait 30
 expect preset 12
+
+# FM-1 edit pages use the existing EDIT/SEL/ENV/LFO/GLO buttons and K1-K4.
+# Factory patches remain editable in the working buffer; edits are not yet saved to user slots.
+turn PRESET 1
+wait 30
+expect preset 0
+tap EDIT
+wait 30
+expect edit_mode 1
+turn K1 1
+wait 30
+expect wave1 2
+tap SEL
+wait 30
+expect edit_page 1
+tap ENV
+wait 30
+expect edit_page 5
+tap LFO
+wait 30
+expect edit_page 6
+tap GLO
+wait 30
+expect edit_page 7
+tap EDIT
+wait 30
+expect edit_mode 0
