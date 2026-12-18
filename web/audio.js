@@ -75,8 +75,8 @@ const A = (() => {
   };
   a.now = () => (a.ctx ? a.ctx.currentTime : 0);
   a.setPatch = (enginePatch) => a.post({ t: 'patch', patch: enginePatch });
-  a.noteOn = (note, vel, when) => a.post({ t: 'on', note, vel }, when);
-  a.noteOff = (note, when) => a.post({ t: 'off', note }, when);
+  a.noteOn = (note, vel, when, owner) => a.post({ t: 'on', note, vel, owner }, when);
+  a.noteOff = (note, when, owner) => a.post({ t: 'off', note, owner }, when);
   a.ext = (i, v, when) => a.post({ t: 'ext', i, v }, when);
   a.bend = (semis) => a.post({ t: 'bend', semis });
   a.panic = () => a.post({ t: 'panic' });
