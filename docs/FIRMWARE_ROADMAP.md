@@ -63,6 +63,17 @@ The comment explicitly says the library renders the instrument and the applicati
 
 The M55 integration must therefore prove how the custom renderer can be called from the real-time audio path without breaking the board audio DMA, USB/Bluetooth audio, MIDI, control task, or update/recovery functions. Do not assume the historical 44.1 kHz / 128-frame target until the current SDK headers and runtime constants confirm it.
 
+### Initial M55 C target-port audit
+
+A static inspection of the current main-branch C sources found:
+
+- `engine-c/m55_dsp.c` uses `powf`, `sinf`, `expf`, `tanf`, `tanhf` and `sqrtf`. Confirm that the pinned PI32v2 toolchain links these symbols, then benchmark them in the audio path before deciding which need approximation or lookup tables.
+- `engine-c/modules/m55_911.c` accumulates contour time in `double`. Evaluate replacing this with bounded `float` or fixed-point state if the target cost or ABI requires it; preserve contour timing and parity tests.
+- The inspected DSP/module source files do not call `malloc`, `calloc`, `realloc`, `free`, `printf` or file I/O. This is a useful starting point for real-time integration, not proof that the full linked application is allocation-free.
+- The 902 and 984 module helpers are small scalar functions; 911 is a standalone contour primitive. Production renderer wiring and EG-A/EG-B routing still need review against the active integration branch before porting.
+
+Do not optimize from x86 host percentages alone. First obtain a target build and a measured per-block deadline on the actual PI32v2 runtime.
+
 ## MVP scope — deliberately narrow
 
 ### Include in first firmware
