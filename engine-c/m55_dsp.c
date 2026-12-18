@@ -286,9 +286,12 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     atomic_init(&e->patch_head, 0u); atomic_init(&e->patch_tail, 0u);
     atomic_init(&e->fx_head, 0u); atomic_init(&e->fx_tail, 0u);
     atomic_init(&e->evt_head, 0u); atomic_init(&e->evt_tail, 0u);
-    e->fx_current = (m55_fx_params_t){0};
+    e->fx_current = (m55_fx_params_t){ .delay_time_s = 0.35f, .reverb_decay_s = 2.0f };
     e->drive_k = 1.0f; e->drive_norm = 1.0f;
     e->drive_prev_input = 0.0f; e->drive_prev_wet = 0.0f;
+    e->delay_write = 0u; e->delay_samples = 1u; e->delay_rng = 0xD31A7E55u;
+    e->delay_tone_state = 0.0f;
+    e->delay_tone_alpha = 1.0f - expf(-2.0f * (float)M_PI * 3800.0f / e->sample_rate);
     e->dropped_events = 0u; e->dropped_patches = 0u; e->dropped_fx = 0u;
     m55_patch_t p; memset(&p, 0, sizeof(p));
     (void)strncpy(p.name, "M55_INIT", sizeof(p.name) - 1u);
@@ -380,6 +383,10 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         atomic_store_explicit(&e->fx_tail, tail, memory_order_release);
         e->drive_k = 1.0f + 14.0f * e->fx_current.drive;
         e->drive_norm = e->fx_current.drive > 0.0001f ? tanhf(e->drive_k) : 1.0f;
+        e->delay_samples = (uint32_t)(e->fx_current.delay_time_s * fs + 0.5f);
+        if (e->delay_samples < 1u) e->delay_samples = 1u;
+        if (e->delay_samples >= M55_DELAY_MAX_SAMPLES)
+            e->delay_samples = M55_DELAY_MAX_SAMPLES - 1u;
     }
     for (size_t frame = 0; frame < frames; ++frame) {
         const unsigned pt = atomic_load_explicit(&e->patch_tail, memory_order_relaxed);
@@ -512,6 +519,32 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         } else {
             e->drive_prev_input = dry;
             e->drive_prev_wet = dry;
+        }
+        /* Fixed 1.2 s mono delay. The 16-bit ring is dithered on write to
+         * keep memory bounded; feedback passes through a 3.8 kHz one-pole tone
+         * stage, matching the webplayer's low-pass feedback loop. */
+        {
+            uint32_t read = e->delay_write + M55_DELAY_MAX_SAMPLES - e->delay_samples;
+            if (read >= M55_DELAY_MAX_SAMPLES) read -= M55_DELAY_MAX_SAMPLES;
+            const float delayed = (float)e->delay_buffer[read] * (1.0f / 32768.0f);
+            e->delay_tone_state += e->delay_tone_alpha * (delayed - e->delay_tone_state);
+            const float delay_mix = e->fx_current.delay_mix;
+            const float feedback = e->fx_current.delay_feedback;
+            const float feedback_input = clamp_finite(output + e->delay_tone_state * feedback,
+                                                       -1.0f, 1.0f, 0.0f);
+            const uint32_t r1 = random_u32(&e->delay_rng);
+            const uint32_t r2 = random_u32(&e->delay_rng);
+            const float dither = ((float)(r1 & 0xFFFFu) - (float)(r2 & 0xFFFFu)) * (1.0f / 65536.0f);
+            int32_t stored = (int32_t)(feedback_input * 32767.0f + dither);
+            if (stored > 32767) stored = 32767;
+            if (stored < -32768) stored = -32768;
+            e->delay_buffer[e->delay_write] = (int16_t)stored;
+            if (delay_mix > 0.0001f)
+                output = clamp_finite(output * (1.0f - 0.35f * delay_mix) +
+                                      e->delay_tone_state * delay_mix,
+                                      -1.0f, 1.0f, 0.0f);
+            ++e->delay_write;
+            if (e->delay_write >= M55_DELAY_MAX_SAMPLES) e->delay_write = 0u;
         }
         e->last_mono_sample = output;
         out[frame] = output;
