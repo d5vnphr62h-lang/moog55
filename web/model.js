@@ -342,6 +342,6 @@ const M55MODEL = (() => {
   }
 
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           cableParam, cableGet, cableSet, cableRemove, cableTypeFor, sourceEndpoints, addCable, removePatchCable, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
