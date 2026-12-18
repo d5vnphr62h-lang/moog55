@@ -57,8 +57,9 @@
 - Modify: `web/audio.js`
 - Modify: `web/ui.js`
 - Modify: `web/index.html` only if a dedicated status element is needed
-- Modify: `tests/ui_smoke.py`
-- Modify: `.github/workflows/ci.yml` only if the existing workflow needs to install/run the already-supported Playwright test
+- Create: `tests/ios_browser_capabilities.py`
+- Modify: `tests/run_all.sh`
+- Modify: `.github/workflows/ci.yml`
 - Regenerate: `dist/m55-pocket.html`
 
 **Interfaces:**
@@ -66,14 +67,15 @@
 - `A.start()` continues to resolve when startup succeeds and rejects with a stable, user-displayable error when AudioContext or AudioWorklet is unavailable or worklet initialization fails. It must not set `A.ready` before the complete graph is connected.
 - The UI displays the startup error and keeps the local interface usable. Web MIDI absence is informational only and must not prevent audio startup.
 
-- [ ] **Step 1: Add a browser test for missing Web MIDI** proving that the local player initializes audio and renders all 27 keys when `navigator.requestMIDIAccess` is absent.
-- [ ] **Step 2: Add a browser test for missing AudioWorklet** proving that startup fails with the stable compatibility message and does not leave `A.ready` true or create a partial active engine.
-- [ ] **Step 3: Run the focused browser tests** and confirm each new test fails for the expected missing behavior before changing production code.
-- [ ] **Step 4: Implement `A.capabilities()` and guarded `A.start()`** in `web/audio.js`; keep AudioContext creation and `resume()` directly in the initiating user gesture path.
-- [ ] **Step 5: Add UI status/error handling** in `web/ui.js` without hiding or disabling the 27-key touch keyboard when Web MIDI is unavailable.
-- [ ] **Step 6: Run focused browser tests and the complete host suite** with `sh tests/run_all.sh`.
-- [ ] **Step 7: Rebuild and verify the standalone player** with `python3 tools/build_standalone.py && git diff --exit-code -- dist/m55-pocket.html`.
-- [ ] **Step 8: Record the physical iPhone validation checklist** (Safari, landscape, touch across all 27 keys, audio unlock, reload persistence, background/resume, interruption recovery) as pending until actually run on the owner's device.
+- [ ] **Step 1: Create `tests/ios_browser_capabilities.py` with two named scenarios**: `test_audio_works_without_web_midi` and `test_missing_audio_worklet_fails_cleanly`. The first removes `navigator.requestMIDIAccess`, starts audio through a user click, and asserts a running AudioContext plus exactly 27 keys. The second removes the AudioWorklet capability, clicks Start, and asserts the compatibility error is visible and the engine is not marked ready.
+- [ ] **Step 2: Run the new browser tests against the current implementation** and confirm both fail for the expected behavior before changing production code.
+- [ ] **Step 3: Implement `A.capabilities()` and guarded `A.start()`** in `web/audio.js`; keep AudioContext creation and `resume()` directly in the initiating user gesture path. `A.capabilities()` must report Web MIDI absence independently of audio capability.
+- [ ] **Step 4: Add UI status/error handling** in `web/ui.js` without hiding or disabling the 27-key touch keyboard when Web MIDI is unavailable.
+- [ ] **Step 5: Add the new script to `tests/run_all.sh`** after the existing UI smoke test. Keep local optional-skip behavior only for developer machines without Playwright.
+- [ ] **Step 6: Make CI execute the browser test** by installing the pinned Playwright Python package and Chromium in `.github/workflows/ci.yml`; CI must not silently skip this test.
+- [ ] **Step 7: Run `python3 tests/ios_browser_capabilities.py` and `sh tests/run_all.sh`**; confirm both focused scenarios and the complete host suite pass.
+- [ ] **Step 8: Rebuild and verify the standalone player** with `python3 tools/build_standalone.py && git diff --exit-code -- dist/m55-pocket.html`.
+- [ ] **Step 9: Record the physical iPhone validation checklist** (Safari, landscape, touch across all 27 keys, audio unlock, reload persistence, background/resume, interruption recovery) as pending until actually run on the owner's device.
 
 ### Task 3: iPhone physical validation gate
 
