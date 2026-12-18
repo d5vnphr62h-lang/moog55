@@ -14,7 +14,6 @@ FILES = (
     "modules/m55_902.h",
     "modules/m55_984.c",
     "modules/m55_984.h",
-    "modules/m55_911.c",
     "modules/m55_911.h",
 )
 
@@ -26,7 +25,19 @@ def main() -> None:
         dst = DEST / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
-    print(f"synchronized {len(FILES)} canonical M55 DSP files from {SOURCE}")
+
+    # fm1-base's app build scans only the top-level dsp directory for C files.
+    # Keep the canonical module in engine-c/modules, but stage a flat target
+    # translation unit and point it at the synchronized module header.
+    module_src = SOURCE / "modules" / "m55_911.c"
+    module_dst = DEST / "m55_911.c"
+    if not module_src.is_file():
+        raise SystemExit(f"missing canonical M55 source: {module_src}")
+    module_text = module_src.read_text(encoding="utf-8").replace(
+        '#include "m55_911.h"', '#include "modules/m55_911.h"'
+    )
+    module_dst.write_text(module_text, encoding="utf-8")
+    print(f"synchronized {len(FILES) + 1} canonical M55 DSP files from {SOURCE}")
 
 if __name__ == "__main__":
     main()
