@@ -54,8 +54,10 @@ The FM-1 target uses a float-only FPU and the platform does not link libm. The a
 
 ## Concurrency and MIDI ownership
 
-- `app_input_only()` is the sole producer of the M55 SPSC event queue.
+- `app_input_only()` is the sole producer of the M55 SPSC event and patch queues.
 - `app_render()` is the sole consumer.
+- Host builds use C11 atomics. The PI32v2 build uses aligned 32-bit volatile indices with compiler barriers because the pinned target runtime does not provide the required C11 atomic helper routines. This is valid only for the documented single-core main-loop/interrupt SPSC arrangement; `cpu2 = false` is explicit. Do not add a second producer or enable CPU2 without replacing this queue implementation.
+- The shared panic flag is handed between the main loop and audio interrupt under `plat_lock`; fm1-base documents this lock as nestable and safe when interrupts are already off, including inside `app_render`.
 - The physical keyboard and USB/BLE/TRS MIDI sources are normalized before entering the engine.
 - Ownership is tracked per source, MIDI channel and note. A Note On reaches the engine only when the first source acquires that pitch. A Note Off reaches the engine only when the final source releases it.
 - Repeated Note On from the same source/channel/note while already held is treated as duplicate input, not a retrigger.
