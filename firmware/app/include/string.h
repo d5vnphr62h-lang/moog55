@@ -1,17 +1,12 @@
-/* Freestanding string primitives for the FM-1 target.
- * Host builds delegate to the host C library. */
+/* Freestanding string helpers for the FM-1 target.
+ * The BSP supplies memset/memcpy/memcmp; this header supplies the two
+ * small string routines used by the selected M55 app/DSP sources. */
 #ifndef M55_FM1_STRING_H
 #define M55_FM1_STRING_H
-#if defined(PLAT_HOST) || defined(__unix__) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__)
 #include_next <string.h>
 #else
 typedef __SIZE_TYPE__ size_t;
-static inline void *memset(void *dst, int value, size_t n)
-{
-    unsigned char *p = (unsigned char *)dst;
-    while (n--) *p++ = (unsigned char)value;
-    return dst;
-}
 static inline char *strncpy(char *dst, const char *src, size_t n)
 {
     size_t i = 0;
