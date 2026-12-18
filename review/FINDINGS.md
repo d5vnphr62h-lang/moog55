@@ -77,3 +77,10 @@ Geen FM-1-hardware, geen target-build, geen gehoortest, geen spectrale aliasingm
 
 ---
 **Aanvulling 2026-12-15:** de audit van de aangeleverde webspeler staat in `review/ORIGINAL_PLAYER_AUDIT.md`. Nieuwe JS-engine-features (glide, mix, noiseMix) zijn getest in `tests/engine.test.js`; ze bestaan nog niet in `dsp-c/`.
+
+
+## Maintainer follow-up status — 2026-12-18
+
+- **H1 C++17 header syntax:** addressed on the current candidate branch by introducing a C/C++ conditional atomic typedef in `dsp-c/m55_dsp.h`. The current `tests/run_all.sh` now treats the C++17 syntax compile as a gating check. This proves header parse/compile compatibility only; it does not prove that C `atomic_uint` and C++ `std::atomic<unsigned>` have a portable, identical object layout or that mixed-language struct ABI is portable across toolchains. Keep this ABI caveat open until tested with the actual supported compiler/toolchain or replace the exposed engine struct with an opaque API.
+- **Filter stability false-green:** the legacy and engine-c stability sweeps now run the compiled binary into a file and count `SATURATED` markers with `awk`. Compiler and executable failures are no longer hidden by a trailing `|| true`.
+- The historical findings above remain as the original review snapshot; these bullets describe later branch follow-up, not a claim that the original review was incorrect at the time.

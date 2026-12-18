@@ -26,9 +26,9 @@ const LCD = (() => {
     const d = g(dm), s = srcPt(c, g), M = Mo().MODULES, sc = M[sm].col, dc = M[dm].col;
     const lane = (gap) => { lanes[gap] = (lanes[gap] || 0) + 1; return gap * 47 + 5 + 38 + 2 + ((lanes[gap] * 2) % 7); };
     if (dp === 'IN' && (dm === 'FX' || dm === 'OUT')) return [[s.x, s.y], [s.x, d.y]];
-    if (dm === 'VCF' && dp === 'CV' && (sm === 'EG' || sm === 'LFO')) {
+    if (dm === 'VCF' && dp === 'CV' && (sm === 'EG' || sm === 'EG-A' || sm === 'LFO')) {
       const k = (slots['VCF.CV'] = (slots['VCF.CV'] || 0) + 1), x = d.x + 6 + (k % 4) * 8, sg = g(sm);
-      return sm === 'EG' ? [[x, sg.y], [x, d.y + d.h]] : [[x, sg.y + sg.h], [x, d.y]];
+      return (sm === 'EG' || sm === 'EG-A') ? [[x, sg.y], [x, d.y + d.h]] : [[x, sg.y + sg.h], [x, d.y]];
     }
     if (dp === 'FM') { const lx = lane(dc); const dy = d.y + d.h * .8; return [[s.x, s.y], [lx, s.y], [lx, dy], [d.x + d.w, dy]]; }
     const key = c.to; const k = (slots[key] = (slots[key] || 0) + 1);
@@ -54,6 +54,8 @@ const LCD = (() => {
     /* live read-outs inside the box */
     const L = st.live;
     if (mod === 'EG') { ctx.fillStyle = C.CV; ctx.fillRect(g.x + 2, g.y + g.h - 3, (g.w - 4) * L.env, 2); }
+    if (mod === 'EG-A') { ctx.fillStyle = C.CV; ctx.fillRect(g.x + 2, g.y + g.h - 3, (g.w - 4) * L.envA, 2); }
+    if (mod === 'EG-B') { ctx.fillStyle = C.CV; ctx.fillRect(g.x + 2, g.y + g.h - 3, (g.w - 4) * L.envB, 2); }
     if (mod === 'LFO') { ctx.fillStyle = C.CV; ctx.fillRect(g.x + 2 + (g.w - 6) * (L.lfo + 1) / 2, g.y + g.h - 3, 2, 2); }
     if (mod === 'KBD' && L.gate) { ctx.fillStyle = C.GATE; ctx.fillRect(g.x + g.w - 5, g.y + 2, 3, 3); }
     if ((mod === 'SEQ' || mod === 'ARP' || mod === 'S960') && L.step >= 0 && st.ctl[mod]) { ctx.fillStyle = C.TRIGGER; ctx.fillRect(g.x + 2, g.y + g.h - 3, 3, 2); }
@@ -97,6 +99,16 @@ const LCD = (() => {
     ctx.setLineDash([2, 2]); ctx.strokeStyle = C.dim; ctx.beginPath(); ctx.moveTo(x + 4, ys); ctx.lineTo(x + w - 4, ys); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = C.CV; ctx.fillRect(x + w - 6, y0 - env * (h - 8), 3, env * (h - 8) + 1);
     ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left'; ctx.fillText('A', pts[1][0] - 2, yt + 9); ctx.fillText('D', pts[2][0] - 2, ys - 3); ctx.fillText('R', pts[4][0] - 8, y0 - 3);
+  }
+  function g911(ctx, p, x, y, w, h, level) {
+    const d = Math.max(0, p.delay || 0), a = Math.max(0.01, p.attack || 0), dc = Math.max(0.01, p.decay || 0);
+    const r = Math.max(0.01, p.release || 0), hold = 0.35, total = d + a + dc + hold + r;
+    const sx = (w - 8) / total, y0 = y + h - 4, yt = y + 4, ys = y0 - p.sustain * (h - 10);
+    const pts = [[x + 4, y0], [x + 4 + d * sx, y0], [x + 4 + (d + a) * sx, yt],
+      [x + 4 + (d + a + dc) * sx, ys], [x + 4 + (d + a + dc + hold) * sx, ys], [x + 4 + total * sx, y0]];
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+    ctx.fillStyle = C.CV; ctx.fillRect(x + w - 6, y0 - level * (h - 8), 3, level * (h - 8) + 1);
+    ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left'; ctx.fillText('DELAY / T1 / T2 / ESUS / T3', x + 5, y + 9);
   }
   function gFilter(ctx, p, x, y, w, h) {
     ctx.strokeStyle = C.orange; ctx.lineWidth = 1.6; ctx.beginPath();
@@ -170,6 +182,8 @@ const LCD = (() => {
     ctx.fillStyle = C.box; ctx.fillRect(x, y, w, h); ctx.strokeStyle = C.dim2; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
     if (/^VCO/.test(mod)) { const n = +mod[3] - 1; gWave(ctx, p.wave[n], p.pw[n], x + 4, y + 4, w - 8, h - 8, 3, p.mix[n]); }
     else if (mod === 'EG') gAdsr(ctx, p, x, y, w, h, L.env);
+    else if (mod === 'EG-A') g911(ctx, p.egA, x, y, w, h, L.envA);
+    else if (mod === 'EG-B') g911(ctx, p.egB, x, y, w, h, L.envB);
     else if (mod === 'LFO') { gWave(ctx, p.lfoWave, .5, x + 4, y + 4, w - 8, h - 8, 2); ctx.fillStyle = C.CV; ctx.fillRect(x + w - 7, y + h / 2 - L.lfo * (h / 2 - 4) - 1, 4, 3); }
     else if (mod === 'VCF') gFilter(ctx, p, x + 2, y, w - 4, h);
     else if (mod === 'SEQ') gSeq(ctx, v, x, y, w, h);
@@ -184,7 +198,7 @@ const LCD = (() => {
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
     ctx.fillStyle = C.box; ctx.fillRect(0, 0, 240, 16); ctx.strokeStyle = C.dim; ctx.strokeRect(0.5, 0.5, 239, 15); ctx.fillStyle = C.orangeHi; ctx.font = F(10, 1); ctx.textAlign = 'left';
-    ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
+    ctx.fillText(`${typeof v.no === 'number' ? String(v.no).padStart(3, '0') : String(v.no)} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
     ctx.strokeStyle = C.ochreDark; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
@@ -208,6 +222,36 @@ const LCD = (() => {
       ctx.fillStyle = C.ochreDark; ctx.fillRect(x + 5, y + 46, cw - 12, 4); ctx.fillStyle = C.orange; ctx.fillRect(x + 5, y + 46, (cw - 12) * Math.min(1, Math.max(0, k.norm)), 4);
     }
   }
+  function patchEditor(ctx, v) {
+    ctx.fillStyle = C.fg; ctx.textAlign = 'left'; ctx.font = F(9, 1);
+    ctx.fillText('PATCH GRAPH EDITOR', 6, 32);
+    ctx.fillStyle = C.CV; ctx.font = F(7); ctx.fillText('SELECT = SOURCE     ALGORITHM = DEST', 6, 45);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(8, 1); ctx.fillText('FROM', 7, 67);
+    ctx.fillStyle = C.fg; ctx.font = F(10, 1); ctx.fillText(String(v.graphFrom || '—').slice(0, 27), 7, 80);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(8, 1); ctx.fillText('TO', 7, 101);
+    ctx.fillStyle = C.fg; ctx.font = F(10, 1); ctx.fillText(String(v.graphTo || '—').slice(0, 27), 7, 114);
+    ctx.fillStyle = v.graphType ? C.GATE : C.orange; ctx.font = F(8, 1); ctx.fillText('TYPE  ' + (v.graphType || 'INCOMPATIBLE'), 7, 132);
+    ctx.fillStyle = C.fg; ctx.fillText('AMOUNT  ' + Math.round((v.graphAmount || 0) * 100) + '%', 7, 145);
+    ctx.fillStyle = C.dim; ctx.font = F(6);
+    ctx.fillText('PLAY = ADD   REC = REMOVE SELECTED PATCH CABLE', 6, 157);
+    ctx.textAlign = 'right'; ctx.fillText('CABLES ' + v.graphCableCount + '/' + v.graphCableLimit, 235, 32);
+    ctx.textAlign = 'left';
+  }
+  function templateEditor(ctx, v) {
+    ctx.fillStyle = C.fg; ctx.textAlign = 'left'; ctx.font = F(9, 1);
+    ctx.fillText('DESIGN TEMPLATE IMPORT', 6, 32);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(11, 1); ctx.fillText(String(v.templateName || 'NO TEMPLATE').slice(0, 27), 7, 57);
+    ctx.fillStyle = C.CV; ctx.font = F(8); ctx.fillText('TARGET  USER ' + v.templateSlot + '     ' + v.templateIndex + '/' + v.templateCount, 7, 76);
+    ctx.fillStyle = C.fg; ctx.font = F(7);
+    const words = String(v.templatePlay || '').split(/\\s+/); let line = '', y = 96;
+    for (const word of words) { const next = line ? line + ' ' + word : word; if (ctx.measureText(next).width > 220 && line) { ctx.fillText(line, 7, y); y += 11; line = word; } else line = next; if (y > 135) break; }
+    if (line && y <= 146) ctx.fillText(line, 7, y);
+    ctx.fillStyle = C.dim; ctx.font = F(6);
+    ctx.fillText('PRESETS / SELECT = TEMPLATE', 6, 153);
+    ctx.fillText('ALGORITHM = USER SLOT', 6, 163);
+    ctx.fillText('PLAY = IMPORT   REC = CANCEL   SEL = EXIT', 6, 173);
+    ctx.textAlign = 'left';
+  }
   function list(ctx, v) {
     const cs = v.connsList, first = Math.max(0, Math.min(v.cableIdx - 5, Math.max(0, cs.length - 12)));
     ctx.font = F(8); ctx.textAlign = 'left';
@@ -221,7 +265,9 @@ const LCD = (() => {
   function draw(ctx, v) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 240, 240); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     topBar(ctx, v);
-    if (v.view === 'list') list(ctx, v);
+    if (v.view === 'template') templateEditor(ctx, v);
+    else if (v.view === 'patch') patchEditor(ctx, v);
+    else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
       diagram(ctx, v, false);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';

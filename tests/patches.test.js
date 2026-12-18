@@ -17,6 +17,44 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
+t('EG2 CV is accepted as an LFO-rate modulation source', () => {
+  assert.strictEqual(M.cableCompatible(M.SRC.EG2, M.DST.LFO_RATE, M.SIG.CV), true);
+});
+t('patch graph editor adds only legal engine-backed cables and removes only patch cables', () => {
+  const p = JSON.parse(JSON.stringify(patches.find(x => x.id === 'init')));
+  const before = p.cables.length;
+  const added = Mo.addCable(p, 'LFO.OUT', 'VCF.CV', 0.42);
+  assert.strictEqual(added.ok, true);
+  assert.strictEqual(added.cable.type, 'CV');
+  assert.strictEqual(p.cables.length, before + 1);
+  assert.ok(Mo.toEngine(p).cables.some(c => c.src === Mo.SRC_MAP['LFO.OUT'] && c.dst === Mo.DST_MAP['VCF.CV']));
+  assert.ok(Mo.connections(p, {}).some(c => c.from === 'LFO.OUT' && c.to === 'VCF.CV' && c.kind === 'patch'));
+  assert.deepStrictEqual(Mo.addCable(p, 'LFO.OUT', 'VCF.CV', 0.2), { ok: false, reason: 'exists' });
+  assert.deepStrictEqual(Mo.addCable(p, 'NOISE.OUT', 'VCO1.CV', 0.2), { ok: false, reason: 'incompatible' });
+  const schema2 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  assert.ok(Mo.sourceEndpoints(schema2).includes('EG-A.OUT') && Mo.sourceEndpoints(schema2).includes('EG-B.OUT'));
+  assert.ok(!Mo.sourceEndpoints(schema2).includes('EG.OUT'));
+  assert.strictEqual(Mo.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'normal' }), false);
+  assert.strictEqual(Mo.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'patch' }), true);
+  assert.strictEqual(p.cables.length, before);
+});
+t('patch graph editor enforces the engine cable capacity', () => {
+  const p = JSON.parse(JSON.stringify(patches.find(x => x.id === 'init')));
+  p.cables = [];
+  const candidates = [];
+  for (const from of Mo.sourceEndpoints(p)) for (const to of Object.keys(Mo.DST_MAP)) {
+    if (Mo.cableTypeFor(from, to)) candidates.push([from, to]);
+  }
+  for (const [from, to] of candidates) {
+    if (p.cables.length >= Mo.MAX_CABLES) break;
+    const r = Mo.addCable(p, from, to, 0.3);
+    if (r.ok) assert.strictEqual(r.cable.type, Mo.cableTypeFor(from, to));
+  }
+  assert.strictEqual(p.cables.length, Mo.MAX_CABLES);
+  const extra = candidates.find(([from, to]) => !p.cables.some(c => c.from === from && c.to === to));
+  assert.ok(extra, 'must have an additional legal route to test capacity');
+  assert.deepStrictEqual(Mo.addCable(p, extra[0], extra[1], 0.2), { ok: false, reason: 'full' });
+});
 t('13 patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
@@ -87,7 +125,50 @@ t('macros resolve and change the engine patch', () => {
   }
 });
 t('every parameter: set(fromNorm) -> get round-trips inside range', () => {
-  for (const [k, d] of Object.entries(Mo.PARAMS)) { if (k.startsWith('cable:')) continue; const s = { patch: clone(patches[0]), step: 3 };
-    for (const n of [0, 0.5, 1]) { d.set(s, Mo.fromNorm(d, n)); const v = d.get(s); assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`); } }
+  const dual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  for (const [k, d] of Object.entries(Mo.PARAMS)) {
+    if (k.startsWith('cable:')) continue;
+    const schema2Only = k.startsWith('egA.') || k.startsWith('egB.') || k === 'vca.env';
+    const s = { patch: clone(schema2Only ? dual : patches[0]), step: 3 };
+    for (const n of [0, 0.5, 1]) {
+      d.set(s, Mo.fromNorm(d, n)); const v = d.get(s);
+      assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`);
+    }
+  }
+});
+
+t('schema-2 dual 911 fixture validates and routes EG-A to VCF plus EG-B to VCA', () => {
+  const dual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
+  assert.deepStrictEqual(Mo.validate(dual), []);
+  assert.strictEqual(Mo.toEngine(dual).envModel, '911');
+  assert.strictEqual(Mo.toEngine(dual).vcaEnv, 'EG-B');
+  const vcfDual = { patch: JSON.parse(JSON.stringify(dual)), step: 0 };
+  Mo.PARAMS['vcf.env'].set(vcfDual, 0.6);
+  assert(vcfDual.patch.cables.some(x => x.from === 'EG-A.OUT' && x.to === 'VCF.CV'));
+  const vcfLegacy = { patch: JSON.parse(JSON.stringify(patches[0])), step: 0 };
+  Mo.PARAMS['vcf.env'].set(vcfLegacy, 0.6);
+  assert(vcfLegacy.patch.cables.some(x => x.from === 'EG.OUT' && x.to === 'VCF.CV'));
+  const egA = JSON.parse(JSON.stringify(dual)); egA.params.vcaEnv = 'EG-A';
+  assert(Mo.connections(egA, {}).some(x => x.from === 'EG-A.OUT' && x.to === 'VCA.CV'));
+  const noEnv = JSON.parse(JSON.stringify(dual)); noEnv.params.vcaEnv = 'NONE';
+  assert(!Mo.connections(noEnv, {}).some(x => x.to === 'VCA.CV' && x.from.startsWith('EG-')));
+  const links = Mo.connections(dual, { SEQ: true, ARP: true });
+  assert(links.some(x => x.from === 'EG-A.OUT' && x.to === 'VCF.CV'));
+  assert(links.some(x => x.from === 'EG-B.OUT' && x.to === 'VCA.CV'));
+  const e = new M.Engine(48000); e.setPatch(Mo.toEngine(dual)); e.noteOn(60, 100);
+  const out = new Float32Array(4800); e.render(out, out.length);
+  assert(e.voices[0].egALevel > 0.999);
+  assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
+});
+
+t('source-grounded design templates validate but remain outside the 12+4 runtime bank', () => {
+  const d = path.join(__dirname, '..', 'design-templates');
+  const files = fs.readdirSync(d).filter(f => f.endsWith('.json')).sort();
+  assert.deepStrictEqual(files, ['expressive-lead-1.json', 'expressive-lead-2.json', 'percussive-lead.json']);
+  for (const f of files) {
+    const p = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'));
+    assert.deepStrictEqual(Mo.validate(p), [], f);
+    assert.ok(!patches.some(factory => factory.id === p.id), 'design template must not enter factory bank');
+  }
 });
 console.log(`\n${pass} tests passed`);
