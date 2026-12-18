@@ -30,7 +30,10 @@ t('patch graph editor adds only legal engine-backed cables and removes only patc
   assert.ok(Mo.toEngine(p).cables.some(c => c.src === Mo.SRC_MAP['LFO.OUT'] && c.dst === Mo.DST_MAP['VCF.CV']));
   assert.ok(Mo.connections(p, {}).some(c => c.from === 'LFO.OUT' && c.to === 'VCF.CV' && c.kind === 'patch'));
   assert.deepStrictEqual(Mo.addCable(p, 'LFO.OUT', 'VCF.CV', 0.2), { ok: false, reason: 'exists' });
-  assert.deepStrictEqual(Mo.addCable(p, 'VCO1.OUT', 'VCO1.CV', 0.2), { ok: false, reason: 'incompatible' });
+  assert.deepStrictEqual(Mo.addCable(p, 'NOISE.OUT', 'VCO1.CV', 0.2), { ok: false, reason: 'incompatible' });
+  const schema2 = JSON.parse(JSON.stringify(patches.find(x => x.schema === 2)));
+  assert.ok(Mo.sourceEndpoints(schema2).includes('EG-A.OUT') && Mo.sourceEndpoints(schema2).includes('EG-B.OUT'));
+  assert.ok(!Mo.sourceEndpoints(schema2).includes('EG.OUT'));
   assert.strictEqual(Mo.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'normal' }), false);
   assert.strictEqual(Mo.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'patch' }), true);
   assert.strictEqual(p.cables.length, before);
