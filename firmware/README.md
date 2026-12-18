@@ -42,6 +42,10 @@ The exact output name is determined by the pinned builder. Do not flash a packag
 
 The agreed production bank remains 12 protected factory slots + four user slots, with INIT as a separate working buffer. This prototype exposes only four provisional sounds and does not implement user-patch persistence.
 
+## Concurrency and target assumptions
+
+The main loop is the sole producer of the M55 event and patch queues; the audio callback is the sole consumer. Host builds use C11 atomics. The PI32v2 target uses aligned 32-bit volatile indices with compiler barriers because the target runtime does not provide the required C11 atomic helpers. This is valid only for the documented single-core arrangement; `cpu2 = false` is explicit. Do not add a second producer or enable CPU2 without replacing this queue implementation. The panic handoff uses fm1-base's interrupt lock, documented as safe inside the audio callback.
+
 ## Canonical DSP source
 
 `sync_engine.py` copies the selected `engine-c/` files into `firmware/app/dsp/` immediately before building. That directory is generated and Git-ignored. Never edit generated copies; edit the canonical `engine-c/` files instead.
@@ -54,7 +58,7 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 - The build proves compilation and packaging only. It does not prove a successful flash, boot, audio performance, USB/BLE operation, or GarageBand routing.
 - **Do not flash yet** until the physical FM-1 reports the matching identity `FM-1_1200`, a full-flash backup exists, and a recovery path is confirmed.
 - The target package's `firmware.json` is intentionally incomplete (author, licence, install, repository and screenshot metadata are not set); the release builder refuses this metadata state. This is a private development artifact, not a distributable release.
-- The build enables USB MIDI, USB audio IN/OUT and BLE-MIDI peripheral operation. BLE central/device mode, Bluetooth audio, USB MIDI host and CPU2 are not built.
+- The build enables USB MIDI, USB audio IN/OUT and BLE-MIDI peripheral operation. BLE central mode, Bluetooth audio, USB MIDI host and CPU2 are not built.
 - Host simulator results do not prove physical USB/BLE, USB audio, or GarageBand behaviour.
 - The initial mono voice limit is temporary and will be raised only after PI32v2 worst-case render timing is measured.
 
