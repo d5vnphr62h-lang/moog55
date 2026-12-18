@@ -774,6 +774,8 @@ static void select_preset(int index, int initial)
     ui_patch = p;
     ui_aux = aux;
     patch_pending = 0u;
+    fx_pending = 1u;
+    flush_fx_update();
     if (preset_index == M55_INIT_PATCH_INDEX) {
         base_patch = p;
         base_aux = aux;
@@ -1067,10 +1069,8 @@ void app_input_only(void)
         select_edit_page(PAGE_LFO);
     if (!seq_ui_mode && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
         select_edit_page(PAGE_VCA);
-    if (!seq_ui_mode && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
-        text_copy(status_line, sizeof status_line, "FX NOT PORTED");
-        redraw = 1;
-    }
+    if (!seq_ui_mode && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX)))
+        select_edit_page(PAGE_FX);
 
     if (seq_ui_mode) {
         seq_input();
@@ -1089,6 +1089,7 @@ void app_input_only(void)
         (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
     }
     flush_patch_update();
+    flush_fx_update();
     seq_tick();
     arp_tick();
 
@@ -1360,6 +1361,10 @@ int app_expect(const char *what, int *got)
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
         *got = (int)ui_patch.vco_wave[0];
+    else if (!strcmp(what, "drive"))
+        *got = (int)(ui_aux.fx.drive * 100.0f + 0.5f);
+    else if (!strcmp(what, "fx_drive"))
+        *got = (int)(engine.fx_current.drive * 100.0f + 0.5f);
     else if (!strcmp(what, "user_saved"))
         *got = user_save_ok;
     else if (!strcmp(what, "user_loaded"))
