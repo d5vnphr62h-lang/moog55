@@ -473,8 +473,9 @@ if (typeof registerProcessor === 'function') {
         this.sinceReport = 0;
         const sc = new Float32Array(256);
         for (let i = 0; i < 256; i++) sc[i] = this.scope[(this.scopePos + i) & 255];
-        const env = this.engine.voices.map(v => this.engine.voiceIdle(v) ? 0 : (this.engine.patch.envModel === '911' ? v.egBLevel : v.envLevel));
-        this.port.postMessage({ t: 'meter', scope: sc, env, lfo: this.engine.lfoPrev }, [sc.buffer]);
+        const envA = this.engine.voices.map(v => this.engine.voiceIdle(v) ? 0 : (this.engine.patch.envModel === '911' ? v.egALevel : v.envLevel));
+        const envB = this.engine.voices.map(v => this.engine.voiceIdle(v) ? 0 : (this.engine.patch.envModel === '911' ? v.egBLevel : v.envLevel));
+        this.port.postMessage({ t: 'meter', scope: sc, env: envB, envA, envB, lfo: this.engine.lfoPrev }, [sc.buffer]);
       }
       return true;
     }
