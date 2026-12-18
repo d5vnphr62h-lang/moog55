@@ -303,10 +303,6 @@ static void test_dual_911_production_routing(void) {
 
     /* The EG-B amplitude contour must measurably change the rendered output. */
     double ra=0.0, rc=0.0;
-    for (int i=0;i<512;i++) {
-        float xa[512], xc[512];
-        (void)xa; (void)xc;
-    }
     /* Render paired engines from equivalent current states; the EG-B timing difference
        must change output while EG-A settings and filter route remain equal. */
     float oa[512], oc[512];
