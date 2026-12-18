@@ -773,6 +773,7 @@ static void select_preset(int index, int initial)
     preset_index = (uint8_t)index;
     ui_patch = p;
     ui_aux = aux;
+    edit_page = PAGE_VCO1;
     patch_pending = 0u;
     fx_pending = 1u;
     flush_fx_update();
