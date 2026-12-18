@@ -1611,6 +1611,33 @@ const M55MODEL = (() => {
     p.cables.splice(index, 1);
     return true;
   }
+
+  function cableTypeFor(from, to) {
+    if (!(from in SRC_MAP) || !(to in DST_MAP)) return null;
+    const type = E.cableType(SRC_MAP[from], DST_MAP[to]);
+    return Number.isInteger(type) ? (TYPE_NAME[type] || null) : null;
+  }
+  function sourceEndpoints(patch) {
+    return Object.keys(SRC_MAP).filter(from => {
+      if (patch.schema === 1 && (from === 'EG-A.OUT' || from === 'EG-B.OUT')) return false;
+      if (patch.schema === 2 && from === 'EG.OUT') return false;
+      if (from.startsWith('S960.') && patch.seq.kind !== '960') return false;
+      return true;
+    });
+  }
+  function addCable(patch, from, to, amount) {
+    const type = cableTypeFor(from, to);
+    if (!type) return { ok: false, reason: 'incompatible' };
+    if (patch.cables.some(c => c.from === from && c.to === to)) return { ok: false, reason: 'exists' };
+    if (patch.cables.length >= E.MAX_CABLES) return { ok: false, reason: 'full' };
+    const cable = { from, to, type, amount: Math.max(-1, Math.min(1, Number.isFinite(amount) ? amount : 0.5)) };
+    patch.cables.push(cable);
+    return { ok: true, cable };
+  }
+  function removePatchCable(patch, cable) {
+    if (!cable || cable.kind !== 'patch') return false;
+    return cableRemove(patch, cable.from, cable.to);
+  }
   const WAVES = ['SIN', 'TRI', 'SAW', 'PUL'];
   for (let n = 0; n < 3; n++) {
     const k = 'vco' + (n + 1), m = 'VCO' + (n + 1);
@@ -2314,6 +2341,21 @@ const LCD = (() => {
       ctx.fillStyle = C.ochreDark; ctx.fillRect(x + 5, y + 46, cw - 12, 4); ctx.fillStyle = C.orange; ctx.fillRect(x + 5, y + 46, (cw - 12) * Math.min(1, Math.max(0, k.norm)), 4);
     }
   }
+  function patchEditor(ctx, v) {
+    ctx.fillStyle = C.fg; ctx.textAlign = 'left'; ctx.font = F(9, 1);
+    ctx.fillText('PATCH GRAPH EDITOR', 6, 32);
+    ctx.fillStyle = C.CV; ctx.font = F(7); ctx.fillText('SELECT = SOURCE     ALGORITHM = DEST', 6, 45);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(8, 1); ctx.fillText('FROM', 7, 67);
+    ctx.fillStyle = C.fg; ctx.font = F(10, 1); ctx.fillText(String(v.graphFrom || '—').slice(0, 27), 7, 80);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(8, 1); ctx.fillText('TO', 7, 101);
+    ctx.fillStyle = C.fg; ctx.font = F(10, 1); ctx.fillText(String(v.graphTo || '—').slice(0, 27), 7, 114);
+    ctx.fillStyle = v.graphType ? C.GATE : C.orange; ctx.font = F(8, 1); ctx.fillText('TYPE  ' + (v.graphType || 'INCOMPATIBLE'), 7, 132);
+    ctx.fillStyle = C.fg; ctx.fillText('AMOUNT  ' + Math.round((v.graphAmount || 0) * 100) + '%', 7, 145);
+    ctx.fillStyle = C.dim; ctx.font = F(6);
+    ctx.fillText('PLAY = ADD   REC = REMOVE SELECTED PATCH CABLE', 6, 157);
+    ctx.textAlign = 'right'; ctx.fillText('CABLES ' + v.graphCableCount + '/' + v.graphCableLimit, 235, 32);
+    ctx.textAlign = 'left';
+  }
   function list(ctx, v) {
     const cs = v.connsList, first = Math.max(0, Math.min(v.cableIdx - 5, Math.max(0, cs.length - 12)));
     ctx.font = F(8); ctx.textAlign = 'left';
@@ -2327,7 +2369,8 @@ const LCD = (() => {
   function draw(ctx, v) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 240, 240); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     topBar(ctx, v);
-    if (v.view === 'list') list(ctx, v);
+    if (v.view === 'patch') patchEditor(ctx, v);
+    else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
       diagram(ctx, v, false);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
@@ -3113,7 +3156,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   window.M55START = startAudio;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) Promise.resolve().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
 })();
