@@ -109,6 +109,8 @@ expect seq_bpm 107
 tap SAVE
 wait 80
 expect user_saved 1
+tap SEQ
+wait 20
 turn PRESET 1
 wait 30
 expect preset 14
@@ -127,7 +129,7 @@ expect seq_kind 0
 tap SEQ
 wait 20
 expect seq_ui_mode 1
-expect seq_toggles 1
+expect seq_toggles 3
 tap PLAY
 wait 90
 expect seq_running 1
