@@ -11,10 +11,10 @@
 <style>
 
   :root {
-    --mint: #89d8c1;
-    --mint-hi: #a9ead7;
-    --mint-lo: #5aa993;
-    --mint-ink: #11241f;
+    --panel-charcoal: #555b64;
+    --panel-charcoal-hi: #737b86;
+    --panel-charcoal-lo: #292e35;
+    --panel-ink: #f0f3f6;
     --label: #cfd5dc;
   }
 
@@ -53,9 +53,9 @@
   }
 
   .hud-btn.active {
-    background: var(--mint);
-    color: var(--mint-ink);
-    border-color: var(--mint-hi);
+    background: var(--panel-charcoal);
+    color: var(--panel-ink);
+    border-color: var(--panel-charcoal-hi);
   }
 
 
@@ -156,7 +156,7 @@
     padding: 0 8px;
   }
 
-  .mint-matrix-plate {
+  .charcoal-matrix-plate {
     background: #0b0c0e;
     border-radius: 18px;
     padding: 12px;
@@ -229,11 +229,11 @@
     box-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
   }
 
-  .mint-btn {
+  .charcoal-btn {
     border: none;
     border-radius: 12px;
-    background: linear-gradient(180deg, var(--mint-hi) 0%, var(--mint) 65%, var(--mint-lo) 100%);
-    color: var(--mint-ink);
+    background: linear-gradient(180deg, var(--panel-charcoal-hi) 0%, var(--panel-charcoal) 65%, var(--panel-charcoal-lo) 100%);
+    color: var(--panel-ink);
     font-weight: 800;
     font-size: 14px;
     letter-spacing: 0.04em;
@@ -244,25 +244,25 @@
     line-height: 1.08;
     cursor: pointer;
     box-shadow:
-      0 4px 0 #397565,
+      0 4px 0 #1b1f24,
       0 6px 10px rgba(0, 0, 0, 0.55),
       inset 0 1px 1px rgba(255, 255, 255, 0.65);
     transition: transform 0.05s ease, filter 0.08s ease;
   }
 
-  .mint-btn:active,
-  .mint-btn.pressed {
+  .charcoal-btn:active,
+  .charcoal-btn.pressed {
     transform: translateY(2px);
     box-shadow:
-      0 2px 0 #397565,
+      0 2px 0 #1b1f24,
       0 3px 5px rgba(0, 0, 0, 0.55);
   }
 
-  .mint-btn.active {
-    background: linear-gradient(180deg, #d7fff2 0%, #a5f3dc 65%, #6ec7ae 100%);
+  .charcoal-btn.active {
+    background: linear-gradient(180deg, #737b86 0%, #555d67 65%, #3c434c 100%);
     box-shadow:
-      0 0 14px rgba(137, 216, 193, 0.75),
-      0 3px 0 #397565,
+      0 0 14px rgba(174, 182, 193, 0.28),
+      0 3px 0 #1b1f24,
       inset 0 1px 2px #ffffff;
   }
 
@@ -279,7 +279,7 @@
   }
 
   .play-stop-stack span:first-child {
-    border-bottom: 1.5px solid var(--mint-ink);
+    border-bottom: 1.5px solid var(--panel-ink);
     padding-bottom: 2px;
     margin-bottom: 2px;
   }
@@ -287,7 +287,7 @@
   .keybed-well {
     height: 230px;
     border-radius: 22px;
-    background: linear-gradient(180deg, #74c4ad 0%, #89d8c1 14%, #6db9a3 100%);
+    background: linear-gradient(180deg, #41464e 0%, #30343a 55%, #25292e 100%);
     padding: 8px 10px 10px 10px;
     box-shadow:
       inset 0 2px 4px rgba(255, 255, 255, 0.45),
@@ -410,26 +410,26 @@
   /* ---- additions for M55 Pocket v0.5 ---- */
   #hud { position: fixed; top: 2px; right: 4px; z-index: 30; display: flex; gap: 4px; opacity: .45; }
   .hud-btn { background: rgba(20,23,27,.8); color: #d7e2ec; border: 1px solid #353b44; border-radius: 8px; padding: 2px 6px; font: 600 10px -apple-system, "Segoe UI", Roboto, sans-serif; opacity: .55; }
-  .hud-btn.active { background: var(--mint); color: var(--mint-ink); opacity: .9; }
+  .hud-btn.active { background: var(--panel-charcoal); color: var(--panel-ink); opacity: .9; }
   .hud-btn:active, .hud-btn:hover { opacity: 1; }
   #probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: #070809dd; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 9999; user-select: none; -webkit-user-select: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  #start:focus-visible { outline: 3px solid var(--mint); outline-offset: -8px; }
+  #start:focus-visible { outline: 3px solid var(--panel-charcoal); outline-offset: -8px; }
 #start[aria-busy="true"] { cursor: progress; }
-#start h1 { margin: 0 0 10px; color: var(--mint); letter-spacing: .12em; font-size: 34px; }
+#start h1 { margin: 0 0 10px; color: var(--panel-charcoal); letter-spacing: .12em; font-size: 34px; }
   #start p { margin: 0 0 8px; font-size: 18px; } #start small { color: #8b9aa8; }
   #err { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 50; color: #ffb3a8; font-size: 12px; text-align: center; pointer-events: none; }
   .black-key.sel { outline: 3px solid #fff3; filter: brightness(1.25); }
   .black-key.plain .sub { visibility: hidden; }
   .black-key.plain .slot { margin-bottom: 18px; }
-  .led { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #1b2a26; box-shadow: inset 0 1px 1px #0008; }
-  .led.on { background: var(--mint-hi); box-shadow: 0 0 8px var(--mint); }
+  .led { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #252a30; box-shadow: inset 0 1px 1px #0008; }
+  .led.on { background: var(--panel-charcoal-hi); box-shadow: 0 0 8px var(--panel-charcoal); }
   .oct-wrap { position: relative; }
 
-  .mint-btn.lit { box-shadow: 0 0 10px var(--mint), inset 0 0 6px #fff8; }
+  .charcoal-btn.lit { box-shadow: 0 0 10px var(--panel-charcoal), inset 0 0 6px #fff8; }
 
-  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #0b1512ee; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
-  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #89d8c1; } #mon select { font: inherit; max-width: 180px; background: #17302a; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #a9c8bd; } #mon button { font: inherit; background: #17302a; color: #c9f5e6; border: 1px solid #2b4f45; border-radius: 6px; padding: 1px 6px; }
+  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #111419ee; color: #e1e5ea; border: 1px solid #454c56; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
+  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #cfd5dc; } #mon select { font: inherit; max-width: 180px; background: #252a30; color: #e1e5ea; border: 1px solid #454c56; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #aeb6c1; } #mon button { font: inherit; background: #252a30; color: #e1e5ea; border: 1px solid #454c56; border-radius: 6px; padding: 1px 6px; }
 
 </style>
 </head>
@@ -462,8 +462,8 @@
           </div>
 
           <div class="oct-row">
-            <button id="btn-oct-down" class="mint-btn oct-btn" type="button">OCT-</button>
-            <button id="btn-oct-up" class="mint-btn oct-btn" type="button">OCT+</button>
+            <button id="btn-oct-down" class="charcoal-btn oct-btn" type="button">OCT-</button>
+            <button id="btn-oct-up" class="charcoal-btn oct-btn" type="button">OCT+</button>
           </div>
         </div>
 
@@ -491,21 +491,21 @@
             </div>
           </div>
 
-          <div class="mint-matrix-plate">
-            <button class="mint-btn" data-fn="FX" type="button">FX</button>
-            <button class="mint-btn" data-fn="SEL" type="button">SEL</button>
-            <button class="mint-btn" data-fn="ENV" type="button">ENV</button>
-            <button class="mint-btn" data-fn="LFO" type="button">LFO</button>
-            <button class="mint-btn" data-fn="EDIT" type="button">EDIT</button>
-            <button class="mint-btn" data-fn="GLO" type="button">GLO</button>
-            <button class="mint-btn active" data-fn="HOME" type="button">HOME</button>
-            <button class="mint-btn" data-fn="SAVE" type="button">SAVE</button>
-            <button class="mint-btn" data-fn="ARP" type="button">ARP</button>
-            <button class="mint-btn" data-fn="SEQ" type="button">SEQ</button>
-            <button class="mint-btn" data-fn="PLAY" type="button">
+          <div class="charcoal-matrix-plate">
+            <button class="charcoal-btn" data-fn="FX" type="button">FX</button>
+            <button class="charcoal-btn" data-fn="SEL" type="button">SEL</button>
+            <button class="charcoal-btn" data-fn="ENV" type="button">ENV</button>
+            <button class="charcoal-btn" data-fn="LFO" type="button">LFO</button>
+            <button class="charcoal-btn" data-fn="EDIT" type="button">EDIT</button>
+            <button class="charcoal-btn" data-fn="GLO" type="button">GLO</button>
+            <button class="charcoal-btn active" data-fn="HOME" type="button">HOME</button>
+            <button class="charcoal-btn" data-fn="SAVE" type="button">SAVE</button>
+            <button class="charcoal-btn" data-fn="ARP" type="button">ARP</button>
+            <button class="charcoal-btn" data-fn="SEQ" type="button">SEQ</button>
+            <button class="charcoal-btn" data-fn="PLAY" type="button">
               <span class="play-stop-stack"><span>PLAY</span><span>STOP</span></span>
             </button>
-            <button class="mint-btn" data-fn="REC" type="button">REC</button>
+            <button class="charcoal-btn" data-fn="REC" type="button">REC</button>
           </div>
         </div>
       </div>
