@@ -53,3 +53,9 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 - No .fwsc package is approved for flashing until the pinned target build and recovery gates pass.
 - Host simulator results do not prove physical USB/BLE, USB audio, or GarageBand behaviour.
 - The initial mono voice limit is temporary and will be raised only after target CPU measurements.
+
+## Current validation result
+
+The first pinned fm1-base host build and scripted acceptance test passed in GitHub Actions run [50326404081](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
+
+The target firmware build, target memory/render-budget report, recovery test and physical FM-1/GarageBand tests are still outstanding.
