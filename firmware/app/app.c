@@ -221,11 +221,11 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ENVELOPE", "LFO", "VCA / OUT", "FX"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ENVELOPE", "LFO", "VCA / OUT", "FX", "REVERB"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -312,7 +312,16 @@ static void edit_parameter(uint8_t knob, int32_t turns)
         redraw = 1u;
         return;
     }
-    p = ui_patch;
+        if (edit_page == PAGE_REVERB) {
+        if (knob == 0u)
+            ui_aux.fx.reverb_mix = fclamp(ui_aux.fx.reverb_mix + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f);
+        else if (knob == 1u)
+            ui_aux.fx.reverb_decay = adjust_relative(ui_aux.fx.reverb_decay, turns, 0.1f, 6.0f);
+        commit_ui_fx();
+        redraw = 1u;
+        return;
+    }
+p = ui_patch;
 
     if (edit_page <= PAGE_VCO3) {
         switch (knob) {
@@ -1073,8 +1082,10 @@ void app_input_only(void)
         select_edit_page(PAGE_LFO);
     if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
         select_edit_page(PAGE_VCA);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX)))
-        select_edit_page(PAGE_FX);
+    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
+        if (edit_page == PAGE_FX) select_edit_page(PAGE_REVERB);
+        else select_edit_page(PAGE_FX);
+    }
 
     if (seq_ui_mode) {
         seq_input();
@@ -1197,7 +1208,12 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char 
         else if (knob == 2u) { text_copy(label, 8, "DLY MS"); value_text(ui_aux.fx.delay_time * 1000.0f, 0, value); }
         else { text_copy(label, 8, "FEEDBACK"); value_text(ui_aux.fx.delay_feedback, 2, value); }
         break;
-    case PAGE_LFO:
+        case PAGE_REVERB:
+        if (knob == 0u) { text_copy(label, 8, "REV MIX"); value_text(ui_aux.fx.reverb_mix, 2, value); }
+        else if (knob == 1u) { text_copy(label, 8, "DECAY S"); value_text(ui_aux.fx.reverb_decay, 2, value); }
+        else { text_copy(label, 8, "--"); text_copy(value, 16, "N/A"); }
+        break;
+case PAGE_LFO:
         if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
         else if (knob == 1u) { text_copy(label, 8, "RATE"); value_text(p->lfo_rate_hz, 2, value); }
         else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
@@ -1381,6 +1397,14 @@ int app_expect(const char *what, int *got)
         *got = (int)(engine.fx_current.delay_time_s * 1000.0f + 0.5f);
     else if (!strcmp(what, "fx_delay_feedback"))
         *got = (int)(engine.fx_current.delay_feedback * 100.0f + 0.5f);
+    else if (!strcmp(what, "reverb_mix"))
+        *got = (int)(ui_aux.fx.reverb_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "reverb_decay_ms"))
+        *got = (int)(ui_aux.fx.reverb_decay * 1000.0f + 0.5f);
+    else if (!strcmp(what, "fx_reverb_mix"))
+        *got = (int)(engine.fx_current.reverb_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "fx_reverb_decay_ms"))
+        *got = (int)(engine.fx_current.reverb_decay_s * 1000.0f + 0.5f);
     else if (!strcmp(what, "user_saved"))
         *got = user_save_ok;
     else if (!strcmp(what, "user_loaded"))
