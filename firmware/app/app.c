@@ -1343,6 +1343,8 @@ int app_expect(const char *what, int *got)
         *got = arp_enabled;
     else if (!strcmp(what, "arp_gate"))
         *got = arp_gate_active;
+    else if (!strcmp(what, "arp_note"))
+        *got = arp_gate_note;
     else if (!strcmp(what, "arp_mode"))
         *got = ui_aux.arp.mode;
     else if (!strcmp(what, "arp_octaves"))
