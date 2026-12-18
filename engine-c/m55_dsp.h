@@ -52,6 +52,12 @@ extern "C" {
 #define M55_PATCH_QUEUE_CAP 8u
 #define M55_FX_QUEUE_CAP 4u
 #define M55_DELAY_MAX_SAMPLES 57601u /* 1.2 s at 48 kHz, with one wrap guard sample */
+#define M55_REVERB_COMB1_SAMPLES 1493u
+#define M55_REVERB_COMB2_SAMPLES 1601u
+#define M55_REVERB_COMB3_SAMPLES 1747u
+#define M55_REVERB_COMB4_SAMPLES 1867u
+#define M55_REVERB_AP1_SAMPLES 225u
+#define M55_REVERB_AP2_SAMPLES 556u
 #define M55_LIN_FM_MAX_HZ 240.0f
 #define M55_VCF_MOD_OCTAVES 4.0f
 
@@ -102,6 +108,14 @@ typedef struct {
     int16_t delay_buffer[M55_DELAY_MAX_SAMPLES]; /* 16-bit dithered mono delay; fixed, no allocation */
     uint32_t delay_write, delay_samples, delay_rng;
     float delay_tone_state, delay_tone_alpha;
+    float reverb_comb1[M55_REVERB_COMB1_SAMPLES];
+    float reverb_comb2[M55_REVERB_COMB2_SAMPLES];
+    float reverb_comb3[M55_REVERB_COMB3_SAMPLES];
+    float reverb_comb4[M55_REVERB_COMB4_SAMPLES];
+    float reverb_ap1[M55_REVERB_AP1_SAMPLES];
+    float reverb_ap2[M55_REVERB_AP2_SAMPLES];
+    uint32_t reverb_comb_idx[4], reverb_ap_idx[2];
+    float reverb_comb_lp[4], reverb_comb_feedback[4], reverb_damp_alpha;
     uint32_t dropped_fx;
     m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail; uint32_t dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
