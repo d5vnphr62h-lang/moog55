@@ -182,7 +182,7 @@ static int aux_valid(const m55_patch_aux_t *a)
         a->arp.swing_percent < 50u || a->arp.swing_percent > 75u ||
         a->arp.bpm < 30u || a->arp.bpm > 300u || a->arp.latch > 1u ||
         a->s960.chain < 1u || a->s960.chain > 3u || a->s960.root > 127u ||
-        !in_range(a->s960.clock, 0.1f, 32.0f) || !in_range(a->s960.gate, 0.05f, 1.0f) ||
+        !in_range(a->s960.clock, 0.1f, 20.0f) || !in_range(a->s960.gate, 0.05f, 1.0f) ||
         a->s960.row3_time > 1u ||
         !in_range(a->fx.drive, 0.0f, 1.0f) || !in_range(a->fx.delay_mix, 0.0f, 1.0f) ||
         !in_range(a->fx.delay_time, 0.01f, 1.2f) || !in_range(a->fx.delay_feedback, 0.0f, 0.95f) ||
