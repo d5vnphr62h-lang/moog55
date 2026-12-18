@@ -79,3 +79,15 @@ These are source-level differences, not subjective sound-quality claims:
 4. Complete stock V16 MIDI mapping only from captured hardware messages; retain RemoteFM1 as a separate profile.
 5. Define patch interchange/persistence semantics and complete FX parity.
 6. Implement hardware feedback and firmware install/recovery only after protocol and recovery validation.
+
+
+## Validation baseline (2026-12-19)
+
+GitHub Actions **M55 host validation**, run [#677](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50412853802), completed successfully on commit `98a53df1ce14a6d1eeb2f6b952363b5171090d2e`.
+
+- `python3 tools/build_standalone.py`: passed; generated `dist/m55-pocket.html` at 277.1 KiB.
+- `git diff --exit-code -- dist/m55-pocket.html`: passed; committed standalone bundle was current.
+- `sh tests/run_all.sh`: passed, including original C regression, C/JS parity scenarios, engine tests, patch tests, transport/960/ARP tests, FM1LINK tests, C-engine v2 regressions/sanitizers, C++17 header checks and the 10-second dual-911 C/AudioWorklet trace.
+- Legacy C filter stability diagnostic reported 4 saturated combinations; the current `engine-c` v2 filter stability diagnostic reported 0. The legacy diagnostic is informational in `tests/run_all.sh` and did not fail the run.
+- Headless Chromium `tests/ui_smoke.py` was skipped because Playwright is not installed in the current workflow. This is a known gap for Task 2; no UI or iPhone validation is claimed.
+- No physical FM-1 or iPhone test was performed.
