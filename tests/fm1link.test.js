@@ -5,7 +5,7 @@ t('stock profile is the default and does not misread MIDI channels 15/16 as Remo
   const c = Object.assign({}, L.DEFAULT_CFG); assert.strictEqual(c.profile, 'stock');
   assert.deepStrictEqual(L.decode([0x9f, 53, 100], c, {}), { type: 'note', on: true, note: 53, vel: 100, ch: 16 });
   assert.deepStrictEqual(L.decode([0x9e, 0, 100], c, {}), { type: 'note', on: true, note: 0, vel: 100, ch: 15 });
-  assert.strictEqual(L.decode([0xbf, 16, 65], c, {}).type, 'other', 'stock mode does not infer a RemoteFM1 encoder');
+  assert.strictEqual(L.decode([0xbe, 16, 65], c, {}).type, 'other', 'stock mode does not infer a RemoteFM1 encoder');
 });
 t('keys: channel 16, note 53 = key 0 (F3), 79 = key 26; 80 rejected', () => {
   assert.deepStrictEqual(L.decode([0x9f, 53, 100], cfg(), {}), { type: 'key', on: true, note: 53, vel: 100, k: 0 });
@@ -25,9 +25,9 @@ t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
 });
 t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
-  const st = {}; assert.strictEqual(L.decode([0xbf, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbf, 19, 63], cfg(), st).delta, 3);
-  assert.strictEqual(L.decode([0xbf, 19, 61], cfg(), st).delta, -2); assert.strictEqual(L.decode([0xbf, 19, 61], cfg(), st).name, 'k1');
-  const c = cfg(); c.mode = 'rel'; assert.strictEqual(L.decode([0xbf, 16, 2], c, {}).delta, 2); assert.strictEqual(L.decode([0xbf, 16, 126], c, {}).delta, -2);
+  const st = {}; assert.strictEqual(L.decode([0xbe, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbe, 19, 63], cfg(), st).delta, 3);
+  assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).delta, -2); assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).name, 'k1');
+  const c = cfg(); c.mode = 'rel'; assert.strictEqual(L.decode([0xbe, 16, 2], c, {}).delta, 2); assert.strictEqual(L.decode([0xbe, 16, 126], c, {}).delta, -2);
 });
 t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
   const c = cfg(); c.mode = 'rel64';
@@ -82,8 +82,36 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100, true), 1); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
+t('RemoteFM1 channel gate covers every encoder CC16..22 and MASTER CC7/CC39 on channels 1 and 16', () => {
+  const c = cfg();
+  for (let ccNum = 16; ccNum <= 22; ccNum++) {
+    assert.strictEqual(L.decode([0xbe, ccNum, 65], c, {}).type, 'enc', `CC${ccNum} must decode on channel 15`);
+    assert.notStrictEqual(L.decode([0xb0, ccNum, 65], c, {}).type, 'enc', `CC${ccNum} must not decode on channel 1`);
+    assert.notStrictEqual(L.decode([0xbf, ccNum, 65], c, {}).type, 'enc', `CC${ccNum} must not decode on channel 16`);
+  }
+  for (const ccNum of [7, 39]) {
+    assert.notStrictEqual(L.decode([0xb0, ccNum, 100], c, {}).type, 'master', `MASTER CC${ccNum} must not decode on channel 1`);
+    assert.notStrictEqual(L.decode([0xbf, ccNum, 100], c, {}).type, 'master', `MASTER CC${ccNum} must not decode on channel 16`);
+  }
+});
+t('MASTER partial CC7/CC39 updates preserve the other byte in either arrival order', () => {
+  const c = cfg(), msbFirst = {}, lsbFirst = {};
+  assert.strictEqual(L.decode([0xbe, 7, 64], c, msbFirst).value, (64 * 128) / 16383);
+  assert.strictEqual(L.decode([0xbe, 39, 32], c, msbFirst).value, (64 * 128 + 32) / 16383);
+  assert.strictEqual(L.decode([0xbe, 39, 32], c, lsbFirst).value, 32 / 16383);
+  assert.strictEqual(L.decode([0xbe, 7, 64], c, lsbFirst).value, (64 * 128 + 32) / 16383);
+});
+t('MASTER decoder buffers are isolated between independent state objects', () => {
+  const c = cfg(), sa = {}, sb = {};
+  L.decode([0xbe, 7, 127], c, sa);
+  assert.strictEqual(L.decode([0xbe, 39, 0], c, sb).value, 0);
+  assert.strictEqual(L.decode([0xbe, 39, 0], c, sa).value, (127 * 128) / 16383);
+});
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
-  const st = {}; L.decode([0xb0, 7, 127], cfg(), st); const m = L.decode([0xb0, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);
+  const st = {}; L.decode([0xbe, 7, 127], cfg(), st); const m = L.decode([0xbe, 39, 127], cfg(), st); assert(Math.abs(m.value - 1) < 1e-9);
+  assert.strictEqual(L.decode([0xb0, 16, 65], cfg(), {}).type, 'other', 'RemoteFM1 encoders must be on channel 15');
+  assert.strictEqual(L.decode([0xbf, 16, 65], cfg(), {}).type, 'other', 'RemoteFM1 encoders must not be accepted on channel 16');
+  assert.strictEqual(L.decode([0xb0, 7, 127], cfg(), {}).type, 'other', 'RemoteFM1 MASTER must be on channel 15');
   assert.strictEqual(L.decode([0xe0, 0, 64], cfg(), {}).value, 0); assert.strictEqual(L.decode([0x90, 60, 90], cfg(), {}).type, 'note');
 });
 

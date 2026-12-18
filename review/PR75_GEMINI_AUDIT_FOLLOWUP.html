@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M55 Pocket — PR #75 independent audit follow-up</title>
+<style>
+:root{color-scheme:light;--ink:#20242a;--muted:#606975;--line:#d8dde3;--accent:#743447;--paper:#fff;--soft:#f4f1f2}
+*{box-sizing:border-box}body{margin:0;background:#eceef1;color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:32px auto;padding:36px;background:var(--paper);box-shadow:0 8px 32px #0001}
+h1,h2,h3{line-height:1.2}h1{font-size:30px;margin:0 0 8px}h2{font-size:21px;margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:8px}h3{font-size:17px}
+.meta{color:var(--muted);font-size:14px}.status{display:inline-block;background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;margin:18px 0}
+table{width:100%;border-collapse:collapse;margin:14px 0}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}th{background:#f6f7f8}
+code{background:#f1f2f4;padding:2px 5px;border-radius:4px;font-size:.92em}pre{white-space:pre-wrap;background:#f6f7f8;padding:14px;overflow-wrap:anywhere}
+.note{color:var(--muted)}a{color:#743447}
+@media(max-width:700px){main{margin:0;padding:22px}h1{font-size:25px}table{font-size:14px}}
+</style>
+</head>
+<body><main>
+<h1>M55 Pocket — PR #75 audit follow-up</h1>
+<p class="meta">Repository: d5vnphr62h-lang/moog55 · PR #75 · 18 December 2026 · Independent audit supplied by Gemini</p>
+<div class="status"><strong>Disposition: PASS WITH CONDITIONS.</strong> Channel-15 decoding is accepted. Additional host tests and input-state reset have been added. Do not treat this as hardware or GarageBand acceptance.</div>
+
+<h2>1. Audited commit and scope</h2>
+<p>Original audited head: <code>0585103bbb998e2dca8c2b0609be3f8ada666e39</code>. PR #75 corrects the opt-in RemoteFM1 MIDI decoder: keys remain on channel 16; buttons, encoder CC16–22 and MASTER CC7/CC39 are on channel 15. MIDI Learn remains an explicit mapping that takes precedence over the built-in RemoteFM1 map.</p>
+<p>The audit directly established the decoder's 1-based channel calculation, learned-mapping precedence, 14-bit MASTER pair handling, and exact equality of the embedded FM1LINK module and <code>web/fm1link.js</code> in the audited standalone build.</p>
+
+<h2>2. Evidence classification</h2>
+<table><thead><tr><th>Classification</th><th>Finding</th></tr></thead><tbody>
+<tr><td>Directly proven in supplied bundle</td><td><code>0xB0 → ch 1</code>, <code>0xBE → ch 15</code>, <code>0xBF → ch 16</code>; RemoteFM1 encoder CC16–22 and MASTER CC7/39 require channel 15; MIDI Learn is evaluated first; embedded FM1LINK matched its source after trimEnd().</td></tr>
+<tr><td>Test-supported, not exhaustive</td><td>Learned mappings can override the built-in map on other channels; stock V16 key-LED note output is blocked in RemoteFM1 mode.</td></tr>
+<tr><td>Not proven by this PR</td><td>Full standalone HTML runtime outside FM1LINK; physical FM-1 operation; USB/BLE simultaneous operation; panel SysEx (PANEL_R, HELLO, SESSION, LEDS, TILES); two-way physical control; GarageBand iOS end-to-end.</td></tr>
+</tbody></table>
+
+<h2>3. Additional work applied after the audit</h2>
+<ul>
+<li><code>web/fm1link.js</code>: <code>detachInput()</code> now clears <code>L.last</code> and resets the auxiliary MASTER buffer. Decoder history and partial 14-bit MASTER values therefore cannot leak from a detached MIDI input into a newly selected input.</li>
+<li><code>tests/fm1link.test.js</code>: added explicit coverage for all encoder CC16–22 on channel 15 versus channels 1 and 16; MASTER CC7/39 rejection on channels 1 and 16; both MSB-first and LSB-first partial-update orders; and isolation between independent decoder state objects.</li>
+<li><code>tests/fm1link.integration.test.js</code>: now seeds a partial MASTER value, switches the selected MIDI input, and asserts both decoder history (<code>L.last</code>) and the auxiliary MASTER bytes (<code>L.master</code>) reset to their empty state; it also asserts both are reset after disconnect.</li>
+<li><code>dist/m55-pocket.html</code>: the embedded FM1LINK module was replaced with the updated source module. The standalone build must still pass the repository's exact rebuild check.</li>
+</ul>
+
+<h2>4. MASTER CC7/CC39 semantics</h2>
+<p>The current decoder emits a MASTER event after each byte, using zero for an as-yet-unseen partner byte. This preserves the existing protocol interpretation. New tests assert both byte arrival orders and the 14-bit scaling formula <code>(MSB * 128 + LSB) / 16383</code>. A partial value is intentionally not carried across input detach.</p>
+<p>Decoder state supplied explicitly by a caller remains isolated by object identity. The live decoder's fallback state is <code>L.last</code>, which is now reset when the selected input is detached or changed.</p>
+
+<h2>5. Required acceptance gates still outstanding</h2>
+<ol>
+<li><strong>Passed:</strong> GitHub Actions run <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50324441880">50324441880</a> completed successfully. The complete host suite and standalone rebuild/bundle parity passed at PR head <code>99812f3c988429e222d510fefa93bd0c85278da1</code>.</li>
+<li>Physical FM-1 validation is still required for the selected firmware/protocol, encoder mapping, button mapping, keys, MASTER, USB-C and BLE behavior.</li>
+<li>GarageBand for iOS remains the sole DAW acceptance environment. Record a physical-device test with the actual supported iOS host/browser route. iOS Safari's lack of Web MIDI means browser-family labels or desktop host tests cannot establish GarageBand compatibility.</li>
+<li>Do not claim RemoteFM1 PANEL_R/SysEx/HELLO/SESSION/LEDS/TILES, simultaneous USB/BLE, or full two-way panel/display support from this PR. Those are outside scope and remain separate implementation/validation work.</li>
+</ol>
+
+<h2>6. Merge recommendation</h2>
+<p>Host-level checks now pass, including the explicit <code>L.master</code> reset regression assertions. Keep PR #75 unmerged pending explicit review and physical FM-1 / GarageBand acceptance. Passing CI establishes host-level regression and bundle parity only; it does not waive physical hardware or DAW acceptance.</p>
+
+<h2>7. Relevant files</h2>
+<ul>
+<li><a href="../web/fm1link.js">web/fm1link.js</a></li>
+<li><a href="../tests/fm1link.test.js">tests/fm1link.test.js</a></li>
+<li><a href="../tests/fm1link.integration.test.js">tests/fm1link.integration.test.js</a></li>
+<li><a href="../dist/m55-pocket.html">dist/m55-pocket.html</a></li>
+</ul>
+<p class="meta">Prepared as a source-grounded handoff for independent re-audit. This document distinguishes code evidence, automated host tests and physical acceptance; it does not assert tests or hardware checks that have not actually run.</p>
+</main></body></html>
