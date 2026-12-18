@@ -202,3 +202,71 @@ t('911 cancels an empty delay on gate-off and shortens retrigger attack from cur
   M.process911(x, q, true, false, 0.001);
   assert.strictEqual(x.stage, M.ENV911.DECAY);
 });
+
+
+// Native/web integration: the production Engine, not only the standalone 911 helper.
+t('dual 911 Engine drives EG-A filter CV and EG-B VCA independently', () => {
+  const p = Object.assign(M.defaultPatch(), {
+    poly: false, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0.030, attack: 0.120, decay: 0.250, sustain: 0.25, release: 0.40 },
+    egB: { delay: 0, attack: 0.005, decay: 0.020, sustain: 0.80, release: 0.050 },
+    cables: [
+      { src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true },
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.65, enabled: true },
+    ],
+  });
+  const e = mk(48000, p);
+  e.noteOn(60, 100);
+  run(e, 480); // 10 ms: EG-A is delayed; EG-B has completed its short attack/decay.
+  const v = e.voices[0];
+  assert.strictEqual(v.egAState.stage, M.ENV911.DELAY);
+  assert.strictEqual(v.egALevel, 0);
+  assert(v.egBLevel > 0.75 && v.egBLevel <= 0.8);
+  assert.notStrictEqual(v.egALevel, v.egBLevel);
+  assert.strictEqual(e.patch.envModel, M.ENV_MODEL.DUAL_911);
+});
+
+t('dual 911 EG2 cable is restricted to VCA and invalid routes are discarded', () => {
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  assert(!M.cableCompatible(SRC.EG2, DST.VCF_CUT, SIG.CV));
+  const p = Object.assign(M.defaultPatch(), {
+    envModel: M.ENV_MODEL.DUAL_911,
+    cables: [
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.5, enabled: true },
+      { src: SRC.EG2, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.5, enabled: true },
+    ],
+  });
+  const e = mk(48000, p);
+  assert.strictEqual(e.patch.cables.length, 1);
+  assert.strictEqual(e.patch.cables[0].dst, DST.VCA);
+});
+
+t('dual 911 retrigger, note-off release and poly voice lifecycle use independent contour states', () => {
+  const e = mk(48000, {
+    poly: true, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0, attack: 0.2, decay: 0.1, sustain: 0.5, release: 0.08 },
+    egB: { delay: 0, attack: 0.01, decay: 0.02, sustain: 0.9, release: 0.03 },
+    cables: [],
+  });
+  e.noteOn(60, 100); run(e, 1200);
+  const first = e.voices[0];
+  assert(first.egALevel > 0 && first.egBLevel > first.egALevel);
+  const before = first.egALevel;
+  e.noteOn(60, 100); run(e, 48); // retrigger edge while the gate is already high
+  assert(first.egAState.stage === M.ENV911.ATTACK || first.egAState.stage === M.ENV911.DELAY);
+  assert(first.egALevel >= before - 0.02, 'retrigger must continue from current contour level');
+  e.noteOff(60); run(e, 2400);
+  assert.strictEqual(first.egAState.stage, M.ENV911.IDLE);
+  assert.strictEqual(first.egBState.stage, M.ENV911.IDLE);
+  e.noteOn(64, 100); run(e, 1);
+  assert.strictEqual(e.voices[0].note, 64);
+  assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.ATTACK);
+});
+
+t('legacy ADSR remains selected by default and ignores stored dual contour values', () => {
+  const e = mk(48000, { poly: false, cables: [], attack: 0.1, sustain: 0.8 });
+  assert.strictEqual(e.patch.envModel, M.ENV_MODEL.LEGACY_ADSR);
+  e.noteOn(60, 100); run(e, 480);
+  assert(e.voices[0].envLevel > 0.09);
+  assert.strictEqual(e.voices[0].egALevel, e.voices[0].envLevel);
+});
