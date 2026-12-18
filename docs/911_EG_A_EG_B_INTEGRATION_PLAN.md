@@ -1,6 +1,6 @@
 # 911 EG-A / EG-B integration plan
 
-**Status:** design prepared; opt-in dual EG-A/EG-B integration now exists in the production C renderer on PR #50. Web AudioWorklet parity, patch schema/UI and FM-1 interaction remain pending.  
+**Status:** opt-in dual EG-A/EG-B integration exists in the production C renderer and browser AudioWorklet on PR #50. Schema-2 validation and focused C/JS regression tests pass in GitHub Actions run #153. FM-1 envelope UI, visible EG-A/EG-B modules, shared patch-graph editing and user-save workflow remain pending.  
 **Current baseline:** PR #37 merged to `main` as `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`.
 
 ## 1. What exists now
@@ -9,8 +9,8 @@
 - `web/m55-worklet.js` contains the matching JavaScript helper.
 - The state machine has Delay, Attack, Decay, Sustain and Release stages.
 - C and JS can hold independent instances, but neither render path currently uses those instances for production voices.
-- The default production voice path still uses the original ADSR fields in `m55_patch_t` and one shared per-voice `env_level`. PR #50 adds an opt-in `M55_ENV_MODEL_911_DUAL` mode with separate caller-owned EG-A and EG-B states per voice; schema-1/default patches remain on legacy ADSR.
-- The current patch library is schema 1 and has 12 musical factory patches plus the M55 INIT startup template. The UI/model still exposes one logical `EG` module, not two 911 modules. The agreed runtime bank is slots 1–12 protected factory and slots 13–16 user-save.
+- The default production voice path still uses the original ADSR fields in `m55_patch_t` and one shared per-voice `env_level`. PR #50 adds opt-in `M55_ENV_MODEL_911_DUAL` in C and `envModel: 1` in the AudioWorklet, with separate caller-owned EG-A and EG-B states per voice; schema-1/default patches remain on legacy ADSR. Schema 2 explicitly stores both contour parameter sets.
+- The current patch library is schema 1 and has 12 musical factory patches plus the M55 INIT startup template. The UI/model still exposes one logical `EG` module, not two separate EG-A/EG-B editor endpoints. The agreed runtime bank is slots 1–12 protected factory and slots 13–16 user-save; M55 INIT is the startup working-buffer template.
 
 ## 2. Historical behavior and terminology
 
