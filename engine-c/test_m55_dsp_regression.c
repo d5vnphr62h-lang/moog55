@@ -389,7 +389,7 @@ static void test_schroeder_reverb(void)
     }
     assert(sqrt(tail_diff / (8192.0 - 1800.0)) > 1.0e-5);
     assert(tail_energy > 1.0e-5);
-    assert(wet.reverb_comb_idx[0] == 8194u);
+    assert(wet.reverb_comb_idx[0] == (8194u % M55_REVERB_COMB1_SAMPLES));
 }
 
 static void test_event_queue_overflow(void) {
