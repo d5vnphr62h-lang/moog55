@@ -3325,8 +3325,8 @@ function setStatus(s){if(status)status.textContent=s}
 async function send(reason,beacon){if(!consent()||!relay||!diag)return false;const p=payload(reason);
 if(beacon&&navigator.sendBeacon){try{if(navigator.sendBeacon(relay,new Blob([JSON.stringify(p)],{type:'text/plain;charset=UTF-8'})))return true}catch(_){}}
 try{await post(p);setStatus('Upload OK · '+new Date().toLocaleTimeString());return true}catch(_){enqueue(p);setStatus('Upload mislukt · lokaal bewaard');return false}}
-function update(){if(!toggle)return;toggle.textContent=consent()?'Auto-upload: AAN':'Auto-upload: UIT';toggle.setAttribute('aria-pressed',String(consent()));
-setStatus(!relay?'Relay niet geconfigureerd':consent()?'Toestemming actief':'Upload uitgeschakeld')}
+function update(){if(!toggle)return;const ready=/^https:\/\//i.test(relay);toggle.disabled=!ready;toggle.textContent=!ready?'Auto-upload: relay ontbreekt':consent()?'Auto-upload: AAN':'Auto-upload: UIT';toggle.setAttribute('aria-pressed',String(consent()));
+setStatus(!ready?'Relay niet geconfigureerd':consent()?'Toestemming actief':'Upload uitgeschakeld')}
 function mount(){const h=document.querySelector('#m55-diag-hdr');if(!h||toggle)return;
 toggle=document.createElement('button');toggle.type='button';toggle.id='m55-diag-upload-toggle';toggle.addEventListener('click',async()=>{
 if(consent()){setConsent(false);try{localStorage.removeItem(QUEUE)}catch(_){}if(timer)clearInterval(timer);timer=null;update();setStatus('Automatische upload uit');return}
