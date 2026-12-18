@@ -469,7 +469,7 @@
       live: { env: L.env, envA: L.envA, envB: L.envB, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx,
-       graphEdit: S.graphEdit, graphFrom, graphTo, graphType, graphAmount: S.graphAmount, graphCableCount: P.cables.length, graphCableLimit: 6 };
+       graphEdit: S.graphEdit, graphFrom, graphTo, graphType, graphAmount: S.graphAmount, graphCableCount: P.cables.length, graphCableLimit: Mo.MAX_CABLES };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
     $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });

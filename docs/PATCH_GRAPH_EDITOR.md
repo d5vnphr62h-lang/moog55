@@ -16,7 +16,7 @@ This editor changes only user patch cables in the active working patch. It does 
 - Source and destination endpoints come from the same maps used by the engine adapter.
 - Signal type is derived by the engine's `cableType` compatibility function; unsupported routes cannot be added.
 - Duplicate routes are rejected.
-- The six-cable DSP limit is enforced before mutation.
+- The engine's 12-cable limit is enforced before mutation.
 - Added cables are stored in the patch model, drawn by the LCD graph, and passed to `toEngine()`. There is no decorative-only cable.
 - Schema-1 patches expose the legacy EG endpoint; schema-2 patches expose EG-A/EG-B independently. 960 CV sources are offered only when the patch uses the 960 sequencer.
 - Save remains a separate explicit action through the FM-1 SAVE button and the 12+4 bank contract.

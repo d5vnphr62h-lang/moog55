@@ -38,16 +38,22 @@ t('patch graph editor adds only legal engine-backed cables and removes only patc
   assert.strictEqual(Mo.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'patch' }), true);
   assert.strictEqual(p.cables.length, before);
 });
-t('patch graph editor respects six-cable DSP limit', () => {
+t('patch graph editor enforces the engine cable capacity', () => {
   const p = JSON.parse(JSON.stringify(patches.find(x => x.id === 'init')));
   p.cables = [];
-  for (const [from,to] of [['LFO.OUT','VCF.CV'],['EG.OUT','VCF.CV'],['EG.OUT','VCA.CV'],['VCO1.OUT','VCO2.FM'],['VCO2.OUT','VCO1.FM'],['VCO3.OUT','VCF.CV']]) {
-    const r = Mo.addCable(p, from, to, 0.3);
-    if (r.reason === 'incompatible') continue;
-    assert.strictEqual(r.ok, true);
+  const candidates = [];
+  for (const from of Mo.sourceEndpoints(p)) for (const to of Object.keys(Mo.DST_MAP)) {
+    if (Mo.cableTypeFor(from, to)) candidates.push([from, to]);
   }
-  assert.strictEqual(p.cables.length, 6);
-  assert.deepStrictEqual(Mo.addCable(p, 'LFO.OUT', 'VCO3.CV', 0.2), { ok: false, reason: 'full' });
+  for (const [from, to] of candidates) {
+    if (p.cables.length >= Mo.MAX_CABLES) break;
+    const r = Mo.addCable(p, from, to, 0.3);
+    if (r.ok) assert.strictEqual(r.cable.type, Mo.cableTypeFor(from, to));
+  }
+  assert.strictEqual(p.cables.length, Mo.MAX_CABLES);
+  const extra = candidates.find(([from, to]) => !p.cables.some(c => c.from === from && c.to === to));
+  assert.ok(extra, 'must have an additional legal route to test capacity');
+  assert.deepStrictEqual(Mo.addCable(p, extra[0], extra[1], 0.2), { ok: false, reason: 'full' });
 });
 t('13 patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
