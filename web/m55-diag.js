@@ -241,9 +241,23 @@
       report.caps.userAgent = '[redacted]';
     }
     for (const ports of [report.midi && report.midi.inputs, report.midi && report.midi.outputs]) {
-      if (Array.isArray(ports)) ports.forEach(port => { if (port && typeof port === 'object') delete port.idSuffix; });
+      if (Array.isArray(ports)) ports.forEach(port => {
+        if (!port || typeof port !== 'object') return;
+        delete port.idSuffix;
+        if ('name' in port) port.name = '[redacted]';
+        if ('manufacturer' in port) port.manufacturer = '[redacted]';
+        delete port.id;
+      });
     }
-    report.sharePrivacy = 'Copied report redacts the full page URL, raw user-agent string and MIDI port ID suffixes.';
+    for (const event of report.recentEvents || []) {
+      const data = event && event.data;
+      if (!data || typeof data !== 'object') continue;
+      for (const key of ['name', 'manufacturer', 'id', 'idSuffix']) delete data[key];
+      if (data.event && typeof data.event === 'object') {
+        for (const key of ['name', 'manufacturer', 'id', 'idSuffix']) delete data.event[key];
+      }
+    }
+    report.sharePrivacy = 'Copied report redacts the full page URL, raw user-agent string, MIDI port names/manufacturers/IDs and device-identifying event fields.';
     return JSON.stringify(report, null, 2);
   }
   window.__M55_DIAG__ = {
