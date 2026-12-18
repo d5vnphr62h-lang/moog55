@@ -100,7 +100,7 @@ t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) ass
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {
   const e = mk(48000, { poly: false, glide: 0.5, cables: [] });
-  e.noteOn(60, 100); run(e, 4800); e.noteOff(60); run(e, 2400); e.noteOn(72, 100); run(e, 480);
+  e.noteOn(60, 100); run(e, 4800); e.noteOff(60); run(e, 4800); e.noteOn(72, 100); run(e, 480);
   const mid = e.voices[0].pitch; assert(mid > 60.5 && mid < 71.5, 'mid-glide pitch ' + mid);
   run(e, 48000); assert(Math.abs(e.voices[0].pitch - 72) < 0.05);
   const f = mk(48000, { poly: false, glide: 0, cables: [] }); f.noteOn(60, 100); run(f, 100); f.noteOn(72, 100); run(f, 10);
