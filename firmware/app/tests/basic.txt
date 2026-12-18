@@ -51,24 +51,24 @@ wait 30
 # Arpeggiator mode/range/timing controls clamp to valid limits and persist in the active patch.
 tap ARP
 wait 5
-turn ALGORITHM 99
+spin ALGO 99
 wait 5
 expect arp_mode 6
-turn ALGORITHM -99
+spin ALGO -99
 wait 5
 expect arp_mode 0
-turn SELECT 99
+spin SELECT 99
 wait 5
 expect arp_octaves 4
-turn SELECT -99
+spin SELECT -99
 wait 5
 expect arp_octaves 1
 tap SEL
 wait 5
-turn K1 99
-turn K2 99
-turn K3 99
-turn K4 99
+spin K1 99
+spin K2 99
+spin K3 99
+spin K4 99
 wait 5
 expect arp_bpm 300
 expect arp_rate 2
@@ -85,13 +85,13 @@ wait 5
 expect arp_running 0
 
 # UP mode orders held pitches; 1/32 at 300 BPM gives a short deterministic host interval.
-turn ALGORITHM -99
-turn SELECT -99
+spin ALGO -99
+spin SELECT -99
 tap SEL
-turn K1 -99
-turn K2 -99
-turn K3 -99
-turn K4 -99
+spin K1 -99
+spin K2 -99
+spin K3 -99
+spin K4 -99
 wait 5
 key 7 down 100
 key 9 down 100
