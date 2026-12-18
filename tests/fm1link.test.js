@@ -27,7 +27,7 @@ t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
   const st = {}; assert.strictEqual(L.decode([0xbe, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbe, 19, 63], cfg(), st).delta, 3);
   assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).delta, -2); assert.strictEqual(L.decode([0xbe, 19, 61], cfg(), st).name, 'k1');
-  const c = cfg(); c.mode = 'rel'; assert.strictEqual(L.decode([0xbf, 16, 2], c, {}).delta, 2); assert.strictEqual(L.decode([0xbf, 16, 126], c, {}).delta, -2);
+  const c = cfg(); c.mode = 'rel'; assert.strictEqual(L.decode([0xbe, 16, 2], c, {}).delta, 2); assert.strictEqual(L.decode([0xbe, 16, 126], c, {}).delta, -2);
 });
 t('encoders RemoteFM1 rel64: value 64+d, e=0..6, default config', () => {
   const c = cfg(); c.mode = 'rel64';
