@@ -197,4 +197,5 @@ const FM1LINK = (() => {
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
   return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
 })();
-if (typeof window !== 'undefined') window.FM1LINK = FM1LINK;\nif (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
+if (typeof window !== 'undefined') window.FM1LINK = FM1LINK;
+if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
