@@ -322,6 +322,45 @@ static void test_fx_drive_queue_and_waveshaper(void)
     assert(m55_engine_try_set_fx(&queued, &drive));
 }
 
+static void test_fixed_delay_line(void)
+{
+    m55_engine_t dry, delayed, max_delay;
+    m55_patch_t p;
+    setup_vertical_slice(&dry, &p);
+    setup_vertical_slice(&delayed, &p);
+    note_on(&dry, 60);
+    note_on(&delayed, 60);
+
+    const m55_fx_params_t fx = {
+        .drive = 0.0f, .delay_mix = 1.0f, .delay_time_s = 0.01f,
+        .delay_feedback = 0.65f, .reverb_mix = 0.0f, .reverb_decay_s = 2.0f
+    };
+    assert(m55_engine_try_set_fx(&delayed, &fx));
+    float a[2048], b[2048];
+    m55_engine_render_f32(&dry, a, 2048);
+    m55_engine_render_f32(&delayed, b, 2048);
+    assert(delayed.fx_current.delay_mix == 1.0f);
+    assert(delayed.delay_samples == 480u);
+    assert(delayed.delay_write == 2048u);
+    double tail_diff = 0.0, tail_energy = 0.0;
+    for (int i = 480; i < 2048; ++i) {
+        assert(isfinite(b[i]) && b[i] >= -1.0f && b[i] <= 1.0f);
+        const double d = (double)a[i] - (double)b[i];
+        tail_diff += d * d;
+        tail_energy += (double)b[i] * (double)b[i];
+    }
+    assert(sqrt(tail_diff / (2048.0 - 480.0)) > 1.0e-5); /* delayed signal is audible */
+    assert(tail_energy > 1.0e-5);
+
+    m55_engine_init(&max_delay, 48000.0f);
+    m55_fx_params_t max_fx = { .drive=0.0f, .delay_mix=1.0f, .delay_time_s=100.0f,
+                               .delay_feedback=0.9f, .reverb_mix=0.0f, .reverb_decay_s=2.0f };
+    assert(m55_engine_try_set_fx(&max_delay, &max_fx));
+    render(&max_delay, 1);
+    assert(max_delay.fx_current.delay_time_s == 1.2f);
+    assert(max_delay.delay_samples == M55_DELAY_MAX_SAMPLES - 1u);
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -345,6 +384,7 @@ int main(void) {
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
     test_fx_drive_queue_and_waveshaper();
+    test_fixed_delay_line();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;
