@@ -29,6 +29,21 @@ The native firmware now loads all 12 canonical factory patch JSON files into a g
 - FX, 16-step sequence data, arpeggiator settings and 960 stage data are not yet executed by the firmware, even when present in the JSON patch. They must not be presented as working merely because the patch metadata contains them.
 - Four user slots and durable patch editing/saving are still outstanding. Do not repurpose the existing settings object or invent flash object IDs; inspect the fm1-base storage map and pool contract first.
 
+
+## Native FM-1 editor — first slice implemented
+
+The current firmware branch now exposes a compact 240×240 parameter editor using the existing FM-1 controls; the physical layout is unchanged.
+
+- **EDIT** toggles edit lock/unlock. K1–K4 detents are drained while locked so stale movement cannot be applied after unlocking.
+- **SEL** cycles eight pages: VCO1, VCO2, VCO3, MIX, VCF, EG, LFO and VCA/OUT.
+- **ENV**, **LFO** and **GLO** jump directly to their respective pages. **FX** explicitly reports that effects are not ported yet.
+- VCO pages: waveform, base frequency, pulse width and FM index.
+- MIX: VCO1/2/3 levels and noise mix. VCF: cutoff and resonance (K3/K4 reserved). EG: attack, decay, sustain, release. LFO: waveform, rate, PMD and AMD. VCA/OUT: curve, VCA gain, glide and master gain.
+- Frequency/time controls use bounded relative increments; all exposed parameters are clamped to defined ranges.
+- The UI owns ui_patch in the main loop. Every edit is submitted with m55_engine_try_set_patch; if the bounded SPSC queue is full, the latest desired patch remains pending and is retried on later main-loop passes. The UI never reads engine.current_patch concurrently.
+- The INIT buffer (base_patch) is updated when INIT is edited. Factory slots are not overwritten on disk; their edits are working-buffer changes and disappear when another preset is loaded. Four durable user slots and patch-save/restore remain future work.
+- Host acceptance exercises EDIT lock, K1 waveform edit, SEL page cycle and ENV/LFO/GLO jumps. The host simulator result is not a physical screen/encoder validation.
+
 ## Webplayer feature inventory and port status
 
 | Webplayer feature | Native C/firmware status | Next work |
@@ -46,7 +61,7 @@ The native firmware now loads all 12 canonical factory patch JSON files into a g
 | 16-step pattern sequencer | Webplayer only | Native timer scheduler using the platform 24 MHz tick clock; preserve gate, accent, swing and rest semantics |
 | Arpeggiator | Webplayer only | Native held-note set and UP/DOWN/INCL/EXCL/RAND/ORDER/REPEAT modes; latch and octave range |
 | Moog 960 sequencer | Webplayer only | Three rows × eight stages, NORMAL/SKIP/STOP, 2/4/8 V ranges, chaining to 16/24 stages and row-3 timing |
-| Patch edit pages / macros | Webplayer only | Map four edit parameters per page to K1–K4 and FM-1 EDIT/module buttons; no new UI layout |
+| Patch edit pages / macros | Basic native editor now implemented | EDIT toggles parameter editing; SEL cycles VCO1/2/3, MIX, VCF, EG, LFO and VCA/OUT pages; ENV/LFO/GLO jump to their pages; K1–K4 edit the four visible parameters. Macro controls and cable editing remain outstanding |
 | Record / sequence capture | Webplayer only | REC captures physical/MIDI note events into the active pattern; test quantization and overwrite rules |
 | 12 factory + 4 user patch bank | 12 factory + separate INIT now; user slots absent | Add four persistent user slots with explicit storage map and versioned schema |
 | MIDI learn / panel feedback | Existing MIDI note routing only; no full panel parameter mapping | Normalized adapter; standard CC/NRPN first, no proprietary decoder dependency |
@@ -57,7 +72,7 @@ The native firmware now loads all 12 canonical factory patch JSON files into a g
 ## Port order
 
 1. **Factory bank and INIT** — done in this branch; host build must verify generated table and all 13 selectable indices.
-2. **Patch edit controls** — K1–K4 parameter pages using the existing FM-1 EDIT/module controls; start with VCO, MIX, VCF, EG, LFO, VCA and OUT. Parameter changes must be queued, never write DSP state concurrently.
+2. **Basic patch editor** — implemented in firmware/app/app.c: K1–K4 parameter pages using the existing EDIT/SEL/ENV/LFO/GLO controls, with a main-loop-owned patch mirror and SPSC patch-queue handoff. The audio thread is never mutated directly. Remaining: fine tuning, complete module/cable editing, macro controls, and an explicit patch-save workflow. Factory edits are working-buffer edits only; only the separate INIT buffer retains edits during this session. No durable user-patch storage yet.
 3. **Four user slots** — versioned patch serialization, flash map review, save/restore CRC and power-loss-safe writes. Keep the 12 factory patches immutable.
 4. **16-step sequencer + arpeggiator** — main-loop scheduler based on `plat_ticks24()`; no dynamic allocation, no audio-thread timer, note-off priority and bounded catch-up after a delayed loop.
 5. **Drive, delay and reverb** — add one effect at a time; calculate RAM/pool use and worst-case cycle cost before increasing buffer size.
