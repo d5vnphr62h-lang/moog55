@@ -13,7 +13,7 @@ if(Array.isArray(p.recentEvents))o.recentEvents=p.recentEvents.slice(-60).map(e=
 data:e.data&&typeof e.data==='object'?{event:e.data.event&&typeof e.data.event==='object'?{type:String(e.data.event.type||'').slice(0,16),on:e.data.event.on,note:e.data.event.note,vel:e.data.event.vel,ch:e.data.event.ch}:undefined,
 bytes:Array.isArray(e.data.bytes)?e.data.bytes.slice(0,16).map(x=>Number(x)&255):undefined,hex:typeof e.data.hex==='string'?e.data.hex.slice(0,64):undefined,
 state:typeof e.data.state==='string'?e.data.state.slice(0,24):undefined,reason:typeof e.data.reason==='string'?e.data.reason.slice(0,80):undefined,
-error:typeof e.data.error==='string'?e.data.error.slice(0,120):undefined,sentPorts:e.data.sentPorts}:undefined}));return o;}
+error:typeof e.data.error==='string'?e.data.error.slice(0,120):undefined,sentPorts:e.data.sentPorts,autoSelected:typeof e.data.autoSelected==='boolean'?e.data.autoSelected:undefined,inputCount:Number.isFinite(e.data.inputCount)?e.data.inputCount:undefined,outputCount:Number.isFinite(e.data.outputCount)?e.data.outputCount:undefined}:undefined}));return o;}
 export default {async fetch(req,env){
 const origin=req.headers.get('Origin')||'';if(!env.ALLOWED_ORIGIN||origin!==env.ALLOWED_ORIGIN)return new Response('origin denied',{status:403});
 if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors(env)});
