@@ -20,7 +20,7 @@ Each contour exposes four independent controls:
 
 The 911 primitive must model its own trigger and contour behavior. Do not define MIDI Note Off as universally identical to an electrical trigger-end event. The MIDI/host adapter translates Note On, Note Off, legato, retrigger and panic into explicit engine gate/trigger events. Historical trigger polarity and timing must be checked against the original documentation before any claim of hardware-exact behavior.
 
-The C production renderer now calls `m55_911_process()` twice per voice when `env_model == M55_ENV_MODEL_911_DUAL`. The legacy ADSR remains the default for existing patches. The primitive remains 911-inspired: its linear segments and optional digital delay are not claims of historical circuit accuracy. Trigger/gate edge behavior still requires the separate tests and historical cross-check described below.
+The C production renderer and browser AudioWorklet now call `m55_911_process()` twice per voice when `env_model/envModel == 1` (dual mode). The legacy ADSR remains the default for schema-1 and existing patches. The primitive remains 911-inspired: its linear segments and optional digital delay are not claims of historical circuit accuracy. The C and JS regression suites now cover independent contour parameters, audible EG-B amplitude response, filter routing and release-to-idle.
 
 ## Patch graph: factory wiring and user-created cables
 
@@ -79,7 +79,7 @@ Do not increase the runtime preset count beyond 16. Additional patch candidates 
 
 ## Acceptance
 
-- The production C renderer demonstrably calls the 911 module in opt-in dual mode; legacy ADSR patches remain on the old path.
+- The production C renderer and browser AudioWorklet demonstrably call the 911 primitive in opt-in dual mode; legacy ADSR patches remain on the old path. Schema 2 validates explicit EG-A and EG-B parameter sets.
 - EG-A affects filter response without altering EG-B amplitude behavior.
 - EG-B affects VCA response without altering EG-A filter behavior.
 - Both contours run simultaneously and independently per voice.
