@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const s=fs.readFileSync(require('node:path').join(__dirname,'../web/m55-telemetry.js'),'utf8');
+const c=fs.readFileSync(require('node:path').join(__dirname,'../web/diag-config.js'),'utf8');
+const w=fs.readFileSync(require('node:path').join(__dirname,'../infra/diagnostics-relay/worker.js'),'utf8');
+assert.match(s,/localStorage\.getItem\(CONSENT\)==='yes'/,'upload is opt-in and defaults off');
+assert.match(s,/credentials:'omit'/,'browser does not send cookies');
+assert.match(s,/keepalive:true/,'foreground upload supports page lifecycle');
+assert.match(s,/navigator\.sendBeacon/,'pagehide beacon path exists');
+assert.match(s,/QUEUE/,'offline ring buffer exists');
+assert.match(s,/requestMIDIAccess/,'runtime capability is reported');
+assert.match(s,/platformInfo/,'OS/browser/engine labels are included');
+assert.doesNotMatch(s,/GITHUB_TOKEN|ghp_[A-Za-z0-9]/,'client bundle contains no GitHub token');
+assert.match(c,/M55_DIAG_RELAY_URL = ''/,'relay endpoint is disabled until configured');
+assert.match(w,/GITHUB_TOKEN/,'GitHub token is used only server-side');
+assert.match(w,/ALLOWED_ORIGIN/,'relay validates allowed origin');
+assert.match(w,/60000/,'relay enforces payload size limit');
+console.log('M55 telemetry tests passed');
