@@ -1,6 +1,6 @@
 # Issue #46 — EG-A / EG-B architecture, 911 integration and patch-graph contract
 
-Status: implementation contract and design checkpoint. This document does not claim that the C render path or user patching UI has already been implemented.
+Status (2026-12-18): the dual EG-A/EG-B production slice and C 904A module API are implemented on draft PR #50. The browser has a first-pass 12+4 preset bank/save flow. Full EG editor pages, user-editable patchbay, firmware internal-memory adapter and physical FM-1 validation remain outstanding.
 
 ## Functional envelope roles
 
@@ -36,7 +36,7 @@ Represent each connection with explicit source module/output, destination module
 
 The graph must be bounded for real-time firmware. Use fixed-capacity storage and a documented maximum cable count; validate or compile edits outside the audio callback. The render callback must perform bounded, allocation-free routing. Apply graph changes through a safe snapshot/version handoff rather than blocking locks or partially-mutated live state.
 
-### FM-1 interaction model — design requirement, not yet implemented
+### FM-1 interaction model — partially implemented
 
 The small landscape FM-1 display and physical controls remain the primary interaction constraint. A user should be able to:
 - select a source module and one of its outputs;
@@ -46,11 +46,11 @@ The small landscape FM-1 display and physical controls remain the primary intera
 - inspect, select and remove an existing cable;
 - audition the result immediately and undo/cancel an edit.
 
-The encoder/button interaction sequence must be specified against the actual FM-1 control map before implementation. A browser/touch interface may provide an additional way to perform the same operations, but must edit the same graph model. The 27 piano keys remain playable keys and must not be repurposed as patch-menu controls.
+The detailed cable-edit interaction still needs implementation and verification against the actual FM-1 control map. The current web UI's SAVE/PRESETS flow is separate from patch-cable editing. A browser/touch interface may provide an additional way to perform the same graph operations, but must edit the same graph model. The 27 piano keys remain playable keys and must not be repurposed as patch-menu controls.
 
 ### Persistence and safe editing
 
-Editing begins in a working copy. Loading or changing a patch must not silently overwrite a factory patch. Saving a user patch requires an explicit target slot and confirmation. Factory patches must remain protected from accidental overwrite. Patch data needs a versioned schema and backward-compatible loading/migration for existing patches.
+Editing begins in a working copy. The browser UI now starts in the M55 INIT working buffer; the first Save flow requires explicit selection of slots 13–16, and overwriting an occupied user slot requires confirmation. Factory slots 1–12 are protected. This browser implementation currently persists to localStorage only; the FM-1 internal-memory adapter is not implemented. Patch data uses versioned schema validation with schema-1 backward compatibility.
 
 ## Patch-count and preservation policy — hard limit
 
@@ -66,27 +66,26 @@ Do not increase the runtime preset count beyond 16. Additional patch candidates 
 
 ## Integration requirements
 
-1. Review and test the standalone 911 primitive, including trigger-end behavior during T1, T2 and sustain.
-2. Integrate the primitive into the C render path with backward-compatible defaults.
-3. Add independent per-voice EG-A and EG-B states and parameter sets.
-4. Route EG-A → 904A cutoff CV and EG-B → 902 gain CV independently.
-5. Give 904A an explicit module interface while preserving the current filter kernel and legacy defaults.
-6. Make pre-wired and user-edited connections use the same validated patch-graph representation.
-7. Preserve the existing 13 patches and their audible behavior unless a patch explicitly opts into new behavior.
-8. Add tests for cable compatibility, graph capacity, invalid connections, graph update safety, actual route effect, and graph/UI/DSP consistency.
-9. Extend C regression and JS/C parity tests for simultaneous contours, retrigger, legato, voice stealing, release and route disconnection.
-10. Keep the real-time render callback allocation-free, bounded and free of blocking locks.
+1. **Partial:** the 911-inspired primitive and basic stage/retrigger tests exist; exact historical trigger behavior still needs source-level review.
+2. **Done:** opt-in C production integration; legacy ADSR remains the default.
+3. **Done:** independent per-voice EG-A and EG-B states and parameter sets.
+4. **Done for the first slice:** EG-A is the filter contour and can drive 904A cutoff through CV; EG-B directly controls 902 gain and is exposed as EG2 for VCA CV routing.
+5. **Done in C:** the 904A kernel is behind `m55_904a_init()` / `m55_904a_process()`; the AudioWorklet equivalent remains inline.
+6. **Partial:** pre-wired patch data and validated routes exist; interactive user cable editing and safe graph snapshot updates remain to be built.
+7. **Done at source/host-test level:** preserve the 12 factory assets plus M55 INIT template; schema-1 behavior remains default.
+8. **Partial:** cable compatibility and measurable-route tests exist; graph-capacity/update-safety/UI consistency tests remain.
+9. **Partial:** C and JS tests cover independent contours, amplitude response, release and parity; legato/voice-steal/route-disconnection coverage needs extension.
+10. **Done for the current host engine:** fixed-capacity state and allocation-free render path; target FM-1 CPU/RAM remains unmeasured.
 
 ## Acceptance
 
-- The production C renderer and browser AudioWorklet demonstrably call the 911 primitive in opt-in dual mode; legacy ADSR patches remain on the old path. Schema 2 validates explicit EG-A and EG-B parameter sets.
-- EG-A affects filter response without altering EG-B amplitude behavior.
-- EG-B affects VCA response without altering EG-A filter behavior.
-- Both contours run simultaneously and independently per voice.
-- A user can create, inspect, adjust and remove compatible module connections using the FM-1 controls.
-- A user cable changes the sound measurably; removing it removes only that route's modulation.
-- The display, serialized patch and DSP all describe the same graph.
-- The 12 factory patches remain loadable and regression-tested; the M55 INIT source remains the startup template; four user-save slots are reserved; total runtime presets never exceed 16.
+- **Host-verified:** the production C renderer and browser AudioWorklet call two independent 911-inspired contours in opt-in dual mode; legacy ADSR patches remain on the old path. Schema 2 validates explicit EG-A and EG-B parameter sets.
+- **Host-verified:** EG-A changes filter response independently from EG-B; EG-B changes VCA response independently from EG-A.
+- **Host-verified:** both contours run simultaneously with independent per-voice state.
+- **Not yet implemented:** user-created cable create/inspect/adjust/remove workflow on FM-1 controls.
+- **Partially host-verified:** visible patch cables are checked for measurable effect; graph-editing and removal behavior still need end-to-end UI/DSP tests.
+- **Not yet complete:** the display, serialized patch and DSP need one fully editable shared graph workflow.
+- **Implemented in webplayer:** 12 protected factory slots, four user-save slots and separate M55 INIT working template. Hardware internal-memory persistence and physical verification remain pending.
 - No exact-hardware or physical hardware-validation claim without measurement.
 
 ## Explicitly out of scope for issue #46
