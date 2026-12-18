@@ -4,6 +4,10 @@
 #include <math.h>
 #include <stdio.h>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 static double run_sine(float cutoff, float resonance, float sample_rate) {
     m55_904a_state_t s; m55_904a_init(&s);
     const int n = (int)(sample_rate * 0.25f);
