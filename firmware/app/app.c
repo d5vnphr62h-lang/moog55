@@ -1541,6 +1541,11 @@ static void draw_seq(void)
             cv_text(8, 220, &FONT_XS, "K1 CLOCK K2 GATE K3 ROOT K4 R3 TIME", C_GRAY);
         } else {
             uint8_t r, i;
+            if (seq_playing) {
+                cv_text(8, 48, &FONT_XS, "PLAY STAGE", C_GRAY);
+                int_text((int32_t)seq_play_step + 1, line);
+                cv_text(104, 48, &FONT_B, line, C_HI);
+            }
             for (r = 0; r < 3u; ++r) {
                 const uint32_t y = 62u + (uint32_t)r * 48u;
                 cv_text(8, y, &FONT_XS, r == 0u ? "ROW 1" : r == 1u ? "ROW 2" : "ROW 3",
@@ -1751,6 +1756,8 @@ int app_expect(const char *what, int *got)
         *got = seq_gate_active ? (int)seq_gate_note : -1;
     else if (!strcmp(what, "s960_index"))
         *got = (int)s960_index;
+    else if (!strcmp(what, "s960_play_step"))
+        *got = seq_play_step;
     else if (!strcmp(what, "s960_row"))
         *got = s960_row;
     else if (!strcmp(what, "s960_cursor"))
