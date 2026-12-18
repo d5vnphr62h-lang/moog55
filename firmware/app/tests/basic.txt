@@ -410,6 +410,23 @@ midi USB 80 3C 00
 wait 30
 expect note -1
 
+# Same pitch shared by the physical keyboard and external MIDI remains held until both sources release it.
+key 7 down 100
+midi USB 90 3C 64
+wait 5
+tap ARP
+wait 5
+expect arp_held 1
+key 7 up
+wait 5
+expect arp_held 1
+midi USB 80 3C 00
+wait 5
+expect arp_held 0
+tap ARP
+wait 5
+expect arp_running 0
+
 # The four user slots persist the complete arpeggiator configuration, not just DSP parameters.
 spin PRESET 6
 wait 10
