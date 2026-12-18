@@ -361,6 +361,37 @@ static void test_fixed_delay_line(void)
     assert(max_delay.delay_samples == M55_DELAY_MAX_SAMPLES - 1u);
 }
 
+static void test_schroeder_reverb(void)
+{
+    m55_engine_t dry, wet;
+    m55_patch_t p;
+    setup_vertical_slice(&dry, &p);
+    setup_vertical_slice(&wet, &p);
+    note_on(&dry, 60);
+    note_on(&wet, 60);
+
+    const m55_fx_params_t fx = {
+        .drive = 0.0f, .delay_mix = 0.0f, .delay_time_s = 0.35f,
+        .delay_feedback = 0.0f, .reverb_mix = 1.0f, .reverb_decay_s = 2.0f
+    };
+    assert(m55_engine_try_set_fx(&wet, &fx));
+    float a[8192], b[8192];
+    m55_engine_render_f32(&dry, a, 8192);
+    m55_engine_render_f32(&wet, b, 8192);
+    assert(wet.fx_current.reverb_mix == 1.0f);
+    assert(wet.fx_current.reverb_decay_s == 2.0f);
+    double tail_diff = 0.0, tail_energy = 0.0;
+    for (int i = 1800; i < 8192; ++i) {
+        assert(isfinite(b[i]) && b[i] >= -1.0f && b[i] <= 1.0f);
+        const double d = (double)a[i] - (double)b[i];
+        tail_diff += d * d;
+        tail_energy += (double)b[i] * (double)b[i];
+    }
+    assert(sqrt(tail_diff / (8192.0 - 1800.0)) > 1.0e-5);
+    assert(tail_energy > 1.0e-5);
+    assert(wet.reverb_comb_idx[0] == 8194u);
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -385,6 +416,7 @@ int main(void) {
     test_vertical_slice_note_range_and_cable_removal();
     test_fx_drive_queue_and_waveshaper();
     test_fixed_delay_line();
+    test_schroeder_reverb();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;
