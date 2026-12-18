@@ -41,6 +41,7 @@ static uint8_t edit_mode;
 static uint8_t user_save_ok;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
+static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
 static uint8_t seq_recording;
 static uint8_t seq_playing;
@@ -760,6 +761,7 @@ void app_input_only(void)
 
     if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
         seq_ui_mode = (uint8_t)!seq_ui_mode;
+        ++seq_toggle_count;
         if (seq_ui_mode) { seq_cursor = 0u; text_copy(status_line, sizeof status_line, "SEQ EDIT"); }
         redraw = 1u;
     }
@@ -1043,6 +1045,8 @@ int app_expect(const char *what, int *got)
         *got = user_load_ok;
     else if (!strcmp(what, "seq_ui_mode"))
         *got = seq_ui_mode;
+    else if (!strcmp(what, "seq_toggles"))
+        *got = seq_toggle_count;
     else if (!strcmp(what, "seq_running"))
         *got = seq_playing;
     else if (!strcmp(what, "seq_step"))
