@@ -119,7 +119,7 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.eg_b.decay_s = clamp_finite(p.eg_b.decay_s, 0.0f, 10.0f, 0.2f);
     p.eg_b.sustain = clamp_finite(p.eg_b.sustain, 0.0f, 1.0f, 0.7f);
     p.eg_b.release_s = clamp_finite(p.eg_b.release_s, 0.0f, 10.0f, 0.25f);
-    if (p.vca_env_source == M55_VCA_ENV_DEFAULT || p.vca_env_source < M55_VCA_ENV_DEFAULT || p.vca_env_source > M55_VCA_ENV_NONE) p.vca_env_source = M55_VCA_ENV_EG_B;
+    if (p.vca_env_source == M55_VCA_ENV_DEFAULT || p.vca_env_source > M55_VCA_ENV_NONE) p.vca_env_source = M55_VCA_ENV_EG_B;
     p.vcf_cutoff_hz = clamp_finite(p.vcf_cutoff_hz, 20.0f, 18000.0f, 1000.0f);
     p.vcf_resonance = clamp_finite(p.vcf_resonance, 0.0f, 0.96f, 0.0f);
     p.vca_base_gain = clamp_finite(p.vca_base_gain, 0.0f, 1.0f, 0.0f);
