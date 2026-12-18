@@ -24,6 +24,8 @@ typedef struct {
 
 static m55_engine_t engine PLAT_POOL;
 static float render_buffer[APP_BLOCK] PLAT_POOL;
+static float render_left_buffer[APP_BLOCK] PLAT_POOL;
+static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 static uint8_t midi_output_owners[128][OWNER_BYTES] PLAT_POOL;
 /* MIDI sources are temporarily re-routed through the arpeggiator while it is
@@ -1218,21 +1220,22 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     while (offset < n) {
         const uint32_t count = (n - offset > APP_BLOCK) ? APP_BLOCK : (n - offset);
         uint32_t i;
-        m55_engine_render_f32(&engine, render_buffer, count);
+        m55_engine_render_stereo_f32(&engine, render_left_buffer, render_right_buffer, count);
         for (i = 0; i < count; ++i) {
-            float scaled = render_buffer[i] * gain;
-            int32_t sample;
+            float scaled_left = render_left_buffer[i] * gain;
+            float scaled_right = render_right_buffer[i] * gain;
+            int32_t sample_left, sample_right;
             /* Clamp to the platform's signed 24-bit audio range before conversion. */
-            if (!(scaled == scaled))
-                scaled = 0.0f; /* NaN */
-            if (scaled > 8388607.0f)
-                sample = 8388607;
-            else if (scaled < -8388608.0f)
-                sample = -8388608;
-            else
-                sample = (int32_t)scaled;
-            lr[2u * (offset + i)] = sample;
-            lr[2u * (offset + i) + 1u] = sample;
+            if (!(scaled_left == scaled_left)) scaled_left = 0.0f;
+            if (!(scaled_right == scaled_right)) scaled_right = 0.0f;
+            if (scaled_left > 8388607.0f) sample_left = 8388607;
+            else if (scaled_left < -8388608.0f) sample_left = -8388608;
+            else sample_left = (int32_t)scaled_left;
+            if (scaled_right > 8388607.0f) sample_right = 8388607;
+            else if (scaled_right < -8388608.0f) sample_right = -8388608;
+            else sample_right = (int32_t)scaled_right;
+            lr[2u * (offset + i)] = sample_left;
+            lr[2u * (offset + i) + 1u] = sample_right;
         }
         offset += count;
     }
