@@ -1343,6 +1343,26 @@ int app_expect(const char *what, int *got)
         *got = arp_enabled;
     else if (!strcmp(what, "arp_gate"))
         *got = arp_gate_active;
+    else if (!strcmp(what, "arp_mode"))
+        *got = ui_aux.arp.mode;
+    else if (!strcmp(what, "arp_octaves"))
+        *got = ui_aux.arp.octaves;
+    else if (!strcmp(what, "arp_bpm"))
+        *got = ui_aux.arp.bpm;
+    else if (!strcmp(what, "arp_rate"))
+        *got = ui_aux.arp.rate;
+    else if (!strcmp(what, "arp_gate_percent"))
+        *got = ui_aux.arp.gate_percent;
+    else if (!strcmp(what, "arp_swing"))
+        *got = ui_aux.arp.swing_percent;
+    else if (!strcmp(what, "arp_latch"))
+        *got = ui_aux.arp.latch;
+    else if (!strcmp(what, "arp_held"))
+        *got = arp_order_count;
+    else if (!strcmp(what, "arp_latched"))
+        *got = arp_latched_count;
+    else if (!strcmp(what, "arp_step"))
+        *got = arp_step_index;
     else
         return 0;
     return 1;
