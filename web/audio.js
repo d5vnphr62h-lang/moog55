@@ -3,7 +3,7 @@
  * Chorus / phaser / SEL-reorder of the FM-1 FX page are NOT implemented in this build. */
 'use strict';
 const A = (() => {
-  const a = { ctx: null, node: null, ready: false, meter: { scope: new Float32Array(256), env: [], lfo: 0 }, masterPot: 0.75, fxSig: '' };
+  const a = { ctx: null, node: null, ready: false, meter: { scope: new Float32Array(256), env: [], envA: [], envB: [], lfo: 0 }, masterPot: 0.75, fxSig: '' };
   let nodes = null, irTimer = 0, irDecay = 0;
 
   function makeIR(ctx, decay) {
