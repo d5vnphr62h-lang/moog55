@@ -509,7 +509,7 @@ static void s960_tick(uint32_t now)
 {
     const m55_s960_config_t *s = &ui_aux.s960;
     const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
-    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks, late;
+    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
     uint32_t start_tick;
     float v1, v2, v3, range1, range2, range3, seconds;
     int32_t note;
@@ -557,8 +557,7 @@ static void s960_tick(uint32_t now)
     duration = s960_step_ticks(seconds);
     gate_ticks = (uint32_t)((float)duration * fclamp(s->gate, 0.05f, 1.0f));
     if (gate_ticks < 120000u) gate_ticks = 120000u; /* webplayer's 5 ms minimum gate */
-    late = now - seq_next_tick;
-    (void)late; /* s960_schedule_start performs the wrap-safe lateness calculation. */
+    /* Preserve phase for small jitter; re-anchor after half a stage. */
     start_tick = m55_s960_schedule_start(now, seq_next_tick, duration);
 
     /* Keep the same normalized CV semantics as web/m55-worklet.js and transport.js. */
