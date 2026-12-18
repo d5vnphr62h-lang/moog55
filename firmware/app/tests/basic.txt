@@ -98,6 +98,14 @@ wait 20
 turn K1 1
 wait 30
 expect wave1 3
+# Sequence/arp metadata is part of the same durable user patch record.
+tap SEQ
+wait 20
+tap SEL
+wait 20
+turn K1 7
+wait 30
+expect seq_bpm 107
 tap SAVE
 wait 80
 expect user_saved 1
@@ -109,3 +117,32 @@ wait 40
 expect preset 13
 expect user_loaded 1
 expect wave1 3
+expect seq_bpm 107
+
+# Native 16-step pattern scheduler: ENGINE IN G is a pattern patch, not a 960 patch.
+turn PRESET -6
+wait 40
+expect preset 7
+expect seq_kind 0
+tap SEQ
+wait 20
+tap PLAY
+wait 90
+expect seq_running 1
+expect seq_gate 1
+tap PLAY
+wait 30
+expect seq_running 0
+expect seq_gate 0
+tap SEQ
+wait 20
+
+# 960 factory patches are explicitly gated until the 960 engine is ported.
+turn PRESET 3
+wait 40
+expect preset 10
+tap SEQ
+wait 20
+tap PLAY
+wait 30
+expect seq_running 0
