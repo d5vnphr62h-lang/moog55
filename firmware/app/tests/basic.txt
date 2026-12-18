@@ -84,3 +84,23 @@ expect edit_page 7
 tap EDIT
 wait 30
 expect edit_mode 0
+
+# Four persistent user slots follow the twelve factory patches and INIT.
+# Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
+turn PRESET 13
+wait 40
+expect preset 13
+tap EDIT
+wait 20
+turn K1 1
+wait 30
+expect wave1 3
+tap SAVE
+wait 80
+turn PRESET 1
+wait 30
+expect preset 14
+turn PRESET -1
+wait 40
+expect preset 13
+expect wave1 3
