@@ -529,8 +529,10 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         const float voice_norm = active ? 1.0f / sqrtf((float)active) : 0.0f;
         const float normalized = mix * voice_norm;
         const float dry = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
-        const float dry_left = clamp_finite(mix_left * voice_norm * p->master_gain, -1.0f, 1.0f, 0.0f);
-        const float dry_right = clamp_finite(mix_right * voice_norm * p->master_gain, -1.0f, 1.0f, 0.0f);
+        /* Keep the pre-FX stereo side finite but do not clip L/R independently:
+         * independent clipping breaks the mono fold-down at high poly peaks. */
+        const float dry_left = clamp_finite(mix_left * voice_norm * p->master_gain, -8.0f, 8.0f, 0.0f);
+        const float dry_right = clamp_finite(mix_right * voice_norm * p->master_gain, -8.0f, 8.0f, 0.0f);
         float output = dry;
         if (e->fx_current.drive > 0.0001f) {
             /* 2x linear upsampling into tanh, followed by a 3-tap low-pass
@@ -622,9 +624,13 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         e->last_mono_sample = output;
         if (out) out[frame] = output;
         if (out_left && out_right) {
-            const float centred_fx_return = output - dry;
-            out_left[frame] = clamp_finite(dry_left + centred_fx_return, -1.0f, 1.0f, 0.0f);
-            out_right[frame] = clamp_finite(dry_right + centred_fx_return, -1.0f, 1.0f, 0.0f);
+            /* Preserve the mono API exactly after the shared mono FX return.
+             * Limit only the stereo side as the centre approaches full scale. */
+            const float side = 0.5f * (dry_right - dry_left);
+            const float side_limit = 1.0f - fabsf(output);
+            const float bounded_side = clamp_finite(side, -side_limit, side_limit, 0.0f);
+            out_left[frame] = output - bounded_side;
+            out_right[frame] = output + bounded_side;
         }
     }
 }
