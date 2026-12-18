@@ -15,9 +15,9 @@ function emit() {
 }
 emit();
 e.noteOn(60, 100, 'parity-owner');
-for (let i=0;i<4800;i++) emit();
+for (let i=0;i<16000;i++) emit();
 e.noteOff(60, 'parity-owner');
-for (let i=0;i<2400;i++) emit();
+for (let i=0;i<7200;i++) emit();
 const expected = fs.readFileSync('build/c_911.txt', 'utf8').trim().split(/\r?\n/).map(line => line.trim().split(/\s+/).map(Number));
 if (expected.length !== actual.length) throw new Error('sample count differs: C=' + expected.length + ' JS=' + actual.length);
 let maxError = 0;
