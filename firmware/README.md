@@ -37,10 +37,12 @@ The exact output name is determined by the pinned builder. Do not flash a packag
 - USB, BLE and TRS MIDI input into the M55 renderer.
 - Per-source/channel/note ownership to avoid duplicate and stuck notes when inputs overlap.
 - Twelve factory patches generated from the canonical `patches/01..12` JSON bank, plus a separate INIT working buffer on HOME. The 12 factory sounds retain their oscillator, noise, LFO, ADSR, filter, VCA, glide and supported cable settings. The target currently forces mono pending PI32v2 timing measurements.
-- MASTER level, octave shift, panic/release and 240×240 status feedback.
+- MASTER level, octave shift, panic/release and 240×240 parameter/status feedback.
+- Physical parameter editor: EDIT toggles K1–K4; SEL cycles VCO1/2/3, MIX, VCF, EG, LFO and VCA/OUT; ENV/LFO/GLO jump to their pages. FX reports that effects are not ported. All edits use a main-loop-owned patch mirror and the engine's SPSC patch queue.
+- Four persistent user slots after the 12 factory patches and INIT. Empty user slots start from the INIT template; SAVE while a USER slot is selected stores it in its own fm1-base A/B object. The first three object IDs (settings, panel, BLE) are unchanged; the four user objects use bases 0x97000, 0x99000, 0x9B000 and 0x9D000. Records use magic M5UP/schema 1/patch-size validation; fm1-base provides CRC and torn-write-safe A/B commits.
 - USB audio input/output and BLE-MIDI enabled; BLE uses fm1-base's own MPL-2.0 stack without a pairing prompt (iOS/macOS can connect), not the GPL Felucca code or JieLi's closed Bluetooth libraries.
 
-The agreed production bank remains 12 protected factory slots + four user slots, with INIT as a separate working buffer. The 12 factory slots and INIT are now selectable in the firmware. Four user slots, versioned patch persistence, and full edit controls are not yet implemented.
+The agreed bank is now represented in firmware: 12 protected factory slots + four persistent user slots, with INIT as a separate RAM working buffer. The preset encoder cycles all 17 positions. Full patch-name editing/deletion, complete cable graph editing, fine tuning and macro parity remain outstanding.
 
 ## Concurrency and target assumptions
 
@@ -52,10 +54,10 @@ The main loop is the sole producer of the M55 event and patch queues; the audio 
 
 ## Explicit non-claims
 
-- **Target build passed** on the current firmware source in [Actions run 50333872148](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50333872148), PR source head `c97cc7336e94a96e74e9cf10b56ad48be00d6fe2`.
-- Development package identity: `FM-1_1200`; file size 616,895 bytes; SHA-256: `a29caee6ec3cd8dee8f544ae7627464e684a53e3636aede1e8b0490b5c39c717`.
-- [Download the verified Actions artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50333872148/artifacts/17244135811). The ZIP includes the `.fwsc`, `firmware.json`, SHA-256 manifest, size report and target disassembly. ZIP size: 646,607 bytes; ZIP SHA-256: `f48656946ace7491c07e26d54ce47d0666e47b71def4193611743af80127a8e8`.
-- The current target build includes the 12 factory patches and separate INIT buffer. It proves compilation and packaging only; it does not prove a successful flash, boot, audio performance, USB/BLE operation, or GarageBand routing.
+- **Latest target build passed** on the editor + user-patch source in [Actions run 50343857430](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857430).
+- Development package identity: `FM-1_1200`; `m55pocket.fwsc` SHA-256: `70081a001d1e0e35f2011a5c5c4a52fded0f4ba6f268a634cbbc2951b85cee3f`.
+- [Download the latest development artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857430/artifacts/17247312688). Artifact ID `17247312688`; ZIP size 668,499 bytes; ZIP SHA-256 `48c36b3d2801a6125a336c840baff53341ce629e43852783a9fb32f4c5550cbe`.
+- The current target build includes the 12 factory patches, separate INIT buffer, K1–K4 parameter pages and four user-patch storage objects. It proves compilation and packaging only; it does not prove physical flash writes, reboot persistence, boot, audio performance, USB/BLE operation, or GarageBand routing.
 - **Do not flash yet** until the physical FM-1 reports the matching identity `FM-1_1200`, a full-flash backup exists, and a recovery path is confirmed.
 - The target package's `firmware.json` is intentionally incomplete (author, licence, install, repository and screenshot metadata are not set); the release builder refuses this metadata state. This is a private development artifact, not a distributable release.
 - The build enables USB MIDI, USB audio IN/OUT and BLE-MIDI peripheral operation. BLE central mode, Bluetooth audio, USB MIDI host and CPU2 are not built.
@@ -66,10 +68,10 @@ The main loop is the sole producer of the M55 event and patch queues; the audio 
 
 ## Current validation result
 
-The pinned fm1-base host build and scripted firmware acceptance test passed in [Actions run 50332395946](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50332395946). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The complete C/JavaScript host suite and standalone bundle parity passed in [Actions run 50332395943](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50332395943). The earlier host simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
+The pinned fm1-base host build and scripted firmware acceptance passed in [Actions run 50343857413](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857413). It verifies key/MIDI ownership, 12 factory patches + INIT, parameter editor lock/pages/encoder edits, and USER 1 save/reload after switching slots. The complete C/JavaScript host suite and standalone bundle parity passed in [Actions run 50343865199](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343865199). The earlier host simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
 
-The PI32v2 target package passed in [Actions run 50333872148](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50333872148); the firmware source has not changed since that package was built (later commits are documentation/workflow-only). Linker report: app image 141,516 / 581,564 bytes; RAM 37,724 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes. These are build-time size figures, not a measured runtime CPU/audio budget. Target render timing on physical hardware, boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
+The PI32v2 target package passed in [Actions run 50343857430](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50343857430). Linker report: app image 146,784 / 581,564 bytes; RAM 38,076 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes. These are build-time size figures, not a measured runtime CPU/audio budget. Target render timing on physical hardware, boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
 
 ## Device build workflow
 
-The **M55 FM-1 host validation** workflow runs the host simulator and scripted firmware tests automatically for firmware / DSP changes. The separate **M55 FM-1 target package** workflow is manual-only; it uses the pinned JieLi compiler + AC79 package files and uploads a development `.fwsc`, SHA-256 manifest, metadata, size report and target disassembly. Neither workflow flashes the device. The target package is a development candidate only; the metadata intentionally does not claim a distributable licence while the repository's root licence decision is unresolved.
+The **M55 FM-1 host validation** workflow runs the host simulator and scripted firmware tests automatically for firmware / DSP changes. The separate **M55 FM-1 target package** workflow runs on changes to `firmware/**` and `engine-c/**` on this feature branch, and can also be started manually; it uses the pinned JieLi compiler + AC79 package files and uploads a development `.fwsc`, SHA-256 manifest, metadata, size report and target disassembly. Neither workflow flashes the device. The target package is a development candidate only; the metadata intentionally does not claim a distributable licence while the repository's root licence decision is unresolved.
