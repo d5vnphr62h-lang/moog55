@@ -2,7 +2,7 @@
 **Project:** Moog System 55 / M-VAVE FM-1 Pocket emulator  
 **Repository:** https://github.com/d5vnphr62h-lang/moog55  
 **Auditbasis:** branch `claude/fm1link-autoselect-platform-2026-12-18`  
-**Auditcommit:** `364317a0dd01d510ba4a171ffc3db83e0f87aaec`  
+**Auditcommit:** `bb96b3f1ee237ecb6d50cf4c32fce225c74c8617`  
 **Pull request:** #54 (Draft, niet gemerged)  
 **Basisbranch:** `main` — laat deze ongemoeid.
 
@@ -150,3 +150,8 @@ Lever één auditrapport met:
 - Als iets niet reproduceerbaar is, label het NOT VERIFIED en beschrijf waarom.
 
 **Doel:** een bruikbare, onafhankelijke technische second opinion die de eigenaar kan gebruiken om de volgende ontwikkelstappen te prioriteren.
+
+
+## Addendum — audit baseline and follow-up
+
+The pinned baseline for the independent audit was PR #54 head `bb96b3f1ee237ecb6d50cf4c32fce225c74c8617`. The earlier SHA in this brief was a stale intermediate branch commit and must not be used as the audit baseline. A subsequent integrator follow-up moves MIDI port-name escaping to the UI rendering boundary: `web/fm1link.js` retains raw port names; `web/ui.js` escapes dynamic labels at HTML sinks; `tests/fm1link.integration.test.js` asserts the raw-data contract and log escaping; `dist/m55-pocket.html` is synchronized. Please audit the follow-up commit separately from the pinned baseline and check for other dynamic HTML sinks.
