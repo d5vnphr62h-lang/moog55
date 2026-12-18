@@ -37,5 +37,7 @@ jobs:
             firmware/app/build/*.fwsc
             firmware/app/build/firmware.json
             firmware/app/build/M55-Pocket-SHA256SUMS.txt
+            firmware/app/build/sizes.json
+            firmware/app/build/m55pocket.dis
           if-no-files-found: error
           retention-days: 14
