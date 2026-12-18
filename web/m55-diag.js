@@ -109,7 +109,7 @@
       link[method] = function() {
         const result = original.apply(this, arguments);
         if (result && typeof result.then === 'function') return result.then(value => {
-          inspectMIDI(); pushEvent('diag', 'fm1link_' + method, { ok: value && value.ok, reason: value && value.reason }); return value;
+          inspectMIDI(); pushEvent('diag', 'fm1link_' + method, { ok: value && value.ok, reason: value && value.reason, autoSelected: Boolean(value && value.autoSelected), inputCount: value && Array.isArray(value.ports) ? value.ports.length : undefined, outputCount: value && Array.isArray(value.outputs) ? value.outputs.length : undefined }); return value;
         }, error => { pushEvent('error', 'fm1link_' + method + '_failed', { error: safe(error) }); throw error; });
         inspectMIDI(); pushEvent('diag', 'fm1link_' + method, {}); return result;
       };
