@@ -270,6 +270,38 @@ static void test_vertical_slice_note_range_and_cable_removal(void) {
     assert(sqrt(restored_diff / 1024.0) < 1.0e-8); /* Removing the cable restores the no-cable route. */
 }
 
+
+static void test_dual_911_production_voice_path(void) {
+    m55_engine_t dual; m55_engine_init(&dual, 48000.0f);
+    m55_patch_t p = dual.current_patch;
+    p.poly_mode = false;
+    p.env_model = M55_ENV_MODEL_DUAL_911;
+    p.eg_a = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.05f, .decay_s=0.0f, .sustain=1.0f, .release_s=0.10f };
+    p.eg_b = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.20f, .decay_s=0.0f, .sustain=0.5f, .release_s=0.20f };
+    p.vca_base_gain = 1.0f; p.vca_exponential = false;
+    p.cable_count = 2;
+    p.cables[0] = (m55_cable_t){ M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.75f, true };
+    p.cables[1] = (m55_cable_t){ M55_SRC_EG2_OUT, M55_DST_VCA_GAIN, M55_SIG_CV, 0.25f, true };
+    assert(m55_cable_compatible(M55_SRC_EG2_OUT, M55_DST_VCA_GAIN, M55_SIG_CV));
+    assert(m55_engine_try_set_patch(&dual, &p)); render(&dual, 1);
+    note_on(&dual, 60);
+    render(&dual, 4800); /* 100 ms: EG-A is complete; EG-B is halfway through its 200 ms attack. */
+    assert(dual.voices[0].eg_a_level > 0.999f);
+    assert(dual.voices[0].eg_b_level > 0.49f && dual.voices[0].eg_b_level < 0.51f);
+    assert(dual.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(dual.voices[0].eg_b_state.stage == M55_911_ATTACK);
+    note_off(&dual, 60); render(&dual, 2400);
+    assert(dual.voices[0].eg_a_level > dual.voices[0].eg_b_level);
+    assert(!dual.voices[0].gate);
+
+    /* Schema-1/default patches remain on the original ADSR code path. */
+    m55_engine_t legacy; m55_engine_init(&legacy, 48000.0f);
+    assert(legacy.current_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR);
+    note_on(&legacy, 60); render(&legacy, 4800);
+    assert(legacy.voices[0].env_level > 0.80f);
+    assert(legacy.voices[0].eg_a_state.stage == M55_911_IDLE);
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -292,6 +324,7 @@ int main(void) {
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
+    test_dual_911_production_voice_path();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;
