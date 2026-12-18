@@ -86,3 +86,19 @@ Return a structured audit and implementation report with:
 8. Branch name, base SHA, final head SHA, commit list, and whether the branch is clean.
 
 Do not return a generic restatement of the prior audit. Inspect the current repository and show concrete evidence. Report every modification, including files changed and tests run. If a proposed change is unsafe or cannot be proven, leave it unchanged and explain why.
+
+
+ADDENDUM — OWNER-SUPPLIED PR #54 AUDIT (2026-12-18)
+
+The owner supplied an independent static audit of PR #54 pinned at bb96b3f1ee237ecb6d50cf4c32fce225c74c8617. Re-check the audit claims against the actual pinned source and the current PR head; do not assume the report's line-level claims are correct.
+
+Important correction already established by source inspection: at the pinned PR head, web/fm1link.js stores HTML-escaped port names, while web/ui.js concatenates p.name/o.name without calling escapeHTML a second time. Therefore the report's claimed *double* escaping is not present at that pinned revision. The integrator has nevertheless moved to a cleaner raw-data/render-sink boundary on the PR branch: raw names in FM1LINK state, escaping in UI options and output list, malicious-name integration assertions, and synchronized dist bundle. Current PR head at the time of this addendum: 713e0b5058c3acff9774fc9e2ce48fe84946832c; CI run #244 (50251528076) passed. Do not edit PR #54; independently inspect the follow-up and verify all HTML sinks and generated-bundle parity.
+
+The owner-supplied audit's other observations need separate classification:
+- requestMIDIAccess({sysex:false}) is deliberate for the ordinary Web MIDI adapter; the docs state no SysEx is requested and no RemoteFM1 SysEx/screen/LED packet implementation is claimed. Verify this remains accurately documented.
+- RESYNC is an architecture proposal in docs/FM1_EVENT_ROUTING.md, not a feature. Do not claim it exists.
+- tests/run_all.sh is fully present on the current candidate branch. It uses set -eu; the two filter sweeps were changed to separate compiler execution from result counting (awk), so compiler/runtime failures cannot be swallowed by grep's no-match exit status. The legacy dsp-c C++17 header syntax check is now gating after a conditional atomic typedef was added; still flag the non-portable C/C++ atomic object-layout ABI as an open caveat.
+- Playwright is explicitly optional and currently absent on the hosted runner; report UI smoke as SKIPPED, not PASS.
+- The current PR #54 head and CI run should be queried live before finalising the report; the pinned baseline and subsequent follow-up must be distinguished.
+
+Your branch remains gemini/audit-fixes-2026-12-18, based on the then-current work/audit-runner-validation branch head. Do not alter the PR #54 branch, the ChatGPT work branch, main, or any open PR. Include this addendum's correction in your findings/change ledger.
