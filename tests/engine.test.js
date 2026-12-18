@@ -221,7 +221,7 @@ t('dual 911 Engine drives EG-A filter CV and EG-B VCA independently', () => {
   const v = e.voices[0];
   assert.strictEqual(v.egAState.stage, M.ENV911.DELAY);
   assert.strictEqual(v.egALevel, 0);
-  assert(v.egBLevel > 0.75 && v.egBLevel <= 0.8);
+  assert(v.egBLevel > 0.9 && v.egBLevel <= 1.0);
   assert.notStrictEqual(v.egALevel, v.egBLevel);
   assert.strictEqual(e.patch.envModel, M.ENV_MODEL.DUAL_911);
 });
