@@ -271,7 +271,8 @@ const M55 = (() => {
         }
       }
       const v = this.voices[idx];
-      const voiceIdle = p.envModel === 1 ? v.egA.stage === ENV911.IDLE && v.egB.stage === ENV911.IDLE : v.stage === ENV.IDLE;\n      if (voiceIdle) { v.s = [0, 0, 0, 0]; v.fbPrev = v.inPrev = v.outPrev = 0; v.phase = [0, 0, 0]; v.prevOsc = [0, 0, 0]; v.envLevel = 0; }
+      const voiceIdle = p.envModel === 1 ? v.egA.stage === ENV911.IDLE && v.egB.stage === ENV911.IDLE : v.stage === ENV.IDLE;
+      if (voiceIdle) { v.s = [0, 0, 0, 0]; v.fbPrev = v.inPrev = v.outPrev = 0; v.phase = [0, 0, 0]; v.prevOsc = [0, 0, 0]; v.envLevel = 0; }
       /* D3: do not reset envLevel when stealing/retriggering */
       /* glide (portamento): mono glides from the last pitch, poly only when a voice is stolen */
       if (!(p.glide > 0) || !v.pitchSet || (p.poly && voiceIdle)) v.pitch = note;
