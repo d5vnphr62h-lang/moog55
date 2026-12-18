@@ -813,6 +813,7 @@ const M55 = (() => {
       v.pitchSet = true;
       v.note = note; v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
       if (p.envModel === ENV_MODEL.DUAL_911 && wasIdle) { v.egAState = new911State(); v.egBState = new911State(); v.egALevel = v.egBLevel = 0; }
+      if (p.envModel === ENV_MODEL.DUAL_911) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
     }
@@ -1315,6 +1316,7 @@ const M55 = (() => {
       v.pitchSet = true;
       v.note = note; v.vel = velocity / 127; v.gate = true; v.stage = ENV.ATTACK; v.relStart = 0;
       if (p.envModel === ENV_MODEL.DUAL_911 && wasIdle) { v.egAState = new911State(); v.egBState = new911State(); v.egALevel = v.egBLevel = 0; }
+      if (p.envModel === ENV_MODEL.DUAL_911) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
     }
