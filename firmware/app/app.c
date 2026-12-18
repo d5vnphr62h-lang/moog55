@@ -2,6 +2,7 @@
  * The M55 renderer remains canonical in ../../engine-c and is synchronized at build time. */
 #include "app.h"
 #include "m55_dsp.h"
+#include "factory_patches.h"
 #include "touch.h"
 #include <string.h>
 
@@ -35,8 +36,11 @@ static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
 
-static const char *const PRESET_NAMES[4] = {
-    "M55 INIT", "LEAD", "BASS", "SOFT PAD"
+static const char *const PRESET_NAMES[M55_TOTAL_BUILTIN_PATCHES] = {
+    "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
+    "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G",
+    "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ",
+    "M55 INIT"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
@@ -158,49 +162,6 @@ static void panic_audio_thread(void)
     }
 }
 
-static m55_patch_t make_preset(uint8_t index)
-{
-    m55_patch_t p = base_patch;
-    p.poly_mode = false; /* conservative first target budget; raise after physical CPU measurements */
-    p.master_gain = 0.75f;
-    if (index == 1u) {
-        text_copy(p.name, sizeof p.name, "M55_LEAD");
-        p.vco_wave[0] = M55_WAVE_SAW;
-        p.vco_wave[1] = M55_WAVE_SAW;
-        p.vco_wave[2] = M55_WAVE_SINE;
-        p.mix[0] = 1.0f; p.mix[1] = 0.45f; p.mix[2] = 0.12f;
-        p.vcf_cutoff_hz = 3100.0f; p.vcf_resonance = 0.18f;
-        p.env_attack_s = 0.006f; p.env_decay_s = 0.22f; p.env_sustain = 0.58f; p.env_release_s = 0.22f;
-    } else if (index == 2u) {
-        text_copy(p.name, sizeof p.name, "M55_BASS");
-        p.vco_wave[0] = M55_WAVE_RECT;
-        p.vco_wave[1] = M55_WAVE_SAW;
-        p.vco_wave[2] = M55_WAVE_SINE;
-        p.mix[0] = 1.0f; p.mix[1] = 0.22f; p.mix[2] = 0.0f;
-        p.octave_shift = -1;
-        p.vcf_cutoff_hz = 760.0f; p.vcf_resonance = 0.32f;
-        p.env_attack_s = 0.004f; p.env_decay_s = 0.18f; p.env_sustain = 0.48f; p.env_release_s = 0.14f;
-    } else if (index == 3u) {
-        text_copy(p.name, sizeof p.name, "M55_PAD");
-        p.vco_wave[0] = M55_WAVE_TRIANGLE;
-        p.vco_wave[1] = M55_WAVE_SINE;
-        p.vco_wave[2] = M55_WAVE_SINE;
-        p.mix[0] = 0.72f; p.mix[1] = 0.52f; p.mix[2] = 0.22f;
-        p.vcf_cutoff_hz = 1450.0f; p.vcf_resonance = 0.10f;
-        p.env_attack_s = 0.42f; p.env_decay_s = 0.55f; p.env_sustain = 0.82f; p.env_release_s = 1.2f;
-    } else {
-        text_copy(p.name, sizeof p.name, "M55_INIT");
-        p.vco_wave[0] = M55_WAVE_SAW;
-        p.vco_wave[1] = M55_WAVE_TRIANGLE;
-        p.vco_wave[2] = M55_WAVE_SINE;
-        p.mix[0] = p.mix[1] = p.mix[2] = 1.0f;
-        p.octave_shift = 0;
-        p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f;
-        p.env_attack_s = 0.01f; p.env_decay_s = 0.20f; p.env_sustain = 0.70f; p.env_release_s = 0.25f;
-    }
-    return p;
-}
-
 static void select_preset(int index, int initial)
 {
     while (index < 0) index += 4;
@@ -222,7 +183,7 @@ static void select_preset(int index, int initial)
 static void settings_load(void)
 {
     if (plat_store_load(OBJ_SETTINGS, &settings, sizeof settings) != (int)sizeof settings ||
-        settings.magic != SETTINGS_MAGIC || settings.octave < -2 || settings.octave > 2 || settings.preset > 3u) {
+        settings.magic != SETTINGS_MAGIC || settings.octave < -2 || settings.octave > 2 || settings.preset >= M55_TOTAL_BUILTIN_PATCHES) {
         memset(&settings, 0, sizeof settings);
         settings.magic = SETTINGS_MAGIC;
     }
@@ -402,7 +363,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME)))
-        select_preset(0, 0);
+        select_preset((int)M55_INIT_PATCH_INDEX, 0);
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         settings_save();
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
