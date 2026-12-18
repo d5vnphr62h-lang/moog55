@@ -187,6 +187,7 @@ tap SEQ
 wait 10
 key 8 up
 wait 30
+expect arp_held 0
 
 # Arpeggiator mode/range/timing controls clamp to valid limits and persist in the active patch.
 tap ARP
