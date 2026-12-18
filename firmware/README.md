@@ -82,3 +82,7 @@ These are build-time size figures, not a measured runtime CPU/audio budget. No P
 ## Device build workflow
 
 The **M55 FM-1 host validation** workflow runs the host simulator and scripted firmware tests automatically for firmware / DSP changes. The separate **M55 FM-1 target package** workflow runs on changes to `firmware/**` and `engine-c/**` on this feature branch, and can also be started manually; it uses the pinned JieLi compiler + AC79 package files and uploads a development `.fwsc`, SHA-256 manifest, metadata, size report and target disassembly. Neither workflow flashes the device. The target package is a development candidate only; the metadata intentionally does not claim a distributable licence while the repository's root licence decision is unresolved.
+
+## Stereo renderer phase 1 — target package validation
+
+The additive stereo renderer and FM-1 left/right output path compile in the pinned PI32v2 target package. [Target package run #123](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50384280228) passed. Static report: image 176,464 bytes; RAM .data+.bss 40,076 / 98,304 bytes; pool 226,828 / 344,064 bytes (117,236 bytes remaining); RAM text 3,752 / 32,768 bytes. Firmware SHA-256: `32e539fc9f2e7a6981bae3f6afd56da1acd53a2f9386f5a8505312b4075e518f`. This is compile/package validation only, not a PI32v2 render-time or physical stereo test. The stock preset loader still forces mono until target CPU timing is measured.
