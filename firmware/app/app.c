@@ -164,9 +164,11 @@ static void panic_audio_thread(void)
 
 static void select_preset(int index, int initial)
 {
-    while (index < 0) index += 4;
-    index %= 4;
-    m55_patch_t p = make_preset((uint8_t)index);
+    while (index < 0) index += (int)M55_TOTAL_BUILTIN_PATCHES;
+    index %= (int)M55_TOTAL_BUILTIN_PATCHES;
+    m55_patch_t p;
+    if ((unsigned)index == M55_INIT_PATCH_INDEX) p = base_patch;
+    else if (!m55_factory_patch_get((unsigned)index, &p)) return;
     if (initial) {
         engine.current_patch = p;
     } else if (m55_engine_try_set_patch(&engine, &p)) {
