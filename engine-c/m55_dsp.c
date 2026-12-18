@@ -345,7 +345,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
             float source = 0.0f;
             if (cable->src == M55_SRC_EG1_OUT) source = eg0;
             else if (cable->src == M55_SRC_LFO_OUT) source = e->lfo_prev_sample;
-            else if (cable->src == M55_SRC_VCF_OUT) source = e->voices[0].vcf_out_prev;
+            else if (cable->src == M55_SRC_VCF_OUT) source = e->voices[0].vcf.output_prev;
             else if (cable->src == M55_SRC_TRIG1) source = e->voices[0].trig_samples_rem ? 1.0f : 0.0f;
             else if (cable->src == M55_SRC_EXT1) source = e->ext[0];
             else if (cable->src == M55_SRC_EXT2) source = e->ext[1];
@@ -396,7 +396,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                     case M55_SRC_EG1_OUT: source = eg_a; break;
                     case M55_SRC_EG2_OUT: source = eg_b; break;
                     case M55_SRC_NOISE: source = noise; break;
-                    case M55_SRC_VCF_OUT: source = v->vcf_out_prev; break;
+                    case M55_SRC_VCF_OUT: source = v->vcf.output_prev; break;
                     case M55_SRC_TRIG1: source = trigger; break;
                     case M55_SRC_EXT1: source = e->ext[0]; break;
                     case M55_SRC_EXT2: source = e->ext[1]; break;
