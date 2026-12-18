@@ -540,6 +540,7 @@ static void arp_remove_held(uint8_t note)
 static void arp_start(void)
 {
     uint32_t k;
+    if (seq_playing) seq_stop();
     arp_enabled = 1u;
     arp_settings_page = 0u;
     arp_order_count = 0u;
@@ -656,7 +657,11 @@ static void arp_input(void)
     int32_t turns;
     static const char *const modes[M55_ARP_MODE_COUNT] = { "UP", "DOWN", "INCL", "EXCL", "RAND", "ORDER", "REPEAT" };
     turns = plat_enc(EN_ALGO);
-    if (turns) ui_aux.arp.mode = (uint8_t)(((int32_t)ui_aux.arp.mode + turns + M55_ARP_MODE_COUNT) % M55_ARP_MODE_COUNT);
+    if (turns) {
+        int32_t next = ((int32_t)ui_aux.arp.mode + turns) % M55_ARP_MODE_COUNT;
+        if (next < 0) next += M55_ARP_MODE_COUNT;
+        ui_aux.arp.mode = (uint8_t)next;
+    }
     turns = plat_enc(EN_SELECT);
     if (turns) ui_aux.arp.octaves = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
     if (arp_settings_page) {
@@ -821,11 +826,17 @@ static void change_octave(int delta)
         if (keys_prev & (1u << k)) {
             const uint8_t old_note = key_note[k];
             const uint8_t new_note = (uint8_t)(53 + k + 12 * next);
-            owner_change(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
-            send_owned_key_midi(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
             key_note[k] = new_note;
-            owner_change(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, key_velocity[k]);
-            send_owned_key_midi(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), key_velocity[k], 1);
+            if (arp_enabled) {
+                uint32_t i;
+                for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == old_note) arp_order[i] = new_note;
+                for (i = 0; i < arp_latched_count; ++i) if (arp_latched[i] == old_note) arp_latched[i] = new_note;
+            } else {
+                owner_change(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
+                send_owned_key_midi(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
+                owner_change(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, key_velocity[k]);
+                send_owned_key_midi(new_note, (uint8_t)(OWNER_LOCAL_BASE + k), key_velocity[k], 1);
+            }
         }
     }
     octave_shift = (int8_t)next;
