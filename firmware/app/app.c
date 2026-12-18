@@ -1747,6 +1747,8 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.seq.kind;
     else if (!strcmp(what, "s960_running"))
         *got = seq_playing && ui_aux.seq.kind == M55_SEQ_960;
+    else if (!strcmp(what, "s960_note"))
+        *got = seq_gate_active ? (int)seq_gate_note : -1;
     else if (!strcmp(what, "s960_index"))
         *got = (int)s960_index;
     else if (!strcmp(what, "s960_row"))
