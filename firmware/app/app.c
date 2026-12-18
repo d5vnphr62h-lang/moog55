@@ -54,6 +54,8 @@ static uint8_t seq_playing;
 static uint8_t seq_cursor;
 static uint8_t seq_play_step;
 static uint8_t seq_gate_active;
+static uint8_t s960_row, s960_cursor, s960_stop_after_gate;
+static uint32_t s960_index;
 static uint8_t seq_gate_note;
 static uint32_t seq_next_tick;
 static uint32_t seq_gate_off_tick;
@@ -123,6 +125,20 @@ static int take_audio_panic(void)
     panic_pending = 0u;
     plat_unlock(irq);
     return pending != 0u;
+}
+
+
+static int queue_external_cv(uint8_t index, float value)
+{
+    m55_event_t event;
+    if (index > 1u) return 0;
+    memset(&event, 0, sizeof event);
+    event.type = M55_EVT_EXT;
+    event.param_id = index;
+    event.value = value < -1.0f ? -1.0f : value > 1.0f ? 1.0f : value;
+    if (m55_engine_push_event(&engine, event)) return 1;
+    request_audio_panic();
+    return 0;
 }
 
 static int queue_note(uint8_t note, uint8_t velocity, int on)
@@ -428,6 +444,11 @@ static void arp_stop(void);
 static void seq_stop(void)
 {
     seq_release_note();
+    if (ui_aux.seq.kind == M55_SEQ_960) {
+        (void)queue_external_cv(0u, 0.0f);
+        (void)queue_external_cv(1u, 0.0f);
+    }
+    s960_stop_after_gate = 0u;
     seq_playing = 0u;
     seq_recording = 0u;
     redraw = 1u;
@@ -436,17 +457,129 @@ static void seq_stop(void)
 static void seq_start(void)
 {
     if (arp_enabled) arp_stop();
-    if (ui_aux.seq.kind == M55_SEQ_960) {
-        text_copy(status_line, sizeof status_line, "960 NOT PORTED");
-        redraw = 1u;
-        return;
-    }
     seq_playing = 1u;
     seq_play_step = 0u;
     seq_cursor = 0u;
+    s960_index = 0u;
+    s960_stop_after_gate = 0u;
     seq_next_tick = seq_clock_ticks() + 480000u; /* 20 ms count-in */
+    if (ui_aux.seq.kind == M55_SEQ_960) {
+        text_copy(status_line, sizeof status_line, "MOOG 960 PLAY");
+        redraw = 1u;
+        return;
+    }
     seq_gate_active = 0u;
     text_copy(status_line, sizeof status_line, "PATTERN PLAY");
+    redraw = 1u;
+}
+
+
+/* The webplayer's 960 contract is the reference:
+ * chain 1/2/3 walks row 1, then row 2, then row 3 as pitch;
+ * rows 2 and 3 also feed the engine's two internal CV buses.
+ * SKIP consumes no clock time; STOP plays its gate then halts.
+ */
+static float s960_time_factor(float normalized)
+{
+    /* 2^(1-2*x), linearly interpolated from a bounded table. No libm in target. */
+    static const float factor[17] = {
+        2.000000f, 1.834008f, 1.681793f, 1.542211f, 1.414214f,
+        1.296840f, 1.189207f, 1.090508f, 1.000000f, 0.917004f,
+        0.840896f, 0.771105f, 0.707107f, 0.648420f, 0.594604f,
+        0.545254f, 0.500000f
+    };
+    float x = normalized < 0.0f ? 0.0f : normalized > 1.0f ? 1.0f : normalized;
+    float scaled = x * 16.0f;
+    uint32_t i = (uint32_t)scaled;
+    if (i >= 16u) return factor[16];
+    return factor[i] + (factor[i + 1u] - factor[i]) * (scaled - (float)i);
+}
+
+static uint32_t s960_step_ticks(float seconds)
+{
+    float ticks = seconds * 24000000.0f;
+    if (ticks < 120000u) ticks = 120000u;       /* 5 ms minimum */
+    if (ticks > 480000000.0f) ticks = 480000000.0f; /* 20 s maximum */
+    return (uint32_t)ticks;
+}
+
+static void s960_tick(uint32_t now)
+{
+    const m55_s960_config_t *s = &ui_aux.s960;
+    const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
+    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
+    uint32_t start_tick;
+    float v1, v2, v3, range1, range2, range3, seconds;
+    int32_t note;
+    if (seq_gate_active && tick_due(now, seq_gate_off_tick)) {
+        seq_release_note();
+        if (s960_stop_after_gate) {
+            s960_stop_after_gate = 0u;
+            seq_playing = 0u;
+            (void)queue_external_cv(0u, 0.0f);
+            (void)queue_external_cv(1u, 0.0f);
+            text_copy(status_line, sizeof status_line, "960 STOP STAGE");
+            redraw = 1u;
+            return;
+        }
+    }
+    if (!tick_due(now, seq_next_tick)) return;
+
+    while (skipped < count && s->stage[s960_index % 8u] == 1u) {
+        s960_index = (s960_index + 1u) % count;
+        ++skipped;
+    }
+    if (skipped >= count) {
+        seq_stop();
+        text_copy(status_line, sizeof status_line, "960 ALL SKIPPED");
+        redraw = 1u;
+        return;
+    }
+
+    pos = s960_index % count;
+    col = pos % 8u;
+    row = pos / 8u;
+    v1 = s->rows[row][col];
+    v2 = s->rows[1][col];
+    v3 = s->rows[2][col];
+    range1 = s->ranges[row];
+    range2 = s->ranges[1];
+    range3 = s->ranges[2];
+    if (range1 < 0.1f) range1 = 2.0f;
+    if (range2 < 0.1f) range2 = 2.0f;
+    if (range3 < 0.1f) range3 = 2.0f;
+
+    seconds = 1.0f / fclamp(s->clock, 0.1f, 20.0f);
+    if (s->row3_time)
+        seconds *= s960_time_factor(v3 / range3);
+    duration = s960_step_ticks(seconds);
+    gate_ticks = (uint32_t)((float)duration * fclamp(s->gate, 0.05f, 1.0f));
+    start_tick = seq_next_tick;
+
+    /* Keep the same normalized CV semantics as web/m55-worklet.js and transport.js. */
+    if (!queue_external_cv(0u, v2 / range2) || !queue_external_cv(1u, v3 / range3)) {
+        text_copy(status_line, sizeof status_line, "960 CV QUEUE FULL");
+        seq_stop();
+        return;
+    }
+
+    note = (int32_t)s->root + (int32_t)(12.0f * v1 + 0.5f);
+    note = clamp(note, 0, 127);
+    seq_release_note();
+    if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, 100u)) {
+        seq_gate_note = (uint8_t)note;
+        seq_gate_active = 1u;
+        send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 100u, 1);
+        seq_gate_off_tick = start_tick + gate_ticks;
+    } else {
+        text_copy(status_line, sizeof status_line, "960 NOTE QUEUE FULL");
+    }
+
+    seq_cursor = (uint8_t)col;
+    seq_play_step = (uint8_t)pos;
+    s960_stop_after_gate = s->stage[col] == 2u ? 1u : 0u;
+    s960_index = (pos + 1u) % count;
+    seq_next_tick = start_tick + duration;
     redraw = 1u;
 }
 
@@ -459,6 +592,7 @@ static void seq_tick(void)
     m55_seq_step_t *step;
     int32_t note;
     if (!seq_playing) return;
+    if (ui_aux.seq.kind == M55_SEQ_960) { s960_tick(now); return; }
 
     if (seq_gate_active && tick_due(now, seq_gate_off_tick))
         seq_release_note();
@@ -511,11 +645,69 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
     redraw = 1u;
 }
 
+
+static void s960_input(void)
+{
+    static const float ranges[3] = { 2.0f, 4.0f, 8.0f };
+    m55_s960_config_t *s = &ui_aux.s960;
+    int32_t turns = plat_enc(EN_ALGO);
+    if (turns) {
+        s960_row = (uint8_t)clamp((int32_t)s960_row + turns, 0, 2);
+        redraw = 1u;
+    }
+    turns = plat_enc(EN_SELECT);
+    if (turns) {
+        s960_cursor = (uint8_t)(((int32_t)s960_cursor + turns) % 8 + 8) % 8u;
+        redraw = 1u;
+    }
+    if (seq_settings_page) {
+        turns = plat_enc(EN_K1);
+        if (turns) s->clock = adjust_relative(s->clock, turns, 0.1f, 20.0f);
+        turns = plat_enc(EN_K2);
+        if (turns) s->gate = fclamp(s->gate + (float)clamp(turns, -32, 32) * 0.01f, 0.05f, 1.0f);
+        turns = plat_enc(EN_K3);
+        if (turns) s->root = (uint8_t)clamp((int32_t)s->root + turns, 24, 72);
+        turns = plat_enc(EN_K4);
+        if (turns & 1) s->row3_time = (uint8_t)!s->row3_time;
+    } else {
+        turns = plat_enc(EN_K1);
+        if (turns) s->rows[s960_row][s960_cursor] =
+            fclamp(s->rows[s960_row][s960_cursor] + (float)clamp(turns, -32, 32) / 12.0f,
+                   0.0f, s->ranges[s960_row]);
+        turns = plat_enc(EN_K2);
+        if (turns) {
+            int32_t stage = ((int32_t)s->stage[s960_cursor] + turns) % 3;
+            if (stage < 0) stage += 3;
+            s->stage[s960_cursor] = (uint8_t)stage;
+        }
+        turns = plat_enc(EN_K3);
+        if (turns) {
+            int32_t ri = 0;
+            if (s->ranges[s960_row] >= 7.9f) ri = 2;
+            else if (s->ranges[s960_row] >= 3.9f) ri = 1;
+            ri = (ri + turns) % 3;
+            if (ri < 0) ri += 3;
+            s->ranges[s960_row] = ranges[ri];
+            {
+                uint8_t i;
+                for (i = 0; i < 8u; ++i)
+                    if (s->rows[s960_row][i] > s->ranges[s960_row])
+                        s->rows[s960_row][i] = s->ranges[s960_row];
+            }
+        }
+        turns = plat_enc(EN_K4);
+        if (turns) s->chain = (uint8_t)clamp((int32_t)s->chain + turns, 1, 3);
+    }
+    if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+    redraw = 1u;
+}
+
 static void seq_input(void)
 {
     int32_t turns;
     m55_seq_config_t *seq = &ui_aux.seq;
     m55_seq_pattern_t *pattern;
+    if (seq->kind == M55_SEQ_960) { s960_input(); return; }
     turns = plat_enc(EN_ALGO);
     if (turns) {
         int32_t next = ((int32_t)seq->pattern + turns) % (int32_t)M55_SEQ_PATTERN_COUNT;
@@ -1323,6 +1515,52 @@ static void draw_seq(void)
     char line[24];
     const m55_seq_config_t *seq = &ui_aux.seq;
     const m55_seq_pattern_t *pat = &seq->patterns[seq->pattern];
+    if (seq->kind == M55_SEQ_960) {
+        const m55_s960_config_t *s = &ui_aux.s960;
+        static const char *const stage_names[3] = { "N", "S", "T" };
+        cv_begin(240, 240, C_BLACK);
+        cv_text(8, 8, &FONT_B, "MOOG 960 / 962", C_WHITE);
+        cv_text(8, 30, &FONT_XS, seq_playing ? "RUNNING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
+        cv_text(104, 30, &FONT_XS, "CHAIN", C_GRAY);
+        int_text((int32_t)s->chain * 8, line);
+        cv_text(152, 30, &FONT_B, line, C_WHITE);
+        if (seq_settings_page) {
+            cv_text(8, 66, &FONT_B, "960 CLOCK / GLOBAL", C_HI);
+            cv_text(8, 94, &FONT_XS, "CLOCK HZ", C_GRAY);
+            value_text(s->clock, 2, line); cv_text(104, 94, &FONT_B, line, C_WHITE);
+            cv_text(8, 122, &FONT_XS, "GATE %", C_GRAY);
+            value_text(s->gate * 100.0f, 0, line); cv_text(104, 122, &FONT_B, line, C_WHITE);
+            cv_text(8, 150, &FONT_XS, "0V NOTE", C_GRAY);
+            int_text(s->root, line); cv_text(104, 150, &FONT_B, line, C_WHITE);
+            cv_text(8, 178, &FONT_XS, "ROW 3 TIME", C_GRAY);
+            cv_text(104, 178, &FONT_B, s->row3_time ? "ON" : "OFF", C_WHITE);
+            cv_text(8, 220, &FONT_XS, "K1 CLOCK K2 GATE K3 ROOT K4 R3 TIME", C_GRAY);
+        } else {
+            uint8_t r, i;
+            for (r = 0; r < 3u; ++r) {
+                const uint32_t y = 62u + (uint32_t)r * 48u;
+                cv_text(8, y, &FONT_XS, r == 0u ? "ROW 1" : r == 1u ? "ROW 2" : "ROW 3",
+                        r == s960_row ? C_HI : C_GRAY);
+                value_text(s->ranges[r], 0, line);
+                cv_text(52, y, &FONT_XS, line, C_GRAY);
+                for (i = 0; i < 8u; ++i) {
+                    const uint32_t x = 8u + (uint32_t)i * 28u;
+                    value_text(s->rows[r][i], 1, line);
+                    cv_text(x, y + 18u, &FONT_XS, line,
+                            (i == s960_cursor && r == s960_row) ? C_HI : C_WHITE);
+                }
+            }
+            cv_text(8, 208, &FONT_XS, "N NORMAL  S SKIP  T STOP", C_GRAY);
+            cv_text(8, 222, &FONT_XS, "ALGO ROW SELECT STAGE K1 CV K2 MODE K3 RANGE K4 CHAIN", C_GRAY);
+            for (i = 0; i < 8u; ++i) {
+                const uint32_t x = 8u + (uint32_t)i * 28u;
+                cv_text(x, 198, &FONT_XS, stage_names[s->stage[i] < 3u ? s->stage[i] : 0u],
+                        i == s960_cursor ? C_HI : C_GRAY);
+            }
+        }
+        cv_blit(0, 0);
+        return;
+    }
     cv_begin(240, 240, C_BLACK);
     cv_text(8, 8, &FONT_B, "M55 PATTERN SEQ", C_WHITE);
     int_text((int32_t)seq->pattern + 1, line);
@@ -1503,6 +1741,26 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.seq.pattern;
     else if (!strcmp(what, "seq_kind"))
         *got = ui_aux.seq.kind;
+    else if (!strcmp(what, "s960_running"))
+        *got = seq_playing && ui_aux.seq.kind == M55_SEQ_960;
+    else if (!strcmp(what, "s960_index"))
+        *got = (int)s960_index;
+    else if (!strcmp(what, "s960_row"))
+        *got = s960_row;
+    else if (!strcmp(what, "s960_cursor"))
+        *got = s960_cursor;
+    else if (!strcmp(what, "s960_stage"))
+        *got = ui_aux.s960.stage[s960_cursor];
+    else if (!strcmp(what, "s960_chain"))
+        *got = ui_aux.s960.chain;
+    else if (!strcmp(what, "s960_root"))
+        *got = ui_aux.s960.root;
+    else if (!strcmp(what, "s960_row3_time"))
+        *got = ui_aux.s960.row3_time;
+    else if (!strcmp(what, "s960_cv1"))
+        *got = (int)(engine.ext[0] * 1000.0f + 0.5f);
+    else if (!strcmp(what, "s960_cv2"))
+        *got = (int)(engine.ext[1] * 1000.0f + 0.5f);
     else if (!strcmp(what, "seq_bpm"))
         *got = ui_aux.seq.bpm;
     else if (!strcmp(what, "seq_cursor"))
