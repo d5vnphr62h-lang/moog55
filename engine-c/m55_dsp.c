@@ -273,7 +273,7 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     e->rng_state = 0x55921A04u;
     atomic_init(&e->patch_head, 0u); atomic_init(&e->patch_tail, 0u);
     atomic_init(&e->evt_head, 0u); atomic_init(&e->evt_tail, 0u);
-    atomic_init(&e->dropped_events, 0u); atomic_init(&e->dropped_patches, 0u);
+    e->dropped_events = 0u; e->dropped_patches = 0u;
     m55_patch_t p; memset(&p, 0, sizeof(p));
     (void)strncpy(p.name, "M55_INIT", sizeof(p.name) - 1u);
     p.poly_mode = true; p.master_gain = 0.75f;
@@ -294,10 +294,9 @@ bool m55_engine_try_set_patch(m55_engine_t *e, const m55_patch_t *p) {
     const unsigned tail = atomic_load_explicit(&e->patch_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_PATCH_QUEUE_CAP;
     if (next == tail) {
-        /* Single producer: relaxed load/store avoids PI32v2's unavailable
-         * fetch-add CAS helper while preserving the SPSC queue contract. */
-        const unsigned dropped = atomic_load_explicit(&e->dropped_patches, memory_order_relaxed);
-        atomic_store_explicit(&e->dropped_patches, dropped + 1u, memory_order_relaxed);
+        /* Drop counters are plain integers: the SPSC contract gives this
+         * function exactly one producer, and only the producer reads them. */
+        ++e->dropped_patches;
         return false;
     }
     e->patch_queue[head] = sanitize_patch(p);
@@ -317,9 +316,7 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
     const unsigned tail = atomic_load_explicit(&e->evt_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_EVENT_QUEUE_CAP;
     if (next == tail) {
-        /* Event queue has one producer; see the patch queue note above. */
-        const unsigned dropped = atomic_load_explicit(&e->dropped_events, memory_order_relaxed);
-        atomic_store_explicit(&e->dropped_events, dropped + 1u, memory_order_relaxed);
+        ++e->dropped_events;
         return false;
     }
     e->evt_ring[head] = event;
@@ -331,11 +328,11 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
  * accessors remain logically const and cast only for the read operation. */
 uint32_t m55_engine_get_dropped_events(const m55_engine_t *e)
 {
-    return e ? atomic_load_explicit((m55_atomic_uint *)&e->dropped_events, memory_order_relaxed) : 0u;
+    return e ? e->dropped_events : 0u;
 }
 uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e)
 {
-    return e ? atomic_load_explicit((m55_atomic_uint *)&e->dropped_patches, memory_order_relaxed) : 0u;
+    return e ? e->dropped_patches : 0u;
 }
 
 void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
