@@ -8,6 +8,39 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+  const USER_SLOT_COUNT = 4;
+  const INIT_INDEX = PATCHES.length + USER_SLOT_COUNT;
+  const BANK_COUNT = INIT_INDEX + 1;
+  const userSlotKey = (slot) => 'm55.user.slot.' + slot;
+  function readUserSlot(slot) {
+    const raw = lsGet(userSlotKey(slot));
+    if (!raw) return { state: 'empty', patch: null };
+    try {
+      const patch = JSON.parse(raw);
+      return Mo.validate(patch).length ? { state: 'invalid', patch: null } : { state: 'saved', patch };
+    } catch (e) { return { state: 'invalid', patch: null }; }
+  }
+  function firstEmptyUserSlot() {
+    for (let slot = 1; slot <= USER_SLOT_COUNT; slot++) if (!lsGet(userSlotKey(slot))) return slot;
+    return 0;
+  }
+  function migrateLegacyUserSaves() {
+    if (lsGet('m55.user.bank.v1.migrated') === '1') return 0;
+    let next = 1, overflow = 0;
+    for (const p of [...PATCHES, INIT]) {
+      const raw = lsGet('m55.user.' + p.id);
+      if (!raw) continue;
+      try {
+        const saved = JSON.parse(raw);
+        if (Mo.validate(saved).length) continue;
+        while (next <= USER_SLOT_COUNT && lsGet(userSlotKey(next))) next++;
+        if (next <= USER_SLOT_COUNT) { lsSet(userSlotKey(next), raw); next++; }
+        else overflow++;
+      } catch (e) { /* keep malformed legacy data untouched for recovery */ }
+    }
+    lsSet('m55.user.bank.v1.migrated', '1');
+    return overflow;
+  }
 
   /* GLO extras that are not part of a patch */
   Mo.PARAMS['glo.bend'] = { key: 'glo.bend', label: 'BEND', mod: 'KBD', kind: 'int', min: 1, max: 24, step: 1, get: s => s.g.bend, set: (s, v) => { s.g.bend = v; }, fmt: v => '±' + v + 'st' };
@@ -27,14 +60,32 @@
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
   function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    i = ((i % BANK_COUNT) + BANK_COUNT) % BANK_COUNT; stopTransport(); S.ctl.ARP = false;
+    let p, no, slotState = null;
+    if (i < PATCHES.length) {
+      p = clone(PATCHES[i]); no = String(i + 1).padStart(3, '0');
+    } else if (i < INIT_INDEX) {
+      const slot = i - PATCHES.length + 1, saved = readUserSlot(slot);
+      p = saved.patch ? clone(saved.patch) : clone(INIT);
+      no = 'U' + slot; slotState = saved.state;
+    } else {
+      p = clone(INIT); no = 'INIT';
+    }
+    S.patch = p; S.idx = i; S.no = no; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
-    flash(p.origin.status);
+    flash(slotState === 'empty' ? 'EMPTY USER SLOT' : slotState === 'invalid' ? 'INVALID USER SLOT' : p.origin.status);
+  }
+  function saveCurrentPatch() {
+    const selectedUserSlot = S.idx >= PATCHES.length && S.idx < INIT_INDEX ? S.idx - PATCHES.length + 1 : 0;
+    const slot = selectedUserSlot || firstEmptyUserSlot();
+    if (!slot) { flash('USER FULL · SELECT U1-U4'); return false; }
+    const raw = JSON.stringify(S.patch);
+    lsSet(userSlotKey(slot), raw);
+    if (lsGet(userSlotKey(slot)) !== raw) { flash('SAVE FAILED'); return false; }
+    S.idx = PATCHES.length + slot - 1; S.no = 'U' + slot;
+    flash('SAVED U' + slot);
+    return true;
   }
   function selectedFm1OutputId() {
     const c = FM1LINK.state.cfg;
@@ -239,7 +290,7 @@
     }
     switch (fn) {
       case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SAVE': saveCurrentPatch(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
@@ -451,7 +502,9 @@
   }
 
   /* ---------- start ---------- */
+  const legacySaveOverflow = migrateLegacyUserSaves();
   loadPatch(0);
+  if (legacySaveOverflow) flash('LEGACY SAVES PRESERVED IN STORAGE');
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
@@ -481,6 +534,6 @@
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
+  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, saveCurrentPatch, pressNote, releaseNote, commit, tr, BANK_COUNT, USER_SLOT_COUNT };   /* for tests */
   requestAnimationFrame(frame);
 })();
