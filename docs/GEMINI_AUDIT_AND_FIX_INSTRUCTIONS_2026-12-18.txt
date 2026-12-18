@@ -2,12 +2,13 @@ M55 POCKET / MOOG SYSTEM 55
 GEMINI — INDEPENDENT AUDIT, TARGETED FIXES AND CHANGE REPORT
 Date: 2026-12-18
 Repository: https://github.com/d5vnphr62h-lang/moog55
-Baseline: PR #54 head bb96b3f1ee237ecb6d50cf4c32fce225c74c8617
+Baseline: main at fe46d3cae175a10915222e1f24a93cfd62581687
+Audit target: work/audit-runner-validation-2026-12-18 (inspect its current HEAD)
 Owner-approved working scope: independent review and targeted implementation on a separate branch.
 
 IMPORTANT WORKING RULES
-1. Do not modify main, PR #54, or the ChatGPT work branch work/technical-audit-followups-2026-12-18.
-2. Create and use your own branch named gemini/audit-fixes-2026-12-18, based on the stated baseline unless the owner supplies a newer SHA.
+1. Do not modify main, PR #54, PR #56, or the ChatGPT work branches work/technical-audit-followups-2026-12-18 and work/audit-runner-validation-2026-12-18.
+2. Create and use your own branch named gemini/audit-fixes-2026-12-18, based on the current HEAD of work/audit-runner-validation-2026-12-18.
 3. You are authorised to make focused, technically justified changes on your own branch. Commit them there and report every commit SHA. Do not merge or open a merge operation. Do not change repository licensing, copyright ownership, firmware images, or hardware state.
 4. Do not claim tests were executed unless you actually ran them. Distinguish STATIC REVIEW, HOST TESTED, CI VERIFIED, and PHYSICAL HARDWARE TESTED.
 5. Preserve the FM-1 product constraints: recognisable landscape FM-1 layout, 240x240 display, exactly 27 piano keys F3-G5, internal memory only/no SD slot, standalone web player, stock V16 / RemoteFM1 custom / FM1 Open V14 kept distinct.
@@ -33,13 +34,15 @@ B. TEST-RUNNER CORRECTNESS — HIGH PRIORITY
 - Add a small regression check if practical. Keep scripts POSIX-compatible where they claim /bin/sh.
 - Run the full host suite if your environment supports it; report exact command, exit code and relevant output. If unavailable, mark NOT RUN.
 
-C. DSP / 911 — VERIFY BEFORE DESIGNING
-- Inspect engine-c production render path and modules/m55_911.c/.h.
-- Determine whether m55_911 is called in production rendering, whether one or two independent envelope states exist per voice, and how gates/triggers/retrigger/release are represented.
-- Trace the actual path from patch schema through voice state and render loop to 904A/902/984.
-- Check whether 904A is a separate module or inline implementation; identify what is real versus a plan/document.
-- Recommend the smallest backward-compatible implementation for EG-A -> filter CV and EG-B -> VCA CV, with explicit schema-2 opt-in and schema-1 output compatibility. Do not implement an unvalidated architectural rewrite.
-- If implementing any DSP change, add deterministic unit tests and schema-1 regression tests. Preserve the existing 13-patch regression corpus exactly.
+C. DSP / 911 — REVIEW THE NEW DUAL-ENVELOPE IMPLEMENTATION
+- Review engine-c/m55_dsp.h/.c, engine-c/modules/m55_911.c/.h, web/m55-worklet.js, web/model.js, web/lcd.js, web/ui.js, web/audio.js, tests/engine.test.js, tests/patches.test.js and tests/fixtures/dual911.schema2.json.
+- The candidate branch introduces ABI v3 fields, M55_ENV_MODEL_DUAL_911, EG2 source routing, schema-2 patch parameters egA/egB, independent per-voice contour states, separate meter channels and a synthetic schema-2 fixture. Check this end-to-end implementation carefully; do not assume it is correct because tests were added.
+- Check the 1 ms trigger pulse/retrigger edge behaviour for repeated Note On while a voice remains gated, gate-off/release, voice stealing, panic, patch switches, poly/mono, EG-A -> VCF and EG-B -> VCA.
+- Verify C and JS semantics and check that all C build, sanitizer, parity and performance targets link modules/m55_911.c.
+- Confirm schema-1 patches retain the legacy ADSR path and all 13 existing product/test patches remain unchanged. The new schema-2 fixture must remain test-only, not enter patches/*.json or the 12+4 product layout.
+- Independently determine whether the candidate implementation really routes two separate contours through production rendering, and identify any defects or missing cases.
+- Trace patch schema -> voice state -> render loop -> 904A/902/984. Check whether 904A is separate or inline.
+- If a concrete defect is found, fix it on your branch and add deterministic tests; do not rewrite the architecture wholesale. Preserve schema-1 and the existing 13-patch corpus exactly.
 
 D. MIDI ROUTING / NOTE OWNERSHIP
 - Trace the actual implementation, not just docs.
