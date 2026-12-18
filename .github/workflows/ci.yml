@@ -2,9 +2,9 @@ name: M55 host validation
 
 on:
   push:
-    branches: [main, firmware/moog960-8stage-2026-12-18]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18]
   pull_request:
-    branches: [main, firmware/moog960-8stage-2026-12-18]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18]
 
 permissions:
   contents: read
@@ -34,4 +34,3 @@ jobs:
 
       - name: Run complete host test suite
         run: sh tests/run_all.sh
-
