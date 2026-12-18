@@ -20,6 +20,32 @@ const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(
 t('EG2 CV is accepted as an LFO-rate modulation source', () => {
   assert.strictEqual(M.cableCompatible(M.SRC.EG2, M.DST.LFO_RATE, M.SIG.CV), true);
 });
+t('patch graph editor adds only legal engine-backed cables and removes only patch cables', () => {
+  const p = JSON.parse(JSON.stringify(patches.find(x => x.id === 'init')));
+  const before = p.cables.length;
+  const added = M.addCable(p, 'LFO.OUT', 'VCF.CV', 0.42);
+  assert.strictEqual(added.ok, true);
+  assert.strictEqual(added.cable.type, 'CV');
+  assert.strictEqual(p.cables.length, before + 1);
+  assert.ok(M.toEngine(p).cables.some(c => c.src === M.SRC_MAP['LFO.OUT'] && c.dst === M.DST_MAP['VCF.CV']));
+  assert.ok(M.connections(p, {}).some(c => c.from === 'LFO.OUT' && c.to === 'VCF.CV' && c.kind === 'patch'));
+  assert.deepStrictEqual(M.addCable(p, 'LFO.OUT', 'VCF.CV', 0.2), { ok: false, reason: 'exists' });
+  assert.deepStrictEqual(M.addCable(p, 'VCO1.OUT', 'VCO1.CV', 0.2), { ok: false, reason: 'incompatible' });
+  assert.strictEqual(M.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'normal' }), false);
+  assert.strictEqual(M.removePatchCable(p, { from: 'LFO.OUT', to: 'VCF.CV', kind: 'patch' }), true);
+  assert.strictEqual(p.cables.length, before);
+});
+t('patch graph editor respects six-cable DSP limit', () => {
+  const p = JSON.parse(JSON.stringify(patches.find(x => x.id === 'init')));
+  p.cables = [];
+  for (const [from,to] of [['LFO.OUT','VCF.CV'],['EG.OUT','VCF.CV'],['EG.OUT','VCA.CV'],['VCO1.OUT','VCO2.FM'],['VCO2.OUT','VCO1.FM'],['VCO3.OUT','VCF.CV']]) {
+    const r = M.addCable(p, from, to, 0.3);
+    if (r.reason === 'incompatible') continue;
+    assert.strictEqual(r.ok, true);
+  }
+  assert.strictEqual(p.cables.length, 6);
+  assert.deepStrictEqual(M.addCable(p, 'LFO.OUT', 'VCO3.CV', 0.2), { ok: false, reason: 'full' });
+});
 t('13 patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);

@@ -60,6 +60,33 @@ const M55MODEL = (() => {
     p.cables.splice(index, 1);
     return true;
   }
+
+  function cableTypeFor(from, to) {
+    if (!(from in SRC_MAP) || !(to in DST_MAP)) return null;
+    const type = E.cableType(SRC_MAP[from], DST_MAP[to]);
+    return Number.isInteger(type) ? (TYPE_NAME[type] || null) : null;
+  }
+  function sourceEndpoints(patch) {
+    return Object.keys(SRC_MAP).filter(from => {
+      if (patch.schema === 1 && (from === 'EG-A.OUT' || from === 'EG-B.OUT')) return false;
+      if (patch.schema === 2 && from === 'EG.OUT') return false;
+      if (from.startsWith('S960.') && patch.seq.kind !== '960') return false;
+      return true;
+    });
+  }
+  function addCable(patch, from, to, amount) {
+    const type = cableTypeFor(from, to);
+    if (!type) return { ok: false, reason: 'incompatible' };
+    if (patch.cables.some(c => c.from === from && c.to === to)) return { ok: false, reason: 'exists' };
+    if (patch.cables.length >= E.MAX_CABLES) return { ok: false, reason: 'full' };
+    const cable = { from, to, type, amount: Math.max(-1, Math.min(1, Number.isFinite(amount) ? amount : 0.5)) };
+    patch.cables.push(cable);
+    return { ok: true, cable };
+  }
+  function removePatchCable(patch, cable) {
+    if (!cable || cable.kind !== 'patch') return false;
+    return cableRemove(patch, cable.from, cable.to);
+  }
   const WAVES = ['SIN', 'TRI', 'SAW', 'PUL'];
   for (let n = 0; n < 3; n++) {
     const k = 'vco' + (n + 1), m = 'VCO' + (n + 1);

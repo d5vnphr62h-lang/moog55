@@ -222,6 +222,21 @@ const LCD = (() => {
       ctx.fillStyle = C.ochreDark; ctx.fillRect(x + 5, y + 46, cw - 12, 4); ctx.fillStyle = C.orange; ctx.fillRect(x + 5, y + 46, (cw - 12) * Math.min(1, Math.max(0, k.norm)), 4);
     }
   }
+  function patchEditor(ctx, v) {
+    ctx.fillStyle = C.fg; ctx.textAlign = 'left'; ctx.font = F(9, 1);
+    ctx.fillText('PATCH GRAPH EDITOR', 6, 32);
+    ctx.fillStyle = C.CV; ctx.font = F(7); ctx.fillText('SELECT = SOURCE     ALGORITHM = DEST', 6, 45);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(8, 1); ctx.fillText('FROM', 7, 67);
+    ctx.fillStyle = C.fg; ctx.font = F(10, 1); ctx.fillText(String(v.graphFrom || '—').slice(0, 27), 7, 80);
+    ctx.fillStyle = C.orangeHi; ctx.font = F(8, 1); ctx.fillText('TO', 7, 101);
+    ctx.fillStyle = C.fg; ctx.font = F(10, 1); ctx.fillText(String(v.graphTo || '—').slice(0, 27), 7, 114);
+    ctx.fillStyle = v.graphType ? C.GATE : C.orange; ctx.font = F(8, 1); ctx.fillText('TYPE  ' + (v.graphType || 'INCOMPATIBLE'), 7, 132);
+    ctx.fillStyle = C.fg; ctx.fillText('AMOUNT  ' + Math.round((v.graphAmount || 0) * 100) + '%', 7, 145);
+    ctx.fillStyle = C.dim; ctx.font = F(6);
+    ctx.fillText('PLAY = ADD   REC = REMOVE SELECTED PATCH CABLE', 6, 157);
+    ctx.textAlign = 'right'; ctx.fillText('CABLES ' + v.graphCableCount + '/' + v.graphCableLimit, 235, 32);
+    ctx.textAlign = 'left';
+  }
   function list(ctx, v) {
     const cs = v.connsList, first = Math.max(0, Math.min(v.cableIdx - 5, Math.max(0, cs.length - 12)));
     ctx.font = F(8); ctx.textAlign = 'left';
@@ -235,7 +250,8 @@ const LCD = (() => {
   function draw(ctx, v) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 240, 240); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     topBar(ctx, v);
-    if (v.view === 'list') list(ctx, v);
+    if (v.view === 'patch') patchEditor(ctx, v);
+    else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
       diagram(ctx, v, false);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
