@@ -9,3 +9,5 @@ TSAN_OPTIONS=halt_on_error=1 ./test_spsc_tsan
 
 $CC $COMMON -fsanitize=address,undefined -Imodules modules/m55_911.c modules/m55_904a.c modules/test_m55_911.c -lm -o test_m55_911_asan_ubsan
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test_m55_911_asan_ubsan
+$CC $COMMON -fsanitize=address,undefined -Imodules modules/m55_904a.c modules/test_m55_904a.c -lm -o test_m55_904a_asan_ubsan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test_m55_904a_asan_ubsan
