@@ -281,7 +281,9 @@ const M55 = (() => {
       /* glide (portamento): mono glides from the last pitch, poly only when a voice is stolen */
       if (!(p.glide > 0) || !v.pitchSet || (p.poly && v.stage === ENV.IDLE)) v.pitch = note;
       v.pitchSet = true;
-      v.note = note; v.vel = velocity / 127; v.gate = true;
+      v.note = note; v.vel = velocity / 127;
+      if (p.envModel === '911' && v.gate) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }
+      v.gate = true;
       if (p.envModel !== '911') { v.stage = ENV.ATTACK; v.relStart = 0; }
       v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));
       v.age = (++this.clock) >>> 0;
