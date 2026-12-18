@@ -426,7 +426,7 @@
     for (const e of (mt.env || [])) env = Math.max(env, e);
     for (const e of (mt.envA || [])) envA = Math.max(envA, e);
     for (const e of (mt.envB || [])) envB = Math.max(envB, e);
-    L.env = env; L.envA = envA || env; L.envB = envB || env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
+    L.env = env; L.envA = Array.isArray(mt.envA) ? envA : env; L.envB = Array.isArray(mt.envB) ? envB : env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
     L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.ARP) && env > 0.02 ? 1 : 0;
     L.step = Math.max(0, 1 - (performance.now() - S.lastStepAt) / 140);
     let sq = 0; for (let i = 0; i < 256; i += 4) sq += L.scope[i] * L.scope[i]; L.audio = Math.min(1, Math.sqrt(sq / 64) * 4);
