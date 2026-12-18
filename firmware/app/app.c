@@ -985,14 +985,20 @@ void app_input_only(void)
     if (turns) select_preset((int)preset_index + turns, 0);
 
     if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
+        if (!seq_ui_mode && arp_enabled) arp_stop();
         seq_ui_mode = (uint8_t)!seq_ui_mode;
         ++seq_toggle_count;
         if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 0u; text_copy(status_line, sizeof status_line, "SEQ EDIT"); }
         redraw = 1u;
     }
     if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
-        if (arp_enabled) arp_stop(); else arp_start();
-        if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+        if (seq_ui_mode) {
+            text_copy(status_line, sizeof status_line, "EXIT SEQ FIRST");
+            redraw = 1u;
+        } else {
+            if (arp_enabled) arp_stop(); else arp_start();
+            if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+        }
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         seq_settings_page = (uint8_t)!seq_settings_page;
