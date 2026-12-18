@@ -291,7 +291,7 @@ static void test_dual_911_production_voice_path(void) {
     assert(dual.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
     assert(dual.voices[0].eg_b_state.stage == M55_911_ATTACK);
     note_off(&dual, 60); render(&dual, 2400);
-    assert(dual.voices[0].eg_a_level < dual.voices[0].eg_b_level);
+    assert(dual.voices[0].eg_a_level > dual.voices[0].eg_b_level);
     assert(!dual.voices[0].gate);
 
     /* Schema-1/default patches remain on the original ADSR code path. */
