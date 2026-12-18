@@ -19,6 +19,9 @@ jobs:
         run: python -m pip install --disable-pip-version-check Pillow
       - name: Build pinned FM-1 target firmware
         run: sh firmware/build.sh
+      - name: Show package metadata
+        if: always()
+        run: test ! -f firmware/app/build/firmware.json || cat firmware/app/build/firmware.json
       - name: Verify that a firmware package was produced
         run: |
           find firmware/app/build -maxdepth 2 -type f -print
