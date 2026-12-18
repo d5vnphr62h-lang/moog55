@@ -84,6 +84,7 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(FM1LINK.selectInput('in-b'), true, 'switching input is explicit');
     assert.strictEqual(disconnectCount, 1, 'switching selected input releases the old source');
     assert.deepStrictEqual(FM1LINK.state.last, {}, 'switching input clears decoder history and partial MASTER bytes');
+    assert.deepStrictEqual(FM1LINK.state.master, [0, 0], 'switching input clears the MASTER helper buffer');
     assert.strictEqual(inputA.onmidimessage, null, 'previous input is detached when selection changes');
     assert.strictEqual(typeof inputB.onmidimessage, 'function', 'only newly selected input is attached');
     assert.strictEqual(FM1LINK.selectOutput('out-c'), true, 'BLE output can be selected explicitly');
@@ -96,6 +97,7 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(FM1LINK.state.cfg.inputId, selectedInputId, 'selection is retained for reconnect without silently switching to USB');
     assert.strictEqual(disconnectCount, 2, 'disconnecting selected input triggers release callback');
     assert.deepStrictEqual(FM1LINK.state.last, {}, 'disconnect clears decoder history');
+    assert.deepStrictEqual(FM1LINK.state.master, [0, 0], 'disconnect clears the MASTER helper buffer');
 
     // A selected output reconnects under the same ID; the adapter signals the UI to clear stale notes/LEDs.
     outputs.delete('out-c'); access.onstatechange({});
