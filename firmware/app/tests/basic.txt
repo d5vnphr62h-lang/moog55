@@ -1,0 +1,48 @@
+# M55 Pocket host-simulator acceptance tests.
+wait 100
+key 7 down 100
+wait 40
+expect note 60
+key 7 up
+wait 250
+expect note -1
+
+# USB and BLE can both own the same pitch; one transport releasing must not stop the other.
+midi USB 90 3C 64
+wait 30
+expect note 60
+midi BLE 90 3C 64
+wait 30
+expect note 60
+midi USB 80 3C 00
+wait 30
+expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# A physical key and external MIDI may overlap on the same pitch.
+key 7 down 100
+wait 30
+midi USB 90 3C 64
+wait 30
+key 7 up
+wait 30
+expect note 60
+midi USB 80 3C 00
+wait 300
+expect note -1
+
+# Basic patch selection and octave controls.
+turn PRESET 1
+wait 30
+expect preset 1
+tap HOME
+wait 30
+expect preset 0
+tap OCT+
+wait 30
+expect octave 1
+tap OCT-
+wait 30
+expect octave 0
