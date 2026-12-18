@@ -7,7 +7,7 @@ assert.match(s,/credentials:'omit'/,'browser does not send cookies');
 assert.match(s,/keepalive:true/,'foreground upload supports page lifecycle');
 assert.doesNotMatch(s,/navigator\.sendBeacon/,'lifecycle delivery does not claim unconfirmed beacon success');
 assert.match(s,/new AbortController\(\)/,'uploads can be aborted when consent is revoked');
-assert.match(s,/activeController\.abort\(\)/,'revocation aborts the active request');
+assert.match(s,/for\(const controller of activeControllers\)/,'revocation aborts every in-flight request');
 assert.match(s,/permanentFailure\(status\)/,'permanent client errors are distinguished from retryable errors');
 assert.match(s,/memoryQueue/,'queue remains available when localStorage fails');
 assert.match(s,/QUEUE/,'offline ring buffer exists');
