@@ -1,7 +1,7 @@
 # Patchbibliotheek (gegenereerd)
 
 > Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
-> Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
+> **Presetbank:** slots 1–12 zijn beschermde fabriekspatches; slots 13–16 zijn de vier gebruikersslots. M55 INIT is uitsluitend de opstart-/werkbuffer en bezet geen presetslot.\n> Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
 ## 01 LUCKY MAN — HISTORICAL
 
