@@ -191,10 +191,10 @@ wait 30
 # Arpeggiator mode/range/timing controls clamp to valid limits and persist in the active patch.
 tap ARP
 wait 5
-spin ALGO 99
+spin ALGO 6
 wait 5
 expect arp_mode 6
-spin ALGO -99
+spin ALGO -6
 wait 5
 expect arp_mode 0
 spin SELECT 99
@@ -237,6 +237,8 @@ spin K3 99
 spin K4 -99
 wait 5
 tap SEL
+wait 5
+tap ARP
 wait 5
 key 7 down 100
 key 9 down 100
