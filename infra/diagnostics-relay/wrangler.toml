@@ -1,0 +1,7 @@
+name = "m55-pocket-diagnostics-relay"
+main = "worker.js"
+compatibility_date = "2026-12-18"
+
+[vars]
+GITHUB_REPO = "OWNER/moog55-diag-logs"
+ALLOWED_ORIGIN = "https://d5vnphr62h-lang.github.io"
