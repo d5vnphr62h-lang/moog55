@@ -51,6 +51,7 @@ extern "C" {
 #define M55_EVENT_QUEUE_CAP 128u
 #define M55_PATCH_QUEUE_CAP 8u
 #define M55_FX_QUEUE_CAP 4u
+#define M55_DELAY_MAX_SAMPLES 57601u /* 1.2 s at 48 kHz, with one wrap guard sample */
 #define M55_LIN_FM_MAX_HZ 240.0f
 #define M55_VCF_MOD_OCTAVES 4.0f
 
@@ -98,6 +99,9 @@ typedef struct {
     m55_fx_params_t fx_current, fx_queue[M55_FX_QUEUE_CAP];
     m55_atomic_uint fx_head, fx_tail;
     float drive_k, drive_norm, drive_prev_input, drive_prev_wet;
+    int16_t delay_buffer[M55_DELAY_MAX_SAMPLES]; /* 16-bit dithered mono delay; fixed, no allocation */
+    uint32_t delay_write, delay_samples, delay_rng;
+    float delay_tone_state, delay_tone_alpha;
     uint32_t dropped_fx;
     m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail; uint32_t dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
