@@ -263,7 +263,7 @@ const M55 = (() => {
       let idx = 0;
       if (p.poly) {
         idx = -1;
-        for (let i = 0; i < MAX_VOICES; i++) if (!this.voices[i].gate && this.voices[i].stage === ENV.IDLE) { idx = i; break; }
+        for (let i = 0; i < MAX_VOICES; i++) if (this.voiceIdle(this.voices[i])) { idx = i; break; }
         if (idx < 0) { /* D2: oldest releasing voice first, else oldest held */
           let best = -1;
           for (let i = 0; i < MAX_VOICES; i++) {
