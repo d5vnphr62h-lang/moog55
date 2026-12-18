@@ -1041,6 +1041,8 @@ int app_expect(const char *what, int *got)
         *got = user_save_ok;
     else if (!strcmp(what, "user_loaded"))
         *got = user_load_ok;
+    else if (!strcmp(what, "seq_ui_mode"))
+        *got = seq_ui_mode;
     else if (!strcmp(what, "seq_running"))
         *got = seq_playing;
     else if (!strcmp(what, "seq_step"))
