@@ -9,9 +9,37 @@
 #ifdef __cplusplus
 #include <atomic>
 typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
-#else
+#elif defined(PLAT_HOST) || defined(__linux__) || defined(__APPLE__)
 #include <stdatomic.h>
 typedef atomic_uint m55_atomic_uint;
+#else
+/* The PI32v2 app is single-core: main-loop input is the sole SPSC producer
+ * and the audio callback is its sole interrupt-context consumer. Aligned
+ * 32-bit volatile loads/stores plus compiler barriers are sufficient here;
+ * the target toolchain has no lock-free C11 atomic runtime. Do not enable
+ * fm1-base CPU2 or add another queue producer without replacing this path. */
+typedef volatile uint32_t m55_atomic_uint;
+#define memory_order_relaxed 0
+#define memory_order_acquire 1
+#define memory_order_release 2
+static inline unsigned m55_target_atomic_load(const m55_atomic_uint *p, int order)
+{
+    const unsigned value = *p;
+    if (order == memory_order_acquire)
+        __asm__ volatile("" ::: "memory");
+    return value;
+}
+static inline void m55_target_atomic_store(m55_atomic_uint *p, unsigned value, int order)
+{
+    if (order == memory_order_release)
+        __asm__ volatile("" ::: "memory");
+    *p = value;
+    if (order == memory_order_release)
+        __asm__ volatile("" ::: "memory");
+}
+#define atomic_init(p, value) (*(p) = (value))
+#define atomic_load_explicit(p, order) m55_target_atomic_load((p), (order))
+#define atomic_store_explicit(p, value, order) m55_target_atomic_store((p), (value), (order))
 #endif
 
 #ifdef __cplusplus
