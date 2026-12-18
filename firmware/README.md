@@ -38,7 +38,7 @@ The exact output name is determined by the pinned builder. Do not flash a packag
 - Per-source/channel/note ownership to avoid duplicate and stuck notes when inputs overlap.
 - Four provisional test patches selected with the PRESET encoder.
 - MASTER level, octave shift, panic/release and 240×240 status feedback.
-- USB audio input/output and BLE-MIDI enabled; BLE uses fm1-base's own MPL-2.0 stack with pairing, not the GPL Felucca code or JieLi's closed Bluetooth libraries.
+- USB audio input/output and BLE-MIDI enabled; BLE uses fm1-base's own MPL-2.0 stack without a pairing prompt (iOS/macOS can connect), not the GPL Felucca code or JieLi's closed Bluetooth libraries.
 
 The agreed production bank remains 12 protected factory slots + four user slots, with INIT as a separate working buffer. This prototype exposes only four provisional sounds and does not implement user-patch persistence.
 
