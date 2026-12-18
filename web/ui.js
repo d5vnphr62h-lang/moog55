@@ -388,7 +388,7 @@
     if (ev.type === 'master') { A.setMaster(ev.value); return; }
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
-    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { const owner = FM1LINK.noteOwnerKey(ev.ch, ev.note); if (ev.on) pressNote(owner, ev.note, ev.vel); else releaseNote(owner); }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const r = await FM1LINK.connect();
