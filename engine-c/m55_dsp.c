@@ -176,7 +176,7 @@ static void switch_envelope_model(m55_engine_t *e, m55_env_model_t next_model) {
     for (int i = 0; i < M55_MAX_VOICES; ++i) {
         m55_voice_t *v = &e->voices[i];
         const float level = old_model == M55_ENV_MODEL_DUAL_911 ? v->eg_b_level : v->env_level;
-        v->gate = false;
+        v->gate = false; v->owner_id = 0u;
         if (next_model == M55_ENV_MODEL_DUAL_911) {
             m55_911_init(&v->eg_a_state); m55_911_init(&v->eg_b_state);
             if (level > 0.000001f) {
