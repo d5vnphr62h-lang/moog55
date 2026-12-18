@@ -3,6 +3,7 @@
  * fm1-base supplies CRC-checked A/B sectors and torn-write-safe commits. */
 #include "user_patches.h"
 #include "factory_aux.h"
+#include "factory_patches.h"
 #include "app.h"
 #include "plat.h"
 #include <string.h>
