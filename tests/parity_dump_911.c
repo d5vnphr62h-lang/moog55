@@ -18,8 +18,8 @@ int main(void) {
     assert(m55_engine_try_set_patch(&e, &p));
     emit(&e); /* apply schema-2 patch */
     assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=100, .owner_id=17u }));
-    for (int i=0;i<4800;i++) emit(&e);
+    for (int i=0;i<16000;i++) emit(&e);
     assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_OFF, .note=60, .owner_id=17u }));
-    for (int i=0;i<2400;i++) emit(&e);
+    for (int i=0;i<7200;i++) emit(&e);
     return 0;
 }
