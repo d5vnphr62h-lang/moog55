@@ -23,7 +23,7 @@ firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app
 # Build the device package; the script fetches the pinned JieLi toolchain and package SDK files.
 sh firmware/build.sh
 
-# The device package, if the target build passes, is:
+# The development package is produced at:
 # firmware/app/build/m55pocket.fwsc
 ```
 
@@ -48,19 +48,22 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 
 ## Explicit non-claims
 
-- A pinned PI32v2 target package has now been compiled successfully in GitHub Actions run [50330212500](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330212500).
-- The generated development package is 616,895 bytes; SHA-256: `27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf`.
-- This proves compilation and packaging only. It does not prove a successful flash, boot, audio performance, USB/BLE operation, or GarageBand routing.
-- Do not flash until the exact hardware revision, backup and recovery path are confirmed and the owner explicitly approves.
+- **Target build passed** on the current firmware source in [Actions run 50330967183](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183), PR source head `5877bd5fbbba377f3864181ff422b31dca45f7ca`.
+- Development package identity: `FM-1_1200`; file size 616,895 bytes; SHA-256: `27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf`.
+- [Download the verified Actions artifact](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183/artifacts/17242221299). The ZIP includes the `.fwsc`, `firmware.json`, SHA-256 manifest, size report and target disassembly. ZIP size: 643,112 bytes; ZIP SHA-256: `2544309eac6c1a14c3a6a22e08a06c2a22f1e7a5a18e62ccf6d4f1e0a6b0d7d1`.
+- The build proves compilation and packaging only. It does not prove a successful flash, boot, audio performance, USB/BLE operation, or GarageBand routing.
+- **Do not flash yet** until the physical FM-1 reports the matching identity `FM-1_1200`, a full-flash backup exists, and a recovery path is confirmed.
+- The target package's `firmware.json` is intentionally incomplete (author, licence, install, repository and screenshot metadata are not set); the release builder refuses this metadata state. This is a private development artifact, not a distributable release.
+- The build enables USB MIDI, USB audio IN/OUT and BLE-MIDI peripheral operation. BLE central/device mode, Bluetooth audio, USB MIDI host and CPU2 are not built.
 - Host simulator results do not prove physical USB/BLE, USB audio, or GarageBand behaviour.
-- The initial mono voice limit is temporary and will be raised only after target CPU measurements.
+- The initial mono voice limit is temporary and will be raised only after PI32v2 worst-case render timing is measured.
 
 ## Current validation result
 
-The first pinned fm1-base host build and scripted acceptance test passed in GitHub Actions run [50326404081](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
+The pinned fm1-base host build and scripted firmware acceptance test passed in [Actions run 50330967183](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The complete C/JavaScript host suite and standalone bundle parity passed in [Actions run 50330887462](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330887462). The earlier host simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
 
-The PI32v2 target package build passed in runs [50330212500](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330212500) and [50330716548](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330716548). The latest artifact includes the `.fwsc`, SHA-256 manifest, `firmware.json`, `sizes.json` and target disassembly. Linker report: flash 137,504 bytes; RAM 37,724 bytes; pool 77,216 bytes; RAM text 3,752 bytes; app slot 581,564 bytes. These are build-time size figures, not a measured runtime CPU/audio budget. Target render timing on physical hardware, boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
+The PI32v2 target package passed in [Actions run 50330967183](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330967183). Linker report: flash 137,504 bytes; RAM 37,724 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes; app slot 581,564 bytes. These are build-time size figures, not a measured runtime CPU/audio budget. Target render timing on physical hardware, boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
 
 ## Device build workflow
 
-The repository has a GitHub Actions workflow named **M55 FM-1 host validation**. Its host and PI32v2 target jobs run automatically for firmware / DSP changes on pushes and pull requests; the separate **M55 FM-1 target package** workflow is also available for manual dispatch. Both use the pinned JieLi compiler + AC79 package files and upload a development `.fwsc`, SHA-256 manifest, metadata and (after the latest workflow update) size report/disassembly. Neither workflow flashes the device. The package is a development candidate only; the metadata intentionally does not claim a distributable licence while the repository's root licence decision is unresolved.
+The **M55 FM-1 host validation** workflow runs the host simulator and scripted firmware tests automatically for firmware / DSP changes. The separate **M55 FM-1 target package** workflow is manual-only; it uses the pinned JieLi compiler + AC79 package files and uploads a development `.fwsc`, SHA-256 manifest, metadata, size report and target disassembly. Neither workflow flashes the device. The target package is a development candidate only; the metadata intentionally does not claim a distributable licence while the repository's root licence decision is unresolved.
