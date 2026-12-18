@@ -292,6 +292,11 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     e->delay_write = 0u; e->delay_samples = 1u; e->delay_rng = 0xD31A7E55u;
     e->delay_tone_state = 0.0f;
     e->delay_tone_alpha = 1.0f - expf(-2.0f * (float)M_PI * 3800.0f / e->sample_rate);
+    e->reverb_damp_alpha = 1.0f - expf(-2.0f * (float)M_PI * 6500.0f / e->sample_rate);
+    e->reverb_comb_feedback[0] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB1_SAMPLES / e->sample_rate) / 2.0f);
+    e->reverb_comb_feedback[1] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB2_SAMPLES / e->sample_rate) / 2.0f);
+    e->reverb_comb_feedback[2] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB3_SAMPLES / e->sample_rate) / 2.0f);
+    e->reverb_comb_feedback[3] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB4_SAMPLES / e->sample_rate) / 2.0f);
     e->dropped_events = 0u; e->dropped_patches = 0u; e->dropped_fx = 0u;
     m55_patch_t p; memset(&p, 0, sizeof(p));
     (void)strncpy(p.name, "M55_INIT", sizeof(p.name) - 1u);
@@ -387,6 +392,13 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         if (e->delay_samples < 1u) e->delay_samples = 1u;
         if (e->delay_samples >= M55_DELAY_MAX_SAMPLES)
             e->delay_samples = M55_DELAY_MAX_SAMPLES - 1u;
+        {
+            const float decay = clamp_finite(e->fx_current.reverb_decay_s, 0.1f, 6.0f, 2.0f);
+            e->reverb_comb_feedback[0] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB1_SAMPLES / fs) / decay);
+            e->reverb_comb_feedback[1] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB2_SAMPLES / fs) / decay);
+            e->reverb_comb_feedback[2] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB3_SAMPLES / fs) / decay);
+            e->reverb_comb_feedback[3] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB4_SAMPLES / fs) / decay);
+        }
     }
     for (size_t frame = 0; frame < frames; ++frame) {
         const unsigned pt = atomic_load_explicit(&e->patch_tail, memory_order_relaxed);
@@ -545,6 +557,51 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                                       -1.0f, 1.0f, 0.0f);
             ++e->delay_write;
             if (e->delay_write >= M55_DELAY_MAX_SAMPLES) e->delay_write = 0u;
+        }
+        /* Lightweight Schroeder-style mono reverb. Four fixed comb lines feed
+         * two all-pass diffusers; no allocation or variable-size memory. */
+        {
+            float wet = 0.0f;
+            float delayed;
+            delayed = e->reverb_comb1[e->reverb_comb_idx[0]];
+            e->reverb_comb_lp[0] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[0]);
+            e->reverb_comb1[e->reverb_comb_idx[0]] = clamp_finite(output + e->reverb_comb_lp[0] * e->reverb_comb_feedback[0], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[0] >= M55_REVERB_COMB1_SAMPLES) e->reverb_comb_idx[0] = 0u;
+            wet += delayed;
+
+            delayed = e->reverb_comb2[e->reverb_comb_idx[1]];
+            e->reverb_comb_lp[1] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[1]);
+            e->reverb_comb2[e->reverb_comb_idx[1]] = clamp_finite(output + e->reverb_comb_lp[1] * e->reverb_comb_feedback[1], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[1] >= M55_REVERB_COMB2_SAMPLES) e->reverb_comb_idx[1] = 0u;
+            wet += delayed;
+
+            delayed = e->reverb_comb3[e->reverb_comb_idx[2]];
+            e->reverb_comb_lp[2] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[2]);
+            e->reverb_comb3[e->reverb_comb_idx[2]] = clamp_finite(output + e->reverb_comb_lp[2] * e->reverb_comb_feedback[2], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[2] >= M55_REVERB_COMB3_SAMPLES) e->reverb_comb_idx[2] = 0u;
+            wet += delayed;
+
+            delayed = e->reverb_comb4[e->reverb_comb_idx[3]];
+            e->reverb_comb_lp[3] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[3]);
+            e->reverb_comb4[e->reverb_comb_idx[3]] = clamp_finite(output + e->reverb_comb_lp[3] * e->reverb_comb_feedback[3], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[3] >= M55_REVERB_COMB4_SAMPLES) e->reverb_comb_idx[3] = 0u;
+            wet = 0.25f * (wet + delayed);
+
+            {
+                const float ap = -0.7f * wet + e->reverb_ap1[e->reverb_ap_idx[0]];
+                e->reverb_ap1[e->reverb_ap_idx[0]] = wet + 0.7f * ap;
+                if (++e->reverb_ap_idx[0] >= M55_REVERB_AP1_SAMPLES) e->reverb_ap_idx[0] = 0u;
+                wet = ap;
+            }
+            {
+                const float ap = -0.7f * wet + e->reverb_ap2[e->reverb_ap_idx[1]];
+                e->reverb_ap2[e->reverb_ap_idx[1]] = wet + 0.7f * ap;
+                if (++e->reverb_ap_idx[1] >= M55_REVERB_AP2_SAMPLES) e->reverb_ap_idx[1] = 0u;
+                wet = ap;
+            }
+            output = clamp_finite(output * (1.0f - 0.25f * e->fx_current.reverb_mix) +
+                                  wet * e->fx_current.reverb_mix,
+                                  -1.0f, 1.0f, 0.0f);
         }
         e->last_mono_sample = output;
         out[frame] = output;
