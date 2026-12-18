@@ -2,7 +2,7 @@ name: M55 host validation
 
 on:
   push:
-    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/dual-911-web-editor-2026-12-18, fix/dual-911-rapid-retrigger-2026-12-19, test/dual-eg-cross-runtime-parity-2026-12-18]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/dual-911-web-editor-2026-12-18, fix/dual-911-rapid-retrigger-2026-12-19, feat/webplayer-firmware-parity-2026-12-19, test/dual-eg-cross-runtime-parity-2026-12-18]
   pull_request:
     branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/dual-911-web-editor-2026-12-18, feat/issue-46-independent-eg-a-b]
 
