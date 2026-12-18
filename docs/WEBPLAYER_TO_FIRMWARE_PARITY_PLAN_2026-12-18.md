@@ -1,6 +1,6 @@
 # Webplayer → native FM-1 firmware parity plan
 
-Updated: 18 December 2026 (sequencer and full-state patch update)
+Updated: 18 December 2026 (sequencer, arpeggiator and full-state patch update)
 
 ## Objective
 
@@ -68,6 +68,14 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 - B_SEQ opens/closes the sequencer editor. ALGO selects one of 16 patterns; SELECT chooses one of 16 steps. On the step page K1 edits pitch, K2 toggles gate/rest, K3 toggles accent, and K4 changes pattern length. SEL switches to the settings page where K1–K4 edit tempo, rate, gate and swing.
 - REC captures physical-key note presses into the selected step and advances the cursor. PLAY/STOP starts/stops the pattern. This first recording pass is physical-key-only; MIDI input recording/quantization remains outstanding.
 - The 960-kind factory patches are guarded and report `960 NOT PORTED` rather than incorrectly playing their 960 data as a simple pattern.
+
+## Native arpeggiator — first physical-key implementation
+
+- Implemented seven modes: UP, DOWN, INCL, EXCL, RAND, ORDER and REPEAT; 1–4 octaves; latch; BPM, rate, gate and swing settings.
+- B_ARP toggles arp, ALGO selects mode, SELECT sets octave span, SEL opens timing settings, REC toggles latch. The scheduler shares the 24 MHz / virtual-host clock adapter with the pattern sequencer.
+- Physical held keys are transferred from direct-play ownership into arp ownership on enable and restored on disable. Separate output-note ownership prevents one local source from sending Note Off while another still owns the pitch. Stop/panic releases the active arp gate.
+- Host tests cover modes, limits, latch, deterministic UP ordering, stop release and mutual exclusion with the sequence editor.
+- Scope limitation: arpeggiation currently captures the FM-1 physical keyboard only. MIDI-input arpeggiation, MIDI clock sync and latch persistence of the runtime enabled/disabled state are not implemented. Arp settings themselves are saved in schema-2 user patch state.
 - Host acceptance covers pattern mode, tempo persistence through USER slot save/reload, playback gate activation/release, and the 960 guard. The target build compiles and packages the scheduler; no PI32v2 timing measurement or physical FM-1 listening test exists yet.
 
 ## Webplayer feature inventory and port status
@@ -88,7 +96,7 @@ The native firmware now loads the full 16-pattern bank from each canonical patch
 | Arpeggiator | Configuration preserved in schema-2 patch state; playback not implemented | Native held-note set and UP/DOWN/INCL/EXCL/RAND/ORDER/REPEAT modes; latch and octave range |
 | Moog 960 sequencer | Webplayer only | Three rows × eight stages, NORMAL/SKIP/STOP, 2/4/8 V ranges, chaining to 16/24 stages and row-3 timing |
 | Patch edit pages / macros | Basic native editor now implemented | EDIT toggles parameter editing; SEL cycles VCO1/2/3, MIX, VCF, EG, LFO and VCA/OUT pages; ENV/LFO/GLO jump to their pages; K1–K4 edit the four visible parameters. Macro controls and cable editing remain outstanding |
-| Record / sequence capture | Webplayer only | REC captures physical/MIDI note events into the active pattern; test quantization and overwrite rules |
+| Record / sequence capture | REC captures physical-key notes into the active 16-step pattern | Add MIDI-input capture, quantization and overwrite rules |
 | 12 factory + 4 user patch bank | 12 factory + INIT + four persistent full-state user slots implemented | Schema 2 stores DSP, 16×16 sequencer patterns, arp, 960 and FX metadata; schema-1 migration retained. Physical flash persistence/reboot still needs owner testing |
 | MIDI learn / panel feedback | Existing MIDI note routing only; no full panel parameter mapping | Normalized adapter; standard CC/NRPN first, no proprietary decoder dependency |
 | MIDI clock / external sync | Not implemented in firmware scheduler | Validate timestamp semantics and external clock loss/restart handling |
