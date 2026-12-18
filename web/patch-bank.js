@@ -21,7 +21,8 @@
     const count = initIndex + 1;
 
     function readSlot(slot) {
-      const raw = storage.getItem(keyFor(slot));
+      let raw;
+      try { raw = storage.getItem(keyFor(slot)); } catch (_) { return { empty: false, corrupt: true, patch: null }; }
       if (raw == null) return { empty: true, corrupt: false, patch: null };
       try {
         const patch = JSON.parse(raw);
@@ -62,7 +63,7 @@
       if (slot < 0) return { ok: false, reason: 'full' };
       const saved = clone(patch);
       saved.id = 'user-slot-' + (slot + 1);
-      storage.setItem(keyFor(slot), JSON.stringify(saved));
+      try { storage.setItem(keyFor(slot), JSON.stringify(saved)); } catch (_) { return { ok: false, reason: 'storage', slot: slot + 1 }; }
       return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved };
     }
 
