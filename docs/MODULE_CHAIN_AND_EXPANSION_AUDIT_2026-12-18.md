@@ -137,3 +137,9 @@ Bronnen:
 - Geen hardwareclaims op basis van repositorytests of emulatorresultaten.
 - Bestaande FM-1-layout, 27 pianotoetsen, 240×240-scherm, interne opslag en huidige patches behouden.
 - GarageBand/AUv3 blijft een parallel platformspoor; het bepaalt niet de firmwaresequencer-roadmap.
+
+## Candidate branch update — 2026-12-18 (not main / not release)
+
+The original table above records the state of `main` at the time of that audit. A separate candidate now exists on `work/audit-runner-validation-2026-12-18` (Draft PR #56): `engine-c/m55_dsp.c` calls the 911 primitive twice per voice under the explicit dual-911 envelope-model switch, while the AudioWorklet has a corresponding JS path and the patch model exposes schema-2 EG-A/EG-B endpoints. The 13 existing schema-1 patch files remain unchanged; the schema-2 sample is under `tests/fixtures/` only.
+
+This does not change the status of `main`, the frozen `dsp-c/` engine, or any firmware image. The candidate still requires host CI, C/JS parity review, independent Gemini review and later separately authorised physical-hardware validation. It is not evidence of a firmware-ready or hardware-validated System 55 implementation.
