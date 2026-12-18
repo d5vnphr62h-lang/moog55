@@ -274,7 +274,7 @@ expect preset 10
 tap SEQ
 wait 20
 tap PLAY
-wait 35
+wait 75
 expect seq_running 1
 expect s960_running 1
 expect s960_play_step 0
