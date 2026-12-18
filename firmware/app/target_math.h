@@ -13,23 +13,25 @@ static inline float m55_target_fmodf(float x, float y)
     return x - whole * y;
 }
 
-static inline float m55_target_atanf(float x)
+static inline float m55_target_atan_unit(float a)
 {
-    const float sign = x < 0.0f ? -1.0f : 1.0f;
-    float a = fm_fabsf(x);
-    if (a > 1.0f)
-        return sign * (0.5f * FM_PI - m55_target_atanf(1.0f / a));
     if (a > 0.5f) {
         const float z = (a - 1.0f) / (a + 1.0f);
         const float z2 = z * z;
-        const float z4 = z2 * z2;
-        return sign * (0.25f * FM_PI + z * (1.0f + z2 * (-0.3333333333f + z2 * (0.2f - z2 * 0.1428571429f))));
+        return 0.25f * FM_PI + z * (1.0f + z2 * (-0.3333333333f + z2 * (0.2f - z2 * 0.1428571429f)));
     }
     {
         const float z = a * a;
         const float p = 1.0f + z * (-0.3333333333f + z * (0.2f + z * (-0.1428571429f + z * (0.1111111111f - z * 0.0909090909f))));
-        return sign * a * p;
+        return a * p;
     }
+}
+
+static inline float m55_target_atanf(float x)
+{
+    const float sign = x < 0.0f ? -1.0f : 1.0f;
+    const float a = fm_fabsf(x);
+    return sign * (a > 1.0f ? 0.5f * FM_PI - m55_target_atan_unit(1.0f / a) : m55_target_atan_unit(a));
 }
 
 #undef isfinite
