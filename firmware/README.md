@@ -59,7 +59,7 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 
 The first pinned fm1-base host build and scripted acceptance test passed in GitHub Actions run [50326404081](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
 
-The PI32v2 target package build passed in run [50330212500](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330212500). The workflow artifact contains the `.fwsc`, its SHA-256 manifest and firmware metadata; the next workflow revision also attaches `sizes.json` and the target disassembly for inspection. Target render timing on physical hardware, a boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
+The PI32v2 target package build passed in runs [50330212500](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330212500) and [50330716548](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330716548). The latest artifact includes the `.fwsc`, SHA-256 manifest, `firmware.json`, `sizes.json` and target disassembly. Linker report: flash 137,504 bytes; RAM 37,724 bytes; pool 77,216 bytes; RAM text 3,752 bytes; app slot 581,564 bytes. These are build-time size figures, not a measured runtime CPU/audio budget. Target render timing on physical hardware, boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
 
 ## Device build workflow
 
