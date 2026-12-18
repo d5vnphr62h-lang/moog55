@@ -243,11 +243,11 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ENVELOPE", "LFO", "VCA / OUT", "FX", "REVERB"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -364,11 +364,22 @@ p = ui_patch;
         if (knob == 0) p.vcf_cutoff_hz = adjust_relative(p.vcf_cutoff_hz, turns, 20.0f, 18000.0f);
         else if (knob == 1) p.vcf_resonance = fclamp(p.vcf_resonance + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 0.98f);
     } else if (edit_page == PAGE_EG) {
+        p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
         switch (knob) {
         case 0: p.env_attack_s = adjust_relative(p.env_attack_s, turns, 0.001f, 10.0f); break;
         case 1: p.env_decay_s = adjust_relative(p.env_decay_s, turns, 0.001f, 10.0f); break;
         case 2: p.env_sustain = fclamp(p.env_sustain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.0f); break;
         case 3: p.env_release_s = adjust_relative(p.env_release_s, turns, 0.001f, 10.0f); break;
+        }
+    } else if (edit_page == PAGE_EG_A || edit_page == PAGE_EG_B) {
+        m55_911_params_t *eg;
+        ensure_dual_eg(&p);
+        eg = edit_page == PAGE_EG_A ? &p.eg_a_params : &p.eg_b_params;
+        switch (knob) {
+        case 0: eg->attack_s = adjust_relative(eg->attack_s, turns, 0.0f, 10.0f); break;
+        case 1: eg->decay_s = adjust_relative(eg->decay_s, turns, 0.0f, 10.0f); break;
+        case 2: eg->sustain = fclamp(eg->sustain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.0f); break;
+        case 3: eg->release_s = adjust_relative(eg->release_s, turns, 0.0f, 10.0f); break;
         }
     } else if (edit_page == PAGE_LFO) {
         switch (knob) {
@@ -393,9 +404,25 @@ p = ui_patch;
     commit_ui_patch(&p);
 }
 
+static void ensure_dual_eg(m55_patch_t *p)
+{
+    if (p->env_model == M55_ENV_MODEL_911_DUAL) return;
+    p->env_model = M55_ENV_MODEL_911_DUAL;
+    p->eg_a_params = (m55_911_params_t){
+        .delay_s = 0.0f, .attack_s = p->env_attack_s, .decay_s = p->env_decay_s,
+        .sustain = p->env_sustain, .release_s = p->env_release_s
+    };
+    p->eg_b_params = p->eg_a_params;
+}
+
 static void select_edit_page(uint8_t page)
 {
     edit_page = (uint8_t)(page % PAGE_COUNT);
+    if (edit_page == PAGE_EG_A || edit_page == PAGE_EG_B) {
+        m55_patch_t p = ui_patch;
+        ensure_dual_eg(&p);
+        if (p.env_model != ui_patch.env_model) commit_ui_patch(&p);
+    }
     redraw = 1;
 }
 
@@ -1358,7 +1385,7 @@ void app_input_only(void)
         redraw = 1;
     }
     if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
-        select_edit_page(PAGE_EG);
+        select_edit_page(edit_page == PAGE_EG_A ? PAGE_EG_B : PAGE_EG_A);
     if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
         select_edit_page(PAGE_LFO);
     if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
@@ -1483,6 +1510,15 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char 
         else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
         else { text_copy(label, 8, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
         break;
+    case PAGE_EG_A:
+    case PAGE_EG_B: {
+        const m55_911_params_t *eg = page == PAGE_EG_A ? &p->eg_a_params : &p->eg_b_params;
+        if (knob == 0u) { text_copy(label, 8, "ATTACK"); value_text(eg->attack_s * 1000.0f, 0, value); }
+        else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(eg->decay_s * 1000.0f, 0, value); }
+        else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(eg->sustain, 2, value); }
+        else { text_copy(label, 8, "RELEASE"); value_text(eg->release_s * 1000.0f, 0, value); }
+        break;
+    }
     case PAGE_FX:
         if (knob == 0u) { text_copy(label, 8, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
         else if (knob == 1u) { text_copy(label, 8, "DLY MIX"); value_text(ui_aux.fx.delay_mix, 2, value); }
