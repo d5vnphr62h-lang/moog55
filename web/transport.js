@@ -37,7 +37,7 @@ const M55TRANSPORT = (() => {
       this.kind = kind; this.running = true; this.halting = false; this.haltAt = null; this.idx = 0; this.next = this.o.now() + 0.06; this.latched = []; this.hadHeld = false;
     }
     stop() {
-      if (this.running) for (const [note] of this.sounding) this.o.noteOff(note, this.o.now());
+      if (this.running) for (const [note] of this.sounding) this.o.noteOff(note, this.o.now(), 'transport:' + this.kind);
       this.sounding.clear(); this.running = false; this.kind = null;
     }
     /* call every ~25 ms */
@@ -73,8 +73,8 @@ const M55TRANSPORT = (() => {
       let dur = 1 / c.clock; if (c.r3t) dur *= Math.pow(2, 1 - 2 * (v3 / c.ranges[2]));
       const gateLen = Math.max(0.005, dur * c.gate), note = c.root + Math.round(12 * v1);
       if (this.o.ext) { this.o.ext(0, v2 / c.ranges[1], t); this.o.ext(1, v3 / c.ranges[2], t); }
-      if (this.sounding.has(note)) this.o.noteOff(note, t);
-      this.o.noteOn(note, 100, t); this.o.noteOff(note, t + gateLen); this.sounding.set(note, t + gateLen);
+      if (this.sounding.has(note)) this.o.noteOff(note, t, 'transport:' + this.kind);
+      this.o.noteOn(note, 100, t, 'transport:' + this.kind); this.o.noteOff(note, t + gateLen, 'transport:' + this.kind); this.sounding.set(note, t + gateLen);
       for (const [nn, end] of this.sounding) if (end < t) this.sounding.delete(nn);
       this.o.onStep({ kind: 'S960', index: pos, col, row, when: t, note });
       if (c.stage[col] === 2) { this.halting = true; this.haltAt = t + gateLen; }   /* STOP: the stage plays, then the clock halts */
@@ -98,7 +98,7 @@ const M55TRANSPORT = (() => {
       }
       if (note != null) {
         if (this.sounding.has(note)) this.o.noteOff(note, t);              /* same note again: close the old gate first */
-        this.o.noteOn(note, vel, t); this.o.noteOff(note, t + gateLen);
+        this.o.noteOn(note, vel, t, 'transport:' + this.kind); this.o.noteOff(note, t + gateLen, 'transport:' + this.kind);
         this.sounding.set(note, t + gateLen);
       }
       for (const [n, end] of this.sounding) if (end < t) this.sounding.delete(n);
