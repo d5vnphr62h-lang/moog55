@@ -4,11 +4,21 @@ set -eu
 cd "$(dirname "$0")"; mkdir -p build; D=../dsp-c
 echo "== 1. original C regression (as delivered) =="; (cd $D && ./build_and_test.sh)
 echo "== 2. C filter stability sweep (SATURATED lines are defects) =="
-gcc -std=c11 -O1 -I$D c_filter_stability.c $D/m55_dsp.c -lm -o build/filt && ./build/filt | grep -c SATURATED || true
+gcc -std=c11 -O1 -I$D c_filter_stability.c $D/m55_dsp.c -lm -o build/filt
+./build/filt > build/filt.out
+sat_count=$(grep -c SATURATED build/filt.out || true)
+echo "saturated combinations: $sat_count"
 echo "== 3. C voice stealing (voice0 must keep note 50 after fix) =="
-gcc -std=c11 -I$D c_voice_steal.c $D/m55_dsp.c -lm -o build/steal && ./build/steal | sed -n '1p;8p'
+gcc -std=c11 -I$D c_voice_steal.c $D/m55_dsp.c -lm -o build/steal
+./build/steal > build/steal.out
+sed -n '1p;8p' build/steal.out
 echo "== 4. C++ header =="; printf '#include "m55_dsp.h"\nint main(){return 0;}\n' > build/c.cpp
-g++ -std=c++17 -I$D -fsyntax-only build/c.cpp 2>&1 | head -2 || true
+if g++ -std=c++17 -I$D -fsyntax-only build/c.cpp > build/cpp-header.log 2>&1; then
+  echo "C++17 header OK"
+else
+  cat build/cpp-header.log
+  exit 1
+fi
 echo "== 5. JS engine vs C reference (parity) =="
 gcc -std=c11 -O1 -I$D parity_dump.c $D/m55_dsp.c -lm -o build/dump
 for s in 0 1 2; do ./build/dump $s > build/c_$s.txt; done; node parity.js
@@ -21,12 +31,22 @@ node fm1link.test.js
 node fm1link.integration.test.js
 node fm1link.autoselect.test.js
 echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
-if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tools/build_standalone.py && python3 tests/ui_smoke.py web tests/build/shots | tr -d '\n '; echo); else echo "playwright ontbreekt: overgeslagen"; fi
+if python3 -c "import playwright" 2>/dev/null; then
+  (cd .. && python3 tools/build_standalone.py)
+  python3 tests/ui_smoke.py web tests/build/shots > build/ui-smoke.out 2>&1
+  tr -d '\n ' < build/ui-smoke.out
+  echo
+else
+  echo "playwright ontbreekt: overgeslagen"
+fi
 echo "== 11. C-engine v2 (engine-c): regressie, sanitizers, C++17-header, parity met calibratie uit en aan =="
 E=../engine-c
 (cd "$E"; trap 'rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan test_m55_902_984 test_m55_911 test_m55_911_asan_ubsan' EXIT; ./build_and_test.sh; ./run_sanitizers.sh >/dev/null; echo "sanitizers OK")
 g++ -std=c++17 -I$E -fsyntax-only build/c.cpp && echo "C++17 header OK"
-gcc -std=c11 -O1 -I$E c_filter_stability.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/filt2 && echo "saturated combos (v2): $(./build/filt2 | grep -c SATURATED || true)"
+gcc -std=c11 -O1 -I$E c_filter_stability.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/filt2
+./build/filt2 > build/filt2.out
+sat_count=$(grep -c SATURATED build/filt2.out || true)
+echo "saturated combos (v2): $sat_count"
 gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/dump2
 for m in 0 1; do for s in 0 1 2; do ./build/dump2 $s $m > build/c2_${m}_$s.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
 gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/perf2 && ./build/perf2
