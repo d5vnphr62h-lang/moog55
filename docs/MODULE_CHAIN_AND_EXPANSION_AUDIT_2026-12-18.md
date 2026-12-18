@@ -143,3 +143,16 @@ Bronnen:
 The original table above records the state of `main` at the time of that audit. A separate candidate now exists on `work/audit-runner-validation-2026-12-18` (Draft PR #56): `engine-c/m55_dsp.c` calls the 911 primitive twice per voice under the explicit dual-911 envelope-model switch, while the AudioWorklet has a corresponding JS path and the patch model exposes schema-2 EG-A/EG-B endpoints. The 13 existing schema-1 patch files remain unchanged; the schema-2 sample is under `tests/fixtures/` only.
 
 This does not change the status of `main`, the frozen `dsp-c/` engine, or any firmware image. The candidate still requires host CI, C/JS parity review, independent Gemini review and later separately authorised physical-hardware validation. It is not evidence of a firmware-ready or hardware-validated System 55 implementation.
+
+
+## Candidate implementation update — 2026-12-18
+
+The historical status table above describes the pre-integration snapshot on `main`; it is not the status of the separate candidate branch `work/audit-runner-validation-2026-12-18`. On that candidate branch, the dual-911 contour path has since been connected to the production C render loop and the JavaScript AudioWorklet:
+
+- Each voice owns independent EG-A and EG-B 911 state. Note On, retrigger, Note Off, voice allocation/steal and envelope-model switching are handled in the production path.
+- EG-A is the schema-2 default source for VCF cutoff modulation; EG-B is the schema-2 default source for VCA amplitude. Schema-2 patches can explicitly select VCA source `EG-A`, `EG-B` or `NONE`; the patch graph reflects that choice.
+- Schema-1 patches remain on the legacy ADSR path. The synthetic schema-2 fixture is under `tests/fixtures/`, not `patches/*.json`; the existing 13-patch corpus is retained.
+- C and JavaScript have a deterministic parity test through attack, decay, sustain and release. CI run #245 (`50251716668`) on candidate commit `e7517c58d014c81904e52342e95589e37ca90f81` reported **success**, including 23,201 dual-911 trace samples and maximum EG-level error (9.1×10⁻⁸), sanitizer success and zero saturated filter combinations.
+- MIDI owner tokens are carried by the JavaScript UI → Audio adapter → Worklet path for keyboard and transport events; C ABI events have a nonzero `owner_id` field with zero reserved for legacy wildcard Note Off. This is host-side ownership work, not physical MIDI transport validation.
+
+This is candidate-branch evidence only; it is not merged into `main`, and does not establish historical analog 911 circuit accuracy, target-MCU performance, physical FM-1 behavior or listening validation. The 904A remains an active inline filter kernel, not a standalone module API. 904B, 914, 911A, 961 and 962 remain absent from the production graph.
