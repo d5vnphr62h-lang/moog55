@@ -24,37 +24,99 @@ const A = (() => {
     return c;
   }
 
-  a.start = async function () {
-    if (a.ready) { if (a.ctx.state !== 'running') await a.ctx.resume(); return; }
+  function capabilityError(code, message, cause) {
+    const err = new Error(message);
+    err.code = code;
+    if (cause) err.cause = cause;
+    return err;
+  }
+  a.capabilities = function () {
     const AC = window.AudioContext || window.webkitAudioContext;
-    /* iOS: context creation, resume() and the silent-element unlock must all happen synchronously inside the gesture, before the first await */
-    if (!a.ctx) { a.ctx = new AC({ latencyHint: 'interactive' }); a.unlockIOS(); }
+    const proto = typeof AC === 'function' ? AC.prototype : null;
+    const audioWorklet = !!(proto && typeof window.AudioWorkletNode === 'function' && ('audioWorklet' in proto));
+    return {
+      audioContext: typeof AC === 'function',
+      audioWorklet,
+      webMidi: typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function'
+    };
+  };
+  a.start = async function () {
+    if (a.ready && a.ctx && a.ctx.state !== 'closed') {
+      if (a.ctx.state !== 'running') {
+        try { await a.ctx.resume(); }
+        catch (e) { throw capabilityError('AUDIO_CONTEXT_RESUME_FAILED', 'AudioContext kon niet worden hervat: ' + (e && e.message ? e.message : String(e)), e); }
+      }
+      if (a.ctx.state !== 'running') throw capabilityError('AUDIO_CONTEXT_RESUME_FAILED', 'AudioContext is niet actief (' + a.ctx.state + ').');
+      return;
+    }
+    if (a.ready) { a.ready = false; a.node = null; nodes = null; a.ctx = null; }
+
+    const caps = a.capabilities();
+    if (!caps.audioContext) throw capabilityError('AUDIO_CONTEXT_UNAVAILABLE', 'Deze browser ondersteunt Web Audio niet. Open de webplayer in een recente Safari- of Chrome-versie.');
+    if (!caps.audioWorklet) throw capabilityError('AUDIO_WORKLET_UNAVAILABLE', 'Deze browser ondersteunt AudioWorklet niet. De M55-audio-engine kan hier niet worden gestart.');
+
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!a.ctx || a.ctx.state === 'closed') {
+      try {
+        a.ctx = new AC({ latencyHint: 'interactive' });
+        a.unlockIOS();
+      } catch (e) {
+        a.ctx = null;
+        throw capabilityError('AUDIO_CONTEXT_CREATE_FAILED', 'AudioContext kon niet worden aangemaakt: ' + (e && e.message ? e.message : String(e)), e);
+      }
+    }
     const ctx = a.ctx;
-    const resumed = ctx.state !== 'running' ? ctx.resume() : null;
-    if (resumed) await resumed;
-    if (window.M55_WORKLET_URL) {
-      try { await ctx.audioWorklet.addModule(window.M55_WORKLET_URL); }
-      catch (e) { await ctx.audioWorklet.addModule('data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(window.M55_WORKLET_SRC)))); }
-    } else await ctx.audioWorklet.addModule('m55-worklet.js');
-    a.node = new AudioWorkletNode(ctx, 'm55-processor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
-    a.node.port.onmessage = (e) => { if (e.data && e.data.t === 'meter') a.meter = e.data; };
-    const n = nodes = {};
-    n.makeup = ctx.createGain(); n.makeup.gain.value = 3;
-    n.drive = ctx.createWaveShaper(); n.drive.oversample = '2x'; n.drive.curve = driveCurve(0.01);
-    n.driveDry = ctx.createGain(); n.driveWet = ctx.createGain(); n.driveSum = ctx.createGain();
-    n.dly = ctx.createDelay(1.2); n.dlyFb = ctx.createGain(); n.dlyTone = ctx.createBiquadFilter(); n.dlyTone.type = 'lowpass'; n.dlyTone.frequency.value = 3800;
-    n.dlyWet = ctx.createGain(); n.dlyDry = ctx.createGain(); n.dlySum = ctx.createGain();
-    n.rev = ctx.createConvolver(); n.revWet = ctx.createGain(); n.revDry = ctx.createGain(); n.revSum = ctx.createGain();
-    n.lim = ctx.createDynamicsCompressor(); n.lim.threshold.value = -6; n.lim.knee.value = 6; n.lim.ratio.value = 12; n.lim.attack.value = 0.003; n.lim.release.value = 0.12;
-    n.master = ctx.createGain();
-    a.node.connect(n.makeup);
-    n.makeup.connect(n.driveDry); n.makeup.connect(n.drive); n.drive.connect(n.driveWet); n.driveDry.connect(n.driveSum); n.driveWet.connect(n.driveSum);
-    n.driveSum.connect(n.dlyDry); n.driveSum.connect(n.dly); n.dly.connect(n.dlyTone); n.dlyTone.connect(n.dlyFb); n.dlyFb.connect(n.dly); n.dlyTone.connect(n.dlyWet);
-    n.dlyDry.connect(n.dlySum); n.dlyWet.connect(n.dlySum);
-    n.dlySum.connect(n.revDry); n.dlySum.connect(n.rev); n.rev.connect(n.revWet); n.revDry.connect(n.revSum); n.revWet.connect(n.revSum);
-    n.revSum.connect(n.lim); n.lim.connect(n.master); n.master.connect(ctx.destination);
-    a.setMaster(a.masterPot);
-    a.ready = true;
+    try {
+      if (!ctx.audioWorklet || typeof ctx.audioWorklet.addModule !== 'function') {
+        throw capabilityError('AUDIO_WORKLET_UNAVAILABLE', 'AudioWorklet ontbreekt in deze AudioContext.');
+      }
+      /* iOS: create/resume the context synchronously from the user gesture before awaiting. */
+      const resumed = ctx.state !== 'running' ? ctx.resume() : null;
+      if (resumed) {
+        try { await resumed; }
+        catch (e) { throw capabilityError('AUDIO_CONTEXT_RESUME_FAILED', 'AudioContext kon niet worden hervat: ' + (e && e.message ? e.message : String(e)), e); }
+      }
+      if (ctx.state !== 'running') throw capabilityError('AUDIO_CONTEXT_RESUME_FAILED', 'AudioContext is niet actief (' + ctx.state + ').');
+
+      if (window.M55_WORKLET_URL) {
+        try { await ctx.audioWorklet.addModule(window.M55_WORKLET_URL); }
+        catch (e) {
+          if (typeof window.M55_WORKLET_SRC !== 'string' || !window.M55_WORKLET_SRC) throw e;
+          await ctx.audioWorklet.addModule('data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(window.M55_WORKLET_SRC))));
+        }
+      } else await ctx.audioWorklet.addModule('m55-worklet.js');
+      if (typeof window.AudioWorkletNode !== 'function') {
+        throw capabilityError('AUDIO_WORKLET_UNAVAILABLE', 'AudioWorkletNode ontbreekt in deze browser.');
+      }
+
+      a.node = new window.AudioWorkletNode(ctx, 'm55-processor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+      a.node.port.onmessage = (e) => { if (e.data && e.data.t === 'meter') a.meter = e.data; };
+      const n = nodes = {};
+      n.makeup = ctx.createGain(); n.makeup.gain.value = 3;
+      n.drive = ctx.createWaveShaper(); n.drive.oversample = '2x'; n.drive.curve = driveCurve(0.01);
+      n.driveDry = ctx.createGain(); n.driveWet = ctx.createGain(); n.driveSum = ctx.createGain();
+      n.dly = ctx.createDelay(1.2); n.dlyFb = ctx.createGain(); n.dlyTone = ctx.createBiquadFilter(); n.dlyTone.type = 'lowpass'; n.dlyTone.frequency.value = 3800;
+      n.dlyWet = ctx.createGain(); n.dlyDry = ctx.createGain(); n.dlySum = ctx.createGain();
+      n.rev = ctx.createConvolver(); n.revWet = ctx.createGain(); n.revDry = ctx.createGain(); n.revSum = ctx.createGain();
+      n.lim = ctx.createDynamicsCompressor(); n.lim.threshold.value = -6; n.lim.knee.value = 6; n.lim.ratio.value = 12; n.lim.attack.value = 0.003; n.lim.release.value = 0.12;
+      n.master = ctx.createGain();
+      a.node.connect(n.makeup);
+      n.makeup.connect(n.driveDry); n.makeup.connect(n.drive); n.drive.connect(n.driveWet); n.driveDry.connect(n.driveSum); n.driveWet.connect(n.driveSum);
+      n.driveSum.connect(n.dlyDry); n.driveSum.connect(n.dly); n.dly.connect(n.dlyTone); n.dlyTone.connect(n.dlyFb); n.dlyFb.connect(n.dly); n.dlyTone.connect(n.dlyWet);
+      n.dlyDry.connect(n.dlySum); n.dlyWet.connect(n.dlySum);
+      n.dlySum.connect(n.revDry); n.dlySum.connect(n.rev); n.rev.connect(n.revWet); n.revDry.connect(n.revSum); n.revWet.connect(n.revSum);
+      n.revSum.connect(n.lim); n.lim.connect(n.master); n.master.connect(ctx.destination);
+      a.setMaster(a.masterPot);
+      a.ready = true;
+    } catch (e) {
+      a.ready = false;
+      try { if (a.node) a.node.disconnect(); } catch (disconnectError) {}
+      a.node = null; nodes = null;
+      if (a.ctx === ctx) a.ctx = null;
+      try { if (ctx.state !== 'closed') await ctx.close(); } catch (closeError) {}
+      if (e && e.code) throw e;
+      throw capabilityError('AUDIO_WORKLET_INIT_FAILED', 'AudioWorklet kon niet worden gestart: ' + (e && e.message ? e.message : String(e)), e);
+    }
   };
   /* iOS plays Web Audio on the "ringer" channel (muted by the silent switch) unless a media element is playing */
   a.unlockIOS = function () {

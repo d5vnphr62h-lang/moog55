@@ -458,11 +458,14 @@
     if (startStatus) startStatus.textContent = 'Tik ontvangen \u2014 audio wordt gestart\u2026';
     const er = $('#err'); er.style.display = 'none';
     try {
-      if (!window.AudioContext && !window.webkitAudioContext) throw new Error('Deze browser ondersteunt Web Audio niet. Open de webplayer in Safari of Chrome.');
+      const caps = A.capabilities();
+      if (!caps.audioContext) throw new Error('Deze browser ondersteunt Web Audio niet. Open de webplayer in Safari of Chrome.');
+      if (!caps.audioWorklet) throw new Error('AudioWorklet wordt niet ondersteund; de M55-audio-engine kan hier niet starten.');
       await A.start();
       if (A.ctx && A.ctx.state !== 'running') await A.ctx.resume();
-      if (!A.ctx || A.ctx.state !== 'running') throw new Error('AudioContext is niet actief (' + (A.ctx ? A.ctx.state : 'ontbreekt') + ').');
+      if (!A.ctx || A.ctx.state !== 'running' || !A.ready) throw new Error('Audio-engine is niet gereed (' + (A.ctx ? A.ctx.state : 'context ontbreekt') + ').');
       commit(); S.started = true;
+      if (!caps.webMidi) flash('AUDIO ONLY · MIDI OPTIONEEL');
       if (startStatus) startStatus.textContent = 'Audio actief';
       startLayer.style.display = 'none';
     } catch (e) {
