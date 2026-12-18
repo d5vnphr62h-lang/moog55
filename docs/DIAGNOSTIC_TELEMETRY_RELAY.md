@@ -34,7 +34,7 @@ The browser sends only to the Worker. GitHub authentication happens server-side.
 - Uploads are asynchronous; a failure does not block audio or the MIDI UI. Up to five reports are retained for retry. If localStorage is unavailable, the queue falls back to memory and will not survive a page reload.
 - Permanent client errors are removed from the retry queue; transient network, 408, 425 and 429 failures remain retryable. Lifecycle uploads use `fetch` with `keepalive`; there is no `sendBeacon` success claim because it cannot confirm server storage.
 - Revoking consent clears the queue and aborts the active browser request where possible. If the relay has already received the request, aborting cannot undo a completed server-side write.
-- The Worker uses a GitHub Contents API commit per report. The Durable Object stores only hashed client keys, report digests, and short-lived counters/reservations; it does not persist raw IP addresses or raw report bodies. GitHub API limits still apply.
+- The Worker uses a GitHub Contents API commit per report. The Durable Object stores hashed client keys, report digests, and short-lived counters/reservations; it does not persist raw IP addresses or raw report bodies. The IP-derived key is pseudonymous data, not a guarantee of anonymity. GitHub API limits still apply.
 
 ## What is not yet live
 
