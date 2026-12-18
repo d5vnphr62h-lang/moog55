@@ -27,7 +27,7 @@ const storage = {
   async transaction(fn) { return fn(this); },
 };
 const limiter = new RateLimiter({ storage });
-const namespace = { idFromName: name => name, get: () => ({ fetch: request => limiter.fetch(request) }) };
+const namespace = { idFromName: name => name, get: () => ({ fetch: (input, init) => limiter.fetch(input instanceof Request ? input : new Request(input, init)) }) };
 const worker = sandbox.module.exports.default;
 const env = { ALLOWED_ORIGIN: 'https://player.example', GITHUB_TOKEN: 'test-token', GITHUB_REPO: 'owner/repo', RATE_LIMITER: namespace };
 const request = (body, headers = {}, method = 'POST') => new Request('https://relay.example/ingest', {
