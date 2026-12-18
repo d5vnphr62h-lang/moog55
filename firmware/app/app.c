@@ -245,6 +245,7 @@ static void edit_parameter(uint8_t knob, int32_t turns)
         case 3: p.noise_mix = fclamp(p.noise_mix + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
         }
     } else if (edit_page == PAGE_VCF) {
+        if (knob > 1u) return;
         if (knob == 0) p.vcf_cutoff_hz = adjust_relative(p.vcf_cutoff_hz, turns, 20.0f, 18000.0f);
         else if (knob == 1) p.vcf_resonance = fclamp(p.vcf_resonance + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 0.98f);
     } else if (edit_page == PAGE_EG) {
@@ -557,12 +558,6 @@ static void int_text(int32_t value, char *out)
     *out = 0;
 }
 
-static const char *wave_name(int wave)
-{
-    static const char *const names[4] = { "SINE", "TRI", "SAW", "PULSE" };
-    return names[(unsigned)wave < 4u ? (unsigned)wave : 0u];
-}
-
 static void value_text(float value, uint32_t decimals, char *out)
 {
     int32_t scaled = (int32_t)(value * (decimals == 0u ? 1.0f : decimals == 1u ? 10.0f : 100.0f));
@@ -589,7 +584,7 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char 
 {
     const m55_patch_t *p = &ui_patch;
     const uint8_t vco = page <= PAGE_VCO3 ? page : 0u;
-    static const char *const wave_names[4] = { "SINE", "TRI", "SAW", "PULSE" };
+    static const char *const wave_names[4] = { "SINE", "TRI", "SAW", "SQUARE" };
     switch (page) {
     case PAGE_VCO1: case PAGE_VCO2: case PAGE_VCO3:
         if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[(unsigned)p->vco_wave[vco] < 4u ? p->vco_wave[vco] : 0u]); }
