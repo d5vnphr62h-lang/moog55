@@ -7,6 +7,7 @@ on:
       - firmware/first-flashable-mvp-plan-2026-12-18
       - firmware/moog960-8stage-2026-12-18
       - feature/stereo-render-parity-2026-12-18
+      - feature/iphone-installer-pipeline-2026-12-18
     paths:
       - "engine-c/**"
       - "firmware/app/**"
@@ -53,3 +54,42 @@ jobs:
             firmware/app/build/m55pocket.dis
           if-no-files-found: error
           retention-days: 14
+
+  package-audit:
+    name: FM1Kit static package and recovery audit
+    needs: target
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out M55 Pocket
+        uses: actions/checkout@v4
+        with:
+          path: moog55
+      - name: Download target package
+        uses: actions/download-artifact@v4
+        with:
+          name: M55-Pocket-FM1-dev-package
+          path: moog55/firmware/app/build
+      - name: Check out FM1Kit
+        uses: actions/checkout@v4
+        with:
+          repository: ocean/FM1Kit
+          ref: 0.8.0
+          path: FM1Kit
+      - name: Set up Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.1"
+      - name: Audit the exact target package
+        run: |
+          set -euo pipefail
+          swift run --package-path FM1Kit fm1probe check moog55/firmware/app/build/m55pocket.fwsc --json \
+            | tee moog55/firmware/app/build/fm1kit-package-audit.json
+      - name: Upload FM1Kit audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M55-Pocket-FM1-package-audit
+          path: moog55/firmware/app/build/fm1kit-package-audit.json
+          if-no-files-found: warn
+          retention-days: 30
