@@ -372,8 +372,8 @@ uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e)
     return e ? e->dropped_patches : 0u;
 }
 
-void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
-    if (!e || !out) return;
+static void engine_render(m55_engine_t *e, float *out, float *out_left, float *out_right, size_t frames) {
+    if (!e || (!out && (!out_left || !out_right))) return;
     const float fs = (isfinite(e->sample_rate) && e->sample_rate > 1000.0f && e->sample_rate <= 192000.0f) ? e->sample_rate : 48000.0f;
     const float dt = 1.0f / fs;
     /* Consume the latest effect settings at the audio-block boundary. The main
@@ -446,7 +446,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         }
         e->lfo_prev_sample = lfo;
         const float noise = noise_sample(e, p->noise_mode);
-        float mix = 0.0f;
+        float mix = 0.0f, mix_left = 0.0f, mix_right = 0.0f;
         int active = 0;
         const int voice_limit = p->poly_mode ? M55_MAX_VOICES : 1;
 
@@ -511,10 +511,26 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
             float gain = m55_902_gain(
                 p->vca_base_gain, env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
-            mix += filtered * gain;
+            {
+                const float voice_sample = filtered * gain;
+                mix += voice_sample;
+                if (out_left && out_right) {
+                    /* Pitch-spread poly voices across a conservative stereo field.
+                     * Mono mode stays centred. L/R gains sum to 2, preserving the
+                     * mono fold-down before the shared centred FX return. */
+                    const float pan = p->poly_mode
+                        ? clamp_finite(((float)v->active_note - 60.0f) / 72.0f, -0.5f, 0.5f, 0.0f)
+                        : 0.0f;
+                    mix_left += voice_sample * (1.0f - pan);
+                    mix_right += voice_sample * (1.0f + pan);
+                }
+            }
         }
-        const float normalized = active ? mix / sqrtf((float)active) : 0.0f;
+        const float voice_norm = active ? 1.0f / sqrtf((float)active) : 0.0f;
+        const float normalized = mix * voice_norm;
         const float dry = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
+        const float dry_left = clamp_finite(mix_left * voice_norm * p->master_gain, -1.0f, 1.0f, 0.0f);
+        const float dry_right = clamp_finite(mix_right * voice_norm * p->master_gain, -1.0f, 1.0f, 0.0f);
         float output = dry;
         if (e->fx_current.drive > 0.0001f) {
             /* 2x linear upsampling into tanh, followed by a 3-tap low-pass
@@ -604,6 +620,21 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                                   -1.0f, 1.0f, 0.0f);
         }
         e->last_mono_sample = output;
-        out[frame] = output;
+        if (out) out[frame] = output;
+        if (out_left && out_right) {
+            const float centred_fx_return = output - dry;
+            out_left[frame] = clamp_finite(dry_left + centred_fx_return, -1.0f, 1.0f, 0.0f);
+            out_right[frame] = clamp_finite(dry_right + centred_fx_return, -1.0f, 1.0f, 0.0f);
+        }
     }
+}
+
+void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames)
+{
+    engine_render(e, out, NULL, NULL, frames);
+}
+
+void m55_engine_render_stereo_f32(m55_engine_t *e, float *left, float *right, size_t frames)
+{
+    engine_render(e, NULL, left, right, frames);
 }
