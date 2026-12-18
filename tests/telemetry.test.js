@@ -9,6 +9,7 @@ assert.match(s,/navigator\.sendBeacon/,'pagehide beacon path exists');
 assert.match(s,/QUEUE/,'offline ring buffer exists');
 assert.match(s,/requestMIDIAccess/,'runtime capability is reported');
 assert.match(s,/platformInfo/,'OS/browser/engine labels are included');
+assert.match(s,/autoSelected/,'auto-select outcome is included in uploaded diagnostic events');
 assert.doesNotMatch(s,/GITHUB_TOKEN|ghp_[A-Za-z0-9]/,'client bundle contains no GitHub token');
 assert.match(c,/M55_DIAG_RELAY_URL = ''/,'relay endpoint is disabled until configured');
 assert.match(w,/GITHUB_TOKEN/,'GitHub token is used only server-side');
