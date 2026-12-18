@@ -2,7 +2,8 @@
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
-  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;\n  const BANK = Mo.presetBank(PATCHES), FACTORY_PATCHES = BANK.factory, INIT_TEMPLATE = BANK.template;
+  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  const BANK = Mo.presetBank(PATCHES), FACTORY_PATCHES = BANK.factory, INIT_TEMPLATE = BANK.template;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -263,8 +264,8 @@
       return;
     }
     switch (fn) {
-      case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SEL': if (S.saveMode) { S.saveMode = false; flash('SAVE CANCELLED'); } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } } break;
+      case 'SAVE': if (!S.saveMode) { S.saveMode = true; S.saveTarget = S.idx >= BANK.factoryCount ? S.idx : BANK.factoryCount; flash('TARGET USER ' + (S.saveTarget + 1), 4000); } else saveUserPatch(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
