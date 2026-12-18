@@ -178,6 +178,20 @@ t('dual 911 production voice path keeps EG-A and EG-B independent; legacy ADSR r
   assert(legacy.voices[0].envLevel > 0.8);
 });
 
+
+t('same-pitch Note Off releases only its owning source', () => {
+  const e = mk(48000, { poly: true, attack: 0.1, cables: [] });
+  e.noteOn(60, 100, 'keyboard:pointer-1');
+  e.noteOn(60, 90, 'transport:SEQ');
+  run(e, 1);
+  assert.strictEqual(e.voices.filter(v => v.gate && v.note === 60).length, 2);
+  e.noteOff(60, 'keyboard:pointer-1'); run(e, 1);
+  assert(!e.voices.some(v => v.gate && v.owner === 'keyboard:pointer-1'));
+  assert(e.voices.some(v => v.gate && v.note === 60 && v.owner === 'transport:SEQ'));
+  e.noteOff(60, 'transport:SEQ'); run(e, 1);
+  assert(!e.voices.some(v => v.gate && v.note === 60));
+});
+
 console.log(pass + ' tests passed (incl. D5, D6)');
 
 // D6: band-limiting must beat the 2-point polyBLEP (cal=false) at 2 kHz, for every non-sine wave
