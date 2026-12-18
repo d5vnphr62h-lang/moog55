@@ -96,6 +96,26 @@ t('stereo renderer keeps monophonic output centred', () => {
   e.render(l, 256, 0, r);
   for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
 });
+t('stereo renderer preserves mono fold-down when one poly side reaches full scale', () => {
+  const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
+    attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
+    cutoff: 18000, res: 0.2, vcaGain: 1, vcaExp: false, master: 1, cables: [] };
+  const mono = mk(48000, patch), stereo = mk(48000, patch);
+  for (let i = 0; i < 8; i++) { mono.noteOn(72, 127); stereo.noteOn(72, 127); }
+  run(mono, 4096); const m = run(mono, 2048);
+  const l = new Float32Array(2048), r = new Float32Array(2048);
+  stereo.render(l, 2048, 0, r);
+  let peak = 0, side = 0;
+  for (let i = 0; i < m.length; i++) {
+    assert(Number.isFinite(l[i]) && Number.isFinite(r[i]));
+    assert(Math.abs(l[i]) <= 1 && Math.abs(r[i]) <= 1);
+    assert(Math.abs((l[i] + r[i]) * 0.5 - m[i]) < 2e-5);
+    peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
+    side += Math.abs(l[i] - r[i]);
+  }
+  assert(peak > 0.98, 'test must exercise the full-scale limiter');
+  assert(side > 0.01, 'stereo side must remain measurable below clipping');
+});
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {
