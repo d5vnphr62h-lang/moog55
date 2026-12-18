@@ -26,6 +26,11 @@ static m55_engine_t engine PLAT_POOL;
 static float render_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 static uint8_t midi_output_owners[128][OWNER_BYTES] PLAT_POOL;
+/* MIDI sources are temporarily re-routed through the arpeggiator while it is
+ * active. Keep source ownership separate so overlapping USB/BLE/TRS notes
+ * cannot remove one another from the held-note set. */
+static uint8_t arp_midi_owners[128][OWNER_BYTES] PLAT_POOL;
+static uint8_t arp_note_refcount[128] PLAT_POOL;
 /* Shared main-loop/audio-ISR panic flag. fm1-base documents plat_lock as
  * nestable and safe inside app_render, including when interrupts are already off. */
 static volatile uint8_t panic_pending;
@@ -559,11 +564,12 @@ static void arp_release_note(void)
 static void arp_add_held(uint8_t note)
 {
     uint8_t i;
+    if (arp_note_refcount[note] < 255u) ++arp_note_refcount[note];
     for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == note) return;
-    if (arp_order_count < NKEYS) arp_order[arp_order_count++] = note;
+    if (arp_order_count < 128u) arp_order[arp_order_count++] = note;
     if (ui_aux.arp.latch) {
         for (i = 0; i < arp_latched_count; ++i) if (arp_latched[i] == note) return;
-        if (arp_latched_count < NKEYS) arp_latched[arp_latched_count++] = note;
+        if (arp_latched_count < 128u) arp_latched[arp_latched_count++] = note;
     }
 }
 
@@ -583,6 +589,8 @@ static void arp_set_latch(uint8_t enabled)
 static void arp_remove_held(uint8_t note)
 {
     uint8_t i;
+    if (arp_note_refcount[note]) --arp_note_refcount[note];
+    if (arp_note_refcount[note]) return;
     for (i = 0; i < arp_order_count; ++i) {
         if (arp_order[i] == note) {
             uint8_t j;
@@ -591,6 +599,57 @@ static void arp_remove_held(uint8_t note)
             break;
         }
     }
+}
+
+static int arp_midi_owner_any(uint8_t note)
+{
+    uint32_t i;
+    for (i = 0; i < OWNER_BYTES; ++i)
+        if (arp_midi_owners[note][i]) return 1;
+    return 0;
+}
+
+static void arp_midi_owner_set(uint8_t note, uint8_t source, int on)
+{
+    const uint8_t byte = (uint8_t)(source >> 3);
+    const uint8_t bit = (uint8_t)(1u << (source & 7u));
+    const int before = arp_midi_owner_any(note);
+    if (byte >= OWNER_BYTES) return;
+    if (on) arp_midi_owners[note][byte] |= bit;
+    else arp_midi_owners[note][byte] &= (uint8_t)~bit;
+    if (!before && on) arp_add_held(note);
+    else if (before && !arp_midi_owner_any(note)) arp_remove_held(note);
+}
+
+static void arp_capture_existing_midi(void)
+{
+    uint32_t note, source;
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
+    for (note = 0; note < 128u; ++note) {
+        for (source = 0; source < 64u; ++source) {
+            const uint8_t byte = (uint8_t)(source >> 3);
+            const uint8_t bit = (uint8_t)(1u << (source & 7u));
+            if (note_owners[note][byte] & bit) {
+                owner_change((uint8_t)note, (uint8_t)source, 0, 0u);
+                arp_midi_owners[note][byte] |= bit;
+                if (!arp_note_refcount[note]) arp_add_held((uint8_t)note);
+            }
+        }
+    }
+}
+
+static void arp_restore_midi_owners(void)
+{
+    uint32_t note, source;
+    for (note = 0; note < 128u; ++note) {
+        for (source = 0; source < 64u; ++source) {
+            const uint8_t byte = (uint8_t)(source >> 3);
+            const uint8_t bit = (uint8_t)(1u << (source & 7u));
+            if (arp_midi_owners[note][byte] & bit)
+                owner_change((uint8_t)note, (uint8_t)source, 1, 100u);
+        }
+    }
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
 }
 
 static void arp_start(void)
@@ -603,6 +662,7 @@ static void arp_start(void)
     arp_settings_page = 0u;
     arp_order_count = 0u;
     arp_latched_count = 0u;
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
     arp_step_index = 0u;
     arp_gate_active = 0u;
     /* Transfer already-held physical keys from direct-play ownership to the arp. */
@@ -614,6 +674,7 @@ static void arp_start(void)
             arp_add_held(note);
         }
     }
+    arp_capture_existing_midi();
     arp_next_tick = seq_clock_ticks() + 480000u;
     text_copy(status_line, sizeof status_line, "ARP ON");
     redraw = 1u;
@@ -628,6 +689,8 @@ static void arp_stop(void)
     arp_enabled = 0u;
     arp_order_count = 0u;
     arp_latched_count = 0u;
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
+    arp_restore_midi_owners();
     /* Return still-held keys to normal direct-play ownership. */
     for (k = 0; k < NKEYS; ++k) {
         if (keys_prev & (1u << k)) {
@@ -870,10 +933,13 @@ static void midi_input(void)
         const uint8_t channel = status & 0x0Fu;
         const uint8_t base = midi_source_base(port);
         if (base == 0xFFu) continue;
-        if (command == 0x90u && data2 > 0u)
-            owner_change(data1, (uint8_t)(base + channel), 1, data2);
-        else if (command == 0x80u || (command == 0x90u && data2 == 0u))
-            owner_change(data1, (uint8_t)(base + channel), 0, 0u);
+        if (command == 0x90u && data2 > 0u) {
+            if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 1);
+            else owner_change(data1, (uint8_t)(base + channel), 1, data2);
+        } else if (command == 0x80u || (command == 0x90u && data2 == 0u)) {
+            if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 0);
+            else owner_change(data1, (uint8_t)(base + channel), 0, 0u);
+        }
     }
 }
 
@@ -909,6 +975,8 @@ static void change_octave(int delta)
 void app_init(void)
 {
     memset(note_owners, 0, sizeof note_owners);
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
     memset(key_note, 0, sizeof key_note);
     m55_engine_init(&engine, 44100.0f);
     base_patch = engine.current_patch;
