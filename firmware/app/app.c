@@ -307,15 +307,33 @@ void app_init(void)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    uint32_t i;
     const float gain = ((float)master_q12 / 4096.0f) * 8300000.0f;
+    uint32_t offset = 0;
     if (take_audio_panic())
         panic_audio_thread();
-    m55_engine_render_f32(&engine, render_buffer, n);
-    for (i = 0; i < n; ++i) {
-        const int32_t sample = (int32_t)(render_buffer[i] * gain);
-        lr[2u * i] = sample;
-        lr[2u * i + 1u] = sample;
+
+    /* The platform currently renders 256-frame blocks. Chunk defensively so a
+     * future platform block-size change cannot overrun the fixed scratch buffer. */
+    while (offset < n) {
+        const uint32_t count = (n - offset > APP_BLOCK) ? APP_BLOCK : (n - offset);
+        uint32_t i;
+        m55_engine_render_f32(&engine, render_buffer, count);
+        for (i = 0; i < count; ++i) {
+            float scaled = render_buffer[i] * gain;
+            int32_t sample;
+            /* Clamp to the platform's signed 24-bit audio range before conversion. */
+            if (!(scaled == scaled))
+                scaled = 0.0f; /* NaN */
+            if (scaled > 8388607.0f)
+                sample = 8388607;
+            else if (scaled < -8388608.0f)
+                sample = -8388608;
+            else
+                sample = (int32_t)scaled;
+            lr[2u * (offset + i)] = sample;
+            lr[2u * (offset + i) + 1u] = sample;
+        }
+        offset += count;
     }
 }
 
