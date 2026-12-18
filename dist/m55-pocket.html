@@ -3312,7 +3312,7 @@ const sessionId=(()=>{try{let x=sessionStorage.getItem(SESSION);if(!x){x=crypto.
 function platform(){const u=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/i.test(u);
 return {os:ios?'iOS/iPadOS':android?'Android':/Windows/i.test(u)?'Windows':/Macintosh|Mac OS X/i.test(u)?'macOS':/Linux/i.test(u)?'Linux':'Other',
 browser:/CriOS/i.test(u)?'Chrome':/EdgiOS|EdgA?/i.test(u)?'Edge':/FxiOS|Firefox/i.test(u)?'Firefox':/OPR|Opera/i.test(u)?'Opera':/Safari/i.test(u)&&!/Chrome|CriOS|Chromium/i.test(u)?'Safari':/Chrome|Chromium/i.test(u)?'Chrome/Chromium':'Other',
-engine:ios?'WebKit':/AppleWebKit/i.test(u)&&/Chrome|Chromium|Edg|OPR/i.test(u)?'Blink':/Gecko\/i.test(u)?'Gecko':/AppleWebKit/i.test(u)?'WebKit':'Other',mobile:ios||android};}
+engine:ios?'WebKit':/AppleWebKit/i.test(u)&&/Chrome|Chromium|Edg|OPR/i.test(u)?'Blink':/Gecko\//i.test(u)?'Gecko':/AppleWebKit/i.test(u)?'WebKit':'Other',mobile:ios||android};}
 function eventSummary(events){return (events||[]).slice(-60).map(e=>({t:Number(e.t)||0,ts:e.ts,cat:String(e.cat||'').slice(0,20),name:String(e.name||'').slice(0,64),
 data:e.data&&typeof e.data==='object'?{event:e.data.event&&typeof e.data.event==='object'?{type:e.data.event.type,on:e.data.event.on,note:e.data.event.note,vel:e.data.event.vel,ch:e.data.event.ch,name:e.data.event.name,delta:e.data.event.delta,raw:e.data.event.raw,e:e.data.event.e,value:e.data.event.value}:undefined,
 bytes:Array.isArray(e.data.bytes)?e.data.bytes.slice(0,16).map(n=>Number(n)&255):undefined,hex:typeof e.data.hex==='string'?e.data.hex.slice(0,64):typeof e.data.bytes==='string'?e.data.bytes.slice(0,64):undefined,
@@ -3331,7 +3331,7 @@ function queueRead(){try{const q=JSON.parse(localStorage.getItem(QUEUE)||'[]');i
 function queueWrite(q){memoryQueue=q.slice(-MAXQ);try{localStorage.setItem(QUEUE,JSON.stringify(memoryQueue))}catch(_){}}
 function enqueue(p){const q=queueRead();q.push(p);queueWrite(q)}
 function permanentFailure(status){return status>=400&&status<500&&status!==408&&status!==409&&status!==425&&status!==429}
-async function post(p,epoch){if(!relay||!/^https:\/\/i.test(relay))throw Object.assign(Error('HTTPS relay not configured'),{permanent:true});
+async function post(p,epoch){if(!relay||!/^https:\/\//i.test(relay))throw Object.assign(Error('HTTPS relay not configured'),{permanent:true});
 const body=JSON.stringify(p);if(body.length>60000)throw Object.assign(Error('payload too large'),{permanent:true});
 const controller=new AbortController();activeController=controller;
 try{const r=await fetch(relay,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',keepalive:true,signal:controller.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body});
@@ -3344,7 +3344,7 @@ async function send(reason){if(!consent()||!relay||!diag)return false;const epoc
 try{await post(p,epoch);if(epoch!==consentEpoch||!consent())return false;setStatus('Upload OK · '+new Date().toLocaleTimeString());return true}
 catch(e){if(e.permanent){setStatus('Rapport geweigerd door relay (HTTP '+e.status+')');return false}if(!e.revoked&&epoch===consentEpoch&&consent()){enqueue(p);setStatus('Upload mislukt · lokaal bewaard')}return false}}
 function revoke(){consentEpoch++;setConsent(false);if(activeController){try{activeController.abort()}catch(_){}activeController=null}memoryQueue=[];try{localStorage.removeItem(QUEUE)}catch(_){}if(timer)clearInterval(timer);timer=null;update();setStatus('Automatische upload uit')}
-function update(){if(!toggle)return;const ready=/^https:\/\/i.test(relay);toggle.disabled=!ready;toggle.textContent=!ready?'Auto-upload: relay ontbreekt':consent()?'Auto-upload: AAN':'Auto-upload: UIT';toggle.setAttribute('aria-pressed',String(consent()));
+function update(){if(!toggle)return;const ready=/^https:\/\//i.test(relay);toggle.disabled=!ready;toggle.textContent=!ready?'Auto-upload: relay ontbreekt':consent()?'Auto-upload: AAN':'Auto-upload: UIT';toggle.setAttribute('aria-pressed',String(consent()));
 setStatus(!ready?'Relay niet geconfigureerd':consent()?'Toestemming actief':'Upload uitgeschakeld')}
 function mount(){const h=document.querySelector('#m55-diag-hdr');if(!h||toggle)return;
 toggle=document.createElement('button');toggle.type='button';toggle.id='m55-diag-upload-toggle';toggle.addEventListener('click',async()=>{
