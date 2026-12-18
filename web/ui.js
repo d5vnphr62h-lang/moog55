@@ -17,7 +17,7 @@
     idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
-    live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
+    live: { env: 0, envA: 0, envB: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
@@ -422,8 +422,11 @@
     requestAnimationFrame(frame); if (t - lastDraw < 33) return; lastDraw = t;
     const now = A.now(), mt = A.meter;
     while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; }
-    const L = S.live; let env = 0; for (const e of (mt.env || [])) env = Math.max(env, e);
-    L.env = env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
+    const L = S.live; let env = 0, envA = 0, envB = 0;
+    for (const e of (mt.env || [])) env = Math.max(env, e);
+    for (const e of (mt.envA || [])) envA = Math.max(envA, e);
+    for (const e of (mt.envB || [])) envB = Math.max(envB, e);
+    L.env = env; L.envA = Array.isArray(mt.envA) ? envA : env; L.envB = Array.isArray(mt.envB) ? envB : env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
     L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.ARP) && env > 0.02 ? 1 : 0;
     L.step = Math.max(0, 1 - (performance.now() - S.lastStepAt) / 140);
     let sq = 0; for (let i = 0; i < 256; i += 4) sq += L.scope[i] * L.scope[i]; L.audio = Math.min(1, Math.sqrt(sq / 64) * 4);
@@ -439,7 +442,7 @@
     else if (S.homeFocus) { const m = Mo.MODULES[S.homeFocus]; caption = `${S.homeFocus} · ${m.type} ${m.name}`; }
     const active = S.msgUntil > performance.now();
     const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl,
-      live: { env: L.env, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
+      live: { env: L.env, envA: L.envA, envB: L.envB, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
