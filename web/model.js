@@ -233,7 +233,7 @@ const M55MODEL = (() => {
     if (p.lfoAmp > 0) add('LFO.OUT', 'VCA.CV', 'CV', 'depth', p.lfoAmp, 'lfo');
     for (const c of patch.cables) {
       if (!(c.amount !== 0)) continue;
-      const live = c.from.startsWith('LFO') ? 'lfo' : c.from.startsWith('EG') ? 'env' : c.from.startsWith('S960') ? 'step' : 'audio';
+      const live = c.from.startsWith('EG-B') ? 'envB' : c.from.startsWith('EG') ? 'envA' : c.from.startsWith('LFO') ? 'lfo' : c.from.startsWith('S960') ? 'step' : 'audio';
       add(c.from, c.to, c.type, 'patch', c.amount, live);
     }
     return out;
