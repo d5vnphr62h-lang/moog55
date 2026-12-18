@@ -1,0 +1,85 @@
+M55 POCKET / MOOG SYSTEM 55
+GEMINI — INDEPENDENT AUDIT, TARGETED FIXES AND CHANGE REPORT
+Date: 2026-12-18
+Repository: https://github.com/d5vnphr62h-lang/moog55
+Baseline: PR #54 head bb96b3f1ee237ecb6d50cf4c32fce225c74c8617
+Owner-approved working scope: independent review and targeted implementation on a separate branch.
+
+IMPORTANT WORKING RULES
+1. Do not modify main, PR #54, or the ChatGPT work branch work/technical-audit-followups-2026-12-18.
+2. Create and use your own branch named gemini/audit-fixes-2026-12-18, based on the stated baseline unless the owner supplies a newer SHA.
+3. You are authorised to make focused, technically justified changes on your own branch. Commit them there and report every commit SHA. Do not merge or open a merge operation. Do not change repository licensing, copyright ownership, firmware images, or hardware state.
+4. Do not claim tests were executed unless you actually ran them. Distinguish STATIC REVIEW, HOST TESTED, CI VERIFIED, and PHYSICAL HARDWARE TESTED.
+5. Preserve the FM-1 product constraints: recognisable landscape FM-1 layout, 240x240 display, exactly 27 piano keys F3-G5, internal memory only/no SD slot, standalone web player, stock V16 / RemoteFM1 custom / FM1 Open V14 kept distinct.
+6. Product patch plan is 12 fixed + 4 user patches. Existing 13-patch collection is a regression/test corpus and must not be silently redefined or deleted.
+7. Do not copy Roland firmware/presets/samples or GPL-3.0-only RemoteFM1 code into an MPL-licensed core. Do not add a license or SPDX headers while provenance remains unresolved.
+
+MISSION
+Independently verify the supplied technical audit against the actual repository, correct inaccurate findings, implement only safe and well-supported fixes, and return a reproducible change report.
+
+A. PR #54 — REVIEW THE ACTUAL DIFF
+- Inspect the complete PR #54 diff against its base, not only the PR description.
+- Review web/fm1link.js, web/ui.js, tests/fm1link.autoselect.test.js, tests/fm1link.integration.test.js, the standalone bundle, and relevant docs.
+- Check first-run 0/1/2 input selection, persisted explicit selection including explicit no-input, later-arriving second input, disconnect/reconnect of selected input, no silent failover, handler ownership and duplicate event delivery.
+- Check platform capability detection: navigator.requestMIDIAccess is authoritative; user-agent must not be used to infer the rendering engine or actual Web MIDI support.
+- Report any remaining gaps in note ownership, output-route capture, duplicate delivery, echo prevention and critical release behaviour. Do not claim RESYNC exists unless concrete implementation is found.
+- Do not change PR #54 itself. If a necessary fix overlaps it, implement the fix on your own branch and explain the dependency.
+
+B. TEST-RUNNER CORRECTNESS — HIGH PRIORITY
+- Inspect tests/run_all.sh and all shell helpers it calls.
+- Specifically inspect every pipeline followed by '|| true', command substitutions that hide nonzero exits, and grep/sed pipelines under POSIX sh without pipefail.
+- Verify whether compiler or test-binary failures can be converted into a successful overall exit.
+- Fix confirmed false-green paths without suppressing expected 'no matches' results.
+- Add a small regression check if practical. Keep scripts POSIX-compatible where they claim /bin/sh.
+- Run the full host suite if your environment supports it; report exact command, exit code and relevant output. If unavailable, mark NOT RUN.
+
+C. DSP / 911 — VERIFY BEFORE DESIGNING
+- Inspect engine-c production render path and modules/m55_911.c/.h.
+- Determine whether m55_911 is called in production rendering, whether one or two independent envelope states exist per voice, and how gates/triggers/retrigger/release are represented.
+- Trace the actual path from patch schema through voice state and render loop to 904A/902/984.
+- Check whether 904A is a separate module or inline implementation; identify what is real versus a plan/document.
+- Recommend the smallest backward-compatible implementation for EG-A -> filter CV and EG-B -> VCA CV, with explicit schema-2 opt-in and schema-1 output compatibility. Do not implement an unvalidated architectural rewrite.
+- If implementing any DSP change, add deterministic unit tests and schema-1 regression tests. Preserve the existing 13-patch regression corpus exactly.
+
+D. MIDI ROUTING / NOTE OWNERSHIP
+- Trace the actual implementation, not just docs.
+- Test or reason through same-pitch overlap from local keyboard, USB, BLE, sequencer and arpeggiator sources.
+- Verify Note Off is routed to the captured output/channel from Note On; disconnect and route changes cannot strand notes or silence another owner's same-pitch note.
+- Verify STOP/PANIC priority and scope. No broad CC123 to unrelated endpoints/channels.
+- Distinguish implemented behaviour from the proposed FM1_EVENT_ROUTING.md contract.
+- Add tests only for behaviour that the implementation actually supports; identify missing architecture as a gap, not a passing test.
+
+E. UI / PROVENANCE / LICENSING
+- Inspect provenance evidence for web/index.html and web/style.css, including repository history, reference files and documentation.
+- Do not infer copying solely from visual similarity; do not infer independent authorship without evidence.
+- Do not add LICENSE or SPDX headers, change license terms, or copy third-party code.
+- The owner has already selected the safe route documented in docs/FIRMWARE_READINESS_2026-12-17.md: independently rewrite web/index.html and web/style.css from functional requirements, not by editing/copying the original reference source. You are authorised to perform this rewrite on your own branch.
+- Preserve every DOM ID/class contract consumed by web/*.js, script load order, keyboard range (27 keys F3-G5), 240x240 canvas, landscape chassis, controls and accessibility. Do not copy unique code or expressive styling from reference/original/ or other unlicensed source. Keep the visual design recognisably FM-1 but independently authored.
+- Before replacing files, inventory all selectors and DOM dependencies in web/*.js, tests and docs. Add/adjust tests for required IDs, 27-key generation and standalone build. Record the original file hashes and new hashes in your report.
+- Check HTML injection sinks and distinguish safe textContent usage from unsafe innerHTML. Prefer DOM construction/textContent for dynamic values; escape any unavoidable HTML interpolation. Run the existing tests and report screenshots/UI smoke coverage. If an independently authored replacement cannot be completed safely, do not partially overwrite the files; report exactly what remains.
+
+F. CI / BUILD / BUNDLE
+- Inspect .github/workflows/ci.yml, build scripts and tools/build_standalone.py.
+- Verify CI actually runs tests/run_all.sh and fails on nonzero results.
+- Verify standalone dist/m55-pocket.html is reproducible from web sources and checked for drift.
+- Check whether Playwright is installed or intentionally skipped; report what UI validation is really covered.
+- Report exact latest workflow run for your commit and its conclusion, if available.
+
+G. PLATFORM / FIRMWARE CLAIMS
+- Verify documentation distinguishes stock firmware V16, RemoteFM1 custom firmware and FM1 Open V14.
+- Mark USB-C/BLE-MIDI, flash/recovery, iOS browser and target CPU claims as NOT HARDWARE VERIFIED unless real captures/device tests exist.
+- Do not flash devices, modify firmware, or ask for destructive tests.
+- Keep host/browser capability separate from physical-device support.
+
+REQUIRED DELIVERABLE
+Return a structured audit and implementation report with:
+1. Executive summary and overall recommendation.
+2. Findings table with severity (BLOCKER/HIGH/MEDIUM/LOW), exact path and line range, evidence, impact and proposed/implemented action.
+3. A change ledger for every modification: file, reason, before/after behaviour, commit SHA.
+4. Test matrix with PASS / FAIL / NOT RUN / NOT APPLICABLE, exact command and evidence. No unexecuted tests marked PASS.
+5. Explicit split between confirmed implementation, documentation-only contracts, stubs, and unverified hardware assumptions.
+6. PR #54 review: ACCEPT / REQUEST CHANGES / HOLD, with specific evidence. Do not merge.
+7. Remaining owner decisions, especially licensing/provenance and any hardware-only validation.
+8. Branch name, base SHA, final head SHA, commit list, and whether the branch is clean.
+
+Do not return a generic restatement of the prior audit. Inspect the current repository and show concrete evidence. Report every modification, including files changed and tests run. If a proposed change is unsafe or cannot be proven, leave it unchanged and explain why.
