@@ -2200,7 +2200,18 @@ const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1, inputChosen: false };
   const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
-  try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
+  try {
+    const s = localStorage.getItem('m55.fm1link');
+    if (s) {
+      const saved = JSON.parse(s);
+      Object.assign(L.cfg, saved);
+      /* Older builds had no inputChosen flag. A persisted empty inputId was an explicit
+       * user choice ("none"), while a missing inputId meant first use. Preserve that intent. */
+      if (!Object.prototype.hasOwnProperty.call(saved, 'inputChosen') &&
+          Object.prototype.hasOwnProperty.call(saved, 'inputId') && saved.inputId === '')
+        L.cfg.inputChosen = true;
+    }
+  } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
 
   /* MIDI learn (for firmware whose controller messages are unknown, e.g. stock FM-1 v16): cfg.learned = [{ src:'cc'|'note', ch:1..16, num:0..127, name, mode:'abs'|'rel64'|'rel' }].
