@@ -958,9 +958,10 @@ static void change_octave(int delta)
             const uint8_t new_note = (uint8_t)(53 + k + 12 * next);
             key_note[k] = new_note;
             if (arp_enabled) {
-                uint32_t i;
-                for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == old_note) arp_order[i] = new_note;
-                for (i = 0; i < arp_latched_count; ++i) if (arp_latched[i] == old_note) arp_latched[i] = new_note;
+                /* Move only this physical key's ownership. An external MIDI
+                 * source may still hold old_note and must remain in the arp. */
+                arp_remove_held(old_note);
+                arp_add_held(new_note);
             } else {
                 owner_change(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
                 send_owned_key_midi(old_note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
