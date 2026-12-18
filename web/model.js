@@ -237,7 +237,15 @@ const M55MODEL = (() => {
   function validate(patch) {
     const err = [];
     const e = (m) => err.push(`${patch.id || '?'}: ${m}`);
-    if (patch.schema !== 1) e('schema must be 1');
+    if (![1, 2].includes(patch.schema)) e('schema must be 1 or 2');
+    if (patch.schema === 2) {
+      if (!patch.params || patch.params.envModel !== 1) e('schema 2 must explicitly select envModel 1 (dual 911-inspired)');
+      for (const k of ['egA', 'egB']) {
+        const q = patch.params && patch.params[k];
+        if (!q || ![q.delay, q.attack, q.decay, q.sustain, q.release].every(Number.isFinite)) e('schema 2 requires finite ' + k + ' delay/attack/decay/sustain/release');
+        else if (q.delay < 0 || q.delay > 10 || q.attack < 0 || q.attack > 10 || q.decay < 0 || q.decay > 10 || q.sustain < 0 || q.sustain > 1 || q.release < 0 || q.release > 10) e(k + ' parameters out of range');
+      }
+    }
     if (!patch.name || patch.name.length > 15) e('name missing or longer than 15 chars (LCD)');
     if (!['HISTORICAL', 'RECONSTRUCTION', 'INSPIRED'].includes(patch.origin && patch.origin.status)) e('origin.status must be HISTORICAL|RECONSTRUCTION|INSPIRED');
     if (!patch.origin || !Array.isArray(patch.origin.stated) || !Array.isArray(patch.origin.reconstructed)) e('origin.stated / origin.reconstructed missing');
@@ -255,7 +263,7 @@ const M55MODEL = (() => {
     const clean = E.sanitizePatch(toEngine(patch));
     const raw = toEngine(patch);
     if (clean.cables.length !== raw.cables.length) e('engine rejected a cable');
-    for (const k of ['cutoff', 'res', 'attack', 'decay', 'sustain', 'release', 'glide', 'noiseMix', 'lfoHz', 'lfoPitch', 'lfoAmp', 'vcaGain', 'master'])
+    for (const k of ['cutoff', 'res', 'attack', 'decay', 'sustain', 'release', 'glide', 'noiseMix', 'lfoHz', 'lfoPitch', 'lfoAmp', 'vcaGain', 'master', 'envModel'])
       if (Math.abs(clean[k] - raw[k]) > 1e-9) e(`param ${k}=${raw[k]} is clamped by the engine to ${clean[k]}`);
     for (let n = 0; n < 3; n++) for (const k of ['pw', 'fine', 'mix', 'fmIndex']) if (Math.abs(clean[k][n] - raw[k][n]) > 1e-9) e(`param ${k}[${n}] clamped`);
     for (const k of patch.macros) if (!P[k]) e('macro ' + k + ' unknown');
@@ -277,7 +285,22 @@ const M55MODEL = (() => {
     return err;
   }
 
+  /* Fail closed: never overwrite a user slot when confirmation is unavailable. */
+  function confirmUserSlotOverwrite(existingValue, confirmFn) {
+    if (!existingValue) return true;
+    if (typeof confirmFn !== 'function') return false;
+    try { return confirmFn() === true; } catch (e) { return false; }
+  }
+
+  function presetBank(patches) {
+    if (!Array.isArray(patches)) throw new TypeError('patches must be an array');
+    const template = patches.find(p => p && p.id === 'init');
+    const factory = patches.filter(p => p && p.id !== 'init');
+    if (!template || factory.length !== 12) throw new Error('preset bank requires 12 factory patches plus the M55 INIT working template');
+    return { factory: factory.slice(), template: JSON.parse(JSON.stringify(template)), factoryCount: 12, userSlotCount: 4, totalSlots: 16, firstUserSlot: 13 };
+  }
+
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName, presetBank, confirmUserSlotOverwrite };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;

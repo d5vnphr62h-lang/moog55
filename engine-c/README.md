@@ -19,7 +19,7 @@ Tests: `sh ../tests/run_all.sh` (stap 11–12). Sanitizers: `./run_sanitizers.sh
 - `modules/m55_902.c`: 902 gain-law primitive used by the render path. It preserves the previous linear/exponential response, velocity multiplication, modulation order, and 1.5 pre-response ceiling.
 - The AudioWorklet uses matching scalar helpers in `web/m55-worklet.js`; JS tests and C module tests cover both laws.
 
-This is the first extraction of module primitives, not yet a full 911 contour implementation or a complete patchable module graph. The existing ADSR-derived envelope remains `911*` until the dedicated 911 contour and independent EG-A/EG-B routing are integrated and parity-tested.
+This is the first extraction of module primitives, not yet a complete patchable module graph. The production C renderer and browser AudioWorklet now have opt-in dual 911-inspired EG-A/EG-B modes with independent per-voice state; schema-1/default patches remain on the legacy ADSR path. Schema-2 patch validation and focused C/JS regression tests pass. The FM-1 envelope UI and user patch-graph editing remain pending.
 
 
 ## 911 five-stage contour primitive (new)
@@ -27,4 +27,4 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 - `modules/m55_911.c/.h` implements linear delay, attack, decay, sustain and release with caller-owned state. It is a 911-inspired first slice, not yet a historically accurate RC-curve model.
 - Gate rising starts a contour; gate falling releases it; a rising trigger retriggers while the gate is held.
 - Each 911 instance has independent state. The API is allocation-free and processes one sample per call; callers can keep separate EG-A and EG-B instances per voice.
-- The matching scalar implementation is exported by the AudioWorklet for JS tests. This commit adds the module and parity-oriented behavior tests; it does not yet switch the production render path or alter legacy patch behavior. EG-A/EG-B routing is the next integration step.
+- The matching scalar implementation is exported by the AudioWorklet for JS tests. The C production renderer and browser AudioWorklet call the primitive twice per voice in dual mode: EG-A is the filter contour and EG-B is the amplitude contour. The legacy ADSR remains selected by default, so existing patch behavior is unchanged. Schema 2 validates both contour parameter sets. The 904A filter kernel has now been extracted behind `m55_904a_init()` / `m55_904a_process()` without changing its coefficient equations or state shape. The FM-1 editor and user patch-graph integration remain follow-up work.

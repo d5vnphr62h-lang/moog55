@@ -193,7 +193,7 @@ static void test_pwm_and_per_voice_filter_state(void) {
     assert(m55_engine_push_event(&poly,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=72,.velocity=100}));
     render(&poly,512);
     bool different=false;
-    for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf_s[i]-poly.voices[1].vcf_s[i])>1.0e-7f) different=true;
+    for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf.stage[i]-poly.voices[1].vcf.stage[i])>1.0e-7f) different=true;
     assert(different); /* each voice must retain an independent filter state */
 }
 
@@ -270,6 +270,52 @@ static void test_vertical_slice_note_range_and_cable_removal(void) {
     assert(sqrt(restored_diff / 1024.0) < 1.0e-8); /* Removing the cable restores the no-cable route. */
 }
 
+static void test_dual_911_production_routing(void) {
+    m55_engine_t a, b, c;
+    m55_patch_t pa, pb, pc;
+    setup_vertical_slice(&a, &pa);
+    pb = pa; pc = pa;
+    pa.env_model = pb.env_model = pc.env_model = M55_ENV_MODEL_911_DUAL;
+    pa.eg_a_params = pb.eg_a_params = pc.eg_a_params = (m55_911_params_t){ .delay_s=0, .attack_s=0.004f, .decay_s=0.008f, .sustain=0.85f, .release_s=0.02f };
+    pa.eg_b_params = pb.eg_b_params = pc.eg_b_params = (m55_911_params_t){ .delay_s=0, .attack_s=0.12f, .decay_s=0.08f, .sustain=0.25f, .release_s=0.10f };
+    /* EG-A -> 904A cutoff is the only explicit modulation route in this test. */
+    pa.cable_count = pb.cable_count = pc.cable_count = 1;
+    pa.cables[0] = pb.cables[0] = pc.cables[0] = (m55_cable_t){
+        .src=M55_SRC_EG1_OUT, .dst=M55_DST_VCF_CUTOFF,
+        .sig_type=M55_SIG_CV, .amount=0.75f, .enabled=true
+    };
+    /* Change only EG-A: EG-B must remain sample-for-sample identical. */
+    pb.eg_a_params.attack_s = 0.20f;
+    /* Change only EG-B: EG-A must remain sample-for-sample identical. */
+    pc.eg_b_params.attack_s = 0.30f;
+    assert(m55_engine_try_set_patch(&a,&pa));
+    assert(m55_engine_try_set_patch(&b,&pb));
+    assert(m55_engine_try_set_patch(&c,&pc));
+    render(&a,1); render(&b,1); render(&c,1);
+    note_on(&a,60); note_on(&b,60); note_on(&c,60);
+    render(&a,2400); render(&b,2400); render(&c,2400);
+    assert(a.voices[0].eg_a_level > b.voices[0].eg_a_level + 0.1f);
+    assert(fabsf(a.voices[0].eg_b_level - b.voices[0].eg_b_level) < 1e-3f);
+    assert(fabsf(a.voices[0].eg_a_level - c.voices[0].eg_a_level) < 1e-3f);
+    assert(fabsf(a.voices[0].eg_b_level - c.voices[0].eg_b_level) > 0.1f);
+    assert(a.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(a.voices[0].eg_b_state.stage == M55_911_ATTACK);
+
+    /* The EG-B amplitude contour must measurably change the rendered output. */
+    double ra=0.0, rc=0.0;
+    /* Render paired engines from equivalent current states; the EG-B timing difference
+       must change output while EG-A settings and filter route remain equal. */
+    float oa[512], oc[512];
+    m55_engine_render_f32(&a,oa,512);
+    m55_engine_render_f32(&c,oc,512);
+    for (int i=0;i<512;i++) { ra += (double)oa[i]*oa[i]; rc += (double)oc[i]*oc[i]; }
+    assert(fabs(sqrt(ra/512.0)-sqrt(rc/512.0)) > 1e-6);
+
+    note_off(&a,60); note_off(&b,60); note_off(&c,60);
+    render(&a,12000); render(&b,12000); render(&c,12000);
+    assert(a.voices[0].eg_a_state.stage == M55_911_IDLE);
+    assert(a.voices[0].eg_b_state.stage == M55_911_IDLE);
+}
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -292,6 +338,7 @@ int main(void) {
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
+    test_dual_911_production_routing();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;

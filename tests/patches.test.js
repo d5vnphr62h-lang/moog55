@@ -17,9 +17,38 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('13 patches, unique ids, all validate', () => {
+t('user-save overwrite confirmation fails closed when confirmation is unavailable', () => {
+  assert.strictEqual(Mo.confirmUserSlotOverwrite(null, null), true);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('', null), true);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', null), false);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', () => false), false);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', () => true), true);
+  assert.strictEqual(Mo.confirmUserSlotOverwrite('occupied', () => { throw new Error('dialog unavailable'); }), false);
+});
+t('12 factory patches plus M55 INIT working template; all 13 assets validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+  const bank = Mo.presetBank(patches);
+  assert.strictEqual(bank.factory.length, 12); assert.strictEqual(bank.template.id, 'init');
+  assert.strictEqual(bank.factoryCount, 12); assert.strictEqual(bank.firstUserSlot, 13);
+  assert.strictEqual(bank.totalSlots, 16); assert.strictEqual(bank.userSlotCount, 4);
+  assert.notStrictEqual(bank.template, patches.find(p => p.id === 'init'), 'working template must be an independent copy');
+  bank.template.name = 'MUTATED TEST COPY';
+  assert.strictEqual(patches.find(p => p.id === 'init').name, 'M55 INIT', 'editing the working template must not mutate the source asset');
+  assert.throws(() => Mo.presetBank(patches.filter(p => p.id !== 'init').slice(0, 11)), /12 factory patches/);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
+});
+t('schema 2 explicitly carries two independent 911-inspired contours', () => {
+  const q = clone(patches[0]);
+  q.schema = 2;
+  q.params.envModel = 1;
+  q.params.egA = { delay: 0, attack: 0.004, decay: 0.008, sustain: 0.85, release: 0.02 };
+  q.params.egB = { delay: 0, attack: 0.12, decay: 0.08, sustain: 0.25, release: 0.10 };
+  assert.deepStrictEqual(Mo.validate(q), []);
+  const e = new M.Engine(48000); e.setPatch(Mo.toEngine(q)); e.noteOn(60, 100);
+  const out = new Float32Array(2400); e.render(out, out.length);
+  assert(e.voices[0].egALevel > e.voices[0].egBLevel);
+  const bad = clone(q); delete bad.params.egB;
+  assert(Mo.validate(bad).some(x => x.includes('egB')));
 });
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }

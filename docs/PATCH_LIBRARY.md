@@ -1,9 +1,10 @@
 # Patchbibliotheek (gegenereerd)
 
 > Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
+> **Presetbank:** slots 1–12 zijn beschermde fabriekspatches; slots 13–16 zijn de vier gebruikersslots. M55 INIT is uitsluitend de opstart-/werkbuffer en bezet geen presetslot.
 > Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
-## 01 LUCKY MAN — HISTORICAL
+## FACTORY 01 LUCKY MAN — HISTORICAL
 
 System 55 reconstruction of a synth-agnostic 1976 description
 
@@ -37,7 +38,7 @@ System 55 reconstruction of a synth-agnostic 1976 description
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 
-## 02 TOMITA CHOIR — HISTORICAL
+## FACTORY 02 TOMITA CHOIR — HISTORICAL
 
 System 55 reconstruction of a synth-agnostic 1976 description
 
@@ -71,7 +72,7 @@ System 55 reconstruction of a synth-agnostic 1976 description
 | LFO.OUT | VCO2.CV | CV | depth | +2% |
 | LFO.OUT | VCF.CV | CV | patch | +12% |
 
-## 03 FRANKEN SWOOSH — HISTORICAL
+## FACTORY 03 FRANKEN SWOOSH — HISTORICAL
 
 System 55 reconstruction of a synth-agnostic 1976 description
 
@@ -100,7 +101,7 @@ System 55 reconstruction of a synth-agnostic 1976 description
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +100% |
 
-## 04 POP CORN — RECONSTRUCTION
+## FACTORY 04 POP CORN — RECONSTRUCTION
 
 Own sound after a described style; no patch card exists in the brief
 
@@ -128,7 +129,7 @@ Own sound after a described style; no patch card exists in the brief
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +80% |
 
-## 05 ALIEN DRONE — INSPIRED
+## FACTORY 05 ALIEN DRONE — INSPIRED
 
 Own design under a documented sound name
 
@@ -169,7 +170,7 @@ Own design under a documented sound name
 | LFO.OUT | VCF.CV | CV | patch | +50% |
 | VCO2.OUT | VCO1.FM | AUDIO | patch | +30% |
 
-## 06 MONO GLIDE — INSPIRED
+## FACTORY 06 MONO GLIDE — INSPIRED
 
 Own design under a documented sound name
 
@@ -203,7 +204,7 @@ Own design under a documented sound name
 | LFO.OUT | VCO2.CV | CV | depth | +3% |
 | EG.OUT | VCF.CV | CV | patch | +50% |
 
-## 07 MODULAR FX — INSPIRED
+## FACTORY 07 MODULAR FX — INSPIRED
 
 Own design under a documented sound name
 
@@ -238,7 +239,7 @@ Own design under a documented sound name
 | VCO3.OUT | VCO2.FM | AUDIO | patch | +60% |
 | LFO.OUT | VCF.CV | CV | patch | +40% |
 
-## 08 ENGINE IN G — INSPIRED
+## FACTORY 08 ENGINE IN G — INSPIRED
 
 Own design under a documented sound name
 
@@ -274,7 +275,7 @@ Own design under a documented sound name
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | LFO.OUT | VCA.CV | CV | depth | +85% |
 
-## 09 LEAD SEQ — INSPIRED
+## FACTORY 09 LEAD SEQ — INSPIRED
 
 Own design under a documented sound name
 
@@ -306,7 +307,7 @@ Own design under a documented sound name
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +70% |
 
-## 10 EPIC BRASS — INSPIRED
+## FACTORY 10 EPIC BRASS — INSPIRED
 
 Own design under a documented sound name
 
@@ -342,7 +343,7 @@ Own design under a documented sound name
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +70% |
 
-## 11 KARN EVIL 9 SEQ — RECONSTRUCTION
+## FACTORY 11 KARN EVIL 9 SEQ — RECONSTRUCTION
 
 System-based reconstruction (separate sequencer, oscillator, filter, contour generators)
 
@@ -375,7 +376,7 @@ System-based reconstruction (separate sequencer, oscillator, filter, contour gen
 | EG.OUT | VCF.CV | CV | patch | +70% |
 | S960.CV2 | VCF.CV | CV | patch | +60% |
 
-## 12 TD SCHULZE SEQ — RECONSTRUCTION
+## FACTORY 12 TD SCHULZE SEQ — RECONSTRUCTION
 
 Style reconstruction: evolving sequence, layered oscillators, slow LFO, filter movement
 
@@ -412,7 +413,7 @@ Style reconstruction: evolving sequence, layered oscillators, slow LFO, filter m
 | LFO.OUT | VCF.CV | CV | patch | +50% |
 | EG.OUT | VCF.CV | CV | patch | +40% |
 
-## 13 M55 INIT — INSPIRED
+## WORKING TEMPLATE M55 INIT — INSPIRED
 
 Neutral starting patch
 
