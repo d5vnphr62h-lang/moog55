@@ -19,7 +19,7 @@ Create a **separate private GitHub repository** named `moog55-diag-logs`. Do not
 2. In `infra/diagnostics-relay/wrangler.toml`, replace `OWNER/moog55-diag-logs` with the actual private logs repository owner/name.
 3. From `infra/diagnostics-relay/`, run `wrangler secret put GITHUB_TOKEN` and paste the fine-grained token into the secure prompt.
 4. Deploy with `wrangler deploy`. Copy the resulting HTTPS Worker URL.
-5. Configure a Cloudflare rate-limit rule for the Worker route (suggested starting point: 10 requests/minute per source IP). The Worker itself caps each report at 60 KB, validates the exact GitHub Pages Origin, and stores only an allow-listed schema.
+5. Deploy the Durable Object binding and migration declared in `wrangler.toml` with the Worker. The Worker enforces a Durable Object rate limit of 20 accepted reports per source-IP hash per 10-minute window and 500 globally per 10-minute window. It also reserves a SHA-256 digest before storage to block concurrent replay and records successful digests for 24 hours. Cloudflare's edge-level rate-limit rule remains useful defense in depth, but is not the only rate control. The Worker caps each report at 60 KB, validates the exact GitHub Pages Origin, and stores only an allow-listed schema.
 6. Set `window.M55_DIAG_RELAY_URL` in `web/diag-config.js` to the Worker HTTPS URL. Leave it empty to disable uploads.
 7. Commit the configuration and publish the webplayer. The user must turn **Auto-upload** on once in the DIAG panel and accept the disclosure.
 
@@ -31,9 +31,10 @@ The browser sends only to the Worker. GitHub authentication happens server-side.
 - The report includes session ID, timestamp, OS/browser/engine category, runtime capability flags, selected firmware profile, MIDI port counts, audio state, event counts and a bounded recent-event sample. MIDI event bytes can reveal played notes; the consent prompt says this explicitly.
 - It excludes the full URL, raw user-agent string, cookies, credentials, raw MIDI port IDs and GitHub tokens. The Worker independently rebuilds an allow-listed payload before writing it.
 - The user-facing **Copy JSON** report also redacts the full page URL, raw user-agent string and MIDI port ID suffixes before it can be shared. The in-memory diagnostic view may retain these values for local troubleshooting.
-- Uploads are asynchronous; a failure does not block audio or the MIDI UI. Up to five reports are retained locally for retry. Disabling consent clears the local pending queue.
-- Periodic reports are sent while the page is foregrounded. A best-effort `sendBeacon` is attempted on visibility/page exit. iOS may suspend JavaScript and cannot guarantee a final background upload.
-- The Worker uses a GitHub Contents API commit per report. Keep the logs repository private and apply Cloudflare rate limiting. GitHub API limits still apply.
+- Uploads are asynchronous; a failure does not block audio or the MIDI UI. Up to five reports are retained for retry. If localStorage is unavailable, the queue falls back to memory and will not survive a page reload.
+- Permanent client errors are removed from the retry queue; transient network, 408, 425 and 429 failures remain retryable. Lifecycle uploads use `fetch` with `keepalive`; there is no `sendBeacon` success claim because it cannot confirm server storage.
+- Revoking consent clears the queue and aborts the active browser request where possible. If the relay has already received the request, aborting cannot undo a completed server-side write.
+- The Worker uses a GitHub Contents API commit per report. The Durable Object stores only hashed client keys, report digests, and short-lived counters/reservations; it does not persist raw IP addresses or raw report bodies. GitHub API limits still apply.
 
 ## What is not yet live
 
