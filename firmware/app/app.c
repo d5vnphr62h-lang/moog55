@@ -331,6 +331,17 @@ static void select_edit_page(uint8_t page)
 }
 
 
+static uint32_t seq_clock_ticks(void)
+{
+#ifdef PLAT_HOST
+    /* The host simulator advances plat_ms() virtually; CLOCK_MONOTONIC does
+     * not advance with simulated waits. Keep scheduler tests deterministic. */
+    return plat_ms() * 24000u;
+#else
+    return plat_ticks24();
+#endif
+}
+
 static int tick_due(uint32_t now, uint32_t deadline)
 {
     return (int32_t)(now - deadline) >= 0;
@@ -378,7 +389,7 @@ static void seq_start(void)
     seq_playing = 1u;
     seq_play_step = 0u;
     seq_cursor = 0u;
-    seq_next_tick = plat_ticks24() + 480000u; /* 20 ms count-in */
+    seq_next_tick = seq_clock_ticks() + 480000u; /* 20 ms count-in */
     seq_gate_active = 0u;
     text_copy(status_line, sizeof status_line, "PATTERN PLAY");
     redraw = 1u;
@@ -386,7 +397,7 @@ static void seq_start(void)
 
 static void seq_tick(void)
 {
-    const uint32_t now = plat_ticks24();
+    const uint32_t now = seq_clock_ticks();
     m55_seq_config_t *seq = &ui_aux.seq;
     m55_seq_pattern_t *pattern;
     uint32_t interval, start_tick, late;
