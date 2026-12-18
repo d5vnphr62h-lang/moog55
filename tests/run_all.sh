@@ -95,6 +95,9 @@ E=../engine-c
 g++ -std=c++17 -I"$E" -fsyntax-only build/c.cpp
 echo "C++17 header (v2) OK"
 
+gcc -std=c11 -O1 -I"$E" engine_c_cable_compatibility.c "$E/m55_dsp.c" "$E/modules/m55_911.c" "$E/modules/m55_984.c" "$E/modules/m55_902.c" -lm -o build/cable_compatibility
+./build/cable_compatibility
+
 gcc -std=c11 -O1 -I"$E" c_filter_stability.c "$E/m55_dsp.c" "$E/modules/m55_911.c" "$E/modules/m55_984.c" "$E/modules/m55_902.c" -lm -o build/filt2
 ./build/filt2 > build/filt2.out
 sat_count=$(awk '/SATURATED/ { n++ } END { print n+0 }' build/filt2.out)
