@@ -34,6 +34,6 @@ gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c $E/modules/m55_984.c $E/modu
 for s in 3 4 5 6; do ./build/dump3 $s > build/c3_$s.txt; done; node parity_v3.js
 
 echo "== 13. dual 911 C / JavaScript sample parity (10-second trace) =="
-gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I$E 911_parity_dump.c $E/modules/m55_911.c -lm -o build/911_parity_dump
+gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I$E/modules 911_parity_dump.c $E/modules/m55_911.c -lm -o build/911_parity_dump
 ./build/911_parity_dump > build/911_dual_c.txt
 node 911_parity.js
