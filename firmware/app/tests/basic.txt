@@ -308,6 +308,36 @@ wait 10
 expect s960_row 1
 expect s960_cursor 1
 expect s960_chain 2
+
+# Chaining reaches row 2 as the next pitch source after the first eight stages.
+tap PLAY
+wait 1820
+expect s960_running 1
+expect s960_play_step 8
+expect s960_note 51
+tap PLAY
+wait 20
+expect s960_running 0
+
+# STOP stage completes its gate and halts the 960 clock.
+spin K2 2
+tap PLAY
+wait 450
+expect s960_running 0
+expect seq_gate 0
+
+# SKIP consumes no clock time; the playhead advances to stage 2 immediately.
+spin K2 1
+spin SELECT -1
+spin K2 1
+tap PLAY
+wait 75
+expect s960_running 1
+expect s960_play_step 1
+expect s960_note 49
+tap PLAY
+wait 20
+expect s960_running 0
 tap SEQ
 wait 20
 
