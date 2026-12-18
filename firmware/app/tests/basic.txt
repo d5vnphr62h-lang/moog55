@@ -85,11 +85,13 @@ tap FX
 wait 30
 expect edit_page 8
 spin K1 32
+wait 5
 spin K1 18
 wait 20
 expect drive 50
 expect fx_drive 50
 spin K1 -32
+wait 5
 spin K1 -18
 wait 20
 expect drive 0
