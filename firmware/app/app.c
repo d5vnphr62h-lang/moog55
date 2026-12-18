@@ -1377,6 +1377,10 @@ int app_expect(const char *what, int *got)
         *got = (int)(ui_aux.fx.delay_time * 1000.0f + 0.5f);
     else if (!strcmp(what, "fx_delay_mix"))
         *got = (int)(engine.fx_current.delay_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "fx_delay_time_ms"))
+        *got = (int)(engine.fx_current.delay_time_s * 1000.0f + 0.5f);
+    else if (!strcmp(what, "fx_delay_feedback"))
+        *got = (int)(engine.fx_current.delay_feedback * 100.0f + 0.5f);
     else if (!strcmp(what, "user_saved"))
         *got = user_save_ok;
     else if (!strcmp(what, "user_loaded"))
