@@ -21,7 +21,12 @@ t('12 factory patches plus M55 INIT working template; all 13 assets validate', (
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   const bank = Mo.presetBank(patches);
   assert.strictEqual(bank.factory.length, 12); assert.strictEqual(bank.template.id, 'init');
+  assert.strictEqual(bank.factoryCount, 12); assert.strictEqual(bank.firstUserSlot, 13);
   assert.strictEqual(bank.totalSlots, 16); assert.strictEqual(bank.userSlotCount, 4);
+  assert.notStrictEqual(bank.template, patches.find(p => p.id === 'init'), 'working template must be an independent copy');
+  bank.template.name = 'MUTATED TEST COPY';
+  assert.strictEqual(patches.find(p => p.id === 'init').name, 'M55 INIT', 'editing the working template must not mutate the source asset');
+  assert.throws(() => Mo.presetBank(patches.filter(p => p.id !== 'init').slice(0, 11)), /12 factory patches/);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('schema 2 explicitly carries two independent 911-inspired contours', () => {
