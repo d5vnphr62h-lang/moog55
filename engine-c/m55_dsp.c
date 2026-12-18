@@ -323,9 +323,8 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
     atomic_store_explicit(&e->evt_head, next, memory_order_release);
     return true;
 }
-/* Clang 4.0.1's PI32v2 atomic builtin rejects a const-qualified _Atomic
- * pointer even for atomic_load. The engine object itself is mutable; these
- * accessors remain logically const and cast only for the read operation. */
+/* The SPSC producer alone updates these counters; a plain read is sufficient
+ * for diagnostics and avoids adding an atomic read-modify-write to the audio path. */
 uint32_t m55_engine_get_dropped_events(const m55_engine_t *e)
 {
     return e ? e->dropped_events : 0u;
