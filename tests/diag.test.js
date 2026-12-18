@@ -68,6 +68,7 @@ assert.ok(!JSON.stringify(shareable.midi).includes('Secret'), 'copied report red
 assert.ok(!JSON.stringify(shareable.midi).includes('idSuffix'), 'copied report omits MIDI port ID suffixes');
 assert.ok(!JSON.stringify(shareable.recentEvents).includes('Secret'), 'copied report redacts device labels in event data');
 assert.ok(!JSON.stringify(shareable.recentEvents).includes('abcdef'), 'copied report redacts event ID suffixes');
-assert.equal(report.midi.state, 'available-not-connected', 'Web MIDI API exists but no FM1LINK access');
+assert.equal(report.midi.state, 'access-granted', 'diagnostics observes the existing FM1LINK MIDI access');
+assert.equal(report.midi.inputs[0].name, 'Secret FM Device', 'full local diagnostic report retains the port label');
 assert.ok(report.limitations.some(x => x.includes('suspend')), 'iOS background limitation is explicit');
 console.log('M55 diagnostics tests: PASS');
