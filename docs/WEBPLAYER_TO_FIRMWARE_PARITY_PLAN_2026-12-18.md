@@ -41,10 +41,24 @@ The current firmware branch now exposes a compact 240×240 parameter editor usin
 - MIX: VCO1/2/3 levels and noise mix. VCF: cutoff and resonance (K3/K4 reserved). EG: attack, decay, sustain, release. LFO: waveform, rate, PMD and AMD. VCA/OUT: curve, VCA gain, glide and master gain.
 - Frequency/time controls use bounded relative increments; all exposed parameters are clamped to defined ranges.
 - The UI owns ui_patch in the main loop. Every edit is submitted with m55_engine_try_set_patch; if the bounded SPSC queue is full, the latest desired patch remains pending and is retried on later main-loop passes. The UI never reads engine.current_patch concurrently.
-- The INIT buffer (base_patch) is updated when INIT is edited. Factory slots are not overwritten on disk; their edits are working-buffer changes and disappear when another preset is loaded. Four durable user slots and patch-save/restore remain future work.
+- The INIT buffer (base_patch) is updated when INIT is edited. Factory slots are not overwritten on disk; their edits are working-buffer changes and disappear when another preset is loaded. Four persistent user slots now exist; physical reboot/power-loss testing remains outstanding.
 - Host acceptance exercises EDIT lock, K1 waveform edit, SEL page cycle and ENV/LFO/GLO jumps. The host simulator result is not a physical screen/encoder validation.
 
-\n## Persistent user patch slots — implemented\n\nThe native preset selector now has 17 positions: 12 factory patches, INIT, then USER 1–4. The first three storage object IDs are unchanged (settings, panel calibration, BLE); four new objects were appended after them.\n\n- Object IDs: OBJ_USER_PATCH0..OBJ_USER_PATCH3.\n- A/B sector bases in APP_STORE_MAP: 0x97000, 0x99000, 0x9B000 and 0x9D000. Each object owns two 4 KiB sectors. The pinned fm1-base build's store-placement checks passed; the selected data window is 0x97000..0x9FFFF, outside the sample slots and below the update-loader staging area.\n- Each record carries magic M5UP, schema version 1 and the exact m55_patch_t payload size. The platform store supplies CRC validation, A/B copy selection and torn-write safety. Schema must be bumped if the serialized patch layout/meaning changes.\n- The record is validated before use (enum/range/cable checks). Member-wise copying zeroes struct padding for deterministic records. An absent/invalid slot falls back to the INIT template.\n- SAVE on USER 1–4 writes the selected patch and then saves the selected preset/basic settings. SAVE on factory/INIT retains its existing basic-settings behaviour; it does not overwrite factory data.\n- The host acceptance script verifies selecting an empty USER 1, editing a VCO waveform, saving, switching to USER 2 and reloading USER 1 with the saved value.\n- This is host-simulator and target-build evidence only. Physical reboot/power-cut behavior and actual FM-1 flash writes still require owner testing after device identity and recovery gates.\n\n## Webplayer feature inventory and port status
+
+
+## Persistent user patch slots — implemented
+
+The native preset selector now has 17 positions: 12 factory patches, INIT, then USER 1–4. The first three storage object IDs are unchanged (settings, panel calibration, BLE); four new objects were appended after them.
+
+- Object IDs: OBJ_USER_PATCH0..OBJ_USER_PATCH3.
+- A/B sector bases in APP_STORE_MAP: 0x97000, 0x99000, 0x9B000 and 0x9D000. Each object owns two 4 KiB sectors. The pinned fm1-base build's store-placement checks passed; the selected data window is 0x97000..0x9FFFF, outside the sample slots and below the update-loader staging area.
+- Each record carries magic M5UP, schema version 1 and the exact m55_patch_t payload size. The platform store supplies CRC validation, A/B copy selection and torn-write safety. Schema must be bumped if the serialized patch layout/meaning changes.
+- The record is validated before use (enum/range/cable checks). Member-wise copying zeroes struct padding for deterministic records. An absent/invalid slot falls back to the INIT template.
+- SAVE on USER 1–4 writes the selected patch and then saves the selected preset/basic settings. SAVE on factory/INIT retains its existing basic-settings behaviour; it does not overwrite factory data.
+- The host acceptance script verifies selecting an empty USER 1, editing a VCO waveform, saving, switching to USER 2 and reloading USER 1 with the saved value.
+- This is host-simulator and target-build evidence only. Physical reboot/power-cut behavior and actual FM-1 flash writes still require owner testing after device identity and recovery gates.
+
+## Webplayer feature inventory and port status
 
 | Webplayer feature | Native C/firmware status | Next work |
 |---|---|---|
@@ -73,7 +87,7 @@ The current firmware branch now exposes a compact 240×240 parameter editor usin
 
 1. **Factory bank and INIT** — done in this branch; host build must verify generated table and all 13 selectable indices.
 2. **Basic patch editor** — implemented in firmware/app/app.c: K1–K4 parameter pages using the existing EDIT/SEL/ENV/LFO/GLO controls, with a main-loop-owned patch mirror and SPSC patch-queue handoff. The audio thread is never mutated directly. Remaining: fine tuning, complete module/cable editing and macro controls. Factory edits are working-buffer edits only; INIT is a separate RAM working buffer. USER 1–4 are durable A/B-store slots; SAVE while a USER slot is selected writes it. The physical flash/reboot path has not yet been exercised on an FM-1.
-3. **Four user slots** — versioned patch serialization, flash map review, save/restore CRC and power-loss-safe writes. Keep the 12 factory patches immutable.
+3. **Four user slots** — implemented with four independent A/B objects, schema-1 records and host save/reload coverage. Keep the 12 factory patches immutable; next validate physical reboot/power-loss behavior only after the owner has a safely recoverable device.
 4. **16-step sequencer + arpeggiator** — main-loop scheduler based on `plat_ticks24()`; no dynamic allocation, no audio-thread timer, note-off priority and bounded catch-up after a delayed loop.
 5. **Drive, delay and reverb** — add one effect at a time; calculate RAM/pool use and worst-case cycle cost before increasing buffer size.
 6. **Moog 960** — 3×8 CV/stage model and 962-style chaining; only after the simple sequencer is stable.
