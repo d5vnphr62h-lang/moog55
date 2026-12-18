@@ -14,7 +14,7 @@ scripts = ['model.js', 'patches.js', 'transport.js', 'audio.js', 'lcd.js', 'fm1l
 body = {s: (w / s).read_text().replace("navigator.serviceWorker.register('sw.js')", "Promise.resolve()") for s in scripts}
 assert '</script' not in worklet and not any('</script' in b for b in body.values())
 boot = "window.M55_WORKLET_SRC = document.getElementById('worklet-src').textContent; window.M55_WORKLET_URL = URL.createObjectURL(new Blob([window.M55_WORKLET_SRC], {type:'text/javascript'}));"
-old = re.search(r'<script src="m55-worklet.js"></script>.*?<script src="m55-diag.js"></script>', html, re.S).group(0)
+old = re.search(r'<script src="m55-worklet.js"></script>.*?<script src="m55-telemetry.js"></script>', html, re.S).group(0)
 new = f'<script id="worklet-src" type="text/plain">\n{worklet}\n</script>\n<script>\n{worklet}\n</script>\n<script>\n{boot}\n</script>\n' + '\n'.join(f'<script>\n{body[s]}\n</script>' for s in scripts)
 html = html.replace(old, new)
 out = root / 'dist' / 'm55-pocket.html'; out.parent.mkdir(exist_ok=True); out.write_text(html)
