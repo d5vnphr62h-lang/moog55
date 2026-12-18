@@ -127,6 +127,7 @@ expect seq_kind 0
 tap SEQ
 wait 20
 expect seq_ui_mode 1
+expect seq_toggles 1
 tap PLAY
 wait 90
 expect seq_running 1
