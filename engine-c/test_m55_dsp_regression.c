@@ -270,6 +270,91 @@ static void test_vertical_slice_note_range_and_cable_removal(void) {
     assert(sqrt(restored_diff / 1024.0) < 1.0e-8); /* Removing the cable restores the no-cable route. */
 }
 
+
+static void test_dual_911_production_voice_path(void) {
+    m55_engine_t dual; m55_engine_init(&dual, 48000.0f);
+    m55_patch_t p = dual.current_patch;
+    p.poly_mode = false;
+    p.env_model = M55_ENV_MODEL_DUAL_911;
+    p.eg_a = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.05f, .decay_s=0.0f, .sustain=1.0f, .release_s=0.10f };
+    p.eg_b = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.20f, .decay_s=0.0f, .sustain=0.5f, .release_s=0.20f };
+    p.vca_base_gain = 1.0f; p.vca_exponential = false;
+    p.cable_count = 2;
+    p.cables[0] = (m55_cable_t){ M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.75f, true };
+    p.cables[1] = (m55_cable_t){ M55_SRC_EG2_OUT, M55_DST_VCA_GAIN, M55_SIG_CV, 0.25f, true };
+    assert(m55_cable_compatible(M55_SRC_EG2_OUT, M55_DST_VCA_GAIN, M55_SIG_CV));
+    assert(m55_engine_try_set_patch(&dual, &p)); render(&dual, 1);
+    note_on(&dual, 60);
+    render(&dual, 4800); /* 100 ms: EG-A is complete; EG-B is halfway through its 200 ms attack. */
+    assert(dual.voices[0].eg_a_level > 0.999f);
+    assert(dual.voices[0].eg_b_level > 0.49f && dual.voices[0].eg_b_level < 0.51f);
+    assert(dual.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(dual.voices[0].eg_b_state.stage == M55_911_ATTACK);
+    note_off(&dual, 60); render(&dual, 2400);
+    assert(dual.voices[0].eg_a_level > dual.voices[0].eg_b_level);
+    assert(!dual.voices[0].gate);
+
+    /* Switching models while a note is held closes the gate and preserves a release tail. */
+    m55_engine_t switched; m55_engine_init(&switched, 48000.0f);
+    p = switched.current_patch; p.poly_mode = false; p.env_model = M55_ENV_MODEL_DUAL_911;
+    p.eg_a = (m55_911_params_t){ .attack_s=0.02f, .decay_s=0.0f, .sustain=1.0f, .release_s=0.2f };
+    p.eg_b = (m55_911_params_t){ .attack_s=0.02f, .decay_s=0.0f, .sustain=0.5f, .release_s=0.2f };
+    assert(m55_engine_try_set_patch(&switched, &p)); render(&switched, 1); note_on(&switched, 60); render(&switched, 2400);
+    p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    assert(m55_engine_try_set_patch(&switched, &p)); render(&switched, 1);
+    assert(!switched.voices[0].gate && switched.voices[0].env_stage == M55_ENV_RELEASE);
+    assert(switched.voices[0].env_level > 0.1f);
+
+    /* The selected contour actually controls VCA amplitude; NONE bypasses it. */
+    m55_engine_t va, vb; m55_engine_init(&va, 48000.0f); m55_engine_init(&vb, 48000.0f);
+    m55_patch_t pa = va.current_patch; pa.poly_mode = false; pa.env_model = M55_ENV_MODEL_DUAL_911;
+    pa.eg_a = (m55_911_params_t){ .attack_s=0.05f, .decay_s=0.0f, .sustain=1.0f, .release_s=0.1f };
+    pa.eg_b = (m55_911_params_t){ .attack_s=0.20f, .decay_s=0.0f, .sustain=0.5f, .release_s=0.2f };
+    pa.vca_base_gain = 1.0f; pa.vca_exponential = false; pa.cable_count = 0;
+    pa.vca_env_source = M55_VCA_ENV_EG_A;
+    m55_patch_t pb = pa; pb.vca_env_source = M55_VCA_ENV_EG_B;
+    assert(m55_engine_try_set_patch(&va, &pa)); assert(m55_engine_try_set_patch(&vb, &pb));
+    render(&va, 1); render(&vb, 1); note_on(&va, 60); note_on(&vb, 60);
+    double sum_a = 0.0, sum_b = 0.0;
+    for (int i=0;i<4800;i++) {
+        float xa=0.0f, xb=0.0f; m55_engine_render_f32(&va, &xa, 1u); m55_engine_render_f32(&vb, &xb, 1u);
+        sum_a += (double)xa * xa; sum_b += (double)xb * xb;
+    }
+    const double rms_a = sqrt(sum_a / 4800.0), rms_b = sqrt(sum_b / 4800.0);
+    assert(rms_a > rms_b * 1.8);
+
+    /* Schema-1/default patches remain on the original ADSR code path. */
+    m55_engine_t legacy; m55_engine_init(&legacy, 48000.0f);
+    assert(legacy.current_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR);
+    note_on(&legacy, 60); render(&legacy, 4800);
+    assert(legacy.voices[0].env_level > 0.80f);
+    assert(legacy.voices[0].eg_a_state.stage == M55_911_IDLE);
+}
+
+
+static void test_same_pitch_note_source_ownership(void) {
+    m55_engine_t e; m55_engine_init(&e, 48000.0f);
+    m55_patch_t p = e.current_patch; p.poly_mode = true; p.env_attack_s = 0.1f;
+    assert(m55_engine_try_set_patch(&e, &p)); render(&e, 1);
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=100, .owner_id=101u }));
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=90, .owner_id=202u }));
+    render(&e, 1);
+    unsigned owners = 0; for (int i=0;i<M55_MAX_VOICES;i++) if (e.voices[i].gate && e.voices[i].active_note==60) owners++;
+    assert(owners == 2u);
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_OFF, .note=60, .owner_id=101u }));
+    render(&e, 1);
+    bool owner101 = false, owner202 = false;
+    for (int i=0;i<M55_MAX_VOICES;i++) {
+        if (e.voices[i].gate && e.voices[i].owner_id==101u) owner101 = true;
+        if (e.voices[i].gate && e.voices[i].owner_id==202u) owner202 = true;
+    }
+    assert(!owner101 && owner202); /* one source's Note Off must not silence another source's same pitch */
+    /* Owner 0 preserves the legacy wildcard release semantics. */
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_OFF, .note=60 }));
+    render(&e, 1);
+    for (int i=0;i<M55_MAX_VOICES;i++) assert(!e.voices[i].gate || e.voices[i].active_note != 60);
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -292,6 +377,8 @@ int main(void) {
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
+    test_dual_911_production_voice_path();
+    test_same_pitch_note_source_ownership();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;

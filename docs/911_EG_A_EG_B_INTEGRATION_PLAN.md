@@ -81,3 +81,9 @@ A voice steal or same-voice retrigger must start a new contour without a discont
 4. Add C/JS parity and legacy-patch regression tests; run the full GitHub Actions host validation.
 5. Add a dedicated dual-911 patch and verify the patchbay diagram matches the signal path.
 6. Only after host validation, perform a separate listening review. Do not claim physical FM-1 behavior until a real device test.
+
+## Candidate refinement — selectable VCA contour and parity gate
+
+The schema-2 candidate now requires an explicit top-level `envModel: "911"` and `params.vcaEnv` selection (`EG-A`, `EG-B` or `NONE`). The VCA normalled route shown in the patch graph follows that selection; `NONE` bypasses envelope gating. This avoids silently hardwiring EG-B when a patch intentionally changes or removes the VCA contour route.
+
+The host suite also includes `tests/parity_dump_911.c` and `tests/parity_911.js`, which compare C and AudioWorklet EG-A/EG-B levels and stage transitions sample by sample through attack, decay, sustain and release. This is host parity evidence only; it is not target-SoC or physical FM-1 validation.

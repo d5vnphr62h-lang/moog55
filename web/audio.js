@@ -3,7 +3,7 @@
  * Chorus / phaser / SEL-reorder of the FM-1 FX page are NOT implemented in this build. */
 'use strict';
 const A = (() => {
-  const a = { ctx: null, node: null, ready: false, meter: { scope: new Float32Array(256), env: [], lfo: 0 }, masterPot: 0.75, fxSig: '' };
+  const a = { ctx: null, node: null, ready: false, meter: { scope: new Float32Array(256), env: [], envA: [], envB: [], lfo: 0 }, masterPot: 0.75, fxSig: '' };
   let nodes = null, irTimer = 0, irDecay = 0;
 
   function makeIR(ctx, decay) {
@@ -75,8 +75,8 @@ const A = (() => {
   };
   a.now = () => (a.ctx ? a.ctx.currentTime : 0);
   a.setPatch = (enginePatch) => a.post({ t: 'patch', patch: enginePatch });
-  a.noteOn = (note, vel, when) => a.post({ t: 'on', note, vel }, when);
-  a.noteOff = (note, when) => a.post({ t: 'off', note }, when);
+  a.noteOn = (note, vel, when, owner) => a.post({ t: 'on', note, vel, owner }, when);
+  a.noteOff = (note, when, owner) => a.post({ t: 'off', note, owner }, when);
   a.ext = (i, v, when) => a.post({ t: 'ext', i, v }, when);
   a.bend = (semis) => a.post({ t: 'bend', semis });
   a.panic = () => a.post({ t: 'panic' });
