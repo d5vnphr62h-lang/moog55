@@ -48,8 +48,10 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 
 ## Explicit non-claims
 
-- No physical FM-1 target build has yet been confirmed.
-- No .fwsc package is approved for flashing until the pinned target build and recovery gates pass.
+- A pinned PI32v2 target package has now been compiled successfully in GitHub Actions run [50330212500](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330212500).
+- The generated development package is 616,895 bytes; SHA-256: `27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf`.
+- This proves compilation and packaging only. It does not prove a successful flash, boot, audio performance, USB/BLE operation, or GarageBand routing.
+- Do not flash until the exact hardware revision, backup and recovery path are confirmed and the owner explicitly approves.
 - Host simulator results do not prove physical USB/BLE, USB audio, or GarageBand behaviour.
 - The initial mono voice limit is temporary and will be raised only after target CPU measurements.
 
@@ -57,8 +59,8 @@ The agreed production bank remains 12 protected factory slots + four user slots,
 
 The first pinned fm1-base host build and scripted acceptance test passed in GitHub Actions run [50326404081](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081). It verified physical-key note events, USB/BLE overlapping ownership, key+MIDI ownership, final release, preset selection and octave controls. The simulator reported 0.6% render time on the host CPU; this is **not** a PI32v2 timing measurement.
 
-The target firmware build, target memory/render-budget report, recovery test and physical FM-1/GarageBand tests are still outstanding.
+The PI32v2 target package build passed in run [50330212500](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330212500). The workflow artifact contains the `.fwsc`, its SHA-256 manifest and firmware metadata; the next workflow revision also attaches `sizes.json` and the target disassembly for inspection. Target render timing on physical hardware, a boot test, backup/recovery verification and all physical FM-1/GarageBand tests remain outstanding.
 
 ## Device build workflow
 
-The repository also has a manual GitHub Actions workflow named **M55 FM-1 target package**. It runs the pinned JieLi compiler + AC79 package-file setup and uploads the development `.fwsc` as a 14-day artifact. It does not flash the device. Run it from the repository's Actions tab after reviewing the branch and its licence metadata. The package remains a development candidate until target logs, hardware revision, backup and recovery are reviewed.
+The repository has a gated GitHub Actions workflow named **M55 FM-1 host validation**. Its target job runs when the PR title contains `[target-build]`; the separate **M55 FM-1 target package** workflow is also available for manual dispatch. Both use the pinned JieLi compiler + AC79 package files and upload a development `.fwsc`, SHA-256 manifest, metadata and (after the latest workflow update) size report/disassembly. Neither workflow flashes the device. The package is a development candidate only; the metadata intentionally does not claim a distributable licence while the repository's root licence decision is unresolved.
