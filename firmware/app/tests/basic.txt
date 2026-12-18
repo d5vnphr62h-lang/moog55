@@ -167,6 +167,16 @@ wait 20
 turn K1 1
 wait 30
 expect wave1 3
+# Select dual 911 mode, adjust EG-A and EG-B independently, then persist both.
+tap ENV
+wait 20
+spin K1 2
+tap ENV
+wait 20
+spin K2 2
+tap SAVE
+wait 80
+expect user_saved 1
 # Sequence/arp metadata is part of the same durable user patch record.
 tap SEQ
 wait 20
