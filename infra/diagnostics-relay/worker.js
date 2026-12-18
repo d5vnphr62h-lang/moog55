@@ -23,7 +23,7 @@ if(!env.GITHUB_TOKEN||!env.GITHUB_REPO||!env.RATE_LIMITER)return reply({error:'r
 if(Number(req.headers.get('Content-Length')||0)>60000)return reply({error:'payload too large'},413,env);
 let raw,p;try{raw=await req.text();if(raw.length>60000)return reply({error:'payload too large'},413,env);p=sanitize(JSON.parse(raw));}catch(e){return reply({error:String(e&&e.message||e).slice(0,120)},400,env)}
 try{
-const digest=await sha256(raw),ip=req.headers.get('CF-Connecting-IP')||'unknown',clientKey=await sha256(ip);
+const digest=await sha256(JSON.stringify(p)),ip=req.headers.get('CF-Connecting-IP')||'unknown',clientKey=await sha256(ip);
 const limiter=env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName('m55-global'));
 const gate=await limiter.fetch('https://m55-rate-limit/reserve',{method:'POST',body:JSON.stringify({action:'reserve',digest,clientKey,now:Date.now()})});
 const gateData=await gate.json().catch(()=>({}));
