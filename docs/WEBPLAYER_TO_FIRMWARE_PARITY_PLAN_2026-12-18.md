@@ -12,9 +12,9 @@ The browser implementation is the behavioural reference, but not every browser i
 
 - 44.1 kHz, 256-frame audio callback: one callback block is 5.805 ms.
 - The FM-1's nominal 360 MHz clock represents about 2.09 million CPU cycles per callback; 396 MHz represents about 2.30 million cycles. These are theoretical budgets, not measured M55 execution costs.
-- The target package linker report: app image 141,516 / 581,564 bytes; RAM 37,724 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes. Static build figures only.
-- Remaining reported capacity: RAM 60,580 bytes; pool 266,848 bytes; app slot 440,048 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
-- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement.
+- The latest target package linker report: app image 145,288 / 581,564 bytes; RAM 38,076 / 98,304 bytes; pool 77,216 / 344,064 bytes; RAM text 3,752 / 32,768 bytes (after the parameter editor port). Static build figures only.
+- Remaining reported capacity: RAM 60,228 bytes; pool 266,848 bytes; app slot 436,276 bytes. Do not treat all remaining pool as free audio-delay memory: stack, runtime, DMA and future state reservations still need accounting.
+- The host simulator's earlier 0.6% CPU reading is not a PI32v2 timing measurement. The editor change passed firmware host acceptance in Actions run 50342484518, the complete C/JavaScript suite in run 50342484729, and the PI32v2 target package build in run 50342476113. The new development artifact is ID 17246458097; m55pocket.fwsc SHA-256 74c4fd4d2d1564fc1a94be07bd2012ce8cd500a82263b8f2cfcca313e9ccb822; artifact ZIP SHA-256 fe733d66e795cb5fc87a4e65dfafeb21aa661d40d9a43a1bbc19a5d51be770d1.
 - Native renderer already contains three band-limited VCOs, white/pink noise, mixer, calibrated 4-pole ladder filter, ADSR envelope, VCA, LFO, glide, cable-based CV/FM modulation, event and patch queues, and up to eight engine voices.
 - The first FM-1 firmware uses a mono safety cap even when a factory patch's source metadata says polyphonic. Polyphony is gated on worst-case device timing.
 
