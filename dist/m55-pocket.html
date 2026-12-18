@@ -2297,7 +2297,7 @@ const LCD = (() => {
   /* ---------- screen ---------- */
   function topBar(ctx, v) {
     ctx.fillStyle = C.box; ctx.fillRect(0, 0, 240, 16); ctx.strokeStyle = C.dim; ctx.strokeRect(0.5, 0.5, 239, 15); ctx.fillStyle = C.orangeHi; ctx.font = F(10, 1); ctx.textAlign = 'left';
-    ctx.fillText(`${String(v.no).padStart(3, '0')} ${v.patch.name}`, 4, 12);
+    ctx.fillText(`${typeof v.no === 'number' ? String(v.no).padStart(3, '0') : String(v.no)} ${v.patch.name}`, 4, 12);
     ctx.textAlign = 'right'; ctx.fillText(v.patch.origin.status[0], 200, 12);
     ctx.strokeStyle = C.ochreDark; ctx.lineWidth = 1; ctx.strokeRect(208.5, 4.5, 20, 8); ctx.fillRect(229, 7, 2, 3); ctx.fillRect(210, 6, 14, 5);
   }
@@ -2553,11 +2553,87 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 
 </script>
 <script>
+/* M55 Pocket patch bank: 12 immutable factory entries, 4 user slots, separate INIT workbuffer. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.M55PATCHBANK = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const USER_SLOTS = 4;
+  const keyFor = (slot) => 'm55.user.slot.' + (slot + 1);
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  function create(patches, storage, isValid) {
+    if (!Array.isArray(patches) || !storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
+      throw new TypeError('patch bank requires patches and storage getItem/setItem');
+    }
+    const init = patches.find(p => p && p.id === 'init');
+    const factory = patches.filter(p => p && p.id !== 'init');
+    if (!init || factory.length !== 12) throw new Error('patch bank requires M55 INIT and exactly 12 factory patches');
+    const valid = typeof isValid === 'function' ? isValid : () => true;
+    const initIndex = factory.length + USER_SLOTS;
+    const count = initIndex + 1;
+
+    function readSlot(slot) {
+      let raw;
+      try { raw = storage.getItem(keyFor(slot)); } catch (_) { return { empty: false, corrupt: true, patch: null }; }
+      if (raw == null) return { empty: true, corrupt: false, patch: null };
+      try {
+        const patch = JSON.parse(raw);
+        if (!patch || typeof patch !== 'object' || !valid(patch)) return { empty: false, corrupt: true, patch: null };
+        patch.id = 'user-slot-' + (slot + 1);
+        return { empty: false, corrupt: false, patch };
+      } catch (_) {
+        return { empty: false, corrupt: true, patch: null };
+      }
+    }
+
+    function getEntry(index) {
+      const i = ((index % count) + count) % count;
+      if (i < factory.length) return { index: i, kind: 'factory', number: i + 1, patch: clone(factory[i]), empty: false, corrupt: false };
+      if (i < initIndex) {
+        const slot = i - factory.length, saved = readSlot(slot);
+        const patch = saved.patch ? clone(saved.patch) : clone(init);
+        if (saved.empty) {
+          patch.id = 'user-slot-' + (slot + 1);
+          patch.name = 'USER ' + (slot + 1) + ' EMPTY';
+          if (patch.params) patch.params.name = patch.name;
+        }
+        return { index: i, kind: 'user', slot: slot + 1, patch, empty: saved.empty, corrupt: saved.corrupt };
+      }
+      return { index: initIndex, kind: 'init', patch: clone(init), empty: false, corrupt: false };
+    }
+
+    function save(index, patch) {
+      const i = ((index % count) + count) % count;
+      let slot = i >= factory.length && i < initIndex ? i - factory.length : -1;
+      if (slot >= 0) {
+        const current = readSlot(slot);
+        if (current.corrupt) return { ok: false, reason: 'corrupt', slot: slot + 1 };
+      } else {
+        slot = -1;
+        for (let n = 0; n < USER_SLOTS; n++) if (readSlot(n).empty) { slot = n; break; }
+      }
+      if (slot < 0) return { ok: false, reason: 'full' };
+      const saved = clone(patch);
+      saved.id = 'user-slot-' + (slot + 1);
+      try { storage.setItem(keyFor(slot), JSON.stringify(saved)); } catch (_) { return { ok: false, reason: 'storage', slot: slot + 1 }; }
+      return { ok: true, slot: slot + 1, index: factory.length + slot, patch: saved };
+    }
+
+    return Object.freeze({ factoryCount: factory.length, userSlotCount: USER_SLOTS, initIndex, count, getEntry, save });
+  }
+  return Object.freeze({ create, USER_SLOTS });
+});
+
+</script>
+<script>
 /* M55 Pocket UI: FM-1 front panel -> state -> (engine, LCD). No key is used as a menu: the 27 keys always play notes.
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
-  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  const Mo = M55MODEL, PATCHES = window.M55_PATCHES, PATCH_BANK = M55PATCHBANK.create(window.M55_PATCHES, { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, p => Mo.validate(p).length === 0), TR = M55TRANSPORT;
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -2569,7 +2645,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
+    idx: 16, no: 'INIT', patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, envA: 0, envB: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
@@ -2582,14 +2658,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
   function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    const entry = PATCH_BANK.getEntry(i); stopTransport(); S.ctl.ARP = false;
+    const p = clone(entry.patch);
+    S.patch = p; S.idx = entry.index;
+    S.no = entry.kind === 'factory' ? entry.number : entry.kind === 'user' ? 'U' + entry.slot : 'INIT';
+    S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
-    flash(p.origin.status);
+    flash(entry.corrupt ? 'USER ' + entry.slot + ' DATA ERROR' : entry.empty ? 'USER ' + entry.slot + ' EMPTY' : p.origin.status);
+  }
+  function savePatch() {
+    const result = PATCH_BANK.save(S.idx, S.patch);
+    if (!result.ok) {
+      flash(result.reason === 'full' ? 'USER SLOTS FULL' : result.reason === 'corrupt' ? 'USER SLOT DATA ERROR' : 'SAVE FAILED');
+      return;
+    }
+    S.patch = result.patch; S.idx = result.index; S.no = 'U' + result.slot;
+    flash('SAVED USER ' + result.slot);
   }
   function selectedFm1OutputId() {
     const c = FM1LINK.state.cfg;
@@ -2794,7 +2879,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     }
     switch (fn) {
       case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SAVE': savePatch(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
@@ -3006,7 +3091,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   }
 
   /* ---------- start ---------- */
-  loadPatch(0);
+  loadPatch(PATCH_BANK.initIndex);
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
