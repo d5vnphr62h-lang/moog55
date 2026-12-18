@@ -566,10 +566,10 @@ static void arp_add_held(uint8_t note)
     uint8_t i;
     if (arp_note_refcount[note] < 255u) ++arp_note_refcount[note];
     for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == note) return;
-    if (arp_order_count < 128u) arp_order[arp_order_count++] = note;
+    if (arp_order_count < NKEYS) arp_order[arp_order_count++] = note;
     if (ui_aux.arp.latch) {
         for (i = 0; i < arp_latched_count; ++i) if (arp_latched[i] == note) return;
-        if (arp_latched_count < 128u) arp_latched[arp_latched_count++] = note;
+        if (arp_latched_count < NKEYS) arp_latched[arp_latched_count++] = note;
     }
 }
 
@@ -630,9 +630,10 @@ static void arp_capture_existing_midi(void)
             const uint8_t byte = (uint8_t)(source >> 3);
             const uint8_t bit = (uint8_t)(1u << (source & 7u));
             if (note_owners[note][byte] & bit) {
+                const int first_midi_owner = !arp_midi_owner_any((uint8_t)note);
                 owner_change((uint8_t)note, (uint8_t)source, 0, 0u);
                 arp_midi_owners[note][byte] |= bit;
-                if (!arp_note_refcount[note]) arp_add_held((uint8_t)note);
+                if (first_midi_owner) arp_add_held((uint8_t)note);
             }
         }
     }
