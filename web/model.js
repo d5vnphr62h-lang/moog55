@@ -78,6 +78,10 @@ const M55MODEL = (() => {
   def('vcf.lfo',    { label: 'LFO>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'LFO.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'LFO.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 1, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('vca.curve',  { label: 'CURVE',  mod: 'VCA', kind: 'enum', labels: ['LIN', 'EXP'], min: 0, max: 1, get: s => s.patch.params.vcaExp ? 1 : 0, set: (s, v) => { s.patch.params.vcaExp = !!v; } });
+  const VCA_ENV_SOURCES = ['EG-A', 'EG-B', 'NONE'];
+  def('vca.env', { label: 'ENV SOURCE', mod: 'VCA', kind: 'enum', labels: VCA_ENV_SOURCES, min: 0, max: 2,
+    get: s => Math.max(0, VCA_ENV_SOURCES.indexOf(s.patch.params.vcaEnv || 'EG-B')),
+    set: (s, v) => { s.patch.params.vcaEnv = VCA_ENV_SOURCES[v]; } });
   def('eg.a', { label: 'ATTACK',  mod: 'EG', kind: 'log', min: 0.0005, max: 10, get: s => s.patch.params.attack,  set: (s, v) => { s.patch.params.attack = v; },  fmt: secs });
   def('eg.d', { label: 'DECAY',   mod: 'EG', kind: 'log', min: 0.001,  max: 10, get: s => s.patch.params.decay,   set: (s, v) => { s.patch.params.decay = v; },   fmt: secs });
   def('eg.s', { label: 'SUSTAIN', mod: 'EG', min: 0, max: 1,                     get: s => s.patch.params.sustain, set: (s, v) => { s.patch.params.sustain = v; }, fmt: v => Math.round(v * 100) + '%' });
@@ -175,7 +179,7 @@ const M55MODEL = (() => {
     'EG-A': [['egA.delay', 'egA.attack', 'egA.decay', 'egA.sustain'], ['egA.release']],
     'EG-B': [['egB.delay', 'egB.attack', 'egB.decay', 'egB.sustain'], ['egB.release']],
     LFO: [['lfo.wave', 'lfo.rate', 'lfo.pmd', 'lfo.amd']],
-    VCA: [['vca.gain', 'vca.curve', 'vca.lfo']],
+    VCA: [['vca.gain', 'vca.curve', 'vca.lfo', 'vca.env']],
     FX: [['fx.rev.mix', 'fx.rev.decay', 'fx.dly.mix', 'fx.dly.time'], ['fx.dly.fb', 'fx.drive']],
     KBD: [['kbd.glide', 'kbd.mode', 'kbd.octave']],
     OUT: [['out.master']],
@@ -197,7 +201,8 @@ const M55MODEL = (() => {
   function toEngine(patch) {
     const e = JSON.parse(JSON.stringify(patch.params));
     e.name = patch.name;
-    e.envModel = patch.schema === 2 ? '911' : 'legacy';
+    e.envModel = patch.schema === 2 ? patch.envModel : 'legacy';
+    e.vcaEnv = patch.schema === 2 ? patch.params.vcaEnv : 'EG-B';
     e.cables = [];
     for (const c of patch.cables) {
       if (!(c.amount !== 0)) continue;
@@ -215,7 +220,10 @@ const M55MODEL = (() => {
     if (p.noiseMix > 0) add('NOISE.OUT', 'MIX.IN', 'AUDIO', 'normal', Math.min(1, p.noiseMix), 'audio');
     add('MIX.OUT', 'VCF.IN', 'AUDIO', 'normal', 1, 'audio');
     add('VCF.OUT', 'VCA.IN', 'AUDIO', 'normal', 1, 'audio');
-    if (patch.schema === 2) add('EG-B.OUT', 'VCA.CV', 'CV', 'normal', 1, 'envB');
+    if (patch.schema === 2) {
+      if (p.vcaEnv === 'EG-A') add('EG-A.OUT', 'VCA.CV', 'CV', 'normal', 1, 'envA');
+      else if (p.vcaEnv === 'EG-B') add('EG-B.OUT', 'VCA.CV', 'CV', 'normal', 1, 'envB');
+    }
     else add('EG.OUT', 'VCA.CV', 'CV', 'normal', p.vcaGain, 'env');
     const fxOn = patch.fx.rev.mix > 0 || patch.fx.dly.mix > 0 || patch.fx.drive > 0;
     if (fxOn) { add('VCA.OUT', 'FX.IN', 'AUDIO', 'normal', 1, 'audio'); add('FX.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio'); }
@@ -255,6 +263,8 @@ const M55MODEL = (() => {
     const err = [];
     const e = (m) => err.push(`${patch.id || '?'}: ${m}`);
     if (![1, 2].includes(patch.schema)) e('schema must be 1 or 2');
+    if (patch.schema === 2 && patch.envModel !== '911') e('schema 2 must declare envModel: 911');
+    if (patch.schema === 2 && !['EG-A', 'EG-B', 'NONE'].includes(patch.params && patch.params.vcaEnv)) e('schema 2 must select VCA envelope source EG-A, EG-B or NONE');
     if (patch.schema === 2) {
       if (!patch.params || !patch.params.egA || !patch.params.egB) e('schema 2 requires independent params.egA and params.egB');
       else for (const key of ['delay', 'attack', 'decay', 'sustain', 'release']) {
