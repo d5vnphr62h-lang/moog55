@@ -74,7 +74,7 @@ const M55MODEL = (() => {
   def('noise.color', { label: 'COLOR', mod: 'NOISE', kind: 'enum', labels: ['WHITE', 'PINK'], min: 0, max: 1, get: s => s.patch.params.noise, set: (s, v) => { s.patch.params.noise = v; } });
   def('vcf.cutoff', { label: 'CUTOFF', mod: 'VCF', kind: 'log', min: 20, max: 18000, get: s => s.patch.params.cutoff, set: (s, v) => { s.patch.params.cutoff = v; }, fmt: v => v >= 1000 ? fx(v / 1000, 1) + 'k' : Math.round(v) + '' });
   def('vcf.res',    { label: 'RES',    mod: 'VCF', min: 0, max: 0.96, get: s => s.patch.params.res, set: (s, v) => { s.patch.params.res = v; }, fmt: v => Math.round(v / 0.96 * 100) + '%' });
-  def('vcf.env',    { label: 'EG>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'EG.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'EG.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
+  def('vcf.env',    { label: 'EG>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, s.patch.schema === 2 ? 'EG-A.OUT' : 'EG.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, s.patch.schema === 2 ? 'EG-A.OUT' : 'EG.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vcf.lfo',    { label: 'LFO>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'LFO.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'LFO.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 1, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('vca.curve',  { label: 'CURVE',  mod: 'VCA', kind: 'enum', labels: ['LIN', 'EXP'], min: 0, max: 1, get: s => s.patch.params.vcaExp ? 1 : 0, set: (s, v) => { s.patch.params.vcaExp = !!v; } });
@@ -191,7 +191,7 @@ const M55MODEL = (() => {
   function pagesFor(patch, mod) {
     const pages = (PAGES[mod] || []).map(pg => pg.slice());
     const cs = patch.cables.filter(c => c.to.split('.')[0] === mod || c.from.split('.')[0] === mod)
-      .filter(c => !(c.from === 'EG.OUT' && c.to === 'VCF.CV') && !(c.from === 'LFO.OUT' && c.to === 'VCF.CV'))
+      .filter(c => !(c.from === (patch.schema === 2 ? 'EG-A.OUT' : 'EG.OUT') && c.to === 'VCF.CV') && !(c.from === 'LFO.OUT' && c.to === 'VCF.CV'))
       .map(c => { cableParam(c.from, c.to); return `cable:${c.from}>${c.to}`; });
     for (let i = 0; i < cs.length; i += 4) pages.push(cs.slice(i, i + 4));
     return pages;
