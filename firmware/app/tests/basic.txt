@@ -267,15 +267,48 @@ wait 5
 tap SEQ
 wait 10
 
-# 960 factory patches are explicitly gated until the 960 engine is ported.
+# Native Moog 960 runtime: chained pitch rows, internal CV1/CV2, and stop ownership.
 turn PRESET 3
 wait 40
 expect preset 10
 tap SEQ
 wait 20
 tap PLAY
+wait 100
+expect seq_running 1
+expect s960_running 1
+expect seq_gate 1
+expect note 48
+# KARN EVIL 9: row 2 = 0.2/4 V, row 3 = 2/4 V.
+expect s960_cv1 50
+expect s960_cv2 500
+tap PLAY
 wait 30
 expect seq_running 0
+expect s960_running 0
+expect seq_gate 0
+expect s960_cv1 0
+expect s960_cv2 0
+
+# 960 editor: global settings and row/chain controls remain inside the existing FM-1 UI.
+tap SEL
+wait 10
+spin K3 1
+spin K4 1
+wait 10
+expect s960_root 49
+expect s960_row3_time 1
+tap SEL
+wait 10
+spin ALGO 1
+spin SELECT 1
+spin K4 1
+wait 10
+expect s960_row 1
+expect s960_cursor 1
+expect s960_chain 2
+tap SEQ
+wait 20
 
 # Native arpeggiator: held physical key is transferred to arp ownership and released on stop.
 tap SEQ
