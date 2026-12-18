@@ -27,6 +27,11 @@ const M55 = (() => {
 
   const isf = Number.isFinite;
   const clampF = (x, lo, hi, fb) => (!isf(x) ? fb : x < lo ? lo : x > hi ? hi : x);
+  const boundStereoSide = (center, side) => {
+    const c = clampF(center, -1, 1, 0);
+    const limit = Math.max(0, 1 - Math.abs(c));
+    return clampF(side, -limit, limit, 0);
+  };
   const wrap = (x) => { if (!isf(x)) return 0; x = x - Math.floor(x); return x >= 1 ? 0 : x; };
 
   function polyBlep(t, dt) {
@@ -326,7 +331,7 @@ const M55 = (() => {
       b[6] = white * 0.115926;
       return clampF(y, -1.25, 1.25, 0);
     }
-    render(out, n, off = 0) {
+    render(out, n, off = 0, rightOut = null) {
       HQ = this.cal !== false;
       const p = this.patch, fs = this.fs, dt = 1 / fs, cables = p.cables;
       const vlimit = p.poly ? MAX_VOICES : 1;
@@ -353,7 +358,7 @@ const M55 = (() => {
         const lfo = lfoShape(this.lfoPhase, p.lfoWave);
         this.lfoPrev = lfo;
         const noise = this.noise();
-        let mix = 0, active = 0;
+        let mix = 0, mixL = 0, mixR = 0, active = 0;
         for (let vi = 0; vi < vlimit; vi++) {
           const v = this.voices[vi];
           const env = this.envStep(v, dt);
@@ -396,16 +401,34 @@ const M55 = (() => {
           const filtered = this.ladder(v, sum, cutoff, p.res);
           let gain = vca902(p.vcaGain, env, v.vel, gainMod, p.vcaExp);
           if (p.lfoAmp > 0) gain *= 1 - p.lfoAmp * 0.5 * (1 + lfo);
-          mix += filtered * gain;
+          const voiceSample = filtered * gain;
+          mix += voiceSample;
+          if (rightOut) {
+            /* Match the native renderer's conservative pitch-based poly spread. */
+            const pan = p.poly ? clampF((v.note - 60) / 72, -0.5, 0.5, 0) : 0;
+            mixL += voiceSample * (1 - pan);
+            mixR += voiceSample * (1 + pan);
+          }
         }
         const norm = active ? mix / Math.sqrt(active) : 0;
-        out[off + f] = clampF(norm * p.master, -1, 1, 0);
+        const mono = clampF(norm * p.master, -1, 1, 0);
+        if (rightOut) {
+          const voiceNorm = active ? 1 / Math.sqrt(active) : 0;
+          /* Do not clip L/R independently: that breaks the mono fold-down
+           * when a polyphonic peak saturates only one side. */
+          const dryL = clampF(mixL * voiceNorm * p.master, -8, 8, 0);
+          const dryR = clampF(mixR * voiceNorm * p.master, -8, 8, 0);
+          const side = 0.5 * (dryR - dryL);
+          const boundedSide = boundStereoSide(mono, side);
+          out[off + f] = mono - boundedSide;
+          rightOut[off + f] = mono + boundedSide;
+        } else out[off + f] = mono;
       }
     }
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, boundStereoSide, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
@@ -431,14 +454,14 @@ if (typeof registerProcessor === 'function') {
       else if (m.t === 'panic') { en.panic(); this.queue.length = 0; }
     }
     process(_in, outputs) {
-      const out = outputs[0][0], n = out.length, q = this.queue;
+      const out = outputs[0][0], right = outputs[0][1] || null, n = out.length, q = this.queue;
       let pos = 0;
       while (pos < n) {                      /* split the block at every due event: sample-accurate timing */
         while (q.length && q[0].f <= currentFrame + pos) this.apply(q.shift().m);
         const next = q.length ? Math.min(n, Math.max(pos + 1, q[0].f - currentFrame)) : n;
-        this.engine.render(out, next - pos, pos); pos = next;
+        this.engine.render(out, next - pos, pos, right); pos = next;
       }
-      for (let ch = 1; ch < outputs[0].length; ch++) outputs[0][ch].set(out);
+      if (!right) for (let ch = 1; ch < outputs[0].length; ch++) outputs[0][ch].set(out);
       for (let i = 0; i < n; i += 2) { this.scope[this.scopePos] = out[i]; this.scopePos = (this.scopePos + 1) & 255; }
       this.sinceReport += n;
       if (this.sinceReport >= sampleRate / 30) {

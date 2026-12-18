@@ -72,6 +72,44 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
   assert.strictEqual(dead.length, 0);
 });
+t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
+  const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
+    attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
+    cutoff: 300, res: 0.2, vcaGain: 1, vcaExp: false, master: 0.2, cables: [] };
+  const mono = mk(48000, patch), stereo = mk(48000, patch);
+  for (const e of [mono, stereo]) { e.noteOn(48, 100); e.noteOn(84, 100); }
+  const m = new Float32Array(512), l = new Float32Array(512), r = new Float32Array(512);
+  mono.render(m, 512); stereo.render(l, 512, 0, r);
+  let sideDifference = 0;
+  for (let i = 0; i < 512; i++) {
+    assert(Number.isFinite(l[i]) && Number.isFinite(r[i]));
+    assert(Math.abs(l[i]) <= 1 && Math.abs(r[i]) <= 1);
+    assert(Math.abs((l[i] + r[i]) * 0.5 - m[i]) < 2e-5);
+    sideDifference += Math.abs(l[i] - r[i]);
+  }
+  assert(sideDifference > 0.01, 'polyphonic pitches should create a measurable stereo difference');
+});
+t('stereo renderer keeps monophonic output centred', () => {
+  const e = mk(48000, { poly: false, cables: [] });
+  e.noteOn(60, 100);
+  const l = new Float32Array(256), r = new Float32Array(256);
+  e.render(l, 256, 0, r);
+  for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
+});
+t('stereo side limiter preserves centre and bounds both channels', () => {
+  for (const center of [-1, -0.95, -0.8, -0.25, 0, 0.25, 0.8, 0.95, 1]) {
+    for (const side of [-4, -1, -0.25, 0, 0.25, 1, 4]) {
+      const bounded = M.boundStereoSide(center, side);
+      const left = center - bounded, right = center + bounded;
+      assert(Number.isFinite(left) && Number.isFinite(right));
+      assert(left >= -1 - 1e-12 && left <= 1 + 1e-12);
+      assert(right >= -1 - 1e-12 && right <= 1 + 1e-12);
+      assert(Math.abs((left + right) * 0.5 - center) < 1e-12);
+    }
+  }
+  assert(Math.abs(M.boundStereoSide(0.8, 4) - 0.2) < 1e-12);
+  assert(Math.abs(M.boundStereoSide(-0.8, -4) + 0.2) < 1e-12);
+});
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {

@@ -124,19 +124,24 @@ The native FX path now covers the three browser effects that fit the current FM-
 6. **Moog 960** — first native scheduler/editor port is on `firmware/moog960-8stage-2026-12-18`; host acceptance and PI32v2 target package pass. Next compare stage timing, chain progression, SKIP/STOP and CV response against the webplayer, then perform owner-controlled physical validation.
 7. **MIDI learn, external clock and GarageBand acceptance** — test USB MIDI, BLE-MIDI, USB audio and physical feedback independently on the owner's iPhone.
 
-## Stereo output — architecture decision for the next DSP stage
+## Stereo output — phase 1 renderer added; full stereo effects remain next
 
-The fm1-base callback already supplies interleaved stereo 24-bit output, but the current firmware renders one mono DSP stream and copies each sample to both channels. That is a stereo transport, not a stereo instrument. The webplayer worklet likewise currently duplicates its mono render across output channels.
+The C engine now has an additive `m55_engine_render_stereo_f32()` entry point; the existing `m55_engine_render_f32()` mono API is unchanged. The FM-1 app writes the stereo renderer's left and right samples independently into the interleaved 24-bit platform buffer. Polyphonic voices use a conservative pitch-based pan (MIDI note 60 centred, low notes left, high notes right); mono mode remains centred. The web AudioWorklet has the same panning rule, requests two output channels, and the standalone `dist/m55-pocket.html` bundle has been regenerated.
 
-The next stereo implementation must preserve the existing mono API and patch behaviour while adding a real two-channel path:
+The stereo DSP path preserves mono fold-down before effects by adding the existing mono delay/reverb return equally to both channels. Thus the current native effects remain centred mono; they are not yet independent stereo delay/reverb. The browser's existing Web Audio effect nodes process the two channels independently. This is an intentional first slice, not a claim of bit-identical stereo FX.
 
-1. Keep `m55_engine_render_f32()` as the mono compatibility entry point. Add a bounded, allocation-free stereo render API with independent left/right accumulators; `app_render()` writes those channels separately.
-2. Keep factory patches centred/mono by default until explicit stereo width or module-pan state is designed. A future stereo control must be represented in the shared patch contract and persisted with a deliberate schema migration; do not silently change existing factory balances.
-3. Add stereo effect processing with independent delay/reverb state and controlled cross-feedback. Do not duplicate the current 1.2 s, 48 kHz mono Q15 delay ring without a memory audit: a second full ring adds about 115 KB, close to the current reported remaining pool budget. Evaluate a lower-rate stereo ring, shorter stereo delay, or a more compact design against measured pool headroom.
-4. Verify mono fold-down, peak headroom, denormal/NaN handling, bounded CPU, and left/right determinism. Compare browser and C output with deterministic test vectors.
-5. Update the webplayer worklet and standalone bundle in the same feature slice so stereo pan/effect state, output channels and recording semantics match firmware. Keep the existing FM-1 chassis, 27 keys, screen and control positions unchanged.
+Important hardware gate: `select_preset()` still forces `poly_mode = false` for all stock FM-1 presets until PI32v2 worst-case CPU timing is measured. Consequently, the current stock firmware preset path remains centred mono despite the new stereo API and output plumbing. Do not remove that CPU safety gate or claim audible FM-1 stereo until target profiling and owner-controlled hardware testing justify it.
 
-The FM-1 build's stereo interleaved output buffer does not by itself prove a stereo DSP path or two independently recorded signals. No stereo hardware or DAW recording test has been performed. Before increasing DSP load, measure PI32v2 worst-case render time and linker/pool usage with all effects enabled.
+Host regressions now verify that polyphonic pitch spread creates distinct L/R samples, mono fold-down matches the legacy mono renderer within tolerance, and monophonic output stays centred. The browser engine has matching regression cases. The full standalone bundle is regenerated from the canonical web sources. The pinned PI32v2 target package passes in run #124: image 176,464 bytes; RAM .data+.bss 40,076 / 98,304 bytes; pool 226,828 / 344,064 bytes (117,236 bytes remaining); RAM text 3,752 / 32,768 bytes. Firmware SHA-256: `32e539fc9f2e7a6981bae3f6afd56da1acd53a2f9386f5a8505312b4075e518f`. This is static build evidence only, not a target render-time measurement.
+
+Next stereo work:
+1. Add an explicit, persisted stereo-width/pan parameter with a deliberate patch-schema migration and a matching FM-1 editor control, without changing the existing 27-key chassis layout.
+2. Measure worst-case PI32v2 render time and memory before enabling polyphony or adding more DSP load.
+3. Design memory-bounded stereo delay and reverb. Keep the current 1.2 s mono Q15 delay until a stereo buffer budget is proven; a second full ring would add about 115 KB, close to the current remaining pool budget.
+4. Verify mono fold-down, peak headroom, NaN handling, bounded CPU, left/right determinism and USB audio recording on a physical FM-1.
+5. Keep firmware, worklet and standalone bundle changes in the same feature slice so channel count and pan semantics remain aligned.
+
+The FM-1's interleaved stereo transport is now fed by a stereo-capable renderer, but the current stock preset path still forces mono. No physical FM-1 stereo listening or DAW recording test has been performed.
 
 ## Timing and memory rules
 

@@ -402,6 +402,61 @@ static void test_event_queue_overflow(void) {
     render(&e,1);
     assert(m55_engine_get_dropped_events(&e)==1);
 }
+static void test_stereo_render_pitch_spread_and_mono_fold_down(void)
+{
+    m55_engine_t stereo, mono;
+    m55_patch_t p;
+    float left[512], right[512], folded[512], reference[512];
+    setup_vertical_slice(&mono, &p);
+    p.poly_mode = true;
+    p.master_gain = 0.2f;
+    p.env_attack_s = 0.001f;
+    p.env_decay_s = 0.001f;
+    p.env_sustain = 1.0f;
+    assert(m55_engine_try_set_patch(&mono, &p));
+    m55_engine_init(&stereo, 48000.0f);
+    assert(m55_engine_try_set_patch(&stereo, &p));
+    {
+        const m55_fx_params_t fx = { .drive = 0.25f, .delay_mix = 0.3f,
+            .delay_time_s = 0.05f, .delay_feedback = 0.2f,
+            .reverb_mix = 0.2f, .reverb_decay_s = 1.5f };
+        assert(m55_engine_try_set_fx(&mono, &fx));
+        assert(m55_engine_try_set_fx(&stereo, &fx));
+    }
+    render(&mono, 1);
+    m55_engine_render_f32(&stereo, reference, 1);
+    assert(m55_engine_push_event(&mono, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=48, .velocity=100 }));
+    assert(m55_engine_push_event(&mono, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=84, .velocity=100 }));
+    assert(m55_engine_push_event(&stereo, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=48, .velocity=100 }));
+    assert(m55_engine_push_event(&stereo, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=84, .velocity=100 }));
+    m55_engine_render_f32(&mono, reference, 1);
+    m55_engine_render_stereo_f32(&stereo, left, right, 1);
+    m55_engine_render_f32(&mono, reference, 512);
+    m55_engine_render_stereo_f32(&stereo, left, right, 512);
+    double side_difference = 0.0;
+    for (size_t i = 0; i < 512; ++i) {
+        assert(isfinite(left[i]) && isfinite(right[i]));
+        assert(fabsf(left[i]) <= 1.0f && fabsf(right[i]) <= 1.0f);
+        folded[i] = 0.5f * (left[i] + right[i]);
+        side_difference += fabs((double)left[i] - (double)right[i]);
+        assert(fabsf(folded[i] - reference[i]) < 2.0e-5f);
+    }
+    assert(side_difference > 0.01);
+}
+static void test_stereo_render_mono_mode_is_centered(void)
+{
+    m55_engine_t e;
+    float left[256], right[256];
+    m55_patch_t p;
+    setup_vertical_slice(&e, &p);
+    p.poly_mode = false;
+    assert(m55_engine_try_set_patch(&e, &p));
+    render(&e, 1);
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=100 }));
+    m55_engine_render_stereo_f32(&e, left, right, 256);
+    for (size_t i = 0; i < 256; ++i)
+        assert(fabsf(left[i] - right[i]) < 1.0e-7f);
+}
 int main(void) {
     test_pitch_and_validation();
     test_note_off_during_attack();
@@ -417,6 +472,8 @@ int main(void) {
     test_fx_drive_queue_and_waveshaper();
     test_fixed_delay_line();
     test_schroeder_reverb();
+    test_stereo_render_pitch_spread_and_mono_fold_down();
+    test_stereo_render_mono_mode_is_centered();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;

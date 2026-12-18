@@ -133,6 +133,8 @@ uint32_t m55_engine_get_dropped_patches(const m55_engine_t *eng);
 bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t sig_type);
 float m55_note_to_freq_1v_oct(float midi_note, int8_t octave_shift, float fine_cents, float cv_octaves, float base_hz);
 void m55_engine_render_f32(m55_engine_t *eng, float *out_mono, size_t num_frames);
+/* Additive stereo API. Polyphonic voices are spread by MIDI pitch; mono API remains unchanged. */
+void m55_engine_render_stereo_f32(m55_engine_t *eng, float *out_left, float *out_right, size_t num_frames);
 
 #ifdef __cplusplus
 }
