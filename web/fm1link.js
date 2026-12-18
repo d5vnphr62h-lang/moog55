@@ -13,7 +13,7 @@
 'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
-  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
+  const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1, inputChosen: false };
   const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
@@ -34,6 +34,7 @@ const FM1LINK = (() => {
   if (L.cfg.keyBase !== 53) L.cfg.keyBase = DEFAULT_CFG.keyBase;
   if (!Number.isInteger(L.cfg.noteChannel) || L.cfg.noteChannel < 1 || L.cfg.noteChannel > 16) L.cfg.noteChannel = DEFAULT_CFG.noteChannel;
   if (typeof L.cfg.inputId !== 'string') L.cfg.inputId = '';
+  if (typeof L.cfg.inputChosen !== 'boolean') L.cfg.inputChosen = DEFAULT_CFG.inputChosen;
   if (typeof L.cfg.outputId !== 'string') L.cfg.outputId = '';
   if (!Array.isArray(L.cfg.learned)) L.cfg.learned = [];
   L.cfg.learned = L.cfg.learned.filter(m => m && ['cc', 'note'].includes(m.src) && Number.isInteger(m.ch) && m.ch >= 1 && m.ch <= 16 && Number.isInteger(m.num) && m.num >= 0 && m.num <= 127 && canonicalTarget(m.name) && (m.mode == null || ['abs', 'rel', 'rel64'].includes(m.mode))).map(m => Object.assign({}, m, { name: canonicalTarget(m.name) }));
@@ -112,8 +113,9 @@ const FM1LINK = (() => {
      none of them is known to offer Web MIDI. Android and desktop Chromium do. The runtime check (requestMIDIAccess present or not) stays the authority. */
   function platformInfo(ua, touchPoints) {
     ua = String(ua || ''); const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (touchPoints || 0) > 1);
-    const browser = /CriOS/.test(ua) ? 'chrome-ios' : /FxiOS/.test(ua) ? 'firefox-ios' : /EdgiOS/.test(ua) ? 'edge-ios' : ios ? 'safari-ios' : /Android/.test(ua) ? (/Firefox/.test(ua) ? 'firefox-android' : 'chrome-android') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Firefox\//.test(ua) ? 'firefox' : /Safari\//.test(ua) ? 'safari' : 'other';
-    return { os: ios ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop', browser, webkitOnly: ios };
+    const browser = /CriOS/.test(ua) ? 'chrome-ios' : /FxiOS/.test(ua) ? 'firefox-ios' : /EdgiOS/.test(ua) ? 'edge-ios' : ios ? (/Safari\//.test(ua) ? 'safari-ios' : 'ios-other') : /Android/.test(ua) ? (/Firefox/.test(ua) ? 'firefox-android' : 'chrome-android') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Firefox\//.test(ua) ? 'firefox' : /Safari\//.test(ua) ? 'safari' : 'other';
+    /* User-agent strings identify a browser family, not a trustworthy rendering engine. */
+    return { os: ios ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop', browser, engine: 'unknown' };
   }
   function portId(port) { return String(port && port.id || ''); }
   function isFm1(port) { return /fm-?1|m-?vave/i.test(port && port.name || ''); }
