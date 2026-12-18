@@ -44,6 +44,7 @@ echo "== 9. transport (arp + sequencer, vaste klok) =="
 node transport.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
+node diag.test.js
 if [ -f fm1link.autoselect.test.js ]; then
   node fm1link.autoselect.test.js
 else
