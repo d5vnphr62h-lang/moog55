@@ -414,9 +414,16 @@ static void test_stereo_render_pitch_spread_and_mono_fold_down(void)
     p.env_decay_s = 0.001f;
     p.env_sustain = 1.0f;
     assert(m55_engine_try_set_patch(&mono, &p));
-    render(&mono, 1);
     m55_engine_init(&stereo, 48000.0f);
     assert(m55_engine_try_set_patch(&stereo, &p));
+    {
+        const m55_fx_params_t fx = { .drive = 0.25f, .delay_mix = 0.3f,
+            .delay_time_s = 0.05f, .delay_feedback = 0.2f,
+            .reverb_mix = 0.2f, .reverb_decay_s = 1.5f };
+        assert(m55_engine_try_set_fx(&mono, &fx));
+        assert(m55_engine_try_set_fx(&stereo, &fx));
+    }
+    render(&mono, 1);
     m55_engine_render_f32(&stereo, reference, 1);
     assert(m55_engine_push_event(&mono, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=48, .velocity=100 }));
     assert(m55_engine_push_event(&mono, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=84, .velocity=100 }));
