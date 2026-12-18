@@ -16,4 +16,15 @@ git -C "$BASE_DIR" checkout --detach "$BASE_SHA"
 git -C "$BASE_DIR" submodule update --init --recursive
 
 python3 "$FW_DIR/sync_engine.py"
+
+IS_HOST=0
+for arg in "$@"; do
+  [ "$arg" = "--host" ] && IS_HOST=1
+done
+if [ "$IS_HOST" -eq 0 ]; then
+  # The own MPL-2.0 BLE stack avoids JieLi's Bluetooth libraries; the pinned
+  # setup still fetches the JieLi compiler and the three package SDK files.
+  "$BASE_DIR/tools/setup_toolchain.sh" --only jieli,ac79-sdk
+fi
+
 exec python3 "$BASE_DIR/tools/build.py" "$FW_DIR/app" "$@"
