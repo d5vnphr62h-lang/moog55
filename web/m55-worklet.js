@@ -27,6 +27,11 @@ const M55 = (() => {
 
   const isf = Number.isFinite;
   const clampF = (x, lo, hi, fb) => (!isf(x) ? fb : x < lo ? lo : x > hi ? hi : x);
+  const boundStereoSide = (center, side) => {
+    const c = clampF(center, -1, 1, 0);
+    const limit = Math.max(0, 1 - Math.abs(c));
+    return clampF(side, -limit, limit, 0);
+  };
   const wrap = (x) => { if (!isf(x)) return 0; x = x - Math.floor(x); return x >= 1 ? 0 : x; };
 
   function polyBlep(t, dt) {
@@ -414,8 +419,7 @@ const M55 = (() => {
           const dryL = clampF(mixL * voiceNorm * p.master, -8, 8, 0);
           const dryR = clampF(mixR * voiceNorm * p.master, -8, 8, 0);
           const side = 0.5 * (dryR - dryL);
-          const sideLimit = 1 - Math.abs(mono);
-          const boundedSide = clampF(side, -sideLimit, sideLimit, 0);
+          const boundedSide = boundStereoSide(mono, side);
           out[off + f] = mono - boundedSide;
           rightOut[off + f] = mono + boundedSide;
         } else out[off + f] = mono;
@@ -424,7 +428,7 @@ const M55 = (() => {
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, boundStereoSide, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
