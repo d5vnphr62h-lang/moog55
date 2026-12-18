@@ -32,8 +32,8 @@ The template and host simulator provide a practical route to test the app before
 | fm1-base files | MPL-2.0, file-level | Use as pinned platform dependency; changes to its files remain MPL-2.0 |
 | felucca-bsp submodule | MPL-2.0 | Use only through the pinned fm1-base dependency; preserve its notices |
 | M55 `engine-c/` | Project source; root repository licence still needs explicit confirmation | Keep canonical source in this repository; do not silently relabel it |
-| fm1-base optional JieLi Bluetooth libraries | Separate binary components | Use only through fm1-base's documented optional BLE integration and retain third-party terms |
-| fm1-base own BLE stack | Separate code path with its own file-level notices | Possible later alternative; not required for the first prototype |
+| fm1-base JieLi Bluetooth libraries | Separate binary components | Not selected for this prototype; no need to link them |
+| fm1-base own BLE stack | MPL-2.0 (Optimist-derived files in the pinned base) | Selected for BLE-MIDI; avoids linking JieLi Bluetooth binaries and Felucca GPL code. Pairing UI is deferred; iOS/macOS can connect without a pairing prompt. |
 | Dinghy / `mvave-fm1-diy` | GPL-3.0-only, based on Felucca/SLOOP | Reference only; no code copied |
 | Official `m-vave/fm1_open` V14 | GPLv3 application source with SDK linking exception; proprietary engine binary | Reference only for this first port; no code copied |
 
