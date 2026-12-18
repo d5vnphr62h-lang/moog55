@@ -16,6 +16,7 @@ git -C "$BASE_DIR" checkout --detach "$BASE_SHA"
 git -C "$BASE_DIR" submodule update --init --recursive
 
 python3 "$FW_DIR/sync_engine.py"
+python3 "$FW_DIR/generate_factory_patches.py"
 
 IS_HOST=0
 for arg in "$@"; do
