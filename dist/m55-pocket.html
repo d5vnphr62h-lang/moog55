@@ -2519,6 +2519,8 @@ const FM1LINK = (() => {
     if (autoSelected) refreshPorts();
     return { ok: true, ports: L.ports, outputs: L.outs, autoSelected };
   }
+  /* Stable owner identity for overlapping MIDI notes: channel is part of the key. */
+  const noteOwnerKey = (channel, note) => 'm' + (Number.isInteger(channel) ? channel : 0) + ':' + note;
   /* ---- output: a selected FM-1 port for device-directed notes, or explicit broadcast. ---- */
   function bytesFor(kind, ch, a, b) { const c = (ch - 1) & 15; return kind === 'on' ? [0x90 | c, a & 127, b & 127] : kind === 'off' ? [0x80 | c, a & 127, 0] : kind === 'cc' ? [0xb0 | c, a & 127, b & 127] : [0xc0 | c, a & 127]; }
   function send(bytes, onlyFm1, outputIdOverride, quiet) {
@@ -2539,7 +2541,7 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, noteOwnerKey, escapeHTML };
 })();
 if (typeof window !== 'undefined') window.FM1LINK = FM1LINK;
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
@@ -2551,7 +2553,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
-  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const $ = (s, r) => (r || document).querySelector(s), $ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2749,7 +2751,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   const rot = {};
   function setRot(name, deg) { rot[name] = deg; const el = $(`[data-enc="${name}"] .knob-rotor`); if (el) el.style.transform = `rotate(${deg}deg)`; }
   let scale = 1, portrait = false;
-  $$('.knob-cap').forEach(cap => {
+  $('.knob-cap').forEach(cap => {
     const name = cap.dataset.enc; let last = null, accPx = 0;
     const dyStage = (ev) => portrait ? -(ev.clientX - last.x) / scale : (ev.clientY - last.y) / scale;
     cap.style.touchAction = 'none';
@@ -2792,7 +2794,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
-  $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
+  $('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
   const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); };
   $('#btn-oct-down').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(-1); });
   $('#btn-oct-up').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(1); });
@@ -2936,7 +2938,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     if (ev.type === 'master') { A.setMaster(ev.value); return; }
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
-    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { const owner = FM1LINK.noteOwnerKey(ev.ch, ev.note); if (ev.on) pressNote(owner, ev.note, ev.vel); else releaseNote(owner); }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const r = await FM1LINK.connect();
@@ -2995,7 +2997,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
-    $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
+    $('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
   /* ---------- start ---------- */
