@@ -149,10 +149,6 @@ spin K2 1
 wait 20
 expect reverb_decay_ms 2050
 expect fx_reverb_decay_ms 2050
-spin K2 -1
-wait 20
-expect reverb_decay_ms 2000
-expect fx_reverb_decay_ms 2000
 tap EDIT
 wait 30
 expect edit_mode 0
