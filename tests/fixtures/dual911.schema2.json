@@ -3,31 +3,14 @@
   "id": "test-dual-911",
   "name": "DUAL 911 TEST",
   "origin": {
-    "status": "HISTORICAL",
-    "translation": "System 55 reconstruction of a synth-agnostic 1976 description",
-    "sources": [
-      {
-        "title": "Polyphony, October 1976 (Patches column), via muzines.co.uk",
-        "url": "https://www.muzines.co.uk/articles/patches/8948",
-        "note": "Reader-submitted patches. The page names no synthesizer model; the Choir patch mentions a \"4730\" VCF module (not a Moog name). Fetched 2026-12-14."
-      }
-    ],
+    "status": "INSPIRED",
+    "translation": "Test-only schema-2 fixture for dual 911 envelope integration.",
+    "sources": [],
     "stated": [
-      "VCOs tuned near unison",
-      "triangle outputs",
-      "lowpass output",
-      "Q at maximum",
-      "initial frequency maximum",
-      "keyboard with a slight glide",
-      "long release, medium attack, full sustain"
+      "Independent EG-A and EG-B envelope parameters"
     ],
     "reconstructed": [
-      "mono mode",
-      "exact cent detune (-6/0/+7)",
-      "Q capped at 0.85 (ladder stays below self-oscillation; K2 goes to 0.96)",
-      "EG times in seconds",
-      "no reverb",
-      "v0.7: cutoff/res ongewijzigd; volgens de bron (frequentie/Q maximaal) staat het filter nu echt open resp. bij zelfoscillatie"
+      "Synthetic test parameters; not a historical patch reconstruction"
     ]
   },
   "play": "Mono lead. Play legato for the glide; K1 opens/closes the filter by hand, K2 = resonance.",
