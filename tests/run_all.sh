@@ -45,11 +45,13 @@ node transport.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
 node diag.test.js
+node telemetry.test.js
 if [ -f fm1link.autoselect.test.js ]; then
   node fm1link.autoselect.test.js
 else
   echo "fm1link.autoselect.test.js ontbreekt op deze basisbranch: overgeslagen"
 fi
+node --input-type=module --check < ../infra/diagnostics-relay/worker.js
 
 echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
 if python3 -c "import playwright" 2>/dev/null; then
