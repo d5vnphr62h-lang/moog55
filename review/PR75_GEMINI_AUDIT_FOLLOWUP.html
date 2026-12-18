@@ -36,7 +36,7 @@ code{background:#f1f2f4;padding:2px 5px;border-radius:4px;font-size:.92em}pre{wh
 <ul>
 <li><code>web/fm1link.js</code>: <code>detachInput()</code> now clears <code>L.last</code> and resets the auxiliary MASTER buffer. Decoder history and partial 14-bit MASTER values therefore cannot leak from a detached MIDI input into a newly selected input.</li>
 <li><code>tests/fm1link.test.js</code>: added explicit coverage for all encoder CC16–22 on channel 15 versus channels 1 and 16; MASTER CC7/39 rejection on channels 1 and 16; both MSB-first and LSB-first partial-update orders; and isolation between independent decoder state objects.</li>
-<li><code>tests/fm1link.integration.test.js</code>: now seeds a partial MASTER value, switches the selected MIDI input, and asserts decoder history is cleared; also asserts reset after disconnect.</li>
+<li><code>tests/fm1link.integration.test.js</code>: now seeds a partial MASTER value, switches the selected MIDI input, and asserts both decoder history (<code>L.last</code>) and the auxiliary MASTER bytes (<code>L.master</code>) reset to their empty state; it also asserts both are reset after disconnect.</li>
 <li><code>dist/m55-pocket.html</code>: the embedded FM1LINK module was replaced with the updated source module. The standalone build must still pass the repository's exact rebuild check.</li>
 </ul>
 
@@ -46,14 +46,14 @@ code{background:#f1f2f4;padding:2px 5px;border-radius:4px;font-size:.92em}pre{wh
 
 <h2>5. Required acceptance gates still outstanding</h2>
 <ol>
-<li>GitHub Actions must pass the complete host suite, including standalone rebuild parity.</li>
+<li><strong>Passed:</strong> GitHub Actions run <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50324441880">50324441880</a> completed successfully. The complete host suite and standalone rebuild/bundle parity passed at PR head <code>99812f3c988429e222d510fefa93bd0c85278da1</code>.</li>
 <li>Physical FM-1 validation is still required for the selected firmware/protocol, encoder mapping, button mapping, keys, MASTER, USB-C and BLE behavior.</li>
 <li>GarageBand for iOS remains the sole DAW acceptance environment. Record a physical-device test with the actual supported iOS host/browser route. iOS Safari's lack of Web MIDI means browser-family labels or desktop host tests cannot establish GarageBand compatibility.</li>
 <li>Do not claim RemoteFM1 PANEL_R/SysEx/HELLO/SESSION/LEDS/TILES, simultaneous USB/BLE, or full two-way panel/display support from this PR. Those are outside scope and remain separate implementation/validation work.</li>
 </ol>
 
 <h2>6. Merge recommendation</h2>
-<p>Keep PR #75 unmerged until the automated host checks pass and the GarageBand/hardware conditions are explicitly tracked. Passing CI establishes host-level regression and bundle parity only; it does not waive physical hardware or DAW acceptance.</p>
+<p>Host-level checks now pass, including the explicit <code>L.master</code> reset regression assertions. Keep PR #75 unmerged pending explicit review and physical FM-1 / GarageBand acceptance. Passing CI establishes host-level regression and bundle parity only; it does not waive physical hardware or DAW acceptance.</p>
 
 <h2>7. Relevant files</h2>
 <ul>
