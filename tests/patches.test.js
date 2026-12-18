@@ -152,4 +152,14 @@ t('schema-2 dual 911 fixture validates and routes EG-A to VCF plus EG-B to VCA',
   assert(e.voices[0].egBLevel > 0.49 && e.voices[0].egBLevel < 0.51);
 });
 
+t('source-grounded design templates validate but remain outside the 12+4 runtime bank', () => {
+  const d = path.join(__dirname, '..', 'design-templates');
+  const files = fs.readdirSync(d).filter(f => f.endsWith('.json')).sort();
+  assert.deepStrictEqual(files, ['expressive-lead-1.json', 'expressive-lead-2.json', 'percussive-lead.json']);
+  for (const f of files) {
+    const p = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'));
+    assert.deepStrictEqual(Mo.validate(p), [], f);
+    assert.ok(!patches.some(factory => factory.id === p.id), 'design template must not enter factory bank');
+  }
+});
 console.log(`\n${pass} tests passed`);
