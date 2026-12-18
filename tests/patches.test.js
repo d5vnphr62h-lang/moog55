@@ -94,6 +94,12 @@ t('every parameter: set(fromNorm) -> get round-trips inside range', () => {
 t('schema-2 dual 911 fixture validates and routes EG-A to VCF plus EG-B to VCA', () => {
   const dual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'dual911.schema2.json'), 'utf8'));
   assert.deepStrictEqual(Mo.validate(dual), []);
+  assert.strictEqual(Mo.toEngine(dual).envModel, '911');
+  assert.strictEqual(Mo.toEngine(dual).vcaEnv, 'EG-B');
+  const egA = JSON.parse(JSON.stringify(dual)); egA.params.vcaEnv = 'EG-A';
+  assert(Mo.connections(egA, {}).some(x => x.from === 'EG-A.OUT' && x.to === 'VCA.CV'));
+  const noEnv = JSON.parse(JSON.stringify(dual)); noEnv.params.vcaEnv = 'NONE';
+  assert(!Mo.connections(noEnv, {}).some(x => x.to === 'VCA.CV' && x.from.startsWith('EG-')));
   const links = Mo.connections(dual, { SEQ: true, ARP: true });
   assert(links.some(x => x.from === 'EG-A.OUT' && x.to === 'VCF.CV'));
   assert(links.some(x => x.from === 'EG-B.OUT' && x.to === 'VCA.CV'));
