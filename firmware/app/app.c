@@ -6,6 +6,7 @@
 #include "factory_aux.h"
 #include "user_patches.h"
 #include "touch.h"
+#include "s960_scheduler.h"
 #include <string.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
@@ -508,7 +509,7 @@ static void s960_tick(uint32_t now)
 {
     const m55_s960_config_t *s = &ui_aux.s960;
     const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
-    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks, late;
+    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
     uint32_t start_tick;
     float v1, v2, v3, range1, range2, range3, seconds;
     int32_t note;
@@ -556,8 +557,8 @@ static void s960_tick(uint32_t now)
     duration = s960_step_ticks(seconds);
     gate_ticks = (uint32_t)((float)duration * fclamp(s->gate, 0.05f, 1.0f));
     if (gate_ticks < 120000u) gate_ticks = 120000u; /* webplayer's 5 ms minimum gate */
-    late = now - seq_next_tick;
-    start_tick = late > duration * 2u ? now : seq_next_tick; /* bounded no-burst recovery */
+    /* Preserve phase for small jitter; re-anchor after half a stage. */
+    start_tick = m55_s960_schedule_start(now, seq_next_tick, duration);
 
     /* Keep the same normalized CV semantics as web/m55-worklet.js and transport.js. */
     if (!queue_external_cv(0u, v2 / range2) || !queue_external_cv(1u, v3 / range3)) {
@@ -573,7 +574,9 @@ static void s960_tick(uint32_t now)
         seq_gate_note = (uint8_t)note;
         seq_gate_active = 1u;
         send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 100u, 1);
-        seq_gate_off_tick = start_tick + gate_ticks;
+        /* The note is queued now, not at the ideal deadline. Gate length
+         * must therefore be measured from this actual dispatch time. */
+        seq_gate_off_tick = m55_s960_gate_deadline(now, gate_ticks);
     } else {
         text_copy(status_line, sizeof status_line, "960 NOTE QUEUE FULL");
     }
