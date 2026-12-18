@@ -3327,7 +3327,7 @@ fm1:{profile:l&&l.cfg&&['stock','remotefm1'].includes(l.cfg.profile)?l.cfg.profi
 inputSelected:!!(l&&l.cfg&&l.cfg.inputId),outputSelected:!!(l&&l.cfg&&l.cfg.outputId),inputCount:Array.isArray(m.inputs)?m.inputs.length:0,outputCount:Array.isArray(m.outputs)?m.outputs.length:0},
 audio:{state:r.audio&&r.audio.lastState||null,sampleRate:r.audio&&r.audio.sampleRate||null,workletNode:!!(r.audio&&r.audio.workletNode)},
 counts:r.counts||{},recentEvents:eventSummary(r.recentEvents)};}
-function queueRead(){try{const q=JSON.parse(localStorage.getItem(QUEUE)||'[]');if(Array.isArray(q)){memoryQueue=q.slice(-MAXQ);return memoryQueue.slice()}}catch(_){}return memoryQueue.slice(-MAXQ)}
+function queueRead(){try{const q=JSON.parse(localStorage.getItem(QUEUE)||'[]');if(Array.isArray(q)){if(q.length)memoryQueue=q.slice(-MAXQ);return (q.length?q:memoryQueue).slice(-MAXQ)}}catch(_){}return memoryQueue.slice(-MAXQ)}
 function queueWrite(q){memoryQueue=q.slice(-MAXQ);try{localStorage.setItem(QUEUE,JSON.stringify(memoryQueue))}catch(_){}}
 function enqueue(p){const q=queueRead();q.push(p);queueWrite(q)}
 function permanentFailure(status){return status>=400&&status<500&&status!==408&&status!==409&&status!==425&&status!==429}
