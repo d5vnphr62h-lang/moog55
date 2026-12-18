@@ -54,14 +54,15 @@ Editing begins in a working copy. Loading or changing a patch must not silently 
 
 ## Patch-count and preservation policy — hard limit
 
-The current engine defines a maximum of **16 preset slots**. The project currently has **13 existing patches**, including *Pop Corn* and *Lucky Man*. These 13 are preservation requirements and must remain loadable and regression-tested.
+The runtime preset bank contains exactly **16 slots**:
+- **Slots 1–12: factory patches.** These are fixed and protected against overwrite.
+- **Slots 13–16: user patches.** These are writable only through an explicit Save operation with target selection and overwrite confirmation.
 
-Do not increase the runtime preset count beyond 16 as part of this work. The three remaining slots (14–16) are the only available slots for new default examples and/or user-saved patches. The preferred allocation is:
-- slots 1–13: preserve the existing patch set;
-- slots 14–16: writable expansion slots, initially eligible for up to three new, verified example patches;
-- user-created patches may be saved only to an explicitly selected expansion slot, with a clear overwrite confirmation if that slot already contains an example or user patch.
+The repository currently contains 13 patch JSON files. Preserve all 13 source files and their history. The 12 numbered musical patches (Lucky Man through Tangerine/Schulze) form the protected factory bank. **M55 INIT is the startup/working-buffer template, not a thirteenth factory preset and not a pre-filled user slot.** This keeps the initial sound available without consuming one of the user's four save slots.
 
-Do not add all proposed patch candidates as additional presets beyond this limit. New patch concepts that do not fit in the three expansion slots remain documented/test fixtures or replaceable examples, not extra runtime presets. Any future increase above 16 requires a separate measured RAM/flash/UI compatibility decision and explicit approval.
+The user may freely edit a working copy without consuming a preset slot. Saving to slots 13–16 requires explicit target selection; overwriting an existing user patch requires confirmation. Factory slots 1–12 are never writable through the normal user-save path.
+
+Do not increase the runtime preset count beyond 16. Additional patch candidates remain documented recipes or importable assets until the user explicitly chooses to place one in a user slot. Any future increase above 16 requires a separate measured RAM/flash/UI compatibility decision and explicit approval.
 
 ## Integration requirements
 
