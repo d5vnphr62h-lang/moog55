@@ -1,31 +1,38 @@
 /* M55 Pocket user patch persistence.
- * Uses fm1-base's CRC-checked, A/B-sector, torn-write-safe object store.
- * The record has an explicit schema/version/size guard. Bump the schema if
- * m55_patch_t's serialized meaning or layout changes. */
+ * Schema 2 stores DSP + all 16 pattern slots + arp + 960 + FX metadata.
+ * fm1-base supplies CRC-checked A/B sectors and torn-write-safe commits. */
 #include "user_patches.h"
+#include "factory_aux.h"
 #include "app.h"
 #include "plat.h"
 #include <string.h>
 
 #define USER_PATCH_MAGIC 0x4D355550u /* "M5UP" */
-#define USER_PATCH_SCHEMA 1u
+#define USER_PATCH_SCHEMA 2u
+#define USER_PATCH_LEGACY_SCHEMA 1u
+
+typedef struct {
+    uint32_t magic;
+    uint16_t schema;
+    uint16_t state_bytes;
+    m55_saved_patch_t state;
+} user_patch_record_t;
 
 typedef struct {
     uint32_t magic;
     uint16_t schema;
     uint16_t patch_bytes;
     m55_patch_t patch;
-} user_patch_record_t;
+} legacy_user_patch_record_t;
 
 _Static_assert(sizeof(user_patch_record_t) <= PLAT_STORE_MAX,
-               "M55 user patch record exceeds fm1-base object capacity");
+               "M55 complete user patch record exceeds fm1-base object capacity");
 
 static int in_range(float value, float lo, float hi)
 {
     return value >= lo && value <= hi; /* also rejects NaN */
 }
 
-/* Copy members rather than struct padding: stored records are deterministic. */
 static void patch_copy(m55_patch_t *dst, const m55_patch_t *src)
 {
     uint32_t i;
@@ -65,6 +72,50 @@ static void patch_copy(m55_patch_t *dst, const m55_patch_t *src)
     dst->lfo_amp = src->lfo_amp;
     dst->glide_s = src->glide_s;
     dst->noise_mix = src->noise_mix;
+}
+
+static void aux_copy(m55_patch_aux_t *dst, const m55_patch_aux_t *src)
+{
+    uint32_t p, s, r;
+    memset(dst, 0, sizeof *dst);
+    dst->seq.bpm = src->seq.bpm;
+    dst->seq.rate = src->seq.rate;
+    dst->seq.gate_percent = src->seq.gate_percent;
+    dst->seq.swing_percent = src->seq.swing_percent;
+    dst->seq.pattern = src->seq.pattern;
+    dst->seq.kind = src->seq.kind;
+    for (p = 0; p < M55_SEQ_PATTERN_COUNT; ++p) {
+        dst->seq.patterns[p].length = src->seq.patterns[p].length;
+        for (s = 0; s < M55_SEQ_STEP_COUNT; ++s) {
+            dst->seq.patterns[p].steps[s].note = src->seq.patterns[p].steps[s].note;
+            dst->seq.patterns[p].steps[s].gate = src->seq.patterns[p].steps[s].gate;
+            dst->seq.patterns[p].steps[s].accent = src->seq.patterns[p].steps[s].accent;
+        }
+    }
+    dst->arp.mode = src->arp.mode;
+    dst->arp.octaves = src->arp.octaves;
+    dst->arp.rate = src->arp.rate;
+    dst->arp.gate_percent = src->arp.gate_percent;
+    dst->arp.swing_percent = src->arp.swing_percent;
+    dst->arp.bpm = src->arp.bpm;
+    dst->arp.latch = src->arp.latch;
+    for (r = 0; r < 3u; ++r) {
+        dst->s960.ranges[r] = src->s960.ranges[r];
+        for (s = 0; s < 8u; ++s)
+            dst->s960.rows[r][s] = src->s960.rows[r][s];
+    }
+    for (s = 0; s < 8u; ++s) dst->s960.stage[s] = src->s960.stage[s];
+    dst->s960.chain = src->s960.chain;
+    dst->s960.clock = src->s960.clock;
+    dst->s960.gate = src->s960.gate;
+    dst->s960.root = src->s960.root;
+    dst->s960.row3_time = src->s960.row3_time;
+    dst->fx.drive = src->fx.drive;
+    dst->fx.delay_mix = src->fx.delay_mix;
+    dst->fx.delay_time = src->fx.delay_time;
+    dst->fx.delay_feedback = src->fx.delay_feedback;
+    dst->fx.reverb_mix = src->fx.reverb_mix;
+    dst->fx.reverb_decay = src->fx.reverb_decay;
 }
 
 static int patch_name_terminated(const char *name)
@@ -118,37 +169,93 @@ static int patch_valid(const m55_patch_t *p)
     return 1;
 }
 
+static int aux_valid(const m55_patch_aux_t *a)
+{
+    uint32_t p, s, r;
+    if (!a || a->seq.bpm < 30u || a->seq.bpm > 300u ||
+        a->seq.rate > M55_RATE_1_32 || a->seq.gate_percent < 20u || a->seq.gate_percent > 100u ||
+        a->seq.swing_percent < 50u || a->seq.swing_percent > 75u ||
+        a->seq.pattern >= M55_SEQ_PATTERN_COUNT || a->seq.kind > M55_SEQ_960 ||
+        a->arp.mode >= M55_ARP_MODE_COUNT || a->arp.octaves < 1u || a->arp.octaves > 4u ||
+        a->arp.rate > M55_RATE_1_32 || a->arp.gate_percent < 20u || a->arp.gate_percent > 100u ||
+        a->arp.swing_percent < 50u || a->arp.swing_percent > 75u ||
+        a->arp.bpm < 30u || a->arp.bpm > 300u || a->arp.latch > 1u ||
+        a->s960.chain < 1u || a->s960.chain > 3u || a->s960.root > 127u ||
+        !in_range(a->s960.clock, 0.1f, 32.0f) || !in_range(a->s960.gate, 0.05f, 1.0f) ||
+        a->s960.row3_time > 1u ||
+        !in_range(a->fx.drive, 0.0f, 1.0f) || !in_range(a->fx.delay_mix, 0.0f, 1.0f) ||
+        !in_range(a->fx.delay_time, 0.01f, 1.2f) || !in_range(a->fx.delay_feedback, 0.0f, 0.95f) ||
+        !in_range(a->fx.reverb_mix, 0.0f, 1.0f) || !in_range(a->fx.reverb_decay, 0.1f, 6.0f))
+        return 0;
+    for (p = 0; p < M55_SEQ_PATTERN_COUNT; ++p) {
+        if (a->seq.patterns[p].length < 1u || a->seq.patterns[p].length > M55_SEQ_STEP_COUNT) return 0;
+        for (s = 0; s < M55_SEQ_STEP_COUNT; ++s) {
+            const m55_seq_step_t *st = &a->seq.patterns[p].steps[s];
+            if (st->note > 127u || st->gate > 1u || st->accent > 1u) return 0;
+        }
+    }
+    for (r = 0; r < 3u; ++r) {
+        if (!in_range(a->s960.ranges[r], 0.1f, 16.0f)) return 0;
+        for (s = 0; s < 8u; ++s)
+            if (!in_range(a->s960.rows[r][s], 0.0f, 16.0f)) return 0;
+    }
+    for (s = 0; s < 8u; ++s) if (a->s960.stage[s] > 2u) return 0;
+    return 1;
+}
+
 static uint32_t user_object(uint8_t slot)
 {
     return (uint32_t)OBJ_USER_PATCH0 + slot;
 }
 
-int m55_user_patch_load(uint8_t slot, m55_patch_t *out)
+static void init_legacy_aux(m55_patch_aux_t *aux)
 {
-    user_patch_record_t record;
-    int n;
-    if (slot >= M55_USER_PATCH_COUNT || !out)
-        return 0;
-    if (plat_store_size(user_object(slot)) != (int)sizeof record)
-        return 0;
-    n = plat_store_load(user_object(slot), &record, sizeof record);
-    if (n != (int)sizeof record || record.magic != USER_PATCH_MAGIC ||
-        record.schema != USER_PATCH_SCHEMA || record.patch_bytes != sizeof(m55_patch_t) ||
-        !patch_valid(&record.patch))
-        return 0;
-    patch_copy(out, &record.patch);
-    return 1;
+    (void)m55_factory_aux_get(M55_INIT_PATCH_INDEX, aux);
 }
 
-int m55_user_patch_save(uint8_t slot, const m55_patch_t *patch)
+int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
 {
     user_patch_record_t record;
-    if (slot >= M55_USER_PATCH_COUNT || !patch || !patch_valid(patch))
+    legacy_user_patch_record_t legacy;
+    int n, size;
+    if (slot >= M55_USER_PATCH_COUNT || !out) return 0;
+    size = plat_store_size(user_object(slot));
+    if (size == (int)sizeof record) {
+        n = plat_store_load(user_object(slot), &record, sizeof record);
+        if (n != (int)sizeof record || record.magic != USER_PATCH_MAGIC ||
+            record.schema != USER_PATCH_SCHEMA || record.state_bytes != sizeof(m55_saved_patch_t) ||
+            !patch_valid(&record.state.dsp) || !aux_valid(&record.state.aux))
+            return 0;
+        patch_copy(&out->dsp, &record.state.dsp);
+        aux_copy(&out->aux, &record.state.aux);
+        return 1;
+    }
+    /* Schema 1 stored only m55_patch_t. Preserve it and supply canonical INIT
+     * sequence/arp metadata; the next SAVE upgrades the slot to schema 2. */
+    if (size == (int)sizeof legacy) {
+        n = plat_store_load(user_object(slot), &legacy, sizeof legacy);
+        if (n != (int)sizeof legacy || legacy.magic != USER_PATCH_MAGIC ||
+            legacy.schema != USER_PATCH_LEGACY_SCHEMA || legacy.patch_bytes != sizeof(m55_patch_t) ||
+            !patch_valid(&legacy.patch))
+            return 0;
+        patch_copy(&out->dsp, &legacy.patch);
+        init_legacy_aux(&out->aux);
+        return 1;
+    }
+    return 0;
+}
+
+int m55_user_patch_save(uint8_t slot, const m55_saved_patch_t *patch)
+{
+    user_patch_record_t record;
+    if (slot >= M55_USER_PATCH_COUNT || !patch ||
+        !patch_valid(&patch->dsp) || !aux_valid(&patch->aux))
         return -1;
     memset(&record, 0, sizeof record);
     record.magic = USER_PATCH_MAGIC;
     record.schema = USER_PATCH_SCHEMA;
-    record.patch_bytes = (uint16_t)sizeof(m55_patch_t);
-    patch_copy(&record.patch, patch);
+    record.state_bytes = (uint16_t)sizeof(m55_saved_patch_t);
+    patch_copy(&record.state.dsp, &patch->dsp);
+    aux_copy(&record.state.aux, &patch->aux);
     return plat_store_save(user_object(slot), &record, sizeof record);
 }
