@@ -84,7 +84,7 @@ bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t type) {
                    (dst == M55_DST_VCO1_LIN_FM || dst == M55_DST_VCO2_LIN_FM || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
         case M55_SIG_CV:
             /* LFO is global; voice-derived sources use voice 0 as the documented global modulation tap. */
-            if (dst == M55_DST_LFO_RATE) return src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT ||
+            if (dst == M55_DST_LFO_RATE) return src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_EG2_OUT ||
                 src == M55_SRC_VCF_OUT || src == M55_SRC_TRIG1 || src == M55_SRC_EXT1 || src == M55_SRC_EXT2 || src == M55_SRC_VCO1_OUT ||
                 src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT;
             return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_EG2_OUT || src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_VCF_OUT || src == M55_SRC_EXT1 || src == M55_SRC_EXT2) &&
