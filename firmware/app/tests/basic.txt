@@ -205,7 +205,7 @@ wait 5
 expect arp_octaves 1
 tap SEL
 wait 5
-spin K1 99
+spin K1 300
 spin K2 99
 spin K3 99
 spin K4 99
@@ -231,7 +231,7 @@ tap ARP
 wait 5
 tap SEL
 wait 5
-spin K1 99
+spin K1 300
 spin K2 99
 spin K3 99
 spin K4 -99
@@ -265,7 +265,7 @@ spin ALGO 6
 spin SELECT 4
 tap SEL
 wait 5
-spin K1 99
+spin K1 300
 spin K2 99
 spin K3 99
 spin K4 99
