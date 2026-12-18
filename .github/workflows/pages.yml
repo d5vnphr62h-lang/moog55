@@ -2,7 +2,7 @@ name: Deploy M55 Pocket to GitHub Pages
 
 on:
   push:
-    branches: [main, work/ios-diagnostics-2026-12-18]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
