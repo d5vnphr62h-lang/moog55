@@ -28,6 +28,25 @@ midi USB 90 3C 64
 wait 30
 key 7 up
 wait 30
+
+# ARP and the sequencer editor are mutually exclusive; stopping ARP restores held-key ownership.
+key 8 down 100
+wait 10
+tap ARP
+wait 30
+expect arp_running 1
+tap SEQ
+wait 10
+expect arp_running 0
+expect seq_ui_mode 1
+expect note 61
+tap ARP
+wait 10
+expect arp_running 0
+tap SEQ
+wait 10
+key 8 up
+wait 30
 expect note 60
 midi USB 80 3C 00
 wait 300
