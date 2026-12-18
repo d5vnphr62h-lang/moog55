@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../web/m55-telemetry.js'), 'utf8');
 const CONSENT = 'm55.diag.telemetry.consent.v1', QUEUE = 'm55.diag.telemetry.queue.v1';
 const values = new Map();
-let blockedQueueStorage = false, fetchMode = 'ok'; const pendingSignals = [];
+let blockedQueueStorage = false, blockedConsentRemoval = false, fetchMode = 'ok'; const pendingSignals = [];
 const listeners = {};
 const makeElement = () => ({
   listeners: {}, attrs: {}, disabled: false, textContent: '',
@@ -22,9 +22,10 @@ const document = {
 const localStorage = {
   getItem(key) { if (blockedQueueStorage && key === QUEUE) throw Error('storage blocked'); return values.has(key) ? values.get(key) : null; },
   setItem(key, value) { if (blockedQueueStorage && key === QUEUE) throw Error('storage blocked'); values.set(key, String(value)); },
-  removeItem(key) { if (blockedQueueStorage && key === QUEUE) throw Error('storage blocked'); values.delete(key); },
+  removeItem(key) { if (blockedQueueStorage && key === QUEUE) throw Error('storage blocked'); if (blockedConsentRemoval && key === CONSENT) throw Error('consent storage blocked'); values.delete(key); },
 };
-const sessionStorage = { getItem() { return null; }, setItem() {} };
+const sessionValues = new Map();
+const sessionStorage = { getItem(key) { return sessionValues.get(key) || null; }, setItem(key, value) { sessionValues.set(key, String(value)); }, removeItem(key) { sessionValues.delete(key); } };
 const navigator = { userAgent: 'Test Browser', platform: 'Linux', maxTouchPoints: 0, onLine: true };
 const win = {
   navigator, M55_DIAG_RELAY_URL: 'https://relay.example/ingest',
@@ -79,9 +80,11 @@ const api = win.__M55_TELEMETRY__;
   await Promise.resolve();
   assert.equal(pendingSignals.length, 2, 'two concurrent telemetry sends can be in flight');
   assert.ok(pendingSignals.every(signal => signal && typeof signal.aborted === 'boolean'), 'each upload has its own AbortSignal');
+  blockedConsentRemoval = true;
   api.revoke();
   await Promise.all(inFlights);
   assert.equal(api.enabled(), false, 'revocation disables consent');
+  assert.equal(sessionStorage.getItem(CONSENT), 'no', 'revocation persists a session-level deny marker if local storage removal fails');
   assert.ok(pendingSignals.every(signal => signal.aborted), 'revocation aborts every active request');
   assert.equal(api.queueRead().length, 0, 'revocation clears queued reports');
   console.log('M55 telemetry runtime tests: PASS');
