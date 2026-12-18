@@ -170,6 +170,27 @@ static bool age_is_older(uint32_t a, uint32_t b) {
     /* Serial-number arithmetic: valid while compared ages differ by less than 2^31 events. */
     return a != b && (uint32_t)(b - a) < 0x80000000u;
 }
+static void switch_envelope_model(m55_engine_t *e, m55_env_model_t next_model) {
+    const m55_env_model_t old_model = e->current_patch.env_model;
+    if (old_model == next_model) return;
+    for (int i = 0; i < M55_MAX_VOICES; ++i) {
+        m55_voice_t *v = &e->voices[i];
+        const float level = old_model == M55_ENV_MODEL_DUAL_911 ? v->eg_b_level : v->env_level;
+        v->gate = false;
+        if (next_model == M55_ENV_MODEL_DUAL_911) {
+            m55_911_init(&v->eg_a_state); m55_911_init(&v->eg_b_state);
+            if (level > 0.000001f) {
+                v->eg_a_state.level = v->eg_b_state.level = level;
+                v->eg_a_state.release_start = v->eg_b_state.release_start = level;
+                v->eg_a_state.stage = v->eg_b_state.stage = M55_911_RELEASE;
+            }
+            v->eg_a_level = v->eg_b_level = level;
+        } else {
+            v->env_level = level; v->release_start_level = level;
+            v->env_stage = level > 0.000001f ? M55_ENV_RELEASE : M55_ENV_IDLE;
+        }
+    }
+}
 static bool voice_idle_for_patch(const m55_voice_t *v, const m55_patch_t *p) {
     if (p->env_model == M55_ENV_MODEL_DUAL_911)
         return !v->gate && v->eg_a_state.stage == M55_911_IDLE && v->eg_b_state.stage == M55_911_IDLE;
@@ -350,6 +371,8 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
         const unsigned pt = atomic_load_explicit(&e->patch_tail, memory_order_relaxed);
         const unsigned ph = atomic_load_explicit(&e->patch_head, memory_order_acquire);
         if (pt != ph) {
+            const m55_env_model_t next_model = e->patch_queue[pt].env_model;
+            switch_envelope_model(e, next_model);
             e->current_patch = e->patch_queue[pt];
             atomic_store_explicit(&e->patch_tail, (pt + 1u) % M55_PATCH_QUEUE_CAP, memory_order_release);
         }
