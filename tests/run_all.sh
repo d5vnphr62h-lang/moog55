@@ -11,7 +11,7 @@ echo "== 1. original C regression (as delivered) =="
 echo "== 2. C filter stability sweep (SATURATED lines are defects) =="
 gcc -std=c11 -O1 -I"$D" c_filter_stability.c "$D/m55_dsp.c" -lm -o build/filt
 ./build/filt > build/filt.out
-sat_count=$(grep -c SATURATED build/filt.out || true)
+sat_count=$(awk '/SATURATED/ { n++ } END { print n+0 }' build/filt.out)
 echo "saturated combinations: $sat_count"
 
 echo "== 3. C voice stealing (voice0 must keep note 50 after fix) =="
@@ -83,7 +83,7 @@ echo "C++17 header (v2) OK"
 
 gcc -std=c11 -O1 -I"$E" c_filter_stability.c "$E/m55_dsp.c" "$E/modules/m55_984.c" "$E/modules/m55_902.c" -lm -o build/filt2
 ./build/filt2 > build/filt2.out
-sat_count=$(grep -c SATURATED build/filt2.out || true)
+sat_count=$(awk '/SATURATED/ { n++ } END { print n+0 }' build/filt2.out)
 echo "saturated combos (v2): $sat_count"
 
 gcc -std=c11 -O1 -I"$E" parity_dump_v2.c "$E/m55_dsp.c" "$E/modules/m55_984.c" "$E/modules/m55_902.c" -lm -o build/dump2
