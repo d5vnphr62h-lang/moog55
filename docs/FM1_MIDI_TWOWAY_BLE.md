@@ -110,9 +110,17 @@ For stock V16, connect by USB first and then BLE. In the monitor, record the exa
 
 Also test the selected output with a harmless note and verify that the FM-1's own sound engine behaves as expected. Test USB and BLE separately before testing both simultaneously. The test should establish whether V16 emits panel controls at all, its actual channel/CC/note mapping, and whether the same physical device appears as two MIDI ports.
 
-For the iPhone, test Safari and the exact browser app/runtime separately. A native CoreMIDI bridge is the fallback if the runtime lacks Web MIDI.
+For the iPhone, test Safari and the exact browser app/runtime separately. Browser family and user-agent do not prove the rendering engine or Web MIDI availability; check `navigator.requestMIDIAccess` in the actual runtime. A native CoreMIDI bridge is the fallback if the runtime lacks Web MIDI.
 
 No firmware flash is part of this test. No recovery procedure is assumed. Do not install RemoteFM1 or another custom firmware as a shortcut to obtain panel events.
+
+### Owner test configuration
+
+The owner tests the web player on an FM-1 running either **stock firmware V16** or **RemoteFM1 custom firmware**, depending on the profile under test. These are separate protocol targets and must be recorded separately in test notes. **FM1 Open V14 is not the owner's current test firmware**; it is a separate historical/open-firmware line and must not be used as a proxy for stock V16 behavior.
+
+Do not infer the active firmware from the device name. Record the selected firmware/profile before interpreting MIDI captures. Stock V16 and RemoteFM1 results must never be merged into one protocol claim.
+
+For iOS, do not infer the browser engine from the user-agent either. Mainstream iOS browser apps commonly use WebKit, but sideloaded alternative-engine projects such as [Reynard](https://github.com/minh-ton/reynard-browser) exist. The FM1LINK platform helper therefore reports the engine as unknown and relies on runtime feature detection for Web MIDI.
 
 ## 6. Sources
 
