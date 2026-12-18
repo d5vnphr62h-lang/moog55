@@ -223,6 +223,11 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->gate = true;
     v->env_stage = M55_ENV_ATTACK; /* env_level continues (no click); idle voices are already 0 */
     v->release_start_level = 0.0f;
+    if (p->env_model == M55_ENV_MODEL_911_DUAL) {
+        /* A fresh note-on is a new trigger edge even if the previous 1 ms pulse is active. */
+        v->eg_a_state.trigger_prev = false;
+        v->eg_b_state.trigger_prev = false;
+    }
     v->trig_samples_rem = (uint32_t)fmaxf(1.0f, floorf(0.001f * e->sample_rate + 0.5f));
     v->age = ++e->voice_clock;
 }
