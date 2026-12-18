@@ -81,6 +81,17 @@ expect edit_page 6
 tap GLO
 wait 30
 expect edit_page 7
+tap FX
+wait 30
+expect edit_page 8
+spin K1 50
+wait 20
+expect drive 50
+expect fx_drive 50
+spin K1 -50
+wait 20
+expect drive 0
+expect fx_drive 0
 tap EDIT
 wait 30
 expect edit_mode 0
@@ -111,6 +122,14 @@ wait 80
 expect user_saved 1
 tap SEQ
 wait 20
+tap FX
+wait 10
+spin K1 50
+wait 20
+expect drive 50
+tap SAVE
+wait 80
+expect user_saved 1
 turn PRESET 1
 wait 30
 expect preset 14
@@ -120,6 +139,8 @@ expect preset 13
 expect user_loaded 1
 expect wave1 3
 expect seq_bpm 107
+expect drive 50
+expect fx_drive 50
 
 # Native 16-step pattern scheduler: ENGINE IN G is a pattern patch, not a 960 patch.
 turn PRESET -6
