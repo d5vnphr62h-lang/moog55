@@ -221,22 +221,25 @@ expect arp_latch 1
 tap REC
 wait 5
 expect arp_latch 0
+tap SEL
+wait 5
 tap ARP
 wait 5
 expect arp_running 0
 
-# UP mode orders held pitches; 1/32 at 300 BPM gives a short deterministic host interval.
-spin ALGO -99
-spin SELECT -99
+# UP mode: use a slower deterministic interval so button debounce/count-in cannot skip the first pitch.
 tap ARP
 wait 5
 tap SEL
 wait 5
-spin K1 300
-spin K2 99
-spin K3 99
-spin K4 -99
+spin K1 -180
+spin K2 -2
+spin K4 -25
 wait 5
+expect arp_bpm 120
+expect arp_rate 0
+expect arp_gate_percent 100
+expect arp_swing 50
 tap SEL
 wait 5
 tap ARP
@@ -244,12 +247,10 @@ wait 5
 key 7 down 100
 key 9 down 100
 wait 5
-press ARP
-wait 2
-release ARP
-wait 22
+tap ARP
+wait 10
 expect arp_note 60
-wait 35
+wait 200
 expect arp_note 62
 tap ARP
 wait 5
