@@ -1,17 +1,16 @@
 # 911 EG-A / EG-B integration plan
 
-**Status:** candidate implementation added on `work/audit-runner-validation-2026-12-18`; not merged to `main`, not release-ready.  
-**Baseline:** `main` remains the schema-1 baseline. Candidate work is isolated in Draft PR #56.
+**Status:** design prepared; implementation not started.  
+**Current baseline:** PR #37 merged to `main` as `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`.
 
 ## 1. What exists now
 
-- `engine-c/modules/m55_911.c/.h` remains the shared Delay/Attack/Decay/Sustain/Release primitive.
-- The candidate `engine-c/m55_dsp.c` render path now holds two independent states per voice and calls `m55_911_process()` for EG-A and EG-B when `M55_ENV_MODEL_DUAL_911` is selected.
-- The candidate AudioWorklet path mirrors that split with independent JS states, EG2 source routing and separate EG-A/EG-B meter channels.
-- Candidate `web/model.js` accepts schema 2 only when `envModel: "911"` is explicit and both `egA` and `egB` parameter blocks are present.
-- Candidate UI graph and edit pages expose EG-A and EG-B; EG-A can feed VCF CV and EG-B drives VCA amplitude.
-- Schema 1 remains the default legacy ADSR path. The 13 files in `patches/*.json` are unchanged; `tests/fixtures/dual911.schema2.json` is test-only and is not part of the product patch set.
-- This is an engine-c / webplayer candidate implementation only. It is not integrated into a firmware image and has no physical FM-1 validation.
+- `engine-c/modules/m55_911.c/.h` contains a caller-owned 911-inspired contour state.
+- `web/m55-worklet.js` contains the matching JavaScript helper.
+- The state machine has Delay, Attack, Decay, Sustain and Release stages.
+- C and JS can hold independent instances, but neither render path currently uses those instances for production voices.
+- The production voice path still uses the original ADSR fields in `m55_patch_t` and one shared per-voice `env_level`.
+- The current patch library is schema 1 and has 13 saved patches. The UI/model exposes one logical `EG` module, not two 911 modules.
 
 ## 2. Historical behavior and terminology
 
