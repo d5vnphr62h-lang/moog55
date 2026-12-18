@@ -44,8 +44,8 @@
   const midiOutSeqNotes = new Map();
   const tr = new TR.Transport({
     now: () => A.now(),
-    noteOn: (n, v, w) => {
-      A.noteOn(n, v, w);
+    noteOn: (n, v, w, owner) => {
+      A.noteOn(n, v, w, owner || 'transport:' + S.mode);
       if (!S.midiOut) return;
       const outputId = selectedFm1OutputId(), channel = FM1LINK.state.cfg.noteChannel;
       if (outputId && FM1LINK.noteOn(channel, n, v, true, outputId)) {
@@ -54,8 +54,8 @@
         midiOutSeqNotes.set(n, q);
       }
     },
-    noteOff: (n, w) => {
-      A.noteOff(n, w);
+    noteOff: (n, w, owner) => {
+      A.noteOff(n, w, owner || 'transport:' + S.mode);
       const q = midiOutSeqNotes.get(n);
       if (!q || !q.length) return;
       const route = q.shift();
@@ -110,7 +110,7 @@
     }
     if (!S.patch.arp.on) {
       e.direct = true;
-      A.noteOn(note, vel || 100);
+      A.noteOn(note, vel || 100, undefined, 'key:' + id);
       if (e.midiOutPortId) e.midiOut = FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, true, e.midiOutPortId) > 0;
     }
   }
@@ -119,7 +119,7 @@
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
     if (e.keyLed) FM1LINK.sendKeyLed(e.keyLed.index, false, e.keyLed.channel, e.keyLed.outputId);
-    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
+    if (e.direct) A.noteOff(e.note, undefined, 'key:' + id); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
   function refreshHeldKeyLeds(outputId, channel, enabled) {
