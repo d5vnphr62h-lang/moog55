@@ -17,8 +17,11 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('13 patches, unique ids, all validate', () => {
+t('12 factory patches plus M55 INIT working template; all 13 assets validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+  const bank = Mo.presetBank(patches);
+  assert.strictEqual(bank.factory.length, 12); assert.strictEqual(bank.template.id, 'init');
+  assert.strictEqual(bank.totalSlots, 16); assert.strictEqual(bank.userSlotCount, 4);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('schema 2 explicitly carries two independent 911-inspired contours', () => {
