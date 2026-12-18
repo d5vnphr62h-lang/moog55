@@ -47,6 +47,68 @@ tap SEQ
 wait 10
 key 8 up
 wait 30
+
+# Arpeggiator mode/range/timing controls clamp to valid limits and persist in the active patch.
+tap ARP
+wait 5
+turn ALGORITHM 99
+wait 5
+expect arp_mode 6
+turn ALGORITHM -99
+wait 5
+expect arp_mode 0
+turn SELECT 99
+wait 5
+expect arp_octaves 4
+turn SELECT -99
+wait 5
+expect arp_octaves 1
+tap SEL
+wait 5
+turn K1 99
+turn K2 99
+turn K3 99
+turn K4 99
+wait 5
+expect arp_bpm 300
+expect arp_rate 2
+expect arp_gate_percent 100
+expect arp_swing 75
+tap REC
+wait 5
+expect arp_latch 1
+tap REC
+wait 5
+expect arp_latch 0
+tap ARP
+wait 5
+expect arp_running 0
+
+# UP mode orders held pitches; 1/32 at 300 BPM gives a short deterministic host interval.
+turn ALGORITHM -99
+turn SELECT -99
+tap SEL
+turn K1 -99
+turn K2 -99
+turn K3 -99
+turn K4 -99
+wait 5
+key 7 down 100
+key 9 down 100
+wait 5
+tap ARP
+wait 30
+expect arp_note 60
+wait 30
+expect arp_note 62
+tap ARP
+wait 5
+expect arp_gate 0
+expect arp_running 0
+expect note 62
+key 7 up
+key 9 up
+wait 30
 expect note 60
 midi USB 80 3C 00
 wait 300
