@@ -24,7 +24,6 @@ with sync_playwright() as p:
     res['keys'] = pg.evaluate("[document.querySelectorAll('.white-key').length, document.querySelectorAll('.black-key').length]")
     res['patches'] = pg.evaluate("M55_PATCHES.length")
     res['init_patch_separate'] = pg.evaluate("M55_INIT_PATCH.id === 'init' && M55APP.BANK_COUNT === 17")
-    res['init_patch_separate'] = pg.evaluate("M55_INIT_PATCH.id === 'init' && M55APP.BANK_COUNT === 17")
     # play a chord through the real pointer path and read the engine meter
     box = pg.evaluate("(()=>{const r=document.querySelector('.white-key[data-note=\"60\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*0.8]})()")
     pg.mouse.move(*box); pg.mouse.down(); pg.wait_for_timeout(700)
@@ -72,6 +71,12 @@ with sync_playwright() as p:
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
+    # generic MIDI note ownership must distinguish equal pitches on different channels.
+    pg.evaluate("M55APP.loadPatch(0);M55LINK.handle(new Uint8Array([0x90,60,100]));M55LINK.handle(new Uint8Array([0x91,60,100]))")
+    res['midi_two_channel_notes'] = pg.evaluate("M55APP.S.held.length === 2")
+    pg.evaluate("M55LINK.handle(new Uint8Array([0x80,60,0]))")
+    res['midi_channel_noteoff_isolated'] = pg.evaluate("M55APP.S.held.length === 1")
+    pg.evaluate("M55LINK.handle(new Uint8Array([0x81,60,0]))")
     # patch bank: factory saves go to a user slot; factory assets remain immutable.
     pg.evaluate("localStorage.clear();M55APP.loadPatch(0);M55APP.S.patch.name='USER COPY';M55APP.S.patch.params.cutoff=321;M55APP.pressFn('SAVE')")
     res['factory_save_target'] = pg.evaluate("M55APP.S.no")
@@ -90,6 +95,6 @@ with sync_playwright() as p:
     res['portrait_transform'] = pg.evaluate("document.getElementById('stage').style.transform")
     b.close()
 res['console_errors'] = errs
-if res.get('patches') != 12 or not res.get('init_patch_separate') or res.get('factory_save_target') != 'U1' or not res.get('factory_unchanged') or not res.get('user_slot_roundtrip') or not res.get('init_workbuffer'):
+if res.get('patches') != 12 or not res.get('init_patch_separate') or res.get('factory_save_target') != 'U1' or not res.get('factory_unchanged') or not res.get('user_slot_roundtrip') or not res.get('init_workbuffer') or not res.get('midi_two_channel_notes') or not res.get('midi_channel_noteoff_isolated'):
     raise AssertionError('patch bank smoke test failed: ' + json.dumps(res))
 print(json.dumps(res, indent=1))
