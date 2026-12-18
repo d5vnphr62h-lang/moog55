@@ -144,6 +144,18 @@ t('dual 911 production voice path keeps EG-A and EG-B independent; legacy ADSR r
   assert.strictEqual(switching.voices[0].stage, ENV.RELEASE);
   assert(switching.voices[0].envLevel > oldLevel - 0.02 && switching.voices[0].envLevel > 0.1);
 
+  const rmsFor = source => {
+    const x = mk(48000, {
+      poly: false, envModel: '911', vcaEnv: source, vcaGain: 1, vcaExp: false, cables: [],
+      egA: { delay: 0, attack: 0.05, decay: 0, sustain: 1, release: 0.1 },
+      egB: { delay: 0, attack: 0.20, decay: 0, sustain: 0.5, release: 0.2 },
+    });
+    x.noteOn(60, 100); const samples = new Float32Array(4800); x.render(samples, samples.length);
+    return Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
+  };
+  assert(rmsFor('EG-A') > rmsFor('EG-B') * 1.8);
+  assert(rmsFor('NONE') > rmsFor('EG-B') * 1.8);
+
   const legacy = mk(48000, { poly: false, cables: [] });
   assert.strictEqual(legacy.patch.envModel, 'legacy');
   legacy.noteOn(60, 100); run(legacy, 4800);
