@@ -21,7 +21,7 @@ const M55 = (() => {
   const NOISE = { WHITE: 0, PINK: 1, COUNT: 2 };
   const ENV = { IDLE: 0, ATTACK: 1, DECAY: 2, SUSTAIN: 3, RELEASE: 4 };
   const SRC = { VCO1: 0, VCO2: 1, VCO3: 2, LFO: 3, EG1: 4, NOISE: 5, VCF: 6, TRIG1: 7, EXT1: 8, EXT2: 9, COUNT: 10 };
-  const DST = { VCO1_1V: 0, VCO1_FM: 1, VCO2_1V: 2, VCO2_FM: 3, VCO3_1V: 4, VCF_CUT: 5, VCA: 6, LFO_RATE: 7, COUNT: 8 };
+  const DST = { VCO1_1V: 0, VCO1_FM: 1, VCO2_1V: 2, VCO2_FM: 3, VCO3_1V: 4, VCF_CUT: 5, VCA: 6, LFO_RATE: 7, VCO1_PWM: 8, VCO2_PWM: 9, VCO3_PWM: 10, COUNT: 11 };
   const SIG = { AUDIO: 0, CV: 1, GATE: 2, TRIGGER: 3, COUNT: 4 };
   const TWO_PI = 2 * Math.PI;
 
@@ -89,7 +89,7 @@ const M55 = (() => {
         if (dst === DST.LFO_RATE) return src === SRC.LFO || src === SRC.EG1 || src === SRC.VCF || src === SRC.TRIG1 || src === SRC.EXT1 || src === SRC.EXT2 ||
                                          src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3;
         return (src === SRC.LFO || src === SRC.EG1 || src === SRC.VCO1 || src === SRC.VCO2 || src === SRC.VCO3 || src === SRC.VCF || src === SRC.EXT1 || src === SRC.EXT2) &&
-               (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCF_CUT || dst === DST.VCA);
+               (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCO1_PWM || dst === DST.VCO2_PWM || dst === DST.VCO3_PWM || dst === DST.VCF_CUT || dst === DST.VCA);
       case SIG.GATE:
       case SIG.TRIGGER:
         return (src === SRC.LFO || src === SRC.EG1 || src === SRC.TRIG1) &&
@@ -361,7 +361,7 @@ const M55 = (() => {
           if (v.trigRem) v.trigRem--;
           if (v.stage === ENV.IDLE && !v.gate) continue;
           active++;
-          let cv0 = 0, cv1 = 0, cv2 = 0, fm0 = 0, fm1 = 0, cutMod = 0, gainMod = 0;
+          let cv0 = 0, cv1 = 0, cv2 = 0, fm0 = 0, fm1 = 0, pw0 = 0, pw1 = 0, pw2 = 0, cutMod = 0, gainMod = 0;
           for (const c of cables) {
             if (c.dst === DST.LFO_RATE) continue;
             let src;
@@ -376,19 +376,23 @@ const M55 = (() => {
               case DST.VCO1_1V: cv0 += val; break; case DST.VCO2_1V: cv1 += val; break; case DST.VCO3_1V: cv2 += val; break;
               case DST.VCO1_FM: fm0 += val * p.fmIndex[0] * LIN_FM_MAX_HZ; break;
               case DST.VCO2_FM: fm1 += val * p.fmIndex[1] * LIN_FM_MAX_HZ; break;
+              case DST.VCO1_PWM: pw0 += val * 0.45; break;
+              case DST.VCO2_PWM: pw1 += val * 0.45; break;
+              case DST.VCO3_PWM: pw2 += val * 0.45; break;
               case DST.VCF_CUT: cutMod += val * VCF_MOD_OCTAVES; break;
               case DST.VCA: gainMod += val; break;
             }
           }
           if (p.glide > 0) v.pitch += (v.note - v.pitch) * (1 - Math.exp(-dt * 4 / p.glide)); else v.pitch = v.note;
           const pm = lfo * p.lfoPitch * 0.5;
-          const cvs = [cv0 + pm, cv1 + pm, cv2 + pm], fms = [fm0, fm1, 0];
+          const cvs = [cv0 + pm, cv1 + pm, cv2 + pm], fms = [fm0, fm1, 0], pws = [pw0, pw1, pw2];
           let sum = 0;
           for (let o = 0; o < 3; o++) {
             let fr = noteToFreq(v.pitch + this.bend, p.octave, p.fine[o], cvs[o], p.baseHz[o]);
             fr = clampF(fr + fms[o], 0.01, 0.45 * fs, 440);
             const step = fr / fs;
-            const smp = oscillator(v.phase[o], step, p.wave[o], p.pw[o]);
+            const pulseWidth = clampF(p.pw[o] + pws[o], 0.05, 0.95, p.pw[o]);
+            const smp = oscillator(v.phase[o], step, p.wave[o], pulseWidth);
             v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step);
           }
           sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
