@@ -20,7 +20,7 @@ Run host tests first, then physical tests on the approved firmware build. A host
 | Accept mapped absolute parameter CC40–54 on channel 16 | PR #106 | Host-testable; hardware not tested |
 | No MIDI-thru for incoming notes/CC | PR #106 behavior | Host-testable; physical loop test pending |
 | Source+channel-scoped CC123 | PR #106 | Host-testable; physical disconnect test pending |
-| BLE host disconnect cleanup | PR #106 link monitor observes `plat_ble_linked()` falling edge and releases BLE-host source IDs 16–31 | Host simulator tested; physical BLE detach pending |
+| BLE disconnect cleanup | PR #106 link monitor debounces `plat_ble_linked()` and `plat_ble_device()` falling edges for 100 ms; a reconnect cancels the pending release. It releases BLE-host IDs 16–31 or BLE-device IDs 32–47 respectively. | Host simulator flap + sustained-disconnect tests; physical BLE detach pending |
 | USB source cleanup | PR #106 observes `plat_midi_out_link()` generation changes and releases USB source IDs 0–15 on the next connection | Reconnect cleanup implemented; immediate USB detach is not exposed by this app-facing API and remains unproven |
 | Note Off queue reserve / panic fallback | PR #106 + engine C regression | Host-testable; target timing not yet proven |
 | General same-source echo token / duplicate-event suppression across USB and BLE | Not established by PR #106 | **Not implemented / must be designed or explicitly proven elsewhere** |
@@ -107,12 +107,13 @@ PR #106's C regression verifies the 16-entry Note Off reserve under host conditi
 ### B4. Disconnect during sustain
 
 - Sustain notes, then disconnect USB-C, terminate the BLE-host link, or remove a TRS source.
-- BLE host: verify the observed `plat_ble_linked()` falling edge releases source IDs 16–31.
+- BLE host: verify `plat_ble_linked()` remains down for the 100 ms debounce interval before source IDs 16–31 are released; a shorter flap must cancel the pending release.
+- BLE device: apply the same debounce to `plat_ble_device() != BLE_DEV_READY`, releasing source IDs 32–47 only after a sustained loss.
 - USB: verify a new `plat_midi_out_link()` generation releases source IDs 0–15. The current platform contract documents a new-link generation, not an immediate USB-device detach callback; do not claim release at the instant of unplug.
 - TRS: no source-detach signal is currently established; a missing Note Off may therefore retain ownership until another explicit release or panic.
 - Reconnect and verify no stale note ownership remains.
 
-If the platform does not expose a source-detach event, classify immediate detach cleanup as a platform/firmware gap, not a test failure to work around by manually pressing keys. BLE host falling-edge cleanup is host-simulator tested in PR #106; physical USB/BLE/TRS behavior remains untested.
+If the platform does not expose a source-detach event, classify immediate detach cleanup as a platform/firmware gap, not a test failure to work around by manually pressing keys. BLE host/device debounce and sustained-loss cleanup have host-simulator coverage in PR #106; physical USB/BLE/TRS behavior remains untested.
 
 ## C. RESYNC, generation IDs and preset bank
 
