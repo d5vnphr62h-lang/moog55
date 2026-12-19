@@ -3,6 +3,12 @@
 #include <string.h>
 #include <limits.h>
 
+/* Keep the legacy patch waveform ABI aligned with the extracted 921 kernel. */
+_Static_assert((int)M55_WAVE_SINE == (int)M55_921_SINE, "921 sine enum mismatch");
+_Static_assert((int)M55_WAVE_TRIANGLE == (int)M55_921_TRIANGLE, "921 triangle enum mismatch");
+_Static_assert((int)M55_WAVE_SAW == (int)M55_921_SAW, "921 saw enum mismatch");
+_Static_assert((int)M55_WAVE_RECT == (int)M55_921_PULSE, "921 pulse enum mismatch");
+
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
