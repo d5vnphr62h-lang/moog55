@@ -190,6 +190,8 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
   assert(ui.includes('function logEvent(category, detail)') && ui.includes('drawEventConsole(); }'), 'application events refresh the visible console immediately');
   assert(ui.includes('AudioContext status') && ui.includes('processorerror'), 'audio lifecycle and worklet failures are recorded');
+  assert(ui.includes(".join('\\n')"), 'event rows use real newline characters');
+  assert(ui.includes("logEvent('APP', 'MASTER "), 'master control changes are logged');
 });
 
 console.log(`\n${pass} tests passed`);
