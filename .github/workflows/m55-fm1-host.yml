@@ -9,6 +9,8 @@ on:
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
+      - "tests/c_perf_fx.c"
+      - "tests/run_all.sh"
       - ".github/workflows/m55-fm1-host.yml"
   pull_request:
     paths:
@@ -41,6 +43,11 @@ jobs:
         run: sh firmware/build.sh --host
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
+
+      - name: Benchmark eight-voice native engine with FX enabled (host only)
+        run: |
+          cc -std=gnu11 -O2 -Wall -Wextra -Wpedantic -Werror -Iengine-c tests/c_perf_fx.c engine-c/m55_dsp.c engine-c/modules/m55_984.c engine-c/modules/m55_902.c engine-c/modules/m55_911.c engine-c/modules/m55_904a.c engine-c/modules/m55_921.c -lm -o /tmp/m55-c-perf-fx
+          /tmp/m55-c-perf-fx
 
       - name: Run M55 firmware acceptance script
         run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
