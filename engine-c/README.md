@@ -51,3 +51,11 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 ## CV pulse-width modulation (921 VCO inputs)
 
 The native engine accepts CV patch cables to `M55_DST_VCO1_PWM`, `M55_DST_VCO2_PWM` and `M55_DST_VCO3_PWM`. The normalized cable signal is scaled by 0.45 and summed with the oscillator's base pulse width, then clamped to 5–95% before the 921 waveform kernel. This is a per-voice modulation path and uses the same cable source semantics as the existing 1V/oct and linear-FM inputs. The numeric IDs of the existing destinations are preserved; PWM destinations are appended to the enum. The JS AudioWorklet implements the same scaling and clamp, and the firmware receives the canonical C implementation through `firmware/sync_engine.py`.
+
+
+## 921B hard sync (VCO master → slave)
+
+- The engine supports trigger cables from VCO1 to VCO2, and from VCO1 or VCO2 to VCO3. The direction is intentionally ordered to avoid cyclic oscillator dependencies.
+- A sync event is generated from the master's phase wrap, not from a waveform zero-crossing. The slave phase is reset immediately before its sample is generated.
+- The C renderer and JS AudioWorklet use the same per-sample ordering. Destination IDs are appended after existing IDs; prior patch destination IDs remain unchanged.
+- This is a deterministic hard-sync behavior model, not a claim of component-level 921A/921B circuit emulation. Target timing and physical FM-1 listening remain outstanding.
