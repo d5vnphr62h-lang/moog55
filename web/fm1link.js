@@ -122,13 +122,13 @@ const FM1LINK = (() => {
     const browser = /CriOS/.test(ua) ? 'chrome-ios' : /FxiOS/.test(ua) ? 'firefox-ios' : /EdgiOS/.test(ua) ? 'edge-ios' : ios ? (/Safari\//.test(ua) ? 'safari-ios' : 'ios-other') : android ? (/Firefox/.test(ua) ? 'firefox-android' : /EdgA?\//.test(ua) ? 'edge-android' : 'chrome-android') : /Edg\//.test(ua) ? 'edge' : /Chrome\//.test(ua) ? 'chrome' : /Firefox\//.test(ua) ? 'firefox' : /Safari\//.test(ua) ? 'safari' : 'other';
     return { os: ios ? 'ios' : android ? 'android' : 'desktop', browser, engine: 'unknown' };
   }
-  function midiEnvironment(nav) {
+  function midiEnvironment(nav, secureContextOverride, policyOverride) {
     nav = nav || {};
     const platform = platformInfo(nav.userAgent, nav.maxTouchPoints);
-    const secureContext = nav.isSecureContext === true;
+    const secureContext = secureContextOverride === undefined ? nav.isSecureContext === true : secureContextOverride === true;
     const hasWebMidi = typeof nav.requestMIDIAccess === 'function';
     let policyAllowed = null;
-    const policy = nav.permissionsPolicy || nav.featurePolicy;
+    const policy = policyOverride || nav.permissionsPolicy || nav.featurePolicy;
     if (policy && typeof policy.allowsFeature === 'function') {
       try { policyAllowed = !!policy.allowsFeature('midi'); } catch (e) { policyAllowed = null; }
     }
@@ -182,7 +182,7 @@ const FM1LINK = (() => {
     L.cfg.outputId = id || ''; save(); L.onChange(); return true;
   }
   async function connect() {
-    const env = midiEnvironment(navigator);
+    const env = midiEnvironment(navigator, window.isSecureContext === true, document.permissionsPolicy || document.featurePolicy);
     L.capability = env;
     if (env.reason) return { ok: false, reason: env.reason, platform: env.platform, secureContext: env.secureContext, hasWebMidi: env.hasWebMidi, policyAllowed: env.policyAllowed };
     if (!L.access) {
