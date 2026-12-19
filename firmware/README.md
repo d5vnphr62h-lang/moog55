@@ -34,6 +34,7 @@ The exact output name is determined by the pinned builder. Do not flash a packag
 - M55 C renderer at 44.1 kHz / 256-frame blocks.
 - Mono voice mode as a conservative first CPU budget.
 - Physical 27-key input with velocity, MIDI Note On/Off output over USB and BLE.
+- Native panel MIDI output: 14 buttons as channel-15 momentary notes, SELECT/ALGORITHM/PRESETS/KNOB1–4 as relative CC16–22, and MASTER as 14-bit CC7/CC39. The 27-key musical output remains ordinary channel-1 notes with octave transposition.
 - USB, BLE and TRS MIDI input into the M55 renderer.
 - Per-source/channel/note ownership to avoid duplicate and stuck notes when inputs overlap.
 - Twelve factory patches generated from the canonical `patches/01..12` JSON bank, plus a separate INIT working buffer on HOME. The 12 factory sounds retain their oscillator, noise, LFO, ADSR, filter, VCA, glide and supported cable settings. The target currently forces mono pending PI32v2 timing measurements.
