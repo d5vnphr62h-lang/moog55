@@ -182,7 +182,7 @@ tap EDIT
 wait 30
 expect edit_mode 0
 
-# Three persistent user slots follow the twelve factory patches and INIT.
+# Four persistent user slots follow the twelve factory patches; INIT is a separate working buffer.
 # Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
 turn PRESET 13
 wait 40
