@@ -96,6 +96,18 @@ midi BLE 80 3C 00
 wait 300
 expect note -1
 
+# CC123 is scoped to the exact input source and MIDI channel, not the whole USB transport.
+midi USB 90 3C 64
+midi USB 91 3C 64
+wait 30
+expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+midi USB 81 3C 00
+wait 300
+expect note -1
+
 # Ordinary Note Off is source-scoped too: USB cannot release BLE's held pitch.
 midi USB 90 3C 64
 midi BLE 90 3C 64
