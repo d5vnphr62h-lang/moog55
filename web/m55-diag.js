@@ -164,14 +164,17 @@
     const root = document.createElement('div'); root.id = 'm55-diag-root';
     root.innerHTML = [
       '<style>',
-      '#m55-diag-root{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6edf3}',
+      '#m55-diag-root{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:2147483647;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6edf3}',
       '#m55-diag-btn{background:#161b22;color:#e6edf3;border:1px solid #53606d;border-radius:999px;min-height:36px;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:manipulation}',
       '#m55-diag-panel{display:none;width:min(92vw,440px);max-height:min(66dvh,560px);margin-bottom:8px;background:#0d1117;border:1px solid #46515c;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.6)}',
-      '#m55-diag-panel.open{display:flex;flex-direction:column}',
-      '#m55-diag-hdr{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;background:#161b22;border-bottom:1px solid #30363d}',
-      '#m55-diag-hdr button{background:#21262d;color:#e6edf3;border:1px solid #46515c;border-radius:7px;min-height:34px;padding:6px 9px;font-size:11px;touch-action:manipulation}',
-      '#m55-diag-sum{padding:7px 9px;font-size:11px;color:#c3ccd5;border-bottom:1px solid #30363d}',
-      '#m55-diag-log{padding:8px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;flex:1;min-height:100px;max-height:42dvh}',
+      '#m55-diag-panel.open{display:flex;flex:1;min-height:0;width:100%;height:100%;max-height:none;margin:0;flex-direction:column}',
+      '#m55-diag-root.open{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:clamp(180px,26vw,260px);display:flex;flex-direction:column}',
+      '#m55-diag-root.open #m55-diag-btn{display:none}',
+      '#m55-diag-hdr{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:7px;background:#161b22;border-bottom:1px solid #30363d}',
+      '#m55-diag-hdr button{background:#21262d;color:#e6edf3;border:1px solid #46515c;border-radius:7px;min-height:32px;padding:5px 7px;font-size:10px;touch-action:manipulation}',
+      '#m55-diag-sum{padding:7px 8px;font-size:10px;color:#c3ccd5;border-bottom:1px solid #30363d}',
+      '#m55-diag-log{padding:8px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;flex:1;min-height:0;max-height:none}',
+      '@media (orientation:portrait){#m55-diag-root.open{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:auto;width:auto;height:min(32dvh,260px)}}',
       '</style>',
       '<div id="m55-diag-panel" role="dialog" aria-label="M55 Pocket diagnostics" aria-modal="false">',
       '<div id="m55-diag-hdr"><button type="button" data-act="probe">Refresh</button><button type="button" data-act="midi">FM-1 / MIDI</button><button type="button" data-act="copy">Copy JSON</button><button type="button" data-act="clear">Clear log</button><button type="button" data-act="close">Hide</button></div>',
@@ -184,6 +187,9 @@
     ui = { panel, btn, sum, log };
     btn.addEventListener('click', () => {
       state.panelOpen = !state.panelOpen; panel.classList.toggle('open', state.panelOpen);
+      root.classList.toggle('open', state.panelOpen);
+      document.documentElement.classList.toggle('m55-diag-open', state.panelOpen);
+      window.dispatchEvent(new Event('resize'));
       btn.setAttribute('aria-expanded', String(state.panelOpen)); renderPanel();
     });
     root.querySelector('#m55-diag-hdr').addEventListener('click', async e => {
@@ -192,7 +198,12 @@
       if (act === 'probe') { detectCapabilities(); attachFM1Link(); attachAudio(); inspectMIDI(); inspectAudio(); pushEvent('diag', 'manual_refresh', {}); }
       else if (act === 'midi') { const b = document.querySelector('#btn-midi'); if (b) b.click(); }
       else if (act === 'clear') { state.events = []; state.counts = { total: 0, errors: 0, midiIn: 0, midiOut: 0, audio: 0, lifecycle: 0 }; renderPanel(); }
-      else if (act === 'close') { state.panelOpen = false; panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+      else if (act === 'close') {
+        state.panelOpen = false; panel.classList.remove('open'); root.classList.remove('open');
+        document.documentElement.classList.remove('m55-diag-open');
+        window.dispatchEvent(new Event('resize'));
+        btn.setAttribute('aria-expanded', 'false');
+      }
       else if (act === 'copy') {
         const txt = buildReport('M55 Pocket diagnostics');
         try {
