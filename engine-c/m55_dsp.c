@@ -339,7 +339,8 @@ static bool engine_push_event_with_priority(m55_engine_t *e, m55_event_t event, 
 
 bool m55_engine_push_event(m55_engine_t *e, m55_event_t event)
 {
-    return engine_push_event_with_priority(e, event, false);
+    /* Preserve the legacy API contract while automatically protecting releases. */
+    return engine_push_event_with_priority(e, event, event.type == M55_EVT_NOTE_OFF);
 }
 
 bool m55_engine_push_event_critical(m55_engine_t *e, m55_event_t event)
