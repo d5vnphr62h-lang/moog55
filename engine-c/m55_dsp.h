@@ -8,6 +8,7 @@
 #include "modules/m55_984.h"
 #include "modules/m55_911.h"
 #include "modules/m55_904a.h"
+#include "modules/m55_921.h"
 #ifdef __cplusplus
 #include <atomic>
 typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
