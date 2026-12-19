@@ -80,7 +80,7 @@ static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
     "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G",
     "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ",
-    "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4"
+    "M55 INIT", "USER 1", "USER 2", "USER 3"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
