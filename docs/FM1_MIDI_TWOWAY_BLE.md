@@ -184,21 +184,21 @@ The custom M55 firmware's initial incoming control map is intentionally separate
 |---|---|---|
 | 1–14 | Note On/Off | Musical note input, with per-transport/channel ownership |
 | 15 | Any | Reserved for outgoing M55 panel events; ignored on firmware input to block panel-message echo |
-| 16 | CC20–34 | Absolute M55 patch parameters |
+| 16 | CC40–54 | Absolute M55 patch parameters |
 
-Channel 16 CC map (7-bit value 0–127, normalized to 0–1):
+Channel 16 CC40–54 map (7-bit value 0–127, normalized to 0–1). This range avoids the RemoteFM1 panel encoder CC16–22 and MASTER CC7/39 message shapes:
 
 | CC | Parameter | Range / scaling |
 |---:|---|---|
-| 20 | VCF cutoff | 20–18,000 Hz, quadratic response |
-| 21 | VCF resonance | 0–0.96, linear |
-| 22 | VCA base gain | 0–2, linear |
-| 23 | LFO rate | 0.05–30 Hz, quadratic response |
-| 24–26 | VCO 1–3 base frequency | 20–2,000 Hz, quadratic response |
-| 27 | Patch master gain | 0–1.5, linear |
-| 28–30 | VCO 1–3 pulse width | 0.05–0.95, linear |
-| 31 | Noise mix | 0–2, linear |
-| 32–34 | VCO 1–3 mixer level | 0–2, linear |
+| 40 | VCF cutoff | 20–18,000 Hz, quadratic response |
+| 41 | VCF resonance | 0–0.96, linear |
+| 42 | VCA base gain | 0–2, linear |
+| 43 | LFO rate | 0.05–30 Hz, quadratic response |
+| 44–46 | VCO 1–3 base frequency | 20–2,000 Hz, quadratic response |
+| 47 | Patch master gain | 0–1.5, linear |
+| 48–50 | VCO 1–3 pulse width | 0.05–0.95, linear |
+| 51 | Noise mix | 0–2, linear |
+| 52–54 | VCO 1–3 mixer level | 0–2, linear |
 
 CC123 (All Notes Off) is accepted on non-reserved channels and releases only the notes owned by that input transport and MIDI channel. Other owners of the same pitch are preserved. Unknown CCs and CCs on channels other than 16 are ignored, except CC123. The current firmware has no MIDI-thru path: incoming messages are not echoed to USB or BLE.
 
