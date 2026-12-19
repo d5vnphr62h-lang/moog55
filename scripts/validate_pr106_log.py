@@ -253,7 +253,9 @@ def main() -> int:
     relevant_recorded = {
         item for item in recorded_unproven
         if isinstance(item, str) and (
-            in_scope(item, args.mode) or item.startswith("meta.baseline_")
+            in_scope(item, args.mode)
+            or item.startswith("meta.baseline_")
+            or (args.mode == "integrated" and item.startswith("meta.implementation_"))
         )
     }
     missing_unproven = untested - relevant_recorded
