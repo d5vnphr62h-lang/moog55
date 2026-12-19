@@ -170,7 +170,7 @@ PR #45 does **not** yet implement the central cross-platform event router, simul
 The native M55 firmware now has a deliberately small first input contract; this is not yet the full central router described above.
 
 - Musical Note On/Off remains accepted on channels 1–14. Channel 15 is reserved for the M55 panel-output subset and is ignored on input, preventing an echoed panel message from becoming a synth note.
-- Channel 16 is the dedicated absolute-CC control channel. Supported CCs are 20–34 only; all other CCs are ignored. The map is documented in `docs/FM1_MIDI_TWOWAY_BLE.md`.
+- Channel 16 is the dedicated absolute-CC control channel. Supported CCs are 40–54 only; all other CCs are ignored. This avoids CC16–22 (panel encoders) and CC7/39 (MASTER). The map is documented in `docs/FM1_MIDI_TWOWAY_BLE.md`.
 - CC123 releases only notes owned by the exact input transport+channel token. A pitch still held by another source remains gated. While the arpeggiator is active, source ownership is removed from its held-note set; the arpeggiator's configured latch behavior remains authoritative.
 - Incoming CC values update the main-loop edit mirror. Multiple changes within one input frame are coalesced into one patch snapshot and passed to the existing bounded SPSC patch queue (`M55_PATCH_QUEUE_CAP`); the audio callback consumes that snapshot at a render boundary. No allocation, flash write, USB/BLE call, or UI work is performed by the audio callback for these updates.
 - The firmware does not MIDI-thru incoming notes or CCs. Channel separation and no-thru behavior are the current echo guard; per-endpoint origin tokens and multi-host conflict arbitration remain future central-router work.
