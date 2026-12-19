@@ -66,7 +66,7 @@ class ValidatorRegressionTests(unittest.TestCase):
             if item in data["gate"]["unproven_items"]:
                 data["gate"]["unproven_items"].remove(item)
         data[section][subsection][field] = False
-        data[section][subsection]["status"] = "PASS"
+        data[section][subsection]["status"] = "FAIL"
         data["gate"]["blocking_items"] = [path]
         result = self.run_log(data)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
