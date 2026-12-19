@@ -62,7 +62,7 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   const dead = [];
   for (let s = 0; s < SRC.COUNT; s++) for (let d = 0; d < DST.COUNT; d++) {
     const ty = M.cableType(s, d); if (ty < 0) continue;
-    const base = { poly: false, wave: [2, 3, 2], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
+    const base = { poly: false, wave: [3, 3, 3], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
     const a = mk(48000, base), b = mk(48000, wc); a.setExt(0, 0.8); a.setExt(1, -0.6); b.setExt(0, 0.8); b.setExt(1, -0.6); a.noteOn(60, 100); b.noteOn(60, 100);
     const x = run(a, 6000), y = run(b, 6000); let diff = 0; for (let i = 0; i < 6000; i++) diff += (x[i] - y[i]) ** 2;
     if (Math.sqrt(diff / 6000) < 1e-6) dead.push(`${s}->${d}`);
@@ -71,6 +71,39 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   }
   console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
   assert.strictEqual(dead.length, 0);
+});
+t('CV patch cables modulate each oscillator pulse width in the JS renderer', () => {
+  const base = { poly: false, wave: [3, 3, 3], pw: [0.5, 0.5, 0.5], attack: 0.001, sustain: 1, cables: [] };
+  const mod = Object.assign({}, base, { cables: [{ src: SRC.LFO, dst: DST.VCO1_PWM, type: SIG.CV, amount: 0.8, enabled: true }] });
+  assert(M.cableCompatible(SRC.LFO, DST.VCO1_PWM, SIG.CV));
+  const a = mk(48000, base), b = mk(48000, mod); a.noteOn(60, 110); b.noteOn(60, 110);
+  const x = run(a, 1024), y = run(b, 1024); let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-6, 'LFO -> VCO1 PWM must change the rendered signal');
+});
+t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
+  const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
+    attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
+    cutoff: 300, res: 0.2, vcaGain: 1, vcaExp: false, master: 0.2, cables: [] };
+  const mono = mk(48000, patch), stereo = mk(48000, patch);
+  for (const e of [mono, stereo]) { e.noteOn(48, 100); e.noteOn(84, 100); }
+  const m = new Float32Array(512), l = new Float32Array(512), r = new Float32Array(512);
+  mono.render(m, 512); stereo.render(l, 512, 0, r);
+  let sideDifference = 0;
+  for (let i = 0; i < 512; i++) {
+    assert(Number.isFinite(l[i]) && Number.isFinite(r[i]));
+    assert(Math.abs(l[i]) <= 1 && Math.abs(r[i]) <= 1);
+    assert(Math.abs((l[i] + r[i]) * 0.5 - m[i]) < 2e-5);
+    sideDifference += Math.abs(l[i] - r[i]);
+  }
+  assert(sideDifference > 0.01, 'polyphonic pitches should create a measurable stereo difference');
+});
+t('stereo renderer keeps monophonic output centred', () => {
+  const e = mk(48000, { poly: false, cables: [] });
+  e.noteOn(60, 100);
+  const l = new Float32Array(256), r = new Float32Array(256);
+  e.render(l, 256, 0, r);
+  for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
 });
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
