@@ -163,6 +163,8 @@ t('visible connection HUD separates audio from MIDI and exposes MIDI traffic cou
   const link = fs.readFileSync(require.resolve('../web/fm1link.js'), 'utf8');
   assert(html.includes('id="audio-status"') && html.includes('id="midi-status"'), 'audio and MIDI have separate persistent status labels');
   assert(html.includes('MIDI VERBINDEN'), 'the connection action is clearly labelled');
+  assert(html.includes('id="btn-audio-resume"') && ui.includes("$('#btn-audio-resume').addEventListener('click'") && ui.includes('resumeButton.hidden'), 'suspended iOS/Android audio has a user-gesture resume control');
+  assert(css.includes('.hud-btn[hidden]'), 'the resume control remains hidden until audio is interrupted');
   assert(ui.includes('function updateConnectionStatus()'), 'connection status has one update path');
   assert(ui.includes('audioStatus.textContent') && ui.includes('midiStatus.textContent'), 'audio and MIDI status are updated independently');
   assert(ui.includes('RX ' + "' + L.rxCount") && ui.includes('TX ' + "' + L.txCount"), 'diagnostics render RX/TX counters');
