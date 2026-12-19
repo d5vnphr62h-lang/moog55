@@ -54,6 +54,7 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(FM1LINK.selectOutput('out-b'), true, 'other outputs can be selected explicitly');
     assert.strictEqual(FM1LINK.noteOn(1, 60, 100, true), 0, 'FM-1-only test note refuses a non-FM-1 selected output');
     assert.strictEqual(FM1LINK.noteOn(1, 60, 100, false), 1, 'generic MIDI note output can target the explicitly selected non-FM-1 port');
+    sent.length = 0;
     assert.strictEqual(FM1LINK.selectOutput('out-a'), true, 'select FM-1 output for test note');
     const reconnectCountBeforeDisconnect = outputReconnectCount;
 
