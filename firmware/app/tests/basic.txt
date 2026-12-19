@@ -21,6 +21,58 @@ expect_out USB BE 07 7F
 expect_out USB BE 27 7F
 out
 
+# Inbound M55 absolute parameter CCs use channel 16 only; values enter the
+# bounded patch snapshot queue and are consumed by the audio render thread.
+# The same channel-16 CC must not be sent back to its input transport.
+out
+midi USB BF 28 7F
+wait 30
+expect_no_out USB BF 28 7F
+out
+expect vcf_cutoff 18000
+expect engine_vcf_cutoff 18000
+midi USB BF 29 7F
+wait 30
+expect vcf_resonance_pct 96
+
+# Exercise every remaining CC40-54 mapping at its upper endpoint.
+midi USB BF 2A 7F
+midi USB BF 2B 7F
+midi USB BF 2C 7F
+midi USB BF 2D 7F
+midi USB BF 2E 7F
+midi USB BF 2F 7F
+midi USB BF 30 7F
+midi USB BF 31 7F
+midi USB BF 32 7F
+midi USB BF 33 7F
+midi USB BF 34 7F
+midi USB BF 35 7F
+midi USB BF 36 7F
+wait 40
+expect vca_gain_pct 200
+expect lfo_rate_centi_hz 3000
+expect vco1_hz 2000
+expect vco2_hz 2000
+expect vco3_hz 2000
+expect master_gain_pct 150
+expect vco1_pw_pct 95
+expect vco2_pw_pct 95
+expect vco3_pw_pct 95
+expect noise_mix_pct 200
+expect mix1_pct 200
+expect mix2_pct 200
+expect mix3_pct 200
+# The same CC number on the musical-note channel and unknown CCs are ignored.
+midi USB B0 28 00
+midi USB BF 63 7F
+wait 20
+expect vcf_cutoff 18000
+# Panel channel 15 is reserved; echoed panel notes cannot become synth notes.
+midi USB 9E 3C 64
+wait 20
+expect note -1
+
 # Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
 key 7 down 100
 wait 40
@@ -37,9 +89,74 @@ expect note 60
 midi BLE 90 3C 64
 wait 30
 expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# CC123 is scoped to the exact input source and MIDI channel, not the whole USB transport.
+midi USB 90 3C 64
+midi USB 91 3C 64
+wait 30
+expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+midi USB 81 3C 00
+wait 300
+expect note -1
+
+# Ordinary Note Off is source-scoped too: USB cannot release BLE's held pitch.
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 30
+expect note 60
 midi USB 80 3C 00
 wait 30
 expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# A short BLE link flap is debounced; a sustained disconnect releases BLE-owned notes.
+wait 1100
+ble connect
+wait 10
+midi BLE 90 3C 64
+wait 30
+expect note 60
+ble disconnect
+wait 40
+ble connect
+wait 10
+expect note 60
+midi BLE 80 3C 00
+wait 10
+expect note -1
+midi BLE 90 3C 64
+wait 10
+expect note 60
+ble disconnect
+wait 120
+expect note -1
+
+# USB reconnect epoch cleanup: the host-only expectation injects epoch+1 into
+# the app's real epoch handler. It does not enable fm1-base USB-host mode and
+# does not claim to simulate an immediate physical unplug.
+midi USB 90 3C 64
+wait 30
+expect note 60
+expect usb_epoch_injected_note -1
+
+# The injected USB epoch must release only USB ownership when BLE also holds
+# the same pitch; BLE remains the final owner until its own Note Off arrives.
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 30
+expect note 60
+expect usb_epoch_injected_note 60
 midi BLE 80 3C 00
 wait 300
 expect note -1
@@ -619,3 +736,24 @@ expect arp_gate_percent 100
 expect arp_swing 75
 tap ARP
 wait 5
+
+
+# USER 4 is stored at UI preset index 16; INIT remains a separate working selection.
+# Exercise a DAW-originated parameter change, save it, and reload the fourth user slot.
+spin PRESET 3
+wait 20
+expect preset 16
+midi USB BF 28 40
+wait 30
+expect vcf_cutoff 4586
+tap SAVE
+wait 80
+expect user_saved 1
+spin PRESET -1
+wait 20
+expect preset 15
+spin PRESET 1
+wait 30
+expect preset 16
+expect user_loaded 1
+expect vcf_cutoff 4586

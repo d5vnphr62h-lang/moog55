@@ -163,3 +163,17 @@ PR #45 is intended to:
 - add this routing contract as the basis for the next implementation slice.
 
 PR #45 does **not** yet implement the central cross-platform event router, simultaneous USB+BLE routing, RemoteFM1 SysEx/tiles, AUv3, firmware flashing, or physical hardware support. Those require separate scoped work and validation.
+
+
+## 11. Native firmware MIDI control input slice (2026-12-19)
+
+The native M55 firmware now has a deliberately small first input contract; this is not yet the full central router described above.
+
+- Musical Note On/Off remains accepted on channels 1–14. Channel 15 is reserved for the M55 panel-output subset and is ignored on input, preventing an echoed panel message from becoming a synth note.
+- Channel 16 is the dedicated absolute-CC control channel. Supported CCs are 40–54 only; all other CCs are ignored. This avoids CC16–22 (panel encoders) and CC7/39 (MASTER). The map is documented in `docs/FM1_MIDI_TWOWAY_BLE.md`.
+- CC123 releases only notes owned by the exact input transport+channel token. A pitch still held by another source remains gated. While the arpeggiator is active, source ownership is removed from its held-note set; the arpeggiator's configured latch behavior remains authoritative.
+- Incoming CC values update the main-loop edit mirror. Multiple changes within one input frame are coalesced into one patch snapshot and passed to the existing bounded SPSC patch queue (`M55_PATCH_QUEUE_CAP`); the audio callback consumes that snapshot at a render boundary. No allocation, flash write, USB/BLE call, or UI work is performed by the audio callback for these updates.
+- The firmware does not MIDI-thru incoming notes or CCs. Channel separation and no-thru behavior are the current echo guard; per-endpoint origin tokens and multi-host conflict arbitration remain future central-router work.
+- The 128-entry event ring reserves its final 16 usable entries for Note Off. Non-critical Note On/CV/bend traffic is rejected before it can consume that reserve. If even the reserved region fills, the audio panic flag is raised so a gated voice is not silently stranded. CC123 uses the same critical release path.
+
+This first map intentionally controls only existing M55 patch fields. It does not copy stock V16 CC70–93 FX mappings and does not claim GarageBand transport/mixer/track control.

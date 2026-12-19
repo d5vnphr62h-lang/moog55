@@ -52,6 +52,7 @@ extern "C" {
 #define M55_MAX_VOICES 8
 #define M55_MAX_CABLES 12
 #define M55_EVENT_QUEUE_CAP 128u
+#define M55_EVENT_QUEUE_CRITICAL_RESERVE 16u
 #define M55_PATCH_QUEUE_CAP 8u
 #define M55_FX_QUEUE_CAP 4u
 #define M55_DELAY_MAX_SAMPLES 57601u /* 1.2 s at 48 kHz, with one wrap guard sample */
@@ -137,6 +138,8 @@ bool m55_engine_try_set_patch(m55_engine_t *eng, const m55_patch_t *patch);
 bool m55_engine_try_set_fx(m55_engine_t *eng, const m55_fx_params_t *fx);
 void m55_engine_set_patch(m55_engine_t *eng, const m55_patch_t *patch);
 bool m55_engine_push_event(m55_engine_t *eng, m55_event_t evt);
+/* Note Off may consume the reserved queue capacity; only for critical releases. */
+bool m55_engine_push_event_critical(m55_engine_t *eng, m55_event_t evt);
 uint32_t m55_engine_get_dropped_events(const m55_engine_t *eng);
 uint32_t m55_engine_get_dropped_patches(const m55_engine_t *eng);
 bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t sig_type);
