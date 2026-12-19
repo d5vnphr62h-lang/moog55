@@ -67,10 +67,15 @@ class ValidatorRegressionTests(unittest.TestCase):
         path = data["gate"]["veto_paths"][0]
         section, subsection, field = path.split(".")
         data[section][subsection][field] = True
+        data[section][subsection]["stuck_notes"] = False
+        data[section][subsection]["status"] = "PASS"
         data["gate"]["blocking_items"] = [path]
+        data["gate"]["unproven_items"].remove(path)
         result = self.run_log(data)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("GATE CHECK OK -> HOLD", result.stdout)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("FAILURES / VETOES (1)", result.stdout)
+        self.assertIn(path, result.stdout)
+        self.assertNotIn("missing gate.blocking_items", result.stdout)
 
     def test_pass_section_cannot_contain_null_mandatory_result(self):
         data = self.template()
