@@ -77,6 +77,29 @@ class ValidatorRegressionTests(unittest.TestCase):
         self.assertIn(path, result.stdout)
         self.assertNotIn("missing gate.blocking_items", result.stdout)
 
+    def test_blocking_veto_cannot_be_marked_untested(self):
+        data = self.template()
+        path = data["gate"]["veto_paths"][0]
+        section, subsection, field = path.split(".")
+        data[section][subsection][field] = True
+        data[section][subsection]["status"] = "UNTESTED"
+        data["gate"]["blocking_items"] = [path]
+        data["gate"]["unproven_items"].append(path)
+        result = self.run_log(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blocking failure/veto conflicts with status UNTESTED", result.stdout)
+        self.assertIn("blocking failure/veto also appears in gate.unproven_items", result.stdout)
+
+    def test_blocking_positive_failure_cannot_remain_unproven(self):
+        data = self.template()
+        path = data["gate"]["required_paths"][0]
+        section, subsection, field = path.split(".")
+        data[section][subsection][field] = False
+        data["gate"]["blocking_items"] = [path]
+        result = self.run_log(data)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("blocking failure/veto also appears in gate.unproven_items", result.stdout)
+
     def test_pass_section_cannot_contain_null_mandatory_result(self):
         data = self.template()
         data["m55_build_edge_cases"]["cc_input"]["status"] = "PASS"
