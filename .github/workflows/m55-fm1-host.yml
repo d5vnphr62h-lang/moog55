@@ -6,6 +6,7 @@ on:
       - "engine-c/**"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
+      - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - ".github/workflows/m55-fm1-host.yml"
