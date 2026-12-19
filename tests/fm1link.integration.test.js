@@ -64,6 +64,7 @@ const FM1LINK = require('../web/fm1link.js');
     FM1LINK.learn('k1');
     inputA.onmidimessage({ data: new Uint8Array([0xb0, 74, 65]) });
     assert.strictEqual(FM1LINK.state.rxCount, 1, 'every received MIDI message increments RX once');
+    assert(FM1LINK.state.events.some(e => e.category === 'IN' && e.detail.includes('b0 4a 41')), 'raw inbound MIDI bytes are captured');
     assert.strictEqual(FM1LINK.state.cfg.learned[0].name, 'k1', 'learned control should be stored');
     inputA.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) });
     assert(FM1LINK.state.log.some(line => line.includes('FM-1 &lt;sv')), 'monitor log must not reintroduce raw port markup');
@@ -71,6 +72,7 @@ const FM1LINK = require('../web/fm1link.js');
     const txBefore = FM1LINK.state.txCount;
     assert.strictEqual(FM1LINK.noteOn(1, 60, 100, true), 1, 'test note should target one FM-1 output');
     assert.strictEqual(FM1LINK.state.txCount, txBefore + 1, 'successful output increments TX once per destination');
+    assert(FM1LINK.state.events.some(e => e.category === 'OUT' && e.detail.includes('90 3c 64')), 'successful outbound MIDI bytes are captured');
     assert.deepStrictEqual(sent, [['fm1', [0x90, 60, 100]]], 'test note must not reach unrelated MIDI outputs');
 
     // A device appearing after permission grant must be visible after statechange.
