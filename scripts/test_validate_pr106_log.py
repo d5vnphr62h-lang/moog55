@@ -51,13 +51,23 @@ class ValidatorRegressionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("gate.veto_paths must be a JSON array", result.stdout)
 
-    def test_required_false_must_be_recorded_as_blocking(self):
+    def test_required_false_is_blocking_in_a_completed_section(self):
         data = self.template()
         path = data["gate"]["required_paths"][0]
         section, subsection, field = path.split(".")
+        prefix = f"{section}.{subsection}."
+        section_paths = [
+            item for item in data["gate"]["required_paths"]
+            if item.startswith(prefix)
+        ]
+        for item in section_paths:
+            _, _, item_field = item.split(".")
+            data[section][subsection][item_field] = True
+            if item in data["gate"]["unproven_items"]:
+                data["gate"]["unproven_items"].remove(item)
         data[section][subsection][field] = False
+        data[section][subsection]["status"] = "PASS"
         data["gate"]["blocking_items"] = [path]
-        data["gate"]["unproven_items"].remove(path)
         result = self.run_log(data)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("GATE CHECK OK -> HOLD", result.stdout)
