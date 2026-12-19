@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 199309L
+/* POSIX-dependent host benchmark (clock_gettime / CLOCK_MONOTONIC); not pure ISO C11. */
 #include "m55_dsp.h"
 #include <stdio.h>
 #include <time.h>
