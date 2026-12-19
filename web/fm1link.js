@@ -106,9 +106,9 @@ const FM1LINK = (() => {
   }
   function handle(d, portName) {
     L.rxCount++;
+    L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + Array.from(d).map(x => x.toString(16).padStart(2, '0')).join(' '));
     if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
     const ev = decode(d);
-    L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + describe(d, ev));
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
     L.onChange(); L.onEvent(ev, d); return ev;
   }
@@ -164,7 +164,9 @@ const FM1LINK = (() => {
     const validOutput = L.outs.some(p => p.id === String(L.cfg.outputId || '') && p.state !== 'disconnected');
     if (!validInput && !L.cfg.inputId) L.cfg.inputId = chooseDefaultPort(L.ports);
     if (!validOutput && !L.cfg.outputId) L.cfg.outputId = chooseDefaultPort(L.outs);
+    const currentIds = new Set([...L.ports, ...L.outs].map(p => p.id));
     for (const p of [...L.ports, ...L.outs]) { const prior = before.get(p.id); if (prior !== p.state) L.logEvent('LINK', (prior ? 'STATUS ' + prior + ' → ' : 'AANGEKOPPELD ') + p.hint + ' ' + (p.name || p.id) + ' · ' + p.state); }
+    for (const [id, prior] of before) if (!currentIds.has(id)) L.logEvent('LINK', 'VERBINDING VERLOREN · ' + id + ' · was ' + prior);
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
     if (L.boundInput !== selected) detachInput();
     if (selected && !L.boundInput) {
