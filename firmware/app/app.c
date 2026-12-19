@@ -201,6 +201,65 @@ static void send_key_midi_raw(uint8_t note, uint8_t velocity, int on)
     plat_midi_send(packet, TO_USB | TO_BLE);
 }
 
+/* M55 firmware exposes the RemoteFM1-compatible panel-control channel.
+ * Musical keys remain ordinary channel-1 notes; panel controls use channel 15.
+ * This is the firmware's own output protocol, not a claim about stock V16. */
+static void send_panel_button(uint8_t id, int on)
+{
+    const uint32_t packet = (on ? 0x09u : 0x08u)
+        | ((uint32_t)(on ? 0x9Eu : 0x8Eu) << 8)
+        | ((uint32_t)id << 16)
+        | ((uint32_t)(on ? 127u : 0u) << 24);
+    plat_midi_send(packet, TO_USB | TO_BLE);
+}
+
+static void update_panel_buttons(uint32_t buttons, uint32_t previous)
+{
+    static const uint8_t panel_bits[14] = {
+        1u << B_OCTDN, 1u << B_OCTUP, 1u << B_FX, 1u << B_SEL,
+        1u << B_ENV, 1u << B_LFO, 1u << B_EDIT, 1u << B_GLO,
+        1u << B_HOME, 1u << B_SAVE, 1u << B_ARP, 1u << B_SEQ,
+        1u << B_PLAY, 1u << B_REC
+    };
+    uint8_t i;
+    for (i = 0; i < 14u; ++i) {
+        const uint8_t bit = panel_bits[i];
+        if ((buttons & bit) && !(previous & bit))
+            send_panel_button(i, 1);
+        else if (!(buttons & bit) && (previous & bit))
+            send_panel_button(i, 0);
+    }
+}
+
+static int32_t read_panel_encoder(int role)
+{
+    int32_t turns = plat_enc(role);
+    if (turns) {
+        /* RemoteFM1 relative-64: 65 is one clockwise detent, 63 one counter-clockwise. */
+        const uint32_t value = (uint32_t)clamp(64 + turns, 0, 127);
+        const uint32_t packet = 0x0Bu | (0xBEu << 8)
+            | ((uint32_t)(16 + role) << 16) | (value << 24);
+        plat_midi_send(packet, TO_USB | TO_BLE);
+    }
+    return turns;
+}
+
+static void update_panel_master(void)
+{
+    static uint16_t previous = 0xFFFFu;
+    uint32_t raw = plat_master();
+    uint16_t value;
+    uint32_t msb, lsb;
+    if (raw > 4096u) raw = 4096u;
+    value = (uint16_t)((raw * 16383u + 2048u) / 4096u);
+    if (value == previous) return;
+    previous = value;
+    msb = (uint32_t)(value >> 7);
+    lsb = (uint32_t)(value & 0x7Fu);
+    plat_midi_send(0x0Bu | (0xBEu << 8) | (7u << 16) | (msb << 24), TO_USB | TO_BLE);
+    plat_midi_send(0x0Bu | (0xBEu << 8) | (39u << 16) | (lsb << 24), TO_USB | TO_BLE);
+}
+
 /* Mirror note ownership to external MIDI too: one source releasing a shared
  * pitch must not send Note Off while another local source still owns it. */
 static void send_owned_key_midi(uint8_t note, uint8_t source, uint8_t velocity, int on)
@@ -683,12 +742,12 @@ static void s960_input(void)
 {
     static const float ranges[3] = { 2.0f, 4.0f, 8.0f };
     m55_s960_config_t *s = &ui_aux.s960;
-    int32_t turns = plat_enc(EN_ALGO);
+    int32_t turns = read_panel_encoder(EN_ALGO);
     if (turns) {
         s960_row = (uint8_t)clamp((int32_t)s960_row + turns, 0, 2);
         redraw = 1u;
     }
-    turns = plat_enc(EN_SELECT);
+    turns = read_panel_encoder(EN_SELECT);
     if (turns) {
         int32_t next = ((int32_t)s960_cursor + turns) % 8;
         if (next < 0) next += 8;
@@ -696,26 +755,26 @@ static void s960_input(void)
         redraw = 1u;
     }
     if (seq_settings_page) {
-        turns = plat_enc(EN_K1);
+        turns = read_panel_encoder(EN_K1);
         if (turns) s->clock = adjust_relative(s->clock, turns, 0.1f, 20.0f);
-        turns = plat_enc(EN_K2);
+        turns = read_panel_encoder(EN_K2);
         if (turns) s->gate = fclamp(s->gate + (float)clamp(turns, -32, 32) * 0.01f, 0.05f, 1.0f);
-        turns = plat_enc(EN_K3);
+        turns = read_panel_encoder(EN_K3);
         if (turns) s->root = (uint8_t)clamp((int32_t)s->root + turns, 24, 72);
-        turns = plat_enc(EN_K4);
+        turns = read_panel_encoder(EN_K4);
         if (turns & 1) s->row3_time = (uint8_t)!s->row3_time;
     } else {
-        turns = plat_enc(EN_K1);
+        turns = read_panel_encoder(EN_K1);
         if (turns) s->rows[s960_row][s960_cursor] =
             fclamp(s->rows[s960_row][s960_cursor] + (float)clamp(turns, -32, 32) / 12.0f,
                    0.0f, s->ranges[s960_row]);
-        turns = plat_enc(EN_K2);
+        turns = read_panel_encoder(EN_K2);
         if (turns) {
             int32_t stage = ((int32_t)s->stage[s960_cursor] + turns) % 3;
             if (stage < 0) stage += 3;
             s->stage[s960_cursor] = (uint8_t)stage;
         }
-        turns = plat_enc(EN_K3);
+        turns = read_panel_encoder(EN_K3);
         if (turns) {
             int32_t ri = 0;
             if (s->ranges[s960_row] >= 7.9f) ri = 2;
@@ -730,7 +789,7 @@ static void s960_input(void)
                         s->rows[s960_row][i] = s->ranges[s960_row];
             }
         }
-        turns = plat_enc(EN_K4);
+        turns = read_panel_encoder(EN_K4);
         if (turns) s->chain = (uint8_t)clamp((int32_t)s->chain + turns, 1, 3);
     }
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
@@ -743,7 +802,7 @@ static void seq_input(void)
     m55_seq_config_t *seq = &ui_aux.seq;
     m55_seq_pattern_t *pattern;
     if (seq->kind == M55_SEQ_960) { s960_input(); return; }
-    turns = plat_enc(EN_ALGO);
+    turns = read_panel_encoder(EN_ALGO);
     if (turns) {
         int32_t next = ((int32_t)seq->pattern + turns) % (int32_t)M55_SEQ_PATTERN_COUNT;
         if (next < 0) next += M55_SEQ_PATTERN_COUNT;
@@ -752,39 +811,39 @@ static void seq_input(void)
         redraw = 1u;
     }
     pattern = &seq->patterns[seq->pattern];
-    turns = plat_enc(EN_SELECT);
+    turns = read_panel_encoder(EN_SELECT);
     if (turns) {
         int32_t next = clamp((int32_t)seq_cursor + turns, 0, 15);
         seq_cursor = (uint8_t)next;
         redraw = 1u;
     }
     if (seq_settings_page) {
-        turns = plat_enc(EN_K1);
+        turns = read_panel_encoder(EN_K1);
         if (turns) seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300);
-        turns = plat_enc(EN_K2);
+        turns = read_panel_encoder(EN_K2);
         if (turns) {
             int32_t rate = clamp((int32_t)seq->rate + turns, 0, 2);
             seq->rate = (uint8_t)rate;
         }
-        turns = plat_enc(EN_K3);
+        turns = read_panel_encoder(EN_K3);
         if (turns) seq->gate_percent = (uint8_t)clamp((int32_t)seq->gate_percent + turns, 20, 100);
-        turns = plat_enc(EN_K4);
+        turns = read_panel_encoder(EN_K4);
         if (turns) seq->swing_percent = (uint8_t)clamp((int32_t)seq->swing_percent + turns, 50, 75);
     } else {
         m55_seq_step_t *step = &pattern->steps[seq_cursor];
-        turns = plat_enc(EN_K1);
+        turns = read_panel_encoder(EN_K1);
         if (turns) {
             step->note = (uint8_t)clamp((int32_t)step->note + turns, 24, 96);
             if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
         }
-        turns = plat_enc(EN_K2);
+        turns = read_panel_encoder(EN_K2);
         if (turns) {
             step->gate = (uint8_t)!step->gate;
             if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
         }
-        turns = plat_enc(EN_K3);
+        turns = read_panel_encoder(EN_K3);
         if (turns) step->accent = (uint8_t)!step->accent;
-        turns = plat_enc(EN_K4);
+        turns = read_panel_encoder(EN_K4);
         if (turns) pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16);
     }
     if (seq->pattern >= M55_SEQ_PATTERN_COUNT) seq->pattern = 0u;
@@ -1024,28 +1083,28 @@ static void arp_input(void)
 {
     int32_t turns;
     static const char *const modes[M55_ARP_MODE_COUNT] = { "UP", "DOWN", "INCL", "EXCL", "RAND", "ORDER", "REPEAT" };
-    turns = plat_enc(EN_ALGO);
+    turns = read_panel_encoder(EN_ALGO);
     if (turns) {
         int32_t next = ((int32_t)ui_aux.arp.mode + turns) % M55_ARP_MODE_COUNT;
         if (next < 0) next += M55_ARP_MODE_COUNT;
         ui_aux.arp.mode = (uint8_t)next;
     }
-    turns = plat_enc(EN_SELECT);
+    turns = read_panel_encoder(EN_SELECT);
     if (turns) ui_aux.arp.octaves = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
     if (arp_settings_page) {
-        turns = plat_enc(EN_K1);
+        turns = read_panel_encoder(EN_K1);
         if (turns) ui_aux.arp.bpm = (uint16_t)clamp((int32_t)ui_aux.arp.bpm + turns, 30, 300);
-        turns = plat_enc(EN_K2);
+        turns = read_panel_encoder(EN_K2);
         if (turns) ui_aux.arp.rate = (uint8_t)clamp((int32_t)ui_aux.arp.rate + turns, 0, 2);
-        turns = plat_enc(EN_K3);
+        turns = read_panel_encoder(EN_K3);
         if (turns) ui_aux.arp.gate_percent = (uint8_t)clamp((int32_t)ui_aux.arp.gate_percent + turns, 20, 100);
-        turns = plat_enc(EN_K4);
+        turns = read_panel_encoder(EN_K4);
         if (turns) ui_aux.arp.swing_percent = (uint8_t)clamp((int32_t)ui_aux.arp.swing_percent + turns, 50, 75);
     } else {
         /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
-        turns = plat_enc(EN_K1);
+        turns = read_panel_encoder(EN_K1);
         if (turns) arp_set_latch((uint8_t)!ui_aux.arp.latch);
-        (void)plat_enc(EN_K2); (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
+        (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
     }
     (void)modes;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
@@ -1310,6 +1369,8 @@ void app_input_only(void)
     midi_input();
     keys = touch_keys();
     buttons = plat_buttons();
+    update_panel_buttons(buttons, buttons_prev);
+    update_panel_master();
 
     for (k = 0; k < NKEYS; ++k) {
         const uint32_t bit = 1u << k;
@@ -1341,7 +1402,7 @@ void app_input_only(void)
     }
     keys_prev = keys;
 
-    turns = plat_enc(EN_PRESET);
+    turns = read_panel_encoder(EN_PRESET);
     if (turns) select_preset((int)preset_index + turns, 0);
 
     if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
@@ -1405,13 +1466,13 @@ void app_input_only(void)
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
         uint8_t i;
         for (i = 0; i < 4u; ++i) {
-            turns = plat_enc(roles[i]);
+            turns = read_panel_encoder(roles[i]);
             if (turns) edit_parameter(i, turns);
         }
     } else {
         /* Drain edit encoders while locked so stale detents cannot apply later. */
-        (void)plat_enc(EN_K1); (void)plat_enc(EN_K2);
-        (void)plat_enc(EN_K3); (void)plat_enc(EN_K4);
+        (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
+        (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
     }
     flush_patch_update();
     flush_fx_update();
