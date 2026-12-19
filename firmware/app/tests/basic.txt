@@ -63,6 +63,17 @@ midi BLE 80 3C 00
 wait 300
 expect note -1
 
+# A BLE host disconnect releases every note owned by that transport.
+wait 1100
+ble connect
+wait 10
+midi BLE 90 3C 64
+wait 30
+expect note 60
+ble disconnect
+wait 30
+expect note -1
+
 # A physical key and external MIDI may overlap on the same pitch.
 key 7 down 100
 wait 30
