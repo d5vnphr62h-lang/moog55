@@ -1,6 +1,6 @@
 # Physical FM-1 ↔ M55 Pocket: USB-C and BLE-MIDI transport
 
-**Status date:** 2026-12-17  
+**Status date:** 2026-12-19  
 **Implementation status:** merged into `main` through PRs #42 and #38  
 **Scope:** browser-side MIDI transport for the existing M55 Pocket player. No firmware flashing, no RemoteFM1 SysEx implementation and no hardware claims.
 
@@ -62,20 +62,22 @@ Safari on iOS does not expose `navigator.requestMIDIAccess()`. The current M55 P
 
 A robust future iOS route is a small native host using CoreMIDI for USB/BLE-MIDI and a narrow, typed JavaScript bridge into the existing web player (for example, a WKWebView message handler). The web player should keep the same event/control API; the native bridge supplies input events and selected-output send operations. This is a separate app task, not a capability of the present web page.
 
-## 3. Transport adapter now implemented in PR #38
+## 3. Browser-first MIDI adapter — Android and desktop priority
 
-The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the default decoder profile; RemoteFM1 decoding is explicit opt-in. The optional key-LED mirror uses the V16 release-note behavior documented in the source list. The transport layer now:
-- requests Web MIDI after the user presses the MIDI button; it does not request SysEx permission;
+The existing `FM1LINK` decoder and MIDI-learn are retained. Stock MIDI is the default decoder profile; RemoteFM1 decoding is explicit opt-in. The optional key-LED mirror uses the V16 release-note behavior documented in the source list. The browser target order for this release is **Android Chrome first, then desktop Chrome/Edge on Windows and Linux**. Apple compatibility remains in place, but iOS Web MIDI is a later bridge/firmware phase. The adapter now:
+- requests Web MIDI only after a user gesture and never requests SysEx permission;
+- checks `window.isSecureContext`, runtime `navigator.requestMIDIAccess()` and the document's MIDI Permissions Policy before requesting access; HTTP and `file://` pages receive an explicit HTTPS/secure-context explanation;
+- distinguishes denied permission, blocked policy, unsupported API, busy request and other access errors in the diagnostics panel;
 - enumerates MIDI input and output ports and refreshes on `MIDIAccess.statechange`;
-- lets the user explicitly select one input port and one output port;
+- auto-selects a single FM-1 port when it is unambiguous, otherwise auto-selects only when exactly one device exists; multiple-device setups remain explicit;
 - attaches the decoder only to the selected input; selecting another input detaches the previous one;
 - retains selected port IDs across a disconnect and rebinds only if that same port returns; it does not silently switch to another transport;
-- uses the selected output as the default destination; broadcast to all MIDI outputs requires the explicit `send(bytes, 'all')` call;
-- includes a MIDI OUT toggle (off by default) that routes virtual keyboard and sequencer/arpeggiator Note On/Off to the selected output on the configurable Note Channel; disabling it sends CC123 All Notes Off;
+- routes virtual keyboard and sequencer/arpeggiator Note On/Off to the one selected output when MIDI OUT is enabled (off by default), including generic MIDI outputs and non-FM-1 instruments; disabling it sends CC123 to that selected output;
 - includes an independent Note Ch selector matching the FM-1 GLO Note Channel setting;
-- restricts TEST-NOOT to the selected output only when it is classified as an FM-1, and sends Note Off to the same captured output ID;
-- labels USB/BLE inferred from a port name with a question mark (for example `USB?` / `BLE?`), because Web MIDI itself does not reliably identify the transport;
-- optionally mirrors the virtual 27-key keybed to stock V16 keyboard LEDs using documented Note On/Off messages 0–26 on the configured Effect Ch. The mirror is off by default, disabled unless an FM-1 output is selected, and automatically disabled when the RemoteFM1 profile is selected.
+- allows TEST-NOOT on the selected MIDI output, not just a device whose name contains “FM-1”; Note Off is paired with the same captured output ID;
+- keeps key-LED mirroring restricted to a selected FM-1 output and the stock profile;
+- labels USB/BLE inferred from a port name as a hint only (for example `USB?` / `BLE?`), because Web MIDI itself does not reliably identify the transport;
+- shows browser family, secure-context status, Web MIDI API availability, policy state and port counts in a collapsible diagnostics panel so the virtual keyboard can remain visible.
 
 Selecting only one input prevents duplicate panel events if the same FM-1 is visible over USB and BLE at the same time. Selecting one output prevents accidental double playback and avoids broadcasting test notes to unrelated MIDI instruments. The UI intentionally does not merge USB and BLE input streams. A future failover policy can be added only after the hardware's port identity and reconnect behavior are measured.
 
@@ -86,6 +88,15 @@ The follow-up implementation is being carried onto a fresh branch based on curre
 The FM-1-only output restriction and FM-1-only CC123 behavior remain enforced. The implementation deliberately does not import PR #44's change that would allow All Notes Off to target a non-FM-1 output. The stock V16 key-LED mirror remains profile-gated and separate from musical note routing. See [FM-1 / M55 event routing contract](FM1_EVENT_ROUTING.md) for the next-stage ownership, echo-prevention, real-time and RESYNC design.
 
 This is host-side browser routing code. The central cross-platform event router, simultaneous USB/BLE output, AUv3 adapter, firmware adapter and physical hardware validation are not implemented by this follow-up.
+
+### Browser deployment and test checklist
+
+- Serve the player from GitHub Pages or another HTTPS origin; opening the standalone HTML as `file://` is suitable for local audio/UI checks but not Web MIDI permission testing.
+- On Android, pair BLE-MIDI in Android's Bluetooth settings or connect the FM-1 over USB-C OTG first. Then open the HTTPS player in Chrome, press **FM-1 / MIDI**, grant permission, and select the intended IN and OUT ports. Whether a BLE device appears depends on Android's MIDI stack and the device/browser combination.
+- On Windows/Linux desktop, install/pair the MIDI device in the OS first, open the HTTPS player in Chrome or Edge, grant access, and select the desired OS MIDI ports. A virtual loopback port can be used to test generic MIDI OUT without the FM-1.
+- Verify incoming notes with the MIDI log and outgoing notes with TEST-NOOT before enabling MIDI OUT. MIDI OUT remains opt-in to avoid feedback loops.
+- The player does not claim that a port is USB or BLE based on its name. Verify the actual transport in the operating system and by testing the physical connection.
+- No Android phone, Windows/Linux computer or physical FM-1 has been exercised by this CI run. These remain required acceptance tests before calling the platform support verified.
 
 ## 4. Two-way behavior and current limits
 
