@@ -2416,7 +2416,9 @@ const FM1LINK = (() => {
     L.cfg.outputId = id || ''; save(); L.onChange(); return true;
   }
   async function connect() {
-    const env = midiEnvironment(navigator, window.isSecureContext === true, document.permissionsPolicy || document.featurePolicy);
+    const secureContext = typeof window === 'undefined' ? true : window.isSecureContext === true;
+    const policy = typeof document === 'undefined' ? null : document.permissionsPolicy || document.featurePolicy;
+    const env = midiEnvironment(navigator, secureContext, policy);
     L.capability = env;
     if (env.reason) return { ok: false, reason: env.reason, platform: env.platform, secureContext: env.secureContext, hasWebMidi: env.hasWebMidi, policyAllowed: env.policyAllowed };
     if (!L.access) {
