@@ -258,6 +258,35 @@
 
   /* ---------- real FM-1 (USB-C / Bluetooth MIDI) as hardware panel + generic MIDI keyboard ---------- */
   const mon = $('#mon');
+  const audioStatus = $('#audio-status'), midiStatus = $('#midi-status'), midiButton = $('#btn-midi');
+  let audioStatusContext = null;
+  function updateConnectionStatus() {
+    if (A.ctx && A.ctx !== audioStatusContext) {
+      audioStatusContext = A.ctx;
+      if (typeof audioStatusContext.addEventListener === 'function') audioStatusContext.addEventListener('statechange', updateConnectionStatus);
+    }
+    const audioRunning = !!(S.started && A.ctx && A.ctx.state === 'running');
+    audioStatus.textContent = audioRunning ? 'AUDIO: ACTIEF' : 'AUDIO: UIT';
+    audioStatus.dataset.state = audioRunning ? 'active' : 'idle';
+    const L = FM1LINK.state;
+    const inputs = L.ports.filter(p => p.state !== 'disconnected').length;
+    const outputs = (L.outs || []).filter(p => p.state !== 'disconnected').length;
+    let midiLabel;
+    if (L.access) midiLabel = inputs || outputs ? 'MIDI: ' + inputs + ' IN / ' + outputs + ' OUT' : 'MIDI: GEEN POORTEN';
+    else {
+      const reason = L.capability && L.capability.reason;
+      const errorName = L.lastError && L.lastError.name;
+      midiLabel = reason === 'ios' ? 'MIDI: NIET BESCHIKBAAR OP iOS'
+        : reason === 'insecure' ? 'MIDI: HTTPS VEREIST'
+        : reason === 'policy' ? 'MIDI: GEBLOKKEERD'
+        : reason === 'nomidi' ? 'MIDI: API ONTBREEKT'
+        : errorName === 'NotAllowedError' || errorName === 'SecurityError' ? 'MIDI: TOESTEMMING GEWEIGERD'
+        : 'MIDI: NIET VERBONDEN';
+    }
+    midiStatus.textContent = midiLabel;
+    midiStatus.dataset.state = L.access && (inputs || outputs) ? 'active' : 'idle';
+    midiButton.textContent = L.access ? 'MIDI DIAGNOSE' : 'MIDI VERBINDEN';
+  }
   const BTN_FN = { 'FX': 'FX', 'SEL': 'SEL', 'ENV': 'ENV', 'LFO': 'LFO', 'EDIT': 'EDIT', 'GLO': 'GLO', 'HOME': 'HOME', 'SAVE': 'SAVE', 'ARP': 'ARP', 'SEQ': 'SEQ', 'PLAY': 'PLAY', 'REC': 'REC' };
   let testNoteActive = null, testNoteTimer = null;
   function releaseTestNote() {
@@ -292,7 +321,7 @@
       '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
       '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
       '<br>devices: ' + ((L.ports.length + (L.outs || []).length) ? (L.ports.length + ' IN / ' + (L.outs || []).length + ' OUT') : 'geen MIDI-apparaten') +
-      ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
+      '<br>traffic: RX ' + L.rxCount + ' / TX ' + L.txCount + ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
       '<br>learn: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
       '<pre>' + L.log.slice(-8).join('\n') + '</pre></div>';
     const collapseButton = $('#mon-collapse');
@@ -365,7 +394,7 @@
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
     $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (FM1LINK.validEncoderOrder(l)) { c.encoders = l; FM1LINK.save(); drawMon(); } else flash('ONGELDIGE ENCODER-VOLGORDE', 2200); } };
   }
-  FM1LINK.state.onChange = () => { const active = document.activeElement; if (mon.style.display === 'block' && (!active || (active.id !== 'mon-in' && active.id !== 'mon-out' && active.id !== 'mon-led-ch' && active.id !== 'mon-note-ch'))) drawMon(); };
+  FM1LINK.state.onChange = () => { updateConnectionStatus(); const active = document.activeElement; if (mon.style.display === 'block' && (!active || (active.id !== 'mon-in' && active.id !== 'mon-out' && active.id !== 'mon-led-ch' && active.id !== 'mon-note-ch'))) drawMon(); };
   FM1LINK.state.onDisconnect = () => {
     releaseTestNote();
     for (const [id, e] of keyDown) if (!e.virtualKey) releaseNote(id);
@@ -408,12 +437,14 @@
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
   };
+  updateConnectionStatus();
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');
     button.disabled = true;
     try {
       const r = await FM1LINK.connect();
       mon.style.display = 'block';
+      updateConnectionStatus();
       mon.classList.remove('collapsed');
       if (!r.ok) {
         const message = r.reason === 'ios'
@@ -440,6 +471,7 @@
         return;
       }
       drawMon();
+      if (r.ports.length && r.outputs.length) mon.classList.add('collapsed');
       flash(r.ports.length + ' MIDI IN · ' + r.outputs.length + ' MIDI OUT');
     } finally { button.disabled = false; }
   });
@@ -506,6 +538,7 @@
       if (!A.ctx || A.ctx.state !== 'running') throw new Error('AudioContext is niet actief (' + (A.ctx ? A.ctx.state : 'ontbreekt') + ').');
       commit(); S.started = true;
       if (startStatus) startStatus.textContent = 'Audio actief';
+      updateConnectionStatus();
       startLayer.style.display = 'none';
     } catch (e) {
       startLayer.dataset.busy = '0'; startLayer.removeAttribute('aria-busy');
