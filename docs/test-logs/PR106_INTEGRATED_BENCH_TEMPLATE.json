@@ -91,6 +91,19 @@
       "last_generation_id": null,
       "status": "UNTESTED",
       "evidence_refs": []
+    },
+    "cc_input": {
+      "channel16_cc40_to_54_mapping_host_pass": null,
+      "non_channel16_cc_ignored_host_pass": null,
+      "unknown_cc_ignored_host_pass": null,
+      "channel15_panel_echo_rejected_host_pass": null,
+      "incoming_cc_not_midi_thru_host_pass": null,
+      "cc_changes_coalesced_through_bounded_patch_queue_host_pass": null,
+      "init_buffer_updated_only_when_init_selected_host_pass": null,
+      "no_flash_write_from_cc_input_host_pass": null,
+      "note_off_reserve_engine_regression_pass": null,
+      "status": "UNTESTED",
+      "evidence_refs": []
     }
   },
   "gate": {
@@ -104,6 +117,15 @@
       "conditional_pass": "Only when every required field is non-null and conformant, required provenance is present, and no veto is active; merge/flash authorization remains separate"
     },
     "required_paths": [
+      "m55_build_edge_cases.cc_input.channel16_cc40_to_54_mapping_host_pass",
+      "m55_build_edge_cases.cc_input.non_channel16_cc_ignored_host_pass",
+      "m55_build_edge_cases.cc_input.unknown_cc_ignored_host_pass",
+      "m55_build_edge_cases.cc_input.channel15_panel_echo_rejected_host_pass",
+      "m55_build_edge_cases.cc_input.incoming_cc_not_midi_thru_host_pass",
+      "m55_build_edge_cases.cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass",
+      "m55_build_edge_cases.cc_input.init_buffer_updated_only_when_init_selected_host_pass",
+      "m55_build_edge_cases.cc_input.no_flash_write_from_cc_input_host_pass",
+      "m55_build_edge_cases.cc_input.note_off_reserve_engine_regression_pass",
       "stock_v16_baseline.audio_35mm_local.clean_signal",
       "m55_build_edge_cases.midi_echo.channel_isolation_ok",
       "m55_build_edge_cases.midi_echo.same_source_echo_dropped",
