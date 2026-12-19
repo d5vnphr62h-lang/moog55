@@ -12,3 +12,6 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_
 
 $CC $COMMON -fsanitize=address,undefined -Imodules modules/m55_904a.c modules/test_m55_904a.c -lm -o test_m55_904a_asan_ubsan
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test_m55_904a_asan_ubsan
+
+$CC $COMMON -fsanitize=address,undefined -Imodules modules/m55_921.c modules/test_m55_921.c -lm -o test_m55_921_asan_ubsan
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test_m55_921_asan_ubsan
