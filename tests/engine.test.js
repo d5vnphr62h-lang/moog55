@@ -81,6 +81,16 @@ t('CV patch cables modulate each oscillator pulse width in the JS renderer', () 
   for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
   assert(Math.sqrt(diff / x.length) > 1e-6, 'LFO -> VCO1 PWM must change the rendered signal');
 });
+t('audio-rate linear FM patch cables modulate VCO3 in the JS renderer', () => {
+  const base = { poly: false, wave: [0, 0, 2], mix: [0, 0, 1], fmIndex: [1, 1, 1], attack: 0.001, sustain: 1, cables: [] };
+  const cable = { src: SRC.VCO1, dst: DST.VCO3_FM, type: SIG.AUDIO, amount: 1, enabled: true };
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO3_FM, SIG.AUDIO));
+  const a = mk(48000, base), b = mk(48000, Object.assign({}, base, { cables: [cable] }));
+  a.noteOn(60, 110); b.noteOn(60, 110);
+  const x = run(a, 4096), y = run(b, 4096); let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-6, 'VCO1 -> VCO3 linear FM must change the rendered signal');
+});
 t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
   const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
     attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
