@@ -1895,6 +1895,12 @@ int app_expect(const char *what, int *got)
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
         *got = (int)ui_patch.vco_wave[0];
+    else if (!strcmp(what, "vcf_cutoff"))
+        *got = (int)(ui_patch.vcf_cutoff_hz + 0.5f);
+    else if (!strcmp(what, "engine_vcf_cutoff"))
+        *got = (int)(engine.current_patch.vcf_cutoff_hz + 0.5f);
+    else if (!strcmp(what, "vcf_resonance_pct"))
+        *got = (int)(ui_patch.vcf_resonance * 100.0f + 0.5f);
     else if (!strcmp(what, "drive"))
         *got = (int)(ui_aux.fx.drive * 100.0f + 0.5f);
     else if (!strcmp(what, "fx_drive"))
