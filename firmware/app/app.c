@@ -137,9 +137,8 @@ static int queue_external_cv(uint8_t index, float value)
     event.type = M55_EVT_EXT;
     event.param_id = index;
     event.value = value < -1.0f ? -1.0f : value > 1.0f ? 1.0f : value;
-    if (m55_engine_push_event(&engine, event)) return 1;
-    request_audio_panic();
-    return 0;
+    /* CV is non-critical and may be dropped before the reserved release slots. */
+    return m55_engine_push_event(&engine, event) ? 1 : 0;
 }
 
 static int queue_note(uint8_t note, uint8_t velocity, int on)
@@ -149,9 +148,14 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     event.type = on ? M55_EVT_NOTE_ON : M55_EVT_NOTE_OFF;
     event.note = note;
     event.velocity = on ? velocity : 0u;
-    if (m55_engine_push_event(&engine, event))
+    if (on) {
+        /* If the non-critical region is full, reject the new gate and leave
+         * reserved queue capacity for subsequent releases. */
+        return m55_engine_push_event(&engine, event) ? 1 : 0;
+    }
+    if (m55_engine_push_event_critical(&engine, event))
         return 1;
-    /* A full queue must not silently lose a release and leave a gated voice. */
+    /* Even the reserved release region can fill. Never silently strand a gate. */
     request_audio_panic();
     return 0;
 }
