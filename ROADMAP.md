@@ -16,7 +16,7 @@ Stand 2026-12-19 (engine-c v2; PR #45 gemerged; native module- en webplayer-uitb
 | B4 | libm-vervanging voor FM-1-target | ⬜ | foutmeting tegen libm + target build |
 | B5 | 911 contour in productie-renderroute; onafhankelijke EG-A/EG-B | 🟡 C- en JS-productieroute geïntegreerd; hosttests aanwezig; sample-voor-sample C/JS-pariteit nog open (PR #81/#102) | C/JS parity trace, note/gate/retrigger tests, backward compatibility |
 | B6 | 904A expliciete module-interface; 904B HPF en 914 filterbank | 🟡 904A-module geëxtraheerd en getest (PR #91); 904B/914 ontbreken | moduletests + hoorbare patchtests |
-| B7 | 921A/921B-bankfuncties: sync, PWM-chain, lin/exp FM | 🟡 921-kernel geëxtraheerd (PR #92); PWM en lineaire FM geïmplementeerd (PR #93); VCO1→VCO2→VCO3 hard-sync in ontwikkeling (PR #103); exponentiële FM ontbreekt | afzonderlijke oscillator-/patchtests, C/JS-pariteit en target timing |
+| B7 | 921A/921B-bankfuncties: sync, PWM-chain, lin/exp FM | 🟡 921-kernel geëxtraheerd (PR #92); PWM en lineaire FM geïmplementeerd (PR #93); VCO1→VCO2→VCO3 hard-sync geïmplementeerd met C/JS-tracepariteit (PR #103); PWM-chain en exponentiële FM ontbreken | afzonderlijke oscillator-/patchtests, C/JS-pariteit en target timing |
 | B8 | C-transport: ARP, Pattern Seq en 960 | ⬜ | deterministische parity met web/transport.js |
 | B9 | Eén patchbron → C-tabellen + LCD-model | ⬜ | gegenereerde tabellen en graph-parity |
 | B10 | Realtime CPU/RAM audit, 44,1 kHz/128 frames | ⬜ | worst-case target/emulator benchmark |
