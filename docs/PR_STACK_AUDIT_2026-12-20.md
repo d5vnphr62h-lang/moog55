@@ -30,6 +30,12 @@ Target package run [#154](https://github.com/d5vnphr62h-lang/moog55/actions/runs
 
 Host FX stress run [#157](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50554988550) rendered 10 seconds of 48 kHz audio with eight active voices and delay/reverb: drive off 8.4x realtime (11.87% of one host core), drive on 8.3x (12.00%), ratio 1.011x. This is a host baseline only, not a PI32v2 timing measurement. Host `sizeof(m55_engine_t)` is 151,764 B and must not be used as target memory usage.
 
+## Review readiness
+
+- PR #104, #105 and #106 currently have no submitted GitHub reviews or inline review threads. PR #91–#93 are also draft implementation branches; the current evidence is CI and static review, not independent human approval.
+- PR #102 has passing host checks but GitHub returned `mergeable: null` / `mergeable_state: unknown` when queried. Do not treat the wrapper's boolean `false` as proof of a conflict; re-query GitHub after it calculates mergeability.
+- PR #104 is marked ready for review; #91–#93 and #102–#106 otherwise remain draft/open as shown in the table. The stack is intentionally unmerged.
+
 ## Remaining release gates
 
 1. Run the final host suite after the latest PR #93 profile-warning and standalone-bundle changes; verify the generated `dist/m55-pocket.html` matches the builder.
