@@ -132,7 +132,8 @@ For iOS, do not infer the browser engine from the user-agent either. Mainstream 
 - RemoteFM1 protocol source: https://github.com/Quixotic7/RemoteFM1/blob/main/proto/rfm1.h
 - RemoteFM1 protocol document: https://github.com/Quixotic7/RemoteFM1/blob/main/docs/PROTOCOL.md
 - MIDI Association BLE-MIDI specification page: https://midi.org/midi-over-bluetooth-low-energy-ble-midi
-- MIDIWeb Browser / MIDIWeb platform (Apple-platform browser for WebMIDI sites): https://midiweb.app
+- MIDIWeb Browser (Apple-platform WebMIDI browser; App Store listing): https://apps.apple.com/gb/app/midiweb-browser/id6757226617
+- MIDIWeb Browser / MIDIWeb platform information: https://midiweb.app
 - MIDIWeb Hub (community directory; not the browser app itself): https://github.com/5of12/MIDIWeb-Hub
 - MDN Web MIDI API (secure context, MIDI input/output API): https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API
 - Web MIDI browser support data: https://caniuse.com/midi
