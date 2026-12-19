@@ -84,7 +84,7 @@ If a host loop can re-inject channel-16 CCs, add an explicit source/route policy
 - Confirm the note remains active while B still owns it.
 - Release B and confirm the gate closes.
 
-PR #106 has host acceptance coverage for cross-source CC123 ownership. Add equivalent coverage for ordinary Note Off if not already present.
+PR #106 now has host acceptance coverage for both cross-source CC123 and ordinary Note Off: USB release must not close a pitch still owned by BLE, and the final BLE release must close it. Physical transport behavior remains pending.
 
 ### B2. Lost Note Off / CC123 / PANIC
 
