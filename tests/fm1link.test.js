@@ -105,6 +105,12 @@ t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks
 });
 
 
+t('iOS fallback points to MIDIWeb Browser and requires runtime Web MIDI detection', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('MIDIWeb Browser'), 'iOS guidance names the Apple WebMIDI browser');
+  assert(ui.includes('https://midiweb.app'), 'iOS guidance links the MIDIWeb project');
+  assert(ui.includes('navigator.requestMIDIAccess'), 'guidance makes runtime capability the gate');
+});
 t('platform hints identify iOS/iPadOS and browser family without asserting the rendering engine', () => {
   assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148', 5),
     { os: 'ios', browser: 'chrome-ios', engine: 'unknown' });
