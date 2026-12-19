@@ -1276,6 +1276,16 @@ static void midi_release_source_range(uint8_t first_source, uint8_t count)
         midi_release_source((uint8_t)(first_source + i));
 }
 
+/* A new plat_midi_out_link generation marks a USB reconnect boundary.
+ * It is deliberately not treated as an immediate physical-detach signal. */
+static void midi_monitor_usb_epoch(uint32_t usb_link)
+{
+    if (usb_link != midi_usb_link_seen) {
+        midi_release_source_range(0u, 16u);
+        midi_usb_link_seen = usb_link;
+    }
+}
+
 /* Called from the main loop, never from an ISR. USB's generation counter
  * identifies a new connection (not the instant of physical detach), so stale
  * USB ownership is cleared no later than reconnect. BLE has explicit link
@@ -1287,11 +1297,7 @@ static void midi_monitor_links(void)
     const uint8_t ble_host = (uint8_t)(plat_ble_linked() != 0);
     const uint8_t ble_device = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
 
-    if (usb_link != midi_usb_link_seen) {
-        /* This is an epoch/reconnect boundary, not a physical unplug event. */
-        midi_release_source_range(0u, 16u);
-        midi_usb_link_seen = usb_link;
-    }
+    midi_monitor_usb_epoch(usb_link);
 
     /* A brief BLE supervision/link-state flap must not terminate held notes.
      * Release only after the disconnect remains observable for the debounce
@@ -1956,7 +1962,16 @@ void app_frame(void)
 #ifdef PLAT_HOST
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "note"))
+    /* Host-only injection exercises the real app epoch handler without
+     * compiling fm1-base's USB-host mode or changing the device configuration.
+     * The platform snapshot is restored so the synthetic epoch cannot leak
+     * into subsequent simulator frames. */
+    if (!strcmp(what, "usb_epoch_injected_note")) {
+        const uint32_t platform_epoch = plat_midi_out_link();
+        midi_monitor_usb_epoch(platform_epoch + 1u);
+        midi_usb_link_seen = platform_epoch;
+        *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
+    } else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
         *got = preset_index;
