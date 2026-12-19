@@ -18,3 +18,20 @@
   - UI smoke test was skipped because Playwright is not installed in the current workflow; this is explicitly carried into Task 2.
   - Legacy C filter diagnostic reported 4 saturated combinations; engine-c v2 diagnostic reported 0.
   - No physical iPhone or FM-1 validation is claimed.
+
+
+## Task 2: complete
+
+- Added `A.capabilities()` with feature detection for AudioContext, AudioWorklet and Web MIDI; no user-agent checks.
+- Hardened `A.start()`: synchronous gesture-path context creation/resume, explicit capability errors, cleanup on failed worklet initialization, and `A.ready` only after the graph is connected.
+- UI keeps the local keyboard usable without Web MIDI and displays an audio-only status. A suspended/closed context can be resumed/recreated from the next pointer or keyboard gesture; the current patch is recommitted.
+- Added three Playwright browser tests and made CI install pinned Playwright 1.56.0 + Chromium on Ubuntu 24.04. Desktop Chromium simulates Web MIDI absence and AudioWorklet absence; it does not emulate iOS Safari.
+- TDD evidence: run #684 failed before implementation because `A.capabilities()` was missing; run #687 passed after implementation.
+- Validation run #687, commit `8993577a1cd38c785f8fd4d538d44735916b65ca`: standalone bundle rebuilt and diff check passed; full `tests/run_all.sh` passed; headless UI smoke ran; all 3 browser capability/lifecycle tests passed.
+- The standalone bundle was regenerated with literal-preserving replacement; a first manual generation collapsed `$$` into `$`, caught by the build diff check and corrected before the passing run.
+- CI runner was pinned to Ubuntu 24.04 because Playwright 1.56's dependency installer did not support the then-current `ubuntu-latest` image (Ubuntu 26.04).
+
+## Task 3: protocol recorded; device execution pending
+
+- Created `docs/IOS_WEBPLAYER_VALIDATION_2026-12-19.md` with separate Safari audio-only and optional WebMIDI routes, plus device/browser result fields.
+- No physical iPhone/Safari or FM-1 device was available to this session. Device tests are explicitly left pending; desktop Chromium results are not substituted.

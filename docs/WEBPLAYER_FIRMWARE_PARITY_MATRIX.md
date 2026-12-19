@@ -91,3 +91,17 @@ GitHub Actions **M55 host validation**, run [#677](https://github.com/d5vnphr62h
 - Legacy C filter stability diagnostic reported 4 saturated combinations; the current `engine-c` v2 filter stability diagnostic reported 0. The legacy diagnostic is informational in `tests/run_all.sh` and did not fail the run.
 - Headless Chromium `tests/ui_smoke.py` was skipped because Playwright is not installed in the current workflow. This is a known gap for Task 2; no UI or iPhone validation is claimed.
 - No physical FM-1 or iPhone test was performed.
+
+
+## Browser capability validation (2026-12-19)
+
+GitHub Actions host validation run [#687](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50414700824) completed successfully on `8993577a1cd38c785f8fd4d538d44735916b65ca`.
+
+- Pinned Playwright `1.56.0` and Chromium `141.0.7390.37` installed on Ubuntu 24.04.
+- `python3 tools/build_standalone.py` rebuilt `dist/m55-pocket.html` at 281.1 KiB; the workflow's committed-bundle diff check passed.
+- `sh tests/run_all.sh` passed. The headless Chromium UI smoke test ran (not skipped).
+- `tests/ios_browser_capabilities.py`: 3 tests passed:
+  - `test_audio_works_without_web_midi`
+  - `test_missing_audio_worklet_fails_cleanly`
+  - `test_suspended_audio_context_resumes_on_next_pointer_gesture`
+- These are desktop Chromium contract tests with capability overrides. They do **not** constitute physical iPhone/Safari validation or physical FM-1 validation.

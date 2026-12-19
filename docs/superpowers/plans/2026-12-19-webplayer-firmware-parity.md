@@ -67,15 +67,18 @@
 - `A.start()` continues to resolve when startup succeeds and rejects with a stable, user-displayable error when AudioContext or AudioWorklet is unavailable or worklet initialization fails. It must not set `A.ready` before the complete graph is connected.
 - The UI displays the startup error and keeps the local interface usable. Web MIDI absence is informational only and must not prevent audio startup.
 
-- [ ] **Step 1: Create `tests/ios_browser_capabilities.py` with two named scenarios**: `test_audio_works_without_web_midi` and `test_missing_audio_worklet_fails_cleanly`. The first removes `navigator.requestMIDIAccess`, starts audio through a user click, and asserts a running AudioContext plus exactly 27 keys. The second removes the AudioWorklet capability, clicks Start, and asserts the compatibility error is visible and the engine is not marked ready.
-- [ ] **Step 2: Run the new browser tests against the current implementation** and confirm both fail for the expected behavior before changing production code.
-- [ ] **Step 3: Implement `A.capabilities()` and guarded `A.start()`** in `web/audio.js`; keep AudioContext creation and `resume()` directly in the initiating user gesture path. `A.capabilities()` must report Web MIDI absence independently of audio capability.
-- [ ] **Step 4: Add UI status/error handling** in `web/ui.js` without hiding or disabling the 27-key touch keyboard when Web MIDI is unavailable.
-- [ ] **Step 5: Add the new script to `tests/run_all.sh`** after the existing UI smoke test. Keep local optional-skip behavior only for developer machines without Playwright.
-- [ ] **Step 6: Make CI execute the browser test** by installing the pinned Playwright Python package and Chromium in `.github/workflows/ci.yml`; CI must not silently skip this test.
-- [ ] **Step 7: Run `python3 tests/ios_browser_capabilities.py` and `sh tests/run_all.sh`**; confirm both focused scenarios and the complete host suite pass.
-- [ ] **Step 8: Rebuild and verify the standalone player** with `python3 tools/build_standalone.py && git diff --exit-code -- dist/m55-pocket.html`.
-- [ ] **Step 9: Record the physical iPhone validation checklist** (Safari, landscape, touch across all 27 keys, audio unlock, reload persistence, background/resume, interruption recovery) as pending until actually run on the owner's device.
+- [x] **Step 1: Create `tests/ios_browser_capabilities.py` with two named scenarios**: `test_audio_works_without_web_midi` and `test_missing_audio_worklet_fails_cleanly`. The first removes `navigator.requestMIDIAccess`, starts audio through a user click, and asserts a running AudioContext plus exactly 27 keys. The second removes the AudioWorklet capability, clicks Start, and asserts the compatibility error is visible and the engine is not marked ready.
+- [x] **Step 2: Run the new browser tests against the current implementation** and confirm both fail for the expected behavior before changing production code.
+- [x] **Step 3: Implement `A.capabilities()` and guarded `A.start()`** in `web/audio.js`; keep AudioContext creation and `resume()` directly in the initiating user gesture path. `A.capabilities()` must report Web MIDI absence independently of audio capability.
+- [x] **Step 4: Add UI status/error handling** in `web/ui.js` without hiding or disabling the 27-key touch keyboard when Web MIDI is unavailable.
+- [x] **Step 5: Add the new script to `tests/run_all.sh`** after the existing UI smoke test. Keep local optional-skip behavior only for developer machines without Playwright.
+- [x] **Step 6: Make CI execute the browser test** by installing the pinned Playwright Python package and Chromium in `.github/workflows/ci.yml`; CI must not silently skip this test.
+- [x] **Step 7: Run the focused browser scenarios via `tests/run_all.sh` and run the complete host suite**; confirm both focused scenarios and the complete host suite pass.
+- [x] **Step 8: Rebuild and verify the standalone player** with `python3 tools/build_standalone.py && git diff --exit-code -- dist/m55-pocket.html`.
+- [x] **Step 9: Record the physical iPhone validation checklist** (Safari, landscape, touch across all 27 keys, audio unlock, reload persistence, background/resume, interruption recovery) as pending until actually run on the owner's device.
+
+
+**Task 2 verification note (2026-12-19):** The initial RED run failed because `A.capabilities()` did not exist. The final host run #687 passed with Playwright/Chromium installed. The three browser tests include audio-only startup without Web MIDI, clean failure without AudioWorklet, and resume after a suspended context on the next pointer gesture. The standalone bundle diff check and the complete host suite passed. Physical iPhone/Safari steps remain pending.
 
 ### Task 3: iPhone physical validation gate
 
@@ -86,11 +89,11 @@
 - Produces a reproducible device checklist with device/iOS/browser version, test steps, expected behavior, observed result, date and pass/fail/blocked status.
 - A desktop Playwright run must never be copied into the physical-device result fields.
 
-- [ ] **Step 1: Write the manual validation protocol** for iPhone Safari and a separately labelled optional WebMIDI-capable iOS browser.
+- [x] **Step 1: Write the manual validation protocol** for iPhone Safari and a separately labelled optional WebMIDI-capable iOS browser.
 - [ ] **Step 2: Verify Safari audio-only mode** without pairing MIDI hardware; exercise all 27 touch keys, patch editing, sequencer and arpeggiator.
 - [ ] **Step 3: Verify lifecycle behavior** by backgrounding, locking/unlocking, rotating, reloading and resuming after an audio interruption.
 - [ ] **Step 4: If a WebMIDI browser is available, test it as a separate optional route** with actual USB-C and BLE-MIDI hardware; record runtime feature detection and port behavior.
-- [ ] **Step 5: Report untested or failed cases explicitly**; do not claim iPhone support as physically validated until this protocol has been run.
+- [x] **Step 5: Report untested or failed cases explicitly**; do not claim iPhone support as physically validated until this protocol has been run.
 
 ---
 
