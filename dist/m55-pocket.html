@@ -2374,7 +2374,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
-  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const $ = (s, r) => (r || document).querySelector(s), $ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2572,7 +2572,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   const rot = {};
   function setRot(name, deg) { rot[name] = deg; const el = $(`[data-enc="${name}"] .knob-rotor`); if (el) el.style.transform = `rotate(${deg}deg)`; }
   let scale = 1, portrait = false;
-  $$('.knob-cap').forEach(cap => {
+  $('.knob-cap').forEach(cap => {
     const name = cap.dataset.enc; let last = null, accPx = 0;
     const dyStage = (ev) => portrait ? -(ev.clientX - last.x) / scale : (ev.clientY - last.y) / scale;
     cap.style.touchAction = 'none';
@@ -2615,7 +2615,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
-  $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
+  $('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
   const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); };
   $('#btn-oct-down').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(-1); });
   $('#btn-oct-up').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(1); });
@@ -2780,8 +2780,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   function fit() {
     const cs = getComputedStyle(probe), pad = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
     const w = innerWidth - pad.l - pad.r, h = innerHeight - pad.t - pad.b; portrait = h > w;
-    const aw = portrait ? h : w, ah = portrait ? w : h; scale = Math.min(aw / 1200, ah / 675);
-    const cx = pad.l + w / 2 - innerWidth / 2, cy = pad.t + h / 2 - innerHeight / 2;
+    const diagOpen = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('m55-diag-open'));
+    /* Reserve a real viewport rail for diagnostics: right side in landscape, bottom in portrait.
+       The entire FM-1 chassis, including all 27 keys, remains visible beside/above the panel. */
+    const rail = !diagOpen ? 0 : (portrait ? Math.min(260, Math.max(210, h * 0.32)) : Math.min(260, Math.max(180, w * 0.26)));
+    const aw = portrait ? h - rail : w - rail, ah = portrait ? w : h;
+    scale = Math.min(aw / 1200, ah / 675);
+    const cx = pad.l + (portrait ? w : w - rail) / 2 - innerWidth / 2;
+    const cy = pad.t + (portrait ? h - rail : h) / 2 - innerHeight / 2;
     stage.style.transform = `translate(${cx}px,${cy}px) ${portrait ? 'rotate(90deg) ' : ''}scale(${scale})`;
   }
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120)); fit();
@@ -2815,7 +2821,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
-    $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
+    $('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
   /* ---------- start ---------- */
@@ -3021,14 +3027,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     const root = document.createElement('div'); root.id = 'm55-diag-root';
     root.innerHTML = [
       '<style>',
-      '#m55-diag-root{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6edf3}',
+      '#m55-diag-root{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:2147483647;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e6edf3}',
       '#m55-diag-btn{background:#161b22;color:#e6edf3;border:1px solid #53606d;border-radius:999px;min-height:36px;padding:7px 12px;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:manipulation}',
       '#m55-diag-panel{display:none;width:min(92vw,440px);max-height:min(66dvh,560px);margin-bottom:8px;background:#0d1117;border:1px solid #46515c;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.6)}',
-      '#m55-diag-panel.open{display:flex;flex-direction:column}',
-      '#m55-diag-hdr{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;background:#161b22;border-bottom:1px solid #30363d}',
-      '#m55-diag-hdr button{background:#21262d;color:#e6edf3;border:1px solid #46515c;border-radius:7px;min-height:34px;padding:6px 9px;font-size:11px;touch-action:manipulation}',
-      '#m55-diag-sum{padding:7px 9px;font-size:11px;color:#c3ccd5;border-bottom:1px solid #30363d}',
-      '#m55-diag-log{padding:8px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;flex:1;min-height:100px;max-height:42dvh}',
+      '#m55-diag-panel.open{display:flex;flex:1;min-height:0;width:100%;height:100%;max-height:none;margin:0;flex-direction:column}',
+      '#m55-diag-root.open{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:clamp(180px,26vw,260px);display:flex;flex-direction:column}',
+      '#m55-diag-root.open #m55-diag-btn{display:none}',
+      '#m55-diag-hdr{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding:7px;background:#161b22;border-bottom:1px solid #30363d}',
+      '#m55-diag-hdr button{background:#21262d;color:#e6edf3;border:1px solid #46515c;border-radius:7px;min-height:32px;padding:5px 7px;font-size:10px;touch-action:manipulation}',
+      '#m55-diag-sum{padding:7px 8px;font-size:10px;color:#c3ccd5;border-bottom:1px solid #30363d}',
+      '#m55-diag-log{padding:8px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;flex:1;min-height:0;max-height:none}',
+      '@media (orientation:portrait){#m55-diag-root.open{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:auto;width:auto;height:min(32dvh,260px)}}',
       '</style>',
       '<div id="m55-diag-panel" role="dialog" aria-label="M55 Pocket diagnostics" aria-modal="false">',
       '<div id="m55-diag-hdr"><button type="button" data-act="probe">Refresh</button><button type="button" data-act="midi">FM-1 / MIDI</button><button type="button" data-act="copy">Copy JSON</button><button type="button" data-act="clear">Clear log</button><button type="button" data-act="close">Hide</button></div>',
@@ -3041,6 +3050,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     ui = { panel, btn, sum, log };
     btn.addEventListener('click', () => {
       state.panelOpen = !state.panelOpen; panel.classList.toggle('open', state.panelOpen);
+      root.classList.toggle('open', state.panelOpen);
+      document.documentElement.classList.toggle('m55-diag-open', state.panelOpen);
+      window.dispatchEvent(new Event('resize'));
       btn.setAttribute('aria-expanded', String(state.panelOpen)); renderPanel();
     });
     root.querySelector('#m55-diag-hdr').addEventListener('click', async e => {
@@ -3049,7 +3061,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       if (act === 'probe') { detectCapabilities(); attachFM1Link(); attachAudio(); inspectMIDI(); inspectAudio(); pushEvent('diag', 'manual_refresh', {}); }
       else if (act === 'midi') { const b = document.querySelector('#btn-midi'); if (b) b.click(); }
       else if (act === 'clear') { state.events = []; state.counts = { total: 0, errors: 0, midiIn: 0, midiOut: 0, audio: 0, lifecycle: 0 }; renderPanel(); }
-      else if (act === 'close') { state.panelOpen = false; panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+      else if (act === 'close') {
+        state.panelOpen = false; panel.classList.remove('open'); root.classList.remove('open');
+        document.documentElement.classList.remove('m55-diag-open');
+        window.dispatchEvent(new Event('resize'));
+        btn.setAttribute('aria-expanded', 'false');
+      }
       else if (act === 'copy') {
         const txt = buildReport('M55 Pocket diagnostics');
         try {
