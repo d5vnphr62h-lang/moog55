@@ -89,6 +89,8 @@ def main() -> int:
         if not isinstance(raw, list):
             schema_errors.append(f"gate.{field} must be a JSON array")
             return []
+        if not raw:
+            schema_errors.append(f"gate.{field} must not be empty")
         values: list[str] = []
         seen: set[str] = set()
         for index, item in enumerate(raw):
@@ -215,7 +217,7 @@ def main() -> int:
     )
     missing_provenance = [
         f"meta.{field}" for field in provenance_fields
-        if not isinstance(meta, dict) or not meta.get(field)
+        if not isinstance(meta, dict) or not isinstance(meta.get(field), str) or not meta.get(field).strip()
     ]
     untested.update(missing_provenance)
 
