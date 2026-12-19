@@ -43,6 +43,8 @@ const FM1LINK = require('../web/fm1link.js');
     });
     const result = await FM1LINK.connect();
     assert.strictEqual(result.ok, true, 'MIDI access should connect');
+    assert.strictEqual(FM1LINK.state.rxCount, 0, 'RX counter starts at zero');
+    assert.strictEqual(FM1LINK.state.txCount, 0, 'TX counter starts at zero');
     assert.strictEqual(FM1LINK.state.ports.length, 1, 'initial input scan');
     assert.strictEqual(FM1LINK.state.outs.length, 2, 'initial output scan');
     assert.strictEqual(FM1LINK.state.outs[0].fm1, true, 'FM-1 output should be classified');
@@ -61,11 +63,14 @@ const FM1LINK = require('../web/fm1link.js');
     // Web MIDI delivers Uint8Array data; MIDI-learn must accept it through the real input callback.
     FM1LINK.learn('k1');
     inputA.onmidimessage({ data: new Uint8Array([0xb0, 74, 65]) });
+    assert.strictEqual(FM1LINK.state.rxCount, 1, 'every received MIDI message increments RX once');
     assert.strictEqual(FM1LINK.state.cfg.learned[0].name, 'k1', 'learned control should be stored');
     inputA.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) });
     assert(FM1LINK.state.log.some(line => line.includes('FM-1 &lt;sv')), 'monitor log must not reintroduce raw port markup');
 
+    const txBefore = FM1LINK.state.txCount;
     assert.strictEqual(FM1LINK.noteOn(1, 60, 100, true), 1, 'test note should target one FM-1 output');
+    assert.strictEqual(FM1LINK.state.txCount, txBefore + 1, 'successful output increments TX once per destination');
     assert.deepStrictEqual(sent, [['fm1', [0x90, 60, 100]]], 'test note must not reach unrelated MIDI outputs');
 
     // A device appearing after permission grant must be visible after statechange.
