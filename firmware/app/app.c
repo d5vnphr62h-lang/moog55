@@ -67,6 +67,11 @@ static uint8_t arp_order[NKEYS], arp_latched[NKEYS], arp_step_index, arp_gate_ac
 static uint32_t arp_next_tick, arp_gate_off_tick, arp_rng = 0x55A17EEDu;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
+/* Connection snapshots are main-loop-owned. USB's platform generation changes
+ * on a new host link; BLE exposes independent host/device link states. */
+static uint32_t midi_usb_link_seen;
+static uint8_t midi_ble_host_linked;
+static uint8_t midi_ble_device_ready;
 static uint8_t key_note[NKEYS];
 static uint8_t key_velocity[NKEYS];
 static int32_t last_note = -1;
@@ -1259,6 +1264,36 @@ static void midi_release_source(uint8_t source)
     }
 }
 
+static void midi_release_source_range(uint8_t first_source, uint8_t count)
+{
+    uint8_t i;
+    for (i = 0; i < count; ++i)
+        midi_release_source((uint8_t)(first_source + i));
+}
+
+/* Called from the main loop, never from an ISR. USB's generation counter
+ * identifies a new connection (not the instant of physical detach), so stale
+ * USB ownership is cleared no later than reconnect. BLE has explicit link
+ * state and is released on the observed falling edge. */
+static void midi_monitor_links(void)
+{
+    const uint32_t usb_link = plat_midi_out_link();
+    const uint8_t ble_host = (uint8_t)(plat_ble_linked() != 0);
+    const uint8_t ble_device = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
+
+    if (usb_link != midi_usb_link_seen) {
+        midi_release_source_range(0u, 16u);
+        midi_usb_link_seen = usb_link;
+    }
+    if (midi_ble_host_linked && !ble_host)
+        midi_release_source_range(16u, 16u);
+    if (midi_ble_device_ready && !ble_device)
+        midi_release_source_range(32u, 16u);
+
+    midi_ble_host_linked = ble_host;
+    midi_ble_device_ready = ble_device;
+}
+
 /* Absolute M55 parameter map on MIDI channel 16 (status nibble 0xF).
  * Values are normalized 0..127. All writes stay in the main loop and are
  * coalesced through the existing bounded SPSC patch queue before audio render. */
@@ -1380,6 +1415,9 @@ void app_init(void)
     (void)m55_factory_aux_get(M55_INIT_PATCH_INDEX, &base_aux);
     ui_aux = base_aux;
     settings_load();
+    midi_usb_link_seen = plat_midi_out_link();
+    midi_ble_host_linked = (uint8_t)(plat_ble_linked() != 0);
+    midi_ble_device_ready = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
     select_preset(preset_index, 1);
 }
 
@@ -1454,6 +1492,7 @@ void app_input_only(void)
     int32_t turns;
 
     touch_poll();
+    midi_monitor_links();
     midi_input();
     keys = touch_keys();
     buttons = plat_buttons();
