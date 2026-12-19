@@ -80,6 +80,8 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.sendKeyLed(27, true, 16), 0, 'key LED index is bounded to 0..26');
   L.state.cfg.profile = 'remotefm1'; assert.strictEqual(L.sendKeyLed(0, true, 16), 0, 'stock V16 key LED messages are blocked in RemoteFM1 mode'); L.state.cfg.profile = 'stock';
   got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100, true), 1); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
+  got.length = 0; assert.strictEqual(L.noteOn(1, 65, 90, false, 'out-iac'), 1); assert.strictEqual(L.noteOff(1, 65, false, 'out-iac'), 1);
+  assert.deepStrictEqual(got, [['iac', [0x90, 65, 90]], ['iac', [0x80, 65, 0]]], 'generic MIDI OUT can target a selected non-FM-1 port');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
@@ -99,12 +101,30 @@ t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks
   assert.strictEqual(L.state.outs[0].name, hostile, 'output label is retained as raw data');
   const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(ui.includes('FM1LINK.escapeHTML(p.name)'), 'input option label is escaped at its HTML sink');
-  assert(ui.includes('FM1LINK.escapeHTML(o.name)'), 'output summary label is escaped at its HTML sink');
+  assert(ui.includes("options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang')") && ui.includes('FM1LINK.escapeHTML(p.name)'), 'output dropdown labels are escaped at their HTML sink');
   assert(ui.includes('FM1LINK.escapeHTML(p.hint)') && ui.includes('FM1LINK.escapeHTML(p.state)'), 'all dynamic option label fields are escaped');
   L.state.access = null; L.state.ports = []; L.state.outs = [];
+  L.state.cfg.inputId = ''; L.state.cfg.outputId = '';
 });
 
 
+t('iOS fallback points to MIDIWeb Browser and requires runtime Web MIDI detection', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('MIDIWeb Browser'), 'iOS guidance names the Apple WebMIDI browser');
+  assert(ui.includes('https://apps.apple.com/gb/app/midiweb-browser/id6757226617'), 'iOS guidance links the MIDIWeb Browser app');
+  assert(ui.includes('https://midiweb.app'), 'iOS guidance links the MIDIWeb project');
+  const link = require('fs').readFileSync(require.resolve('../web/fm1link.js'), 'utf8');
+  assert(ui.includes('FM1LINK.midiEnvironment'), 'UI renders runtime capability diagnostics');
+  assert(link.includes('navigator.requestMIDIAccess'), 'MIDI permission is requested only when the runtime exposes Web MIDI');
+});
+t('webplayer MIDI OUT targets the selected generic MIDI output, not only a named FM-1', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('function selectedOutputId()'), 'generic selected output resolver exists');
+  assert(ui.includes('FM1LINK.noteOn(channel, n, v, false, outputId)'), 'sequencer MIDI OUT supports a selected generic MIDI destination');
+  assert(ui.includes('FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, false, e.midiOutPortId)'), 'virtual keyboard MIDI OUT supports a selected generic MIDI destination');
+  assert(ui.includes('MIDI I/O · FM-1 LINK'), 'diagnostics expose MIDI I/O status');
+  assert(ui.includes('mon-collapse'), 'diagnostics panel can be collapsed to keep the keyboard visible');
+});
 t('platform hints identify iOS/iPadOS and browser family without asserting the rendering engine', () => {
   assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148', 5),
     { os: 'ios', browser: 'chrome-ios', engine: 'unknown' });
@@ -112,6 +132,84 @@ t('platform hints identify iOS/iPadOS and browser family without asserting the r
     { os: 'ios', browser: 'safari-ios', engine: 'unknown' }, 'iPad desktop-class UA is identified through touch points');
   assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36', 5),
     { os: 'android', browser: 'chrome-android', engine: 'unknown' });
+});
+t('MIDI environment distinguishes secure context, Web MIDI API and Permissions Policy', () => {
+  const android = { userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36', maxTouchPoints: 5, isSecureContext: true, requestMIDIAccess() {} };
+  const ok = L.midiEnvironment(android);
+  assert.strictEqual(ok.reason, null); assert.strictEqual(ok.hasWebMidi, true); assert.strictEqual(ok.secureContext, true);
+  assert.strictEqual(L.midiEnvironment(Object.assign({}, android, { isSecureContext: false })).reason, 'insecure');
+  assert.strictEqual(L.midiEnvironment(Object.assign({}, android, { permissionsPolicy: { allowsFeature: () => false } })).reason, 'policy');
+  const ios = L.midiEnvironment({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148', isSecureContext: true });
+  assert.strictEqual(ios.reason, 'ios');
+});
+t('default MIDI port selection prefers one FM-1 port and otherwise only auto-selects a single device', () => {
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: false, state: 'connected' }, { id: 'b', fm1: true, state: 'connected' }]), 'b');
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: false, state: 'connected' }]), 'a');
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: false, state: 'connected' }, { id: 'b', fm1: false, state: 'connected' }]), '');
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: true, state: 'disconnected' }]), '');
+});
+t('Android and desktop Chrome remain the primary browser-family targets', () => {
+  assert.strictEqual(L.platformInfo('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36', 5).browser, 'chrome-android');
+  assert.strictEqual(L.platformInfo('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36', 0).browser, 'chrome');
+});
+
+
+
+t('visible connection HUD separates audio from MIDI and exposes MIDI traffic counters', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8');
+  const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  const link = fs.readFileSync(require.resolve('../web/fm1link.js'), 'utf8');
+  assert(html.includes('id="audio-status"') && html.includes('id="midi-status"'), 'audio and MIDI have separate persistent status labels');
+  assert(html.includes('MIDI VERBINDEN'), 'the connection action is clearly labelled');
+  assert(html.includes('id="btn-audio-resume"') && ui.includes("$('#btn-audio-resume').addEventListener('click'") && ui.includes('resumeButton.hidden'), 'suspended iOS/Android audio has a user-gesture resume control');
+  assert(css.includes('.hud-btn[hidden]'), 'the resume control remains hidden until audio is interrupted');
+  assert(ui.includes('function updateConnectionStatus()'), 'connection status has one update path');
+  assert(ui.includes('audioStatus.textContent') && ui.includes('midiStatus.textContent'), 'audio and MIDI status are updated independently');
+  assert(ui.includes('RX ' + "' + L.rxCount") && ui.includes('TX ' + "' + L.txCount"), 'diagnostics render RX/TX counters');
+  assert(link.includes('L.rxCount++') && link.includes('L.txCount += n'), 'MIDI input and successful output messages are counted');
+  assert(css.includes('#midi-status') && css.includes('#audio-status') && css.includes('opacity: 1'), 'the connection HUD remains legible without hover');
+});
+
+
+t('event log stores timestamped categories and enforces a bounded buffer', () => {
+  L.state.clearEventLog(); L.state.logEvent('IN', '90 3c 64');
+  assert.strictEqual(L.state.events.length, 1); assert.strictEqual(L.state.events[0].category, 'IN');
+  assert(!Number.isNaN(Date.parse(L.state.events[0].at)), 'timestamp is ISO-compatible');
+  for (let i = 0; i < 510; i++) L.state.logEvent('APP', 'event ' + i);
+  assert.strictEqual(L.state.events.length, 500); assert.strictEqual(L.state.droppedEvents, 11);
+  L.state.clearEventLog(); assert.strictEqual(L.state.events.length, 0);
+});
+t('event console markup and UI expose filtering and full-session copy', () => {
+  const fs = require('fs'); const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8'); const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(html.includes('id="event-console"') && html.includes('id="event-lines"'));
+  assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
+  assert(css.includes('.event-console.collapsed'));
+  assert(css.includes('top: max(64px') && css.includes('bottom: auto'), 'event console is kept above the keyboard and respects the iOS safe area'); assert(ui.includes('navigator.clipboard.writeText(payload)'));
+  assert(ui.includes('event-copy-fallback') && ui.includes('SELECTEER LOG'), 'iOS fallback leaves a selectable textarea when programmatic copy is unavailable');
+  assert(ui.includes('M55 Pocket WebPlayer session log') && ui.includes('selectedInput=') && ui.includes('audio='), 'copied session log includes browser, MIDI-port and audio context metadata');
+  assert(ui.includes("header + '\\n' +") && ui.includes("].join('\\n')"), 'diagnostic export header and event rows are newline-delimited');
+  assert(ui.includes('FM1LINK.state.events || []'), 'copy uses the full unfiltered event buffer');
+  assert(ui.includes(".join('\\n')"), 'event display and copied log use actual newline separators');
+  assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
+  assert(ui.includes('function logEvent(category, detail)') && ui.includes('drawEventConsole(); }'), 'application events refresh the visible console immediately');
+  assert(ui.includes("if (eventConsole.classList.contains('collapsed')) return;"), 'collapsed console avoids rebuilding its event rows on every input');
+  assert(ui.includes('AudioContext status') && ui.includes('processorerror'), 'audio lifecycle and worklet failures are recorded');
+  assert(ui.includes("logEvent('APP', 'PATCH geladen") && ui.includes("logEvent('APP', 'TRANSPORT "), 'patch and transport actions are logged');
+  assert(ui.includes(".join('\\n')"), 'event rows use real newline characters');
+  assert(ui.includes("logEvent('APP', 'MASTER "), 'master control changes are logged');
+});
+
+t('stock profile warns once when RemoteFM1-compatible panel traffic appears on channel 15', () => {
+  L.state.cfg.profile = 'stock'; L.state.panelProfileHinted = false; L.state.clearEventLog();
+  L.handle([0x9E, 2, 127], 'M55 test');
+  L.handle([0xBE, 16, 65], 'M55 test');
+  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Mogelijke M55/RemoteFM1-paneldata'));
+  assert.strictEqual(hints.length, 1, 'profile hint is emitted only once per session');
+  assert(L.state.events.some(e => e.category === 'IN' && e.detail.includes('9e 02 7f')), 'raw panel input remains visible');
+  L.state.cfg.profile = 'stock';
 });
 
 console.log(`\n${pass} tests passed`);

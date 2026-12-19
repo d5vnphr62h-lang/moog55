@@ -52,6 +52,10 @@ The agreed bank is now represented in firmware: 12 protected factory slots + fou
 
 The main loop is the sole producer of the M55 event and patch queues; the audio callback is the sole consumer. Host builds use C11 atomics. The PI32v2 target uses aligned 32-bit volatile indices with compiler barriers because the target runtime does not provide the required C11 atomic helpers. This is valid only for the documented single-core arrangement; `cpu2 = false` is explicit. Do not add a second producer or enable CPU2 without replacing this queue implementation. The panic handoff uses fm1-base's interrupt lock, documented as safe inside the audio callback.
 
+## Latest shared oscillator input addition
+
+The canonical `engine-c` renderer now supports per-voice CV modulation of each 921 oscillator's pulse width through `VCO1.PW`, `VCO2.PW` and `VCO3.PW` cable destinations. Firmware builds inherit this path from `engine-c` through `sync_engine.py`; no separate firmware DSP fork or new target translation unit is introduced. Host regression coverage verifies that an LFO-to-PW cable changes the pulse waveform. A PI32v2 target package build and device-side timing measurement are still required before treating the new path as hardware-validated.
+
 ## Canonical DSP source
 
 `sync_engine.py` copies the selected `engine-c/` files into `firmware/app/dsp/` immediately before building. That directory is generated and Git-ignored. Never edit generated copies; edit the canonical `engine-c/` files instead.

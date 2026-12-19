@@ -62,7 +62,7 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   const dead = [];
   for (let s = 0; s < SRC.COUNT; s++) for (let d = 0; d < DST.COUNT; d++) {
     const ty = M.cableType(s, d); if (ty < 0) continue;
-    const base = { poly: false, wave: [2, 3, 2], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
+    const base = { poly: false, wave: [3, 3, 3], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
     const a = mk(48000, base), b = mk(48000, wc); a.setExt(0, 0.8); a.setExt(1, -0.6); b.setExt(0, 0.8); b.setExt(1, -0.6); a.noteOn(60, 100); b.noteOn(60, 100);
     const x = run(a, 6000), y = run(b, 6000); let diff = 0; for (let i = 0; i < 6000; i++) diff += (x[i] - y[i]) ** 2;
     if (Math.sqrt(diff / 6000) < 1e-6) dead.push(`${s}->${d}`);
@@ -71,6 +71,25 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   }
   console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
   assert.strictEqual(dead.length, 0);
+});
+t('CV patch cables modulate each oscillator pulse width in the JS renderer', () => {
+  const base = { poly: false, wave: [3, 3, 3], pw: [0.5, 0.5, 0.5], attack: 0.001, sustain: 1, cables: [] };
+  const mod = Object.assign({}, base, { cables: [{ src: SRC.LFO, dst: DST.VCO1_PWM, type: SIG.CV, amount: 0.8, enabled: true }] });
+  assert(M.cableCompatible(SRC.LFO, DST.VCO1_PWM, SIG.CV));
+  const a = mk(48000, base), b = mk(48000, mod); a.noteOn(60, 110); b.noteOn(60, 110);
+  const x = run(a, 1024), y = run(b, 1024); let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-6, 'LFO -> VCO1 PWM must change the rendered signal');
+});
+t('audio-rate linear FM patch cables modulate VCO3 in the JS renderer', () => {
+  const base = { poly: false, wave: [0, 0, 2], mix: [0, 0, 1], fmIndex: [1, 1, 1], attack: 0.001, sustain: 1, cables: [] };
+  const cable = { src: SRC.VCO1, dst: DST.VCO3_FM, type: SIG.AUDIO, amount: 1, enabled: true };
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO3_FM, SIG.AUDIO));
+  const a = mk(48000, base), b = mk(48000, Object.assign({}, base, { cables: [cable] }));
+  a.noteOn(60, 110); b.noteOn(60, 110);
+  const x = run(a, 4096), y = run(b, 4096); let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-6, 'VCO1 -> VCO3 linear FM must change the rendered signal');
 });
 t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
   const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
