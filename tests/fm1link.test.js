@@ -186,6 +186,9 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
   assert(css.includes('.event-console.collapsed')); assert(ui.includes('navigator.clipboard.writeText(payload)'));
   assert(ui.includes('FM1LINK.state.events || []'), 'copy uses the full unfiltered event buffer');
+  assert((ui.match(/\\.join\\('\\\\n'\\)/g) || []).length >= 2, 'event display and copied log use actual newline separators');
+  assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
+  assert(ui.includes('AudioContext status') && ui.includes('processorerror'), 'audio lifecycle and worklet failures are recorded');
 });
 
 console.log(`\n${pass} tests passed`);
