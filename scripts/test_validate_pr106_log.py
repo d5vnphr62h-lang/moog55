@@ -57,6 +57,7 @@ class ValidatorRegressionTests(unittest.TestCase):
         section, subsection, field = path.split(".")
         data[section][subsection][field] = False
         data["gate"]["blocking_items"] = [path]
+        data["gate"]["unproven_items"].remove(path)
         result = self.run_log(data)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("GATE CHECK OK -> HOLD", result.stdout)
