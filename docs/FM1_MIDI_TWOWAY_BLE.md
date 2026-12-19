@@ -166,7 +166,7 @@ The M55 firmware now emits a RemoteFM1-compatible **panel-control subset** over 
 
 - Buttons: MIDI channel 15, Note On on press and Note Off on release, IDs 0–13 in this order: OCT−, OCT+, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC.
 - Encoders: MIDI channel 15, CC16–22 in role order SELECT, ALGORITHM, PRESETS, KNOB1–4. Relative-64 values encode clockwise/counter-clockwise detents around 64.
-- MASTER: MIDI channel 15, 14-bit value split across CC7 (MSB) and CC39 (LSB); unchanged values are not retransmitted.
+- MASTER: MIDI channel 15, 14-bit value split across CC7 (MSB) and CC39 (LSB); unchanged values are not retransmitted except on a USB/BLE reconnect, when the current value is synchronized, except that the current value is resent when a USB or BLE MIDI host connects/reconnects.
 - Musical keys: unchanged ordinary channel-1 Note On/Off with the current octave transposition. The 27 keys are not repurposed as control buttons. This intentionally differs from RemoteFM1's channel-16 fixed-range key mapping, while keeping normal DAW keyboard use straightforward.
 - All panel messages are sent to the same USB/BLE destinations as the existing physical-key MIDI output. The implementation does not add MIDI thru, SysEx LED mirroring or screen-tile transport.
 
