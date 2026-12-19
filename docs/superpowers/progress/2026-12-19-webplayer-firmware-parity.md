@@ -25,7 +25,7 @@
 - Added `A.capabilities()` with feature detection for AudioContext, AudioWorklet and Web MIDI; no user-agent checks.
 - Hardened `A.start()`: synchronous gesture-path context creation/resume, explicit capability errors, cleanup on failed worklet initialization, and `A.ready` only after the graph is connected.
 - UI keeps the local keyboard usable without Web MIDI and displays an audio-only status. A suspended/closed context can be resumed/recreated from the next pointer or keyboard gesture; the current patch is recommitted.
-- Added three Playwright browser tests and made CI install pinned Playwright 1.56.0 + Chromium on Ubuntu 24.04. Desktop Chromium simulates Web MIDI absence and AudioWorklet absence; it does not emulate iOS Safari.
+- Added four Playwright browser tests and made CI install pinned Playwright 1.56.0 + Chromium on Ubuntu 24.04. Desktop Chromium simulates Web MIDI absence and AudioWorklet absence; it does not emulate iOS Safari.
 - TDD evidence: run #684 failed before implementation because `A.capabilities()` was missing; run #687 passed after implementation.
 - Validation run #687, commit `8993577a1cd38c785f8fd4d538d44735916b65ca`: standalone bundle rebuilt and diff check passed; full `tests/run_all.sh` passed; headless UI smoke ran; all 3 browser capability/lifecycle tests passed.
 - The standalone bundle was regenerated with literal-preserving replacement; a first manual generation collapsed `$$` into `$`, caught by the build diff check and corrected before the passing run.
