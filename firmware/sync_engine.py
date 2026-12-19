@@ -15,6 +15,7 @@ FILES = (
     "modules/m55_984.c",
     "modules/m55_984.h",
     "modules/m55_911.h",
+    "modules/m55_904a.h",
 )
 
 def main() -> None:
@@ -37,7 +38,15 @@ def main() -> None:
         '#include "m55_911.h"', '#include "modules/m55_911.h"'
     )
     module_dst.write_text(module_text, encoding="utf-8")
-    print(f"synchronized {len(FILES) + 1} canonical M55 DSP files from {SOURCE}")
+    module_904a_src = SOURCE / "modules" / "m55_904a.c"
+    module_904a_dst = DEST / "m55_904a.c"
+    if not module_904a_src.is_file():
+        raise SystemExit(f"missing canonical M55 DSP module: {module_904a_src}")
+    module_904a_text = module_904a_src.read_text(encoding="utf-8").replace(
+        '#include "m55_904a.h"', '#include "modules/m55_904a.h"'
+    )
+    module_904a_dst.write_text(module_904a_text, encoding="utf-8")
+    print(f"synchronized {len(FILES) + 2} canonical M55 DSP files from {SOURCE}")
 
 if __name__ == "__main__":
     main()
