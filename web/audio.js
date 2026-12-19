@@ -36,7 +36,7 @@ const A = (() => {
       try { await ctx.audioWorklet.addModule(window.M55_WORKLET_URL); }
       catch (e) { await ctx.audioWorklet.addModule('data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(window.M55_WORKLET_SRC)))); }
     } else await ctx.audioWorklet.addModule('m55-worklet.js');
-    a.node = new AudioWorkletNode(ctx, 'm55-processor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+    a.node = new AudioWorkletNode(ctx, 'm55-processor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     a.node.port.onmessage = (e) => { if (e.data && e.data.t === 'meter') a.meter = e.data; };
     const n = nodes = {};
     n.makeup = ctx.createGain(); n.makeup.gain.value = 3;
