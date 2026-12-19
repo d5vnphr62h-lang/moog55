@@ -184,7 +184,8 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8'); const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(html.includes('id="event-console"') && html.includes('id="event-lines"'));
   assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
-  assert(css.includes('.event-console.collapsed')); assert(ui.includes('navigator.clipboard.writeText(payload)'));
+  assert(css.includes('.event-console.collapsed'));
+  assert(css.includes('top: max(42px') && css.includes('bottom: auto'), 'event console is kept above the keyboard and respects the iOS safe area'); assert(ui.includes('navigator.clipboard.writeText(payload)'));
   assert(ui.includes('FM1LINK.state.events || []'), 'copy uses the full unfiltered event buffer');
   assert(ui.includes(".join('\\n')"), 'event display and copied log use actual newline separators');
   assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
