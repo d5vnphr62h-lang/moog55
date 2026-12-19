@@ -9,12 +9,14 @@ on:
       - feature/stereo-render-parity-2026-12-18
       - feature/iphone-installer-pipeline-2026-12-18
       - feature/native-dual-eg-2026-12-18
+      - feature/midiweb-ios-webmidi-bridge-2026-12-19
     paths:
       - "engine-c/**"
       - "firmware/app/**"
       - "firmware/build.sh"
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
+      - "web/**"
       - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:
