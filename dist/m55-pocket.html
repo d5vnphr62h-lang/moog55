@@ -453,17 +453,17 @@
 
 
 /* Compact session event console; collapsed by default to preserve the FM-1 keybed. */
-.event-console { position: fixed; right: 8px; top: max(42px, calc(env(safe-area-inset-top, 0px) + 38px)); bottom: auto; z-index: 36; width: min(390px, calc(100vw - 16px)); max-height: min(42vh, 320px); overflow: hidden; background: #111419f5; color: #e1e5ea; border: 1px solid #59616b; border-radius: 9px; padding: 6px 8px; font: 11px/1.4 ui-monospace, Menlo, monospace; box-shadow: 0 8px 30px #000b; touch-action: pan-y; }
+.event-console { position: fixed; right: 8px; top: max(64px, calc(env(safe-area-inset-top, 0px) + 60px)); bottom: auto; z-index: 36; width: min(390px, calc(100vw - 16px)); max-height: min(36vh, 280px); overflow: hidden; background: #111419f5; color: #e1e5ea; border: 1px solid #59616b; border-radius: 9px; padding: 6px 8px; font: 11px/1.4 ui-monospace, Menlo, monospace; box-shadow: 0 8px 30px #000b; touch-action: pan-y; }
 .event-console.collapsed { width: min(190px, calc(100vw - 16px)); max-height: none; }
 .event-console-head, .event-console-tools { display: flex; align-items: center; gap: 6px; }
 .event-console-head { min-height: 28px; } .event-console-head b { flex: 1; letter-spacing: .08em; }
 .event-console-head button, .event-console-tools button, .event-console-tools select { min-height: 28px; background: #252a30; color: #e1e5ea; border: 1px solid #59616b; border-radius: 6px; padding: 3px 7px; font: inherit; touch-action: manipulation; }
-#event-console-body { max-height: calc(min(42vh, 320px) - 42px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+#event-console-body { max-height: calc(min(36vh, 280px) - 42px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .event-console-tools { flex-wrap: wrap; padding: 4px 0; } .event-console-tools select { flex: 1; min-width: 100px; }
 #event-copy-fallback { display: block; width: 100%; min-height: 96px; margin: 6px 0; padding: 6px; background: #0b0e12; color: #e1e5ea; border: 1px solid #59616b; border-radius: 6px; font: inherit; user-select: text; -webkit-user-select: text; }
 #event-lines { margin: 4px 0; max-height: 210px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #d3dae2; user-select: text; -webkit-user-select: text; }
 #event-note { display: block; color: #9da8b4; font-size: 10px; }
-@media (max-width: 640px) { .event-console { right: 5px; top: max(42px, calc(env(safe-area-inset-top, 0px) + 38px)); width: min(340px, calc(100vw - 10px)); } .event-console.collapsed { width: min(160px, calc(100vw - 10px)); } }
+@media (max-width: 640px) { .event-console { right: 5px; top: max(64px, calc(env(safe-area-inset-top, 0px) + 60px)); width: min(340px, calc(100vw - 10px)); } .event-console.collapsed { width: min(160px, calc(100vw - 10px)); } }
 
 </style>
 </head>
