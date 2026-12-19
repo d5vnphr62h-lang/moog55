@@ -142,6 +142,25 @@ ble disconnect
 wait 120
 expect note -1
 
+# USB reconnect epoch cleanup: the host-only expectation injects epoch+1 into
+# the app's real epoch handler. It does not enable fm1-base USB-host mode and
+# does not claim to simulate an immediate physical unplug.
+midi USB 90 3C 64
+wait 30
+expect note 60
+expect usb_epoch_injected_note -1
+
+# The injected USB epoch must release only USB ownership when BLE also holds
+# the same pitch; BLE remains the final owner until its own Note Off arrives.
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 30
+expect note 60
+expect usb_epoch_injected_note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
 # A physical key and external MIDI may overlap on the same pitch.
 key 7 down 100
 wait 30
