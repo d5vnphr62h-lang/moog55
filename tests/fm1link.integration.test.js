@@ -23,7 +23,7 @@ const FM1LINK = require('../web/fm1link.js');
   try {
     Object.defineProperty(global, 'navigator', {
       configurable: true,
-      value: { userAgent: 'Node.js test', requestMIDIAccess: async () => { throw new Error('denied'); } },
+      value: { userAgent: 'Node.js test', requestMIDIAccess: async () => { const e = new Error('denied'); e.name = 'NotAllowedError'; throw e; } },
     });
     const denied = await FM1LINK.connect();
     assert.strictEqual(denied.ok, false); assert.strictEqual(denied.reason, 'denied', 'permission denial should be surfaced');
