@@ -23,15 +23,15 @@ out
 
 # Inbound M55 absolute parameter CCs use channel 16 only; values enter the
 # bounded patch snapshot queue and are consumed by the audio render thread.
-midi USB BF 14 7F
+midi USB BF 28 7F
 wait 30
 expect vcf_cutoff 18000
 expect engine_vcf_cutoff 18000
-midi USB BF 15 7F
+midi USB BF 29 7F
 wait 30
 expect vcf_resonance_pct 96
 # The same CC number on the musical-note channel and unknown CCs are ignored.
-midi USB B0 14 00
+midi USB B0 28 00
 midi USB BF 63 7F
 wait 20
 expect vcf_cutoff 18000
