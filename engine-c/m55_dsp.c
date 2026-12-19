@@ -16,48 +16,6 @@ static float wrap_phase(float x) {
     x = fmodf(x, 1.0f);
     return x < 0.0f ? x + 1.0f : x;
 }
-static float poly_blep(float t, float dt) {
-    if (!(dt > 1.0e-6f) || !isfinite(dt)) return 0.0f;
-    if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
-    if (t > 1.0f - dt) { t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }
-    return 0.0f;
-}
-/* D6: 4-sample band-limiting (cubic B-spline kernel); step height 2 like poly_blep() */
-static float blep4(float t, float dt) {
-    if (!(dt > 1.0e-6f) || dt > 0.24f) return poly_blep(t, dt);
-    float x, r;
-    if (t < 2.0f * dt) { x = t / dt; r = x < 1.0f ? -(0.5f - 2.0f * x / 3.0f + x * x * x / 3.0f - x * x * x * x / 8.0f) : -powf(2.0f - x, 4.0f) / 24.0f; }
-    else if (t > 1.0f - 2.0f * dt) { x = (t - 1.0f) / dt; r = x > -1.0f ? 0.5f + 2.0f * x / 3.0f - x * x * x / 3.0f - x * x * x * x / 8.0f : powf(x + 2.0f, 4.0f) / 24.0f; }
-    else return 0.0f;
-    return 2.0f * r;
-}
-static float blamp4(float t, float dt) { /* residual of a unit-slope kink, in samples; even in x */
-    float x;
-    if (t < 2.0f * dt) x = t / dt; else if (t > 1.0f - 2.0f * dt) x = (1.0f - t) / dt; else return 0.0f;
-    if (x < 1.0f) return 7.0f / 30.0f - x / 2.0f + x * x / 3.0f - x * x * x * x / 12.0f + x * x * x * x * x / 40.0f;
-    return 4.0f / 15.0f - 2.0f * x / 3.0f + 2.0f * x * x / 3.0f - x * x * x / 3.0f + x * x * x * x / 12.0f - x * x * x * x * x / 120.0f;
-}
-static float oscillator(float phase, float dt, m55_wave_t wave, float pulse_width, bool hq) {
-    const float p = wrap_phase(phase);
-    const float d = clamp_finite(dt, 0.0f, 0.49f, 0.0f);
-    const float pw = clamp_finite(pulse_width, 0.05f, 0.95f, 0.5f);
-    switch (wave) {
-        case M55_WAVE_SINE: return sinf(2.0f * (float)M_PI * p);
-        case M55_WAVE_TRIANGLE: {
-            float y = 1.0f - 4.0f * fabsf(p - 0.5f);
-            if (hq && d > 1.0e-6f && d <= 0.24f) y += 8.0f * d * (blamp4(p, d) - blamp4(wrap_phase(p + 0.5f), d));
-            return y;
-        }
-        case M55_WAVE_SAW: return clamp_finite(2.0f * p - 1.0f - (hq ? blep4(p, d) : poly_blep(p, d)), -1.25f, 1.25f, 0.0f);
-        case M55_WAVE_RECT: {
-            float y = p < pw ? 1.0f : -1.0f;
-            y += hq ? blep4(p, d) : poly_blep(p, d);
-            y -= hq ? blep4(wrap_phase(p + 1.0f - pw), d) : poly_blep(wrap_phase(p + 1.0f - pw), d);
-            return clamp_finite(y, -1.25f, 1.25f, 0.0f);
-        }
-        default: return 0.0f;
-    }
-}
 static uint32_t random_u32(uint32_t *state) {
     uint32_t x = *state ? *state : 0x55921A04u;
     x ^= x << 13; x ^= x >> 17; x ^= x << 5; *state = x; return x;
@@ -500,7 +458,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 float frequency = m55_note_to_freq_1v_oct(v->pitch + e->bend, p->octave_shift, p->vco_fine_cents[osc_index], cv[osc_index] + pm, p->vco_base_hz[osc_index]);
                 frequency = clamp_finite(frequency + fm[osc_index], 0.01f, 0.45f * fs, 440.0f);
                 const float phase_step = frequency / fs;
-                const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], p->vco_pw[osc_index], e->calibrated);
+                const float sample = m55_921_process(v->phase[osc_index], phase_step, (uint8_t)p->vco_wave[osc_index], p->vco_pw[osc_index], e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
                 v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
                 /* 984 input is assembled from the oscillator taps below. */
