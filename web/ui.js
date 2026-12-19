@@ -226,10 +226,10 @@
       if (ki >= 0) { const d = knobDesc(ki); if (d) turnK(ki, (d.kind === 'int' || d.kind === 'enum') ? (-dy / 18) / Math.max(1, d.max - d.min) : -dy * 0.006); return; }
       accPx += -dy; while (Math.abs(accPx) >= 14) { const dir = accPx > 0 ? 1 : -1; accPx -= dir * 14; encStep(name, dir); }
     });
-    const end = () => { last = null; }; cap.addEventListener('pointerup', end); cap.addEventListener('pointercancel', end);
+    const end = () => { if (last && name === 'master') logEvent('APP', 'MASTER ' + Math.round(A.masterPot * 100) + '%'); last = null; }; cap.addEventListener('pointerup', end); cap.addEventListener('pointercancel', end);
     cap.addEventListener('wheel', (e) => {
       e.preventDefault(); const dir = e.deltaY < 0 ? 1 : -1, ki = ['k1', 'k2', 'k3', 'k4'].indexOf(name);
-      if (name === 'master') A.setMaster(clamp(A.masterPot + dir * 0.03, 0, 1));
+      if (name === 'master') { A.setMaster(clamp(A.masterPot + dir * 0.03, 0, 1)); logEvent('APP', 'MASTER ' + Math.round(A.masterPot * 100) + '%'); }
       else if (ki >= 0) { const d = knobDesc(ki); if (d) turnK(ki, dir * stepsFor(d)); } else encStep(name, dir);
     }, { passive: false });
   });
@@ -275,6 +275,7 @@
     $('#event-lines').textContent = shown.length ? shown.slice(-180).map(e => '[' + new Date(e.at).toLocaleTimeString() + '] [' + e.category + '] ' + e.detail).join('\n') : 'Geen events voor deze filter.';
     $('#event-note').textContent = (FM1LINK.state.droppedEvents ? FM1LINK.state.droppedEvents + ' oudere regels verwijderd · ' : '') + 'Maximaal 500 regels · kopiëren neemt alle categorieën mee.';
   }
+  function logEvent(category, detail) { FM1LINK.state.logEvent(category, detail); drawEventConsole(); }
   $('#event-toggle').addEventListener('click', () => { const open = eventConsole.classList.toggle('collapsed') === false; $('#event-console-body').hidden = !open; $('#event-toggle').textContent = open ? 'MIN' : 'OPEN'; $('#event-toggle').setAttribute('aria-expanded', String(open)); });
   $('#event-filter').addEventListener('change', e => { eventFilter = e.target.value; drawEventConsole(); });
   $('#event-clear').addEventListener('click', () => { FM1LINK.state.clearEventLog(); drawEventConsole(); });
@@ -460,7 +461,7 @@
       else if (ev.name) { const n = Math.min(3, Math.abs(ev.delta)); for (let i = 0; i < n; i++) encStep(ev.name, Math.sign(ev.delta)); }
       return;
     }
-    if (ev.type === 'master') { A.setMaster(ev.value); return; }
+    if (ev.type === 'master') { A.setMaster(ev.value); logEvent('APP', 'MASTER ' + Math.round(ev.value * 100) + '%'); return; }
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
