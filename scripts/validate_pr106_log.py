@@ -108,7 +108,6 @@ def main() -> int:
 
     failures: set[str] = set()
     untested: set[str] = set()
-    warnings: list[str] = []
     errors: list[str] = []
 
     # Positive requirements: true = proven conformant, false = tested failure.
@@ -214,6 +213,13 @@ def main() -> int:
     ]
     untested.update(missing_provenance)
 
+    if not isinstance(meta, dict):
+        errors.append("meta must be a JSON object")
+    elif not meta.get("baseline_firmware", "").startswith("stock-V16"):
+        errors.append("meta.baseline_firmware must identify stock V16")
+    elif args.mode == "integrated" and not meta.get("implementation_firmware", "").startswith("M55"):
+        errors.append("meta.implementation_firmware must identify the M55 build under test")
+
     expected_verdict = (
         "HOLD" if failures or untested else "CONDITIONAL_PASS"
     )
@@ -238,15 +244,30 @@ def main() -> int:
             f"gate.verdict is {actual_verdict!r}; expected {expected_verdict!r}"
         )
 
+    recorded_unproven = gate.get("unproven_items", [])
+    if not isinstance(recorded_unproven, list):
+        errors.append("gate.unproven_items must be a JSON array")
+        recorded_unproven = []
+    # In V16 mode, ignore M55-only unproven entries already present in the
+    # integrated template; compare only baseline entries and required provenance.
+    relevant_recorded = {
+        item for item in recorded_unproven
+        if isinstance(item, str) and (
+            in_scope(item, args.mode) or item.startswith("meta.baseline_")
+        )
+    }
+    missing_unproven = untested - relevant_recorded
+    stale_unproven = relevant_recorded - untested
+    if missing_unproven:
+        errors.append("missing gate.unproven_items: " + ", ".join(sorted(missing_unproven)))
+    if stale_unproven:
+        errors.append("stale gate.unproven_items: " + ", ".join(sorted(stale_unproven)))
+
     print(f"MODE: {args.mode}")
     print(f"FAILURES / VETOES ({len(failures)}): {sorted(failures)}")
     print(f"UNTESTED / NULL ({len(untested)}): {len(untested)}")
     for item in sorted(untested):
         print(f"  - {item}")
-    if warnings:
-        print("WARNINGS:")
-        for warning in warnings:
-            print(f"  - {warning}")
     if errors:
         print("GATE CHECK FAILED:")
         for error in errors:
