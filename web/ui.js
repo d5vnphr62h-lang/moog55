@@ -310,9 +310,13 @@
       if (typeof audioStatusContext.addEventListener === 'function') audioStatusContext.addEventListener('statechange', updateConnectionStatus);
     }
     if (audioStatusContext && audioStatusContext.state !== lastLoggedAudioState) { lastLoggedAudioState = audioStatusContext.state; FM1LINK.state.logEvent('AUDIO', 'AudioContext status · ' + lastLoggedAudioState); }
-    const audioRunning = !!(S.started && A.ctx && A.ctx.state === 'running');
-    audioStatus.textContent = audioRunning ? 'AUDIO: ACTIEF' : 'AUDIO: UIT';
-    audioStatus.dataset.state = audioRunning ? 'active' : 'idle';
+    const audioState = audioStatusContext ? audioStatusContext.state : 'idle';
+    const audioRunning = !!(S.started && A.ctx && audioState === 'running');
+    const audioPaused = audioState === 'suspended' || audioState === 'interrupted';
+    audioStatus.textContent = audioRunning ? 'AUDIO: ACTIEF' : audioPaused ? 'AUDIO: GEPAUZEERD' : audioState === 'closed' ? 'AUDIO: GESLOTEN' : 'AUDIO: UIT';
+    audioStatus.dataset.state = audioRunning ? 'active' : audioPaused ? 'paused' : 'idle';
+    const resumeButton = $('#btn-audio-resume');
+    if (resumeButton) resumeButton.hidden = !(S.started && A.ctx && audioPaused);
     const L = FM1LINK.state;
     const inputs = L.ports.filter(p => p.state !== 'disconnected').length;
     const outputs = (L.outs || []).filter(p => p.state !== 'disconnected').length;
@@ -483,6 +487,12 @@
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
   };
   updateConnectionStatus();
+  $('#btn-audio-resume').addEventListener('click', async () => {
+    const ctx = A.ctx; if (!ctx || ctx.state === 'closed') return;
+    try { await ctx.resume(); if (ctx.state === 'running') logEvent('AUDIO', 'AudioContext hervat via gebruikersactie'); else logEvent('ERROR', 'AudioContext resume eindigde in status ' + ctx.state); }
+    catch (e) { logEvent('ERROR', 'AudioContext hervatten mislukt · ' + (e && e.message ? e.message : String(e))); }
+    updateConnectionStatus();
+  });
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');
     button.disabled = true;
