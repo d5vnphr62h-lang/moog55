@@ -46,3 +46,8 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 - Phase accumulation remains voice-owned in the engine; the 921 module is a deterministic sample kernel with no hidden/global state.
 - The engine routes all three oscillator voices through this module. This is a code extraction and architectural boundary, not a claim of full discrete-component 921A/921B circuit emulation.
 - The standalone tests cover waveform range, finite handling, phase wrapping, pulse-width response, and both legacy/high-quality correction modes.
+
+
+## CV pulse-width modulation (921 VCO inputs)
+
+The native engine accepts CV patch cables to `M55_DST_VCO1_PWM`, `M55_DST_VCO2_PWM` and `M55_DST_VCO3_PWM`. The normalized cable signal is scaled by 0.45 and summed with the oscillator's base pulse width, then clamped to 5–95% before the 921 waveform kernel. This is a per-voice modulation path and uses the same cable source semantics as the existing 1V/oct and linear-FM inputs. The numeric IDs of the existing destinations are preserved; PWM destinations are appended to the enum. The JS AudioWorklet implements the same scaling and clamp, and the firmware receives the canonical C implementation through `firmware/sync_engine.py`.
