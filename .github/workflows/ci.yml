@@ -2,7 +2,7 @@ name: M55 host validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/diag-dock-keeps-fm1-visible-2026-12-19]
   pull_request:
     branches: [main]
 
