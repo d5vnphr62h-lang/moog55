@@ -239,7 +239,7 @@ static int32_t read_panel_encoder(int role)
 {
     int32_t turns = plat_enc(role);
     int32_t remaining = turns;
-    /* RemoteFM1 relative-64 carries at most 63 detents per packet. Preserve
+    /* M55 relative-64 panel values carry at most 63 detents per packet. Preserve
      * the complete UI delta by splitting larger accumulated turns into packets. */
     while (remaining > 63) {
         const uint32_t packet = 0x0Bu | (0xBEu << 8)
