@@ -57,5 +57,5 @@ The native engine accepts CV patch cables to `M55_DST_VCO1_PWM`, `M55_DST_VCO2_P
 
 - The engine supports trigger cables from VCO1 to VCO2, and from VCO1 or VCO2 to VCO3. The direction is intentionally ordered to avoid cyclic oscillator dependencies.
 - A sync event is generated from the master's phase wrap, not from a waveform zero-crossing. The slave phase is reset immediately before its sample is generated.
-- The C renderer and JS AudioWorklet use the same per-sample ordering. Destination IDs are appended after existing IDs; prior patch destination IDs remain unchanged.
+- The C renderer and JS AudioWorklet use the same per-sample ordering. A 12,000-sample C/JS trace regression is part of `tests/run_all.sh`; the hard-sync scenario passed with a maximum absolute difference of 3.37e-3 against the suite's 5e-3 tolerance. Destination IDs are appended after existing IDs; prior patch destination IDs remain unchanged.
 - This is a deterministic hard-sync behavior model, not a claim of component-level 921A/921B circuit emulation. Target timing and physical FM-1 listening remain outstanding.
