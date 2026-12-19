@@ -1945,6 +1945,32 @@ int app_expect(const char *what, int *got)
         *got = (int)(engine.current_patch.vcf_cutoff_hz + 0.5f);
     else if (!strcmp(what, "vcf_resonance_pct"))
         *got = (int)(ui_patch.vcf_resonance * 100.0f + 0.5f);
+    else if (!strcmp(what, "vca_gain_pct"))
+        *got = (int)(ui_patch.vca_base_gain * 100.0f + 0.5f);
+    else if (!strcmp(what, "lfo_rate_centi_hz"))
+        *got = (int)(ui_patch.lfo_rate_hz * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco1_hz"))
+        *got = (int)(ui_patch.vco_base_hz[0] + 0.5f);
+    else if (!strcmp(what, "vco2_hz"))
+        *got = (int)(ui_patch.vco_base_hz[1] + 0.5f);
+    else if (!strcmp(what, "vco3_hz"))
+        *got = (int)(ui_patch.vco_base_hz[2] + 0.5f);
+    else if (!strcmp(what, "master_gain_pct"))
+        *got = (int)(ui_patch.master_gain * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco1_pw_pct"))
+        *got = (int)(ui_patch.vco_pw[0] * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco2_pw_pct"))
+        *got = (int)(ui_patch.vco_pw[1] * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco3_pw_pct"))
+        *got = (int)(ui_patch.vco_pw[2] * 100.0f + 0.5f);
+    else if (!strcmp(what, "noise_mix_pct"))
+        *got = (int)(ui_patch.noise_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "mix1_pct"))
+        *got = (int)(ui_patch.mix[0] * 100.0f + 0.5f);
+    else if (!strcmp(what, "mix2_pct"))
+        *got = (int)(ui_patch.mix[1] * 100.0f + 0.5f);
+    else if (!strcmp(what, "mix3_pct"))
+        *got = (int)(ui_patch.mix[2] * 100.0f + 0.5f);
     else if (!strcmp(what, "drive"))
         *got = (int)(ui_aux.fx.drive * 100.0f + 0.5f);
     else if (!strcmp(what, "fx_drive"))
