@@ -9,6 +9,7 @@ Bijgeschreven zodat een volgende sessie (of een andere AI) weet wat al gedaan en
 | #78 stereo | `6f9fc69` | 🟢 exit 0 | pan: één kanaal 1,5x aan de uiteinden (headroom); monopad niet bit-identiek |
 | #80 dubbele 911 parity | `229584d` | 🟢 exit 0 | maxA 1,081e-7, maxB 6,081e-8, RMS 1,048e-8 over 480000 samples/EG; 0 samples > 5e-5 |
 | #81 dubbele EG in firmware | `8c37c8c` | 🟢 **exit 1** | linkfout `m55_911_init` ontbreekt: `engine-c/run_sanitizers.sh` r. 7 (TSAN) en `tests/run_all.sh` r. 28, 29, 31, 33 missen `modules/m55_911.c`. Alleen r. 7 lokaal gepatcht: niet genoeg; niets gepusht. Schema-3-migratie in `user_patches.c` alleen gelezen. |
+**Update 2026-12-19 avond:** #81 kop `5562134` 🟢 exit 0, console_errors [] (linkfout verholpen door `720433c`); mijn exit 1 gold alleen voor `8c37c8c`. Update-comment op #81 geplaatst.
 Niet gedaan: #79, #72, #75 (PR #74 hieronder).
 
 ## Issue #73
