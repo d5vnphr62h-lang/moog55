@@ -26,7 +26,7 @@ jobs:
       - name: Build pinned fm1-base host simulator
         run: sh firmware/build.sh --host
       - name: Run canonical engine C regression suite
-        run: sh engine-c/build_and_test.sh
+        run: (cd engine-c && sh build_and_test.sh)
 
       - name: Run M55 firmware acceptance script
         run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
