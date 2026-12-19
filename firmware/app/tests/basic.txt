@@ -16,9 +16,9 @@ expect_out USB 8E 00 00
 out
 
 # MASTER is emitted as a 14-bit CC7/CC39 pair on channel 15.
-master 2048
-expect_out USB BE 07 40
-expect_out USB BE 27 00
+master 4096
+expect_out USB BE 07 7F
+expect_out USB BE 27 7F
 out
 
 # Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
