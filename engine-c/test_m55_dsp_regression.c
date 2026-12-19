@@ -514,10 +514,21 @@ static void test_event_queue_overflow(void) {
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
     assert(!m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
     assert(m55_engine_get_dropped_events(&e)==1);
-    render(&e,1); /* audio consumer drains all queued events */
+    render(&e,1); /* audio consumer drains queued events */
     assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
     render(&e,1);
     assert(m55_engine_get_dropped_events(&e)==1);
+
+    /* Non-critical Note On cannot consume the final 16 slots reserved for
+     * Note Off/CC123 release bursts; the critical path can use that reserve. */
+    m55_engine_t priority; m55_engine_init(&priority,48000);
+    for (unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u-M55_EVENT_QUEUE_CRITICAL_RESERVE;i++)
+        assert(m55_engine_push_event(&priority,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=(uint8_t)(i%128u),.velocity=100}));
+    assert(!m55_engine_push_event(&priority,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=60,.velocity=100}));
+    for (unsigned i=0;i<M55_EVENT_QUEUE_CRITICAL_RESERVE;i++)
+        assert(m55_engine_push_event(&priority,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=(uint8_t)(i%128u)}));
+    assert(!m55_engine_push_event(&priority,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
+    assert(m55_engine_get_dropped_events(&priority)==2u);
 }
 static void test_stereo_render_pitch_spread_and_mono_fold_down(void)
 {
