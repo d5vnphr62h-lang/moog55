@@ -109,4 +109,44 @@ t('every parameter: set(fromNorm) -> get round-trips inside range', () => {
   for (const [k, d] of Object.entries(Mo.PARAMS)) { if (k.startsWith('cable:')) continue; const s = { patch: clone(patches[0]), step: 3 };
     for (const n of [0, 0.5, 1]) { d.set(s, Mo.fromNorm(d, n)); const v = d.get(s); assert(v >= d.min - 1e-9 && v <= d.max + 1e-9, `${k} -> ${v}`); } }
 });
+
+t('dual 911 patch model exposes EG-A/EG-B pages, gates and legal patchbay routes', () => {
+  const patch = clone(patches.find(x => x.id === 'init'));
+  patch.params.envModel = 1;
+  patch.params.egA = { delay: 0.03, attack: 0.12, decay: 0.25, sustain: 0.25, release: 0.4 };
+  patch.params.egB = { delay: 0, attack: 0.005, decay: 0.02, sustain: 0.8, release: 0.05 };
+  patch.modules.push('EGA', 'EGB');
+  patch.cables.push({ from: 'EGB.OUT', to: 'VCA.CV', type: 'CV', amount: 0.2 });
+  assert.deepStrictEqual(Mo.validate(patch), []);
+  const engine = Mo.toEngine(patch);
+  assert.strictEqual(engine.envModel, 1);
+  assert.strictEqual(engine.egA.attack, 0.12);
+  assert.strictEqual(engine.egB.attack, 0.005);
+  assert(engine.cables.some(c => c.src === M.SRC.EG1 && c.dst === M.DST.VCF_CUT));
+  assert(engine.cables.some(c => c.src === M.SRC.EG2 && c.dst === M.DST.VCA));
+  const links = Mo.connections(patch, { SEQ: true, ARP: true });
+  assert(links.some(c => c.from === 'EGA.OUT' && c.to === 'VCF.CV'));
+  assert(links.some(c => c.from === 'EGB.OUT' && c.to === 'VCA.CV' && c.kind === 'normal'));
+  assert(links.some(c => c.from === 'KBD.GATE' && c.to === 'EGA.GATE'));
+  assert(links.some(c => c.from === 'KBD.GATE' && c.to === 'EGB.GATE'));
+  const active = Mo.activeModules(patch, { SEQ: true, ARP: true });
+  assert(active.includes('EGA') && active.includes('EGB'));
+  assert(Mo.pagesFor(patch, 'EGA').flat().includes('ega.delay'));
+  assert(Mo.pagesFor(patch, 'EGB').flat().includes('egb.release'));
+});
+
+t('dual 911 model and contour controls activate dual mode; legacy ADSR controls return to ADSR', () => {
+  const patch = clone(patches.find(x => x.id === 'init'));
+  const state = { patch, step: 0 };
+  Mo.PARAMS['eg.model'].set(state, 1);
+  Mo.PARAMS['ega.delay'].set(state, 0.15);
+  Mo.PARAMS['egb.attack'].set(state, 0.025);
+  assert.strictEqual(patch.params.envModel, 1);
+  assert.strictEqual(patch.params.egA.delay, 0.15);
+  assert.strictEqual(patch.params.egB.attack, 0.025);
+  Mo.PARAMS['eg.a'].set(state, 0.3);
+  assert.strictEqual(patch.params.envModel, 0);
+  assert.strictEqual(patch.params.attack, 0.3);
+});
+
 console.log(`\n${pass} tests passed`);
