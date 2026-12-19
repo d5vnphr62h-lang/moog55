@@ -14,7 +14,7 @@
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
-  const L = { rxCount: 0, txCount: 0, events: [], droppedEvents: 0, cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
+  const L = { rxCount: 0, txCount: 0, events: [], droppedEvents: 0, cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, panelProfileHinted: false, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
   L.logEvent = (category, detail) => { const entry = { at: new Date().toISOString(), category: String(category || 'APP'), detail: String(detail == null ? '' : detail) }; L.events.push(entry); if (L.events.length > 500) { L.events.shift(); L.droppedEvents++; } return entry; };
   L.clearEventLog = () => { L.events.length = 0; L.droppedEvents = 0; };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
@@ -108,6 +108,11 @@ const FM1LINK = (() => {
     L.rxCount++;
     const rawBytes = Array.from(d).map(x => x.toString(16).padStart(2, '0')).join(' ');
     if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + rawBytes + ' · LEARN ' + m.name); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
+    const status = Number(d && d[0]) || 0, command = status & 0xf0, channel = (status & 15) + 1, number = Number(d && d[1]) || 0;
+    if (!L.panelProfileHinted && L.cfg.profile === 'stock' && channel === 15 && ((command === 0x90 && number < BUTTONS.length) || (command === 0xb0 && number >= 16 && number <= 22))) {
+      L.panelProfileHinted = true;
+      L.logEvent('LINK', 'Mogelijke M55/RemoteFM1-paneldata op kanaal 15. Profiel staat op STOCK; kies REMOTEFM1 alleen wanneer compatibele custom M55-firmware draait. Laat STOCK staan voor stock V16.');
+    }
     const ev = decode(d);
     L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + describe(d, ev));
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
