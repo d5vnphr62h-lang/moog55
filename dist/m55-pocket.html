@@ -1916,7 +1916,8 @@ const M55TRANSPORT = (() => {
 if (typeof module !== 'undefined' && module.exports) module.exports = M55TRANSPORT;
 
 </script>
-<script>/* M55 audio: AudioContext, the worklet engine, the FX chain and the scheduling helpers.
+<script>
+/* M55 audio: AudioContext, the worklet engine, the FX chain and the scheduling helpers.
  * Chain: worklet -> make-up -> drive -> delay -> reverb -> limiter -> master -> destination
  * Chorus / phaser / SEL-reorder of the FM-1 FX page are NOT implemented in this build. */
 'use strict';
@@ -2014,7 +2015,8 @@ const A = (() => {
   return a;
 })();
 </script>
-<script>/* M55 LCD: draws the 240x240 FM-1 screen from ONE view object.
+<script>
+/* M55 LCD: draws the 240x240 FM-1 screen from ONE view object.
  * The module diagram is drawn from M55MODEL.connections(patch) - the same data the engine runs - so every cable
  * on screen is a real connection. Live values (envelope, LFO, gate, sequencer step) come from the worklet meter. */
 'use strict';
@@ -2248,7 +2250,8 @@ const LCD = (() => {
   return { draw, C };
 })();
 </script>
-<script>/* FM1LINK: connects a REAL FM-1 (USB-C or Bluetooth MIDI) to this web player as a MIDI device.
+<script>
+/* FM1LINK: connects a REAL FM-1 (USB-C or Bluetooth MIDI) to this web player as a MIDI device.
  *
  * Default profile is stock MIDI. The optional RemoteFM1 (Quixotic7/RemoteFM1) as summarised in docs/REFERENCES.md. NOT yet verified on hardware:
  *   keys     channel 16  note-on/off 53+k (k = 0..26, F3..G5)
@@ -2490,7 +2493,8 @@ const FM1LINK = (() => {
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 </script>
-<script>/* M55 Pocket UI: FM-1 front panel -> state -> (engine, LCD). No key is used as a menu: the 27 keys always play notes.
+<script>
+/* M55 Pocket UI: FM-1 front panel -> state -> (engine, LCD). No key is used as a menu: the 27 keys always play notes.
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
