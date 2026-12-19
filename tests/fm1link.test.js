@@ -171,3 +171,21 @@ t('visible connection HUD separates audio from MIDI and exposes MIDI traffic cou
 });
 
 console.log(`\n${pass} tests passed`);
+
+
+t('event log stores timestamped categories and enforces a bounded buffer', () => {
+  L.state.clearEventLog(); L.state.logEvent('IN', '90 3c 64');
+  assert.strictEqual(L.state.events.length, 1); assert.strictEqual(L.state.events[0].category, 'IN');
+  assert(!Number.isNaN(Date.parse(L.state.events[0].at)), 'timestamp is ISO-compatible');
+  for (let i = 0; i < 510; i++) L.state.logEvent('APP', 'event ' + i);
+  assert.strictEqual(L.state.events.length, 500); assert.strictEqual(L.state.droppedEvents, 11);
+  L.state.clearEventLog(); assert.strictEqual(L.state.events.length, 0);
+});
+t('event console markup and UI expose filtering and full-session copy', () => {
+  const fs = require('fs'); const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8'); const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(html.includes('id="event-console"') && html.includes('id="event-lines"'));
+  assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
+  assert(css.includes('.event-console.collapsed')); assert(ui.includes('navigator.clipboard.writeText(payload)'));
+  assert(ui.includes('FM1LINK.state.events || []'), 'copy uses the full unfiltered event buffer');
+});
