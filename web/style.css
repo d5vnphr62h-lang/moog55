@@ -417,5 +417,17 @@
 
   .charcoal-btn.lit { box-shadow: 0 0 10px var(--panel-charcoal), inset 0 0 6px #fff8; }
 
-  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; max-width: min(520px, 90vw); background: #111419ee; color: #e1e5ea; border: 1px solid #454c56; border-radius: 10px; padding: 8px 10px; font: 11px/1.4 ui-monospace, Menlo, monospace; }
-  #mon pre { margin: 6px 0 0; white-space: pre-wrap; color: #cfd5dc; } #mon select { font: inherit; max-width: 180px; background: #252a30; color: #e1e5ea; border: 1px solid #454c56; border-radius: 6px; padding: 1px 4px; } #mon small { display: block; max-width: 480px; color: #aeb6c1; } #mon button { font: inherit; background: #252a30; color: #e1e5ea; border: 1px solid #454c56; border-radius: 6px; padding: 1px 6px; }
+  #mon { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 35; width: min(520px, calc(100vw - 16px)); max-height: min(52vh, 430px); overflow: hidden; background: #111419f5; color: #e1e5ea; border: 1px solid #59616b; border-radius: 10px; padding: 8px 10px; font: 12px/1.45 ui-monospace, Menlo, monospace; box-shadow: 0 8px 30px #000b; touch-action: pan-y; }
+  #mon.collapsed { max-height: none; width: min(300px, calc(100vw - 16px)); }
+  #mon-content { max-height: calc(min(52vh, 430px) - 42px); overflow-y: auto; overscroll-behavior: contain; padding-top: 6px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  #mon.collapsed #mon-content { display: none; }
+  .mon-head { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+  .mon-head b { flex: 1; }
+  #mon .midi-capability { color: #d6dee7; line-height: 1.5; }
+  #mon pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfd5dc; }
+  #mon select { font: inherit; max-width: min(240px, 58vw); min-height: 30px; background: #252a30; color: #e1e5ea; border: 1px solid #59616b; border-radius: 6px; padding: 3px 6px; }
+  #mon small { display: block; max-width: 480px; color: #aeb6c1; }
+  #mon button { font: inherit; min-height: 30px; background: #252a30; color: #e1e5ea; border: 1px solid #59616b; border-radius: 6px; padding: 3px 8px; touch-action: manipulation; }
+  #mon button:disabled { opacity: .45; }
+  #mon a { color: #dce8f6; text-decoration: underline; }
+  #btn-midi:disabled { opacity: .55; }
