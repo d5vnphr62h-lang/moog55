@@ -105,3 +105,13 @@ GitHub Actions host validation run [#687](https://github.com/d5vnphr62h-lang/moo
   - `test_missing_audio_worklet_fails_cleanly`
   - `test_suspended_audio_context_resumes_on_next_pointer_gesture`
 - These are desktop Chromium contract tests with capability overrides. They do **not** constitute physical iPhone/Safari validation or physical FM-1 validation.
+
+
+## Post-review AudioWorklet failure validation (2026-12-19)
+
+GitHub Actions host validation run [#690](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50415700399) completed successfully on `6000a59c654f9aaf1e55ef2072ed429602be6db3`.
+
+- The fourth browser regression forces `AudioWorklet.addModule()` to reject with a DOMException (`AbortError`) and verifies cleanup plus a stable `AUDIO_WORKLET_INIT_FAILED` message.
+- The full browser set passed: audio-only without Web MIDI; missing AudioWorklet; suspended-context resume from a pointer gesture; failed worklet-module initialization and cleanup.
+- The complete host suite, headless UI smoke and standalone bundle diff check passed.
+- Physical iPhone/Safari and FM-1 validation remain not run.

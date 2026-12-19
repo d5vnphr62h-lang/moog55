@@ -80,6 +80,9 @@
 
 **Task 2 verification note (2026-12-19):** The initial RED run failed because `A.capabilities()` did not exist. The final host run #687 passed with Playwright/Chromium installed. The three browser tests include audio-only startup without Web MIDI, clean failure without AudioWorklet, and resume after a suspended context on the next pointer gesture. The standalone bundle diff check and the complete host suite passed. Physical iPhone/Safari steps remain pending.
 
+
+**Final review fix (2026-12-19):** A fresh self-review found that DOMException exposes a numeric `.code` (for example `AbortError`), so the generic `if (e && e.code)` guard could bypass the stable worklet-init error wrapper. Added `test_worklet_module_failure_cleans_up_with_stable_error`; run #689 reproduced the failure. The catch now rethrows only string codes in the `AUDIO_*` namespace. Run #690 passed all four browser regressions and the complete host suite.
+
 ### Task 3: iPhone physical validation gate
 
 **Files:**

@@ -35,3 +35,13 @@
 
 - Created `docs/IOS_WEBPLAYER_VALIDATION_2026-12-19.md` with separate Safari audio-only and optional WebMIDI routes, plus device/browser result fields.
 - No physical iPhone/Safari or FM-1 device was available to this session. Device tests are explicitly left pending; desktop Chromium results are not substituted.
+
+
+## Final self-review and follow-up fix
+
+- No independent sub-agent/reviewer tool was available in this session; performed a fresh source-level self-review of `web/audio.js`, `web/ui.js`, the browser tests, CI workflow and generated standalone bundle.
+- Found an Important error-normalization defect: DOMException's deprecated `.code` is numeric, so `if (e && e.code)` could rethrow a raw `AbortError` rather than the stable `AUDIO_WORKLET_INIT_FAILED` wrapper.
+- Added a regression that rejects `AudioWorklet.addModule()` with an `AbortError`; run #689 failed on the missing stable message as expected.
+- Fixed the guard to rethrow only string error codes prefixed `AUDIO_`. This preserves internally generated capability errors while wrapping browser DOMExceptions consistently. Cleanup leaves `A.ready === false` and `A.ctx === null`.
+- Final verification: GitHub Actions run #690, commit `6000a59c654f9aaf1e55ef2072ed429602be6db3` — success. All 4 browser regressions passed; headless UI smoke, full host suite and standalone bundle diff check passed.
+- Remaining limitation: this was a self-review, not an independent reviewer pass; physical iPhone/Safari and FM-1 validation remain pending.

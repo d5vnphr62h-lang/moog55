@@ -1,7 +1,7 @@
 # iPhone Safari / FM-1 webplayer validation protocol
 
 **Status:** NOT RUN — manual physical-device validation remains pending.  
-**Target implementation:** `feat/webplayer-firmware-parity-2026-12-19`, commit `8993577a1cd38c785f8fd4d538d44735916b65ca` (or later reviewed commit).  
+**Target implementation:** `feat/webplayer-firmware-parity-2026-12-19`, commit `6000a59c654f9aaf1e55ef2072ed429602be6db3` (or later reviewed commit).  
 **Purpose:** verify the ordinary iPhone browser audio path independently of Web MIDI.
 
 > Desktop Playwright results are not physical iPhone results. Do not mark any device test PASS until it has been run on the actual device.
