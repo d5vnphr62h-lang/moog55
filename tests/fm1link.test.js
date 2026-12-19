@@ -190,6 +190,7 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(ui.includes(".join('\\n')"), 'event display and copied log use actual newline separators');
   assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
   assert(ui.includes('function logEvent(category, detail)') && ui.includes('drawEventConsole(); }'), 'application events refresh the visible console immediately');
+  assert(ui.includes("if (eventConsole.classList.contains('collapsed')) return;"), 'collapsed console avoids rebuilding its event rows on every input');
   assert(ui.includes('AudioContext status') && ui.includes('processorerror'), 'audio lifecycle and worklet failures are recorded');
   assert(ui.includes("logEvent('APP', 'PATCH geladen") && ui.includes("logEvent('APP', 'TRANSPORT "), 'patch and transport actions are logged');
   assert(ui.includes(".join('\\n')"), 'event rows use real newline characters');
