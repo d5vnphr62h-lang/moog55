@@ -395,7 +395,7 @@
     if (!r.ok) {
       flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'GEEN WEBMIDI', 3000);
       mon.style.display = 'block'; mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' + (r.reason === 'ios'
-        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
+        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking. Voor MIDI op Apple-apparaten kun je MIDIWeb Browser proberen: <a href="https://midiweb.app" target="_blank" rel="noopener noreferrer">midiweb.app</a>. Open M55 Pocket daarin en druk opnieuw op FM-1 / MIDI. De koppeling werkt alleen als deze browseromgeving navigator.requestMIDIAccess aanbiedt; dit is nog niet op jouw iPhone getest.'
         : r.reason === 'denied' ? 'Toestemming voor MIDI is geweigerd. Sta het toe in de site-instellingen en probeer opnieuw.' : 'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge.');
       $('#mon-x').onclick = () => { mon.style.display = 'none'; }; return;
     }
