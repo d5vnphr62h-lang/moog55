@@ -187,7 +187,7 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(html.includes('id="event-console"') && html.includes('id="event-lines"'));
   assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
   assert(css.includes('.event-console.collapsed'));
-  assert(css.includes('top: max(42px') && css.includes('bottom: auto'), 'event console is kept above the keyboard and respects the iOS safe area'); assert(ui.includes('navigator.clipboard.writeText(payload)'));
+  assert(css.includes('top: max(64px') && css.includes('bottom: auto'), 'event console is kept above the keyboard and respects the iOS safe area'); assert(ui.includes('navigator.clipboard.writeText(payload)'));
   assert(ui.includes('event-copy-fallback') && ui.includes('SELECTEER LOG'), 'iOS fallback leaves a selectable textarea when programmatic copy is unavailable');
   assert(ui.includes('M55 Pocket WebPlayer session log') && ui.includes('selectedInput=') && ui.includes('audio='), 'copied session log includes browser, MIDI-port and audio context metadata');
   assert(ui.includes("header + '\\n' +") && ui.includes("].join('\\n')"), 'diagnostic export header and event rows are newline-delimited');
