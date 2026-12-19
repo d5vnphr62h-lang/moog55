@@ -1,6 +1,6 @@
 # Haalbaarheid: M55 als `.rfm1`-core in RemoteFM1 (iPhone, AUv3, GarageBand)
 
-Antwoord op issue #73. Datum 2026-12-19. Auteur: Claude (Sonnet 5.5). Alleen documentatie; geen code, geen main-wijziging.
+Onafhankelijke aanvulling op issue #73, naast `docs/REMOTE_FM1_RFM1_AUV3_FEASIBILITY.md` uit PR #74 (andere bestandsnaam om een samenvoegconflict te vermijden). De twee rapporten zijn het in de kern eens; de verschillen staan in §10. Datum 2026-12-19. Auteur: Claude (Sonnet 5.5). Alleen documentatie; geen code, geen main-wijziging.
 
 Legenda: 🟢 zelf uitgevoerd in deze sessie · 🔵 uit de bron gelezen (bestand/regel genoemd) · ❓ niet bewezen / vereist test op het apparaat. Een ❓ is geen "nee".
 
@@ -167,5 +167,12 @@ De twee routes sluiten elkaar niet uit: de **zelfde `firmware/app`** voedt beide
 **T1 + T2 + T3 op een computer** (geen iPhone, geen FM-1, geen flash): een M55-glue-trio in een fork van FM1VST bouwen, `.rfm1` genereren en met `rfm1_run` meten hoeveel × realtime de core draait. Als dat onder ~3× realtime valt, eerst `m55_math.h` (benaderde `tanhf`, voorberekende constanten) en een lager stemmenaantal, daarna pas de iPhone. Dit beantwoordt de twee grootste onzekerheden (rekentijd, buildbaarheid) zonder hardware.
 
 Wat dit rapport **niet** claimt: een gebouwd `.rfm1`, een werkende GarageBand-route, gelijktijdig USB-audio + BLE, of M55-prestaties in wasm.
+
+## 10. Verschil met het rapport in PR #74
+
+- 🟢 Gecontroleerd en juist bevonden (tegen een eigen clone): blob-SHA's van `fm1core.h` (`a7c9858…`), `RFM1-FORMAT.md` (`f70bef0…`), `proto/rfm1.h` (`0f03523…`), `rfm_app.c` (`708ac93…`), `LICENSING.md` (`4b45457…`); MPL-2.0 SPDX in `proto/rfm1.h`, `host/src/panel.c`, `host/include/rfm/panel.h`, `firmware/src/rfm_app.c`; MASTER = CC7 (MSB) + CC39 (LSB) op kanaal 15; encoders CC16+e, waarde 64+delta, max 63 per bericht; BLE-audiomodus bestaat (`docs/BLE-AUDIO.md`, 0.3.6).
+- Aanvulling hier, niet in #74: de adapter naar `fm1core_t` hoeft niet rechtstreeks op `engine-c`. `firmware/app` (fm1-base-app) + `core-glue/fm1base/` in FM1VST is al de bestaande brug (§2.3). #74 baseert zich op `main`, waar `firmware/` nog niet staat.
+- Aanvulling hier: native rekenkost 🟢 12,73 % van één hostkern (8 stemmen) naast PLAN.md's 15-25x voor wasm3 (§1 punt 4). #74 zegt terecht "niet afleiden uit ChoralRoot/FIZZ" maar geeft geen eigen M55-getal.
+- Aanvulling hier: MPL-2.0 §3.3 (Larger Work onder GPL) voor het combinatiewerk `.rfm1` (§6); geen juridisch advies.
 
 Claude-Session: https://claude.ai/code/session_01Wq7amFz137UvdFCkahi1JF
