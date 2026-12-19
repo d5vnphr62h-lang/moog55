@@ -45,3 +45,11 @@
 - Fixed the guard to rethrow only string error codes prefixed `AUDIO_`. This preserves internally generated capability errors while wrapping browser DOMExceptions consistently. Cleanup leaves `A.ready === false` and `A.ctx === null`.
 - Final verification: GitHub Actions run #690, commit `6000a59c654f9aaf1e55ef2072ed429602be6db3` — success. All 4 browser regressions passed; headless UI smoke, full host suite and standalone bundle diff check passed.
 - Remaining limitation: this was a self-review, not an independent reviewer pass; physical iPhone/Safari and FM-1 validation remain pending.
+
+
+## Follow-on FX parameter contract slice
+
+- Source audit confirmed firmware FX panel and AUX persistence limits: delay time 0.01–1.2 s; reverb decay 0.1–6.0 s. The browser editor had narrower ranges (0.05–1.0 s and 0.3–6.0 s).
+- TDD RED: commit `5c05f351dc44a07c37660eeb6c1190492946c126` added `FX editor ranges match firmware panel limits for delay time and reverb decay`. GitHub Actions run #694 failed as expected at `delay minimum must match firmware 10 ms`; the preceding patch/engine tests passed.
+- GREEN implementation updates only the two parameter descriptors in `web/model.js` and regenerates the embedded source in `dist/m55-pocket.html`. No firmware C changes; no target firmware build is required for this JS-only slice.
+- Deferred discrepancy: AUX storage accepts delay feedback through 0.95, but firmware panel editing and browser UI clamp to 0.90. Keep the public UI cap at 0.90 pending a deliberate contract decision.
