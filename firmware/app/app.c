@@ -1266,29 +1266,30 @@ static void midi_apply_control_cc(uint8_t cc, uint8_t value)
 {
     const float n = (float)value / 127.0f;
     const float n2 = n * n;
-    m55_patch_t p = ui_patch;
     int changed = 0;
+    /* Mutate the main-loop edit mirror directly: avoid a second full patch
+     * copy on the small target stack. The bounded patch queue takes the
+     * single snapshot later in flush_patch_update(). */
     switch (cc) {
-    case 40u: { const float v = 20.0f + 17980.0f * n2; if (p.vcf_cutoff_hz != v) { p.vcf_cutoff_hz = v; changed = 1; } break; }
-    case 41u: { const float v = 0.96f * n; if (p.vcf_resonance != v) { p.vcf_resonance = v; changed = 1; } break; }
-    case 42u: { const float v = 2.0f * n; if (p.vca_base_gain != v) { p.vca_base_gain = v; changed = 1; } break; }
-    case 43u: { const float v = 0.05f + 29.95f * n2; if (p.lfo_rate_hz != v) { p.lfo_rate_hz = v; changed = 1; } break; }
-    case 44u: { const float v = 20.0f + 1980.0f * n2; if (p.vco_base_hz[0] != v) { p.vco_base_hz[0] = v; changed = 1; } break; }
-    case 45u: { const float v = 20.0f + 1980.0f * n2; if (p.vco_base_hz[1] != v) { p.vco_base_hz[1] = v; changed = 1; } break; }
-    case 46u: { const float v = 20.0f + 1980.0f * n2; if (p.vco_base_hz[2] != v) { p.vco_base_hz[2] = v; changed = 1; } break; }
-    case 47u: { const float v = 1.5f * n; if (p.master_gain != v) { p.master_gain = v; changed = 1; } break; }
-    case 48u: { const float v = 0.05f + 0.90f * n; if (p.vco_pw[0] != v) { p.vco_pw[0] = v; changed = 1; } break; }
-    case 49u: { const float v = 0.05f + 0.90f * n; if (p.vco_pw[1] != v) { p.vco_pw[1] = v; changed = 1; } break; }
-    case 50u: { const float v = 0.05f + 0.90f * n; if (p.vco_pw[2] != v) { p.vco_pw[2] = v; changed = 1; } break; }
-    case 51u: { const float v = 2.0f * n; if (p.noise_mix != v) { p.noise_mix = v; changed = 1; } break; }
-    case 52u: { const float v = 2.0f * n; if (p.mix[0] != v) { p.mix[0] = v; changed = 1; } break; }
-    case 53u: { const float v = 2.0f * n; if (p.mix[1] != v) { p.mix[1] = v; changed = 1; } break; }
-    case 54u: { const float v = 2.0f * n; if (p.mix[2] != v) { p.mix[2] = v; changed = 1; } break; }
+    case 40u: { const float v = 20.0f + 17980.0f * n2; if (ui_patch.vcf_cutoff_hz != v) { ui_patch.vcf_cutoff_hz = v; changed = 1; } break; }
+    case 41u: { const float v = 0.96f * n; if (ui_patch.vcf_resonance != v) { ui_patch.vcf_resonance = v; changed = 1; } break; }
+    case 42u: { const float v = 2.0f * n; if (ui_patch.vca_base_gain != v) { ui_patch.vca_base_gain = v; changed = 1; } break; }
+    case 43u: { const float v = 0.05f + 29.95f * n2; if (ui_patch.lfo_rate_hz != v) { ui_patch.lfo_rate_hz = v; changed = 1; } break; }
+    case 44u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[0] != v) { ui_patch.vco_base_hz[0] = v; changed = 1; } break; }
+    case 45u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[1] != v) { ui_patch.vco_base_hz[1] = v; changed = 1; } break; }
+    case 46u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[2] != v) { ui_patch.vco_base_hz[2] = v; changed = 1; } break; }
+    case 47u: { const float v = 1.5f * n; if (ui_patch.master_gain != v) { ui_patch.master_gain = v; changed = 1; } break; }
+    case 48u: { const float v = 0.05f + 0.90f * n; if (ui_patch.vco_pw[0] != v) { ui_patch.vco_pw[0] = v; changed = 1; } break; }
+    case 49u: { const float v = 0.05f + 0.90f * n; if (ui_patch.vco_pw[1] != v) { ui_patch.vco_pw[1] = v; changed = 1; } break; }
+    case 50u: { const float v = 0.05f + 0.90f * n; if (ui_patch.vco_pw[2] != v) { ui_patch.vco_pw[2] = v; changed = 1; } break; }
+    case 51u: { const float v = 2.0f * n; if (ui_patch.noise_mix != v) { ui_patch.noise_mix = v; changed = 1; } break; }
+    case 52u: { const float v = 2.0f * n; if (ui_patch.mix[0] != v) { ui_patch.mix[0] = v; changed = 1; } break; }
+    case 53u: { const float v = 2.0f * n; if (ui_patch.mix[1] != v) { ui_patch.mix[1] = v; changed = 1; } break; }
+    case 54u: { const float v = 2.0f * n; if (ui_patch.mix[2] != v) { ui_patch.mix[2] = v; changed = 1; } break; }
     default: return; /* Unknown or unsupported CCs are intentionally ignored. */
     }
     if (!changed) return;
-    ui_patch = p;
-    if (preset_index == M55_INIT_PATCH_INDEX) base_patch = p;
+    if (preset_index == M55_INIT_PATCH_INDEX) base_patch = ui_patch;
     patch_pending = 1u; /* one bounded patch snapshot per input frame */
     redraw = 1u;
 }
