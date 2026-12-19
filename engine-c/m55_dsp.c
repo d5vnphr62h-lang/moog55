@@ -306,7 +306,9 @@ bool m55_engine_try_set_fx(m55_engine_t *e, const m55_fx_params_t *fx)
     return true;
 }
 void m55_engine_set_patch(m55_engine_t *e, const m55_patch_t *p) { (void)m55_engine_try_set_patch(e, p); }
-bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
+static bool engine_push_event_with_priority(m55_engine_t *e, m55_event_t event, bool critical_release)
+{
+    unsigned head, tail, used, free_slots, next;
     if (!e) return false;
     if (event.type == M55_EVT_BEND) { if (!isfinite(event.value)) return false; }
     else if (event.type == M55_EVT_EXT) { if (event.param_id > 1u || !isfinite(event.value)) return false; }
@@ -314,9 +316,18 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
         if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF) return false;
         if (event.note > 127u || (event.type == M55_EVT_NOTE_ON && event.velocity > 127u)) return false;
     }
-    const unsigned head = atomic_load_explicit(&e->evt_head, memory_order_relaxed);
-    const unsigned tail = atomic_load_explicit(&e->evt_tail, memory_order_acquire);
-    const unsigned next = (head + 1u) % M55_EVENT_QUEUE_CAP;
+    if (critical_release && event.type != M55_EVT_NOTE_OFF) return false;
+    head = atomic_load_explicit(&e->evt_head, memory_order_relaxed);
+    tail = atomic_load_explicit(&e->evt_tail, memory_order_acquire);
+    used = (head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP;
+    free_slots = (M55_EVENT_QUEUE_CAP - 1u) - used;
+    /* Keep a fixed reserve for Note Off bursts and CC123. Non-critical Note
+     * On/CV/bend traffic cannot consume these final queue entries. */
+    if (!critical_release && free_slots <= M55_EVENT_QUEUE_CRITICAL_RESERVE) {
+        ++e->dropped_events;
+        return false;
+    }
+    next = (head + 1u) % M55_EVENT_QUEUE_CAP;
     if (next == tail) {
         ++e->dropped_events;
         return false;
@@ -324,6 +335,16 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
     e->evt_ring[head] = event;
     atomic_store_explicit(&e->evt_head, next, memory_order_release);
     return true;
+}
+
+bool m55_engine_push_event(m55_engine_t *e, m55_event_t event)
+{
+    return engine_push_event_with_priority(e, event, false);
+}
+
+bool m55_engine_push_event_critical(m55_engine_t *e, m55_event_t event)
+{
+    return engine_push_event_with_priority(e, event, true);
 }
 /* The SPSC producer alone updates these counters; a plain read is sufficient
  * for diagnostics and avoids adding an atomic read-modify-write to the audio path. */
