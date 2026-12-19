@@ -21,6 +21,25 @@ expect_out USB BE 07 7F
 expect_out USB BE 27 7F
 out
 
+# Inbound M55 absolute parameter CCs use channel 16 only; values enter the
+# bounded patch snapshot queue and are consumed by the audio render thread.
+midi USB BF 14 7F
+wait 30
+expect vcf_cutoff 18000
+expect engine_vcf_cutoff 18000
+midi USB BF 15 7F
+wait 30
+expect vcf_resonance_pct 96
+# The same CC number on the musical-note channel and unknown CCs are ignored.
+midi USB B0 14 00
+midi USB BF 63 7F
+wait 20
+expect vcf_cutoff 18000
+# Panel channel 15 is reserved; echoed panel notes cannot become synth notes.
+midi USB 9E 3C 64
+wait 20
+expect note -1
+
 # Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
 key 7 down 100
 wait 40
@@ -37,7 +56,7 @@ expect note 60
 midi BLE 90 3C 64
 wait 30
 expect note 60
-midi USB 80 3C 00
+midi USB B0 7B 00
 wait 30
 expect note 60
 midi BLE 80 3C 00
