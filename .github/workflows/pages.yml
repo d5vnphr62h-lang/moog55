@@ -2,7 +2,7 @@ name: Deploy M55 Pocket to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/midiweb-ios-webmidi-bridge-2026-12-19]
   workflow_dispatch:
 
 permissions:
@@ -31,8 +31,12 @@ jobs:
 
       - name: Prepare Pages artifact
         run: |
-          mkdir -p _site
-          cp dist/m55-pocket.html _site/index.html
+          mkdir -p _site/preview
+          # Keep the currently published main-branch player at the root.
+          git fetch origin main --depth=1
+          git show origin/main:dist/m55-pocket.html > _site/index.html
+          # Publish this feature branch as an isolated, testable preview.
+          cp dist/m55-pocket.html _site/preview/index.html
           cp /dev/null _site/.nojekyll
 
       - name: Upload Pages artifact
