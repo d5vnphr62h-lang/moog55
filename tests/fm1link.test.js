@@ -99,7 +99,7 @@ t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks
   assert.strictEqual(L.state.outs[0].name, hostile, 'output label is retained as raw data');
   const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(ui.includes('FM1LINK.escapeHTML(p.name)'), 'input option label is escaped at its HTML sink');
-  assert(ui.includes('FM1LINK.escapeHTML(o.name)'), 'output summary label is escaped at its HTML sink');
+  assert(ui.includes("options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang')") && ui.includes('FM1LINK.escapeHTML(p.name)'), 'output dropdown labels are escaped at their HTML sink');
   assert(ui.includes('FM1LINK.escapeHTML(p.hint)') && ui.includes('FM1LINK.escapeHTML(p.state)'), 'all dynamic option label fields are escaped');
   L.state.access = null; L.state.ports = []; L.state.outs = [];
   L.state.cfg.inputId = ''; L.state.cfg.outputId = '';
