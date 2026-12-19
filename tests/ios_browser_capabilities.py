@@ -144,6 +144,36 @@ class AudioBrowserContractTests(unittest.TestCase):
         finally:
             context.close()
 
+    def test_worklet_module_failure_cleans_up_with_stable_error(self):
+        context, page = self.make_page("""
+          const AC = window.AudioContext || window.webkitAudioContext;
+          Object.defineProperty(AC.prototype, 'audioWorklet', {
+            configurable: true,
+            get() {
+              return { addModule: () => Promise.reject(new DOMException('module blocked', 'AbortError')) };
+            }
+          });
+        """)
+        try:
+            page.mouse.click(422, 195)
+            page.wait_for_function(
+                "document.querySelector('#err').style.display !== 'none' && "
+                "document.querySelector('#err').textContent.length > 0",
+                timeout=10000,
+            )
+            result = page.evaluate("""() => ({
+              caps: A.capabilities(),
+              ready: A.ready,
+              context: A.ctx,
+              error: document.querySelector('#err').textContent
+            })""")
+            self.assertTrue(result["caps"]["audioWorklet"])
+            self.assertFalse(result["ready"])
+            self.assertIsNone(result["context"])
+            self.assertIn("AudioWorklet kon niet worden gestart", result["error"])
+        finally:
+            context.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
