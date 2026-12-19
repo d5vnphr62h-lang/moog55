@@ -278,7 +278,7 @@
     const stockLedTarget = c.profile === 'stock' && selectedFm1;
     const modeKey = c.profile === 'remotefm1' ? 'mode' : 'learnMode';
     const modeValue = c[modeKey];
-    const cap = L.capability || FM1LINK.midiEnvironment(navigator);
+    const cap = L.capability || FM1LINK.midiEnvironment(navigator, window.isSecureContext === true, document.permissionsPolicy || document.featurePolicy);
     const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
     const policyText = cap.policyAllowed === true ? 'allowed' : cap.policyAllowed === false ? 'blocked' : 'unknown';
     const capabilityText = browserName + ' · secure context: ' + (cap.secureContext ? 'yes' : 'no') + ' · Web MIDI: ' + (cap.hasWebMidi ? 'yes' : 'no') + ' · policy: ' + policyText;
