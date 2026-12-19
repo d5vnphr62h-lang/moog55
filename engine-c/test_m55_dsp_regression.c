@@ -225,7 +225,7 @@ static void test_pwm_and_per_voice_filter_state(void) {
     assert(m55_engine_push_event(&poly,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=72,.velocity=100}));
     render(&poly,512);
     bool different=false;
-    for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf_s[i]-poly.voices[1].vcf_s[i])>1.0e-7f) different=true;
+    for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf.stage[i]-poly.voices[1].vcf.stage[i])>1.0e-7f) different=true;
     assert(different); /* each voice must retain an independent filter state */
 }
 
