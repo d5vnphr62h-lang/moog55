@@ -215,7 +215,7 @@ static void send_panel_button(uint8_t id, int on)
 
 static void update_panel_buttons(uint32_t buttons, uint32_t previous)
 {
-    static const uint8_t panel_bits[14] = {
+    static const uint32_t panel_bits[14] = {
         1u << B_OCTDN, 1u << B_OCTUP, 1u << B_FX, 1u << B_SEL,
         1u << B_ENV, 1u << B_LFO, 1u << B_EDIT, 1u << B_GLO,
         1u << B_HOME, 1u << B_SAVE, 1u << B_ARP, 1u << B_SEQ,
@@ -223,7 +223,7 @@ static void update_panel_buttons(uint32_t buttons, uint32_t previous)
     };
     uint8_t i;
     for (i = 0; i < 14u; ++i) {
-        const uint8_t bit = panel_bits[i];
+        const uint32_t bit = panel_bits[i];
         if ((buttons & bit) && !(previous & bit))
             send_panel_button(i, 1);
         else if (!(buttons & bit) && (previous & bit))
@@ -236,7 +236,8 @@ static int32_t read_panel_encoder(int role)
     int32_t turns = plat_enc(role);
     if (turns) {
         /* RemoteFM1 relative-64: 65 is one clockwise detent, 63 one counter-clockwise. */
-        const uint32_t value = (uint32_t)clamp(64 + turns, 0, 127);
+        turns = clamp(turns, -63, 63);
+        const uint32_t value = (uint32_t)(64 + turns);
         const uint32_t packet = 0x0Bu | (0xBEu << 8)
             | ((uint32_t)(16 + role) << 16) | (value << 24);
         plat_midi_send(packet, TO_USB | TO_BLE);
