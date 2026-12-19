@@ -80,6 +80,8 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.sendKeyLed(27, true, 16), 0, 'key LED index is bounded to 0..26');
   L.state.cfg.profile = 'remotefm1'; assert.strictEqual(L.sendKeyLed(0, true, 16), 0, 'stock V16 key LED messages are blocked in RemoteFM1 mode'); L.state.cfg.profile = 'stock';
   got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100, true), 1); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
+  got.length = 0; assert.strictEqual(L.noteOn(1, 65, 90, false, 'out-iac'), 1); assert.strictEqual(L.noteOff(1, 65, false, 'out-iac'), 1);
+  assert.deepStrictEqual(got, [['iac', [0x90, 65, 90]], ['iac', [0x80, 65, 0]]], 'generic MIDI OUT can target a selected non-FM-1 port');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
