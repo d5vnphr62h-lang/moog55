@@ -12,29 +12,6 @@ DEFAULT_LOG = "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
 BASELINE_PREFIX = "stock_v16_baseline."
 M55_PREFIX = "m55_build_edge_cases."
 
-# These are setup/configuration facts, not test-result flags.
-SETUP_BOOL_SUFFIXES = {
-    "ble_off",
-    "usb_physically_disconnected",
-    "bluetooth_audio_off",
-}
-
-
-def walk(obj: Any, prefix: str = ""):
-    if isinstance(obj, dict):
-        for key, value in obj.items():
-            path = f"{prefix}.{key}" if prefix else key
-            yield path, value
-            if isinstance(value, (dict, list)):
-                yield from walk(value, path)
-    elif isinstance(obj, list):
-        for index, value in enumerate(obj):
-            path = f"{prefix}[{index}]"
-            yield path, value
-            if isinstance(value, (dict, list)):
-                yield from walk(value, path)
-
-
 def get_path(data: dict, dotted_path: str):
     value: Any = data
     for part in dotted_path.split("."):
@@ -42,6 +19,15 @@ def get_path(data: dict, dotted_path: str):
             return None
         value = value[part]
     return value
+
+
+def path_exists(data: dict, dotted_path: str) -> bool:
+    value: Any = data
+    for part in dotted_path.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return False
+        value = value[part]
+    return True
 
 
 def parse_args() -> argparse.Namespace:
@@ -88,27 +74,47 @@ def main() -> int:
         print(f"ERROR: cannot read valid JSON from {log_path}: {exc}", file=sys.stderr)
         return 2
 
+    if not isinstance(data, dict):
+        print("ERROR: top-level JSON value must be an object", file=sys.stderr)
+        return 2
+
     gate = data.get("gate")
     if not isinstance(gate, dict):
         print("ERROR: missing object gate", file=sys.stderr)
         return 2
 
-    required_paths = [
-        p for p in gate.get("required_paths", [])
-        if isinstance(p, str) and in_scope(p, args.mode)
-    ]
-    observation_paths = [
-        p for p in gate.get("required_observation_paths", [])
-        if isinstance(p, str) and in_scope(p, args.mode)
-    ]
-    veto_paths = [
-        p for p in gate.get("veto_paths", [])
-        if isinstance(p, str) and in_scope(p, args.mode)
-    ]
+    schema_errors: list[str] = []
+    def read_path_list(field: str) -> list[str]:
+        raw = gate.get(field)
+        if not isinstance(raw, list):
+            schema_errors.append(f"gate.{field} must be a JSON array")
+            return []
+        values: list[str] = []
+        seen: set[str] = set()
+        for index, item in enumerate(raw):
+            if not isinstance(item, str) or not item:
+                schema_errors.append(f"gate.{field}[{index}] must be a non-empty string")
+                continue
+            if item in seen:
+                schema_errors.append(f"gate.{field} contains duplicate path: {item}")
+                continue
+            seen.add(item)
+            if not path_exists(data, item):
+                schema_errors.append(f"gate.{field} references missing path: {item}")
+                continue
+            if not item.startswith((BASELINE_PREFIX, M55_PREFIX)):
+                schema_errors.append(f"gate.{field} contains out-of-scope path: {item}")
+                continue
+            values.append(item)
+        return [p for p in values if in_scope(p, args.mode)]
+
+    required_paths = read_path_list("required_paths")
+    observation_paths = read_path_list("required_observation_paths")
+    veto_paths = read_path_list("veto_paths")
 
     failures: set[str] = set()
     untested: set[str] = set()
-    errors: list[str] = []
+    errors: list[str] = list(schema_errors)
 
     # Positive requirements: true = proven conformant, false = tested failure.
     for path in required_paths:
@@ -215,19 +221,25 @@ def main() -> int:
 
     if not isinstance(meta, dict):
         errors.append("meta must be a JSON object")
-    elif not meta.get("baseline_firmware", "").startswith("stock-V16"):
-        errors.append("meta.baseline_firmware must identify stock V16")
-    elif args.mode == "integrated" and not meta.get("implementation_firmware", "").startswith("M55"):
-        errors.append("meta.implementation_firmware must identify the M55 build under test")
+    else:
+        baseline_firmware = meta.get("baseline_firmware")
+        if not isinstance(baseline_firmware, str) or not baseline_firmware.startswith("stock-V16"):
+            errors.append("meta.baseline_firmware must identify stock V16")
+        if args.mode == "integrated":
+            implementation_firmware = meta.get("implementation_firmware")
+            if not isinstance(implementation_firmware, str) or not implementation_firmware.startswith("M55"):
+                errors.append("meta.implementation_firmware must identify the M55 build under test")
 
     expected_verdict = (
         "HOLD" if failures or untested else "CONDITIONAL_PASS"
     )
     actual_verdict = gate.get("verdict")
-    blocking_items = gate.get("blocking_items", [])
-    if not isinstance(blocking_items, list):
-        errors.append("gate.blocking_items must be a JSON array")
+    blocking_items = gate.get("blocking_items")
+    if not isinstance(blocking_items, list) or any(not isinstance(x, str) for x in blocking_items):
+        errors.append("gate.blocking_items must be an array of strings")
         blocking_items = []
+    elif len(blocking_items) != len(set(blocking_items)):
+        errors.append("gate.blocking_items contains duplicate paths")
 
     missing_blocks = failures - set(blocking_items)
     stale_blocks = set(blocking_items) - failures
@@ -244,10 +256,12 @@ def main() -> int:
             f"gate.verdict is {actual_verdict!r}; expected {expected_verdict!r}"
         )
 
-    recorded_unproven = gate.get("unproven_items", [])
-    if not isinstance(recorded_unproven, list):
-        errors.append("gate.unproven_items must be a JSON array")
+    recorded_unproven = gate.get("unproven_items")
+    if not isinstance(recorded_unproven, list) or any(not isinstance(x, str) for x in recorded_unproven):
+        errors.append("gate.unproven_items must be an array of strings")
         recorded_unproven = []
+    elif len(recorded_unproven) != len(set(recorded_unproven)):
+        errors.append("gate.unproven_items contains duplicate paths")
     # In V16 mode, ignore M55-only unproven entries already present in the
     # integrated template; compare only baseline entries and required provenance.
     relevant_recorded = {
