@@ -461,6 +461,7 @@
 #event-lines { margin: 4px 0; max-height: 210px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #d3dae2; user-select: text; -webkit-user-select: text; }
 #event-note { display: block; color: #9da8b4; font-size: 10px; }
 @media (max-width: 640px) { .event-console { right: 5px; bottom: 5px; width: min(340px, calc(100vw - 10px)); } .event-console.collapsed { width: min(160px, calc(100vw - 10px)); } }
+
 </style>
 </head>
 <body>
@@ -3074,7 +3075,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   window.M55START = startAudio;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; FM1LINK.state.logEvent('ERROR', 'JavaScript · ' + e.message); drawEventConsole(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) Promise.resolve().catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
 })();
