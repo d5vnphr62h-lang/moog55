@@ -208,3 +208,21 @@ The PR #106 CC path is present in the implementation branch; the following templ
 The source-scoped CC123 and multi-source ownership proofs are tracked under `stuck_notes.multisource_note_off_ok` and `stuck_notes.cc123_or_panic_clears_gate`. The queue saturation and release-priority proof is split between `cc_input.note_off_reserve_engine_regression_pass` and `stuck_notes.cc_flood_priority_ok`.
 
 A host PASS must cite the exact PR head / commit and CI run. A physical bench PASS must cite the M55 firmware build identity and capture/log evidence. The stock V16 baseline is not a substitute for these M55-only tests.
+
+
+## Local JSON gate validator
+
+The repository includes `scripts/validate_pr106_log.py` (Python standard library only). From the repository root:
+
+```sh
+python3 scripts/validate_pr106_log.py
+python3 scripts/validate_pr106_log.py --mode v16-baseline
+python3 scripts/validate_pr106_log.py path/to/bench-log.json --mode integrated
+```
+
+- Default `integrated` mode evaluates the stock-V16 baseline and the M55 PR/build checks.
+- `v16-baseline` evaluates only stock-V16 baseline observations and the baseline audio check. It excludes M55 CC, source-ownership, queue, bank and RESYNC requirements, and does not treat M55 provenance as missing.
+- Positive requirements use `true = conformant`, `false = tested failure`, `null = unproven`.
+- Defect-observation fields use `true = defect observed / veto`, `false = tested clean`, `null = unproven`.
+- The validator checks the verdict, exact blocking paths, exact in-scope unproven paths, firmware provenance, and that a subsection marked `UNTESTED` has no true result flags. Setup facts such as `ble_off` are not test-result flags.
+- Exit code 0 means the JSON gate is internally consistent, not that hardware passed or that merge/flash is authorized. Exit code 1 means a gate inconsistency or failed criterion; exit code 2 means the input could not be read as valid JSON / required gate structure.
