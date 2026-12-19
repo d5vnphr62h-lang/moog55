@@ -26,7 +26,7 @@ const FM1LINK = require('../web/fm1link.js');
       value: { userAgent: 'Node.js test', requestMIDIAccess: async () => { throw new Error('denied'); } },
     });
     const denied = await FM1LINK.connect();
-    assert.deepStrictEqual(denied, { ok: false, reason: 'denied' }, 'permission denial should be surfaced');
+    assert.strictEqual(denied.ok, false); assert.strictEqual(denied.reason, 'denied', 'permission denial should be surfaced');
 
     Object.defineProperty(global, 'navigator', {
       configurable: true,
@@ -41,21 +41,21 @@ const FM1LINK = require('../web/fm1link.js');
       configurable: true,
       value: { userAgent: 'Node.js test', requestMIDIAccess: async () => access },
     });
-    FM1LINK.selectInput(''); // Explicit opt-out keeps this integration test independent of first-use auto-selection.
     const result = await FM1LINK.connect();
     assert.strictEqual(result.ok, true, 'MIDI access should connect');
     assert.strictEqual(FM1LINK.state.ports.length, 1, 'initial input scan');
     assert.strictEqual(FM1LINK.state.outs.length, 2, 'initial output scan');
     assert.strictEqual(FM1LINK.state.outs[0].fm1, true, 'FM-1 output should be classified');
     assert.strictEqual(FM1LINK.state.ports[0].name, 'FM-1 <svg onload=1>', 'input port names remain raw data until rendering');
-    assert.strictEqual(inputA.onmidimessage, null, 'no input is consumed until the user selects it');
-    assert.strictEqual(FM1LINK.selectInput('in-a'), true, 'explicit input selection succeeds');
-    assert.strictEqual(typeof inputA.onmidimessage, 'function', 'selected input is bound');
+    assert.strictEqual(FM1LINK.state.cfg.inputId, 'in-a', 'the single unambiguous FM-1 input is selected automatically');
+    assert.strictEqual(typeof inputA.onmidimessage, 'function', 'the single unambiguous FM-1 input is bound automatically');
     assert.strictEqual(FM1LINK.state.outs[1].name, '<img src=x onerror=1>', 'output port names remain raw data until rendering');
     assert.strictEqual(FM1LINK.selectOutput('out-a'), true, 'explicit FM-1 output selection succeeds');
     assert.strictEqual(FM1LINK.selectOutput('out-b'), true, 'other outputs can be selected explicitly');
     assert.strictEqual(FM1LINK.noteOn(1, 60, 100, true), 0, 'FM-1-only test note refuses a non-FM-1 selected output');
+    assert.strictEqual(FM1LINK.noteOn(1, 60, 100, false), 1, 'generic MIDI note output can target the explicitly selected non-FM-1 port');
     assert.strictEqual(FM1LINK.selectOutput('out-a'), true, 'select FM-1 output for test note');
+    const reconnectCountBeforeDisconnect = outputReconnectCount;
 
     // Web MIDI delivers Uint8Array data; MIDI-learn must accept it through the real input callback.
     FM1LINK.learn('k1');
@@ -96,7 +96,7 @@ const FM1LINK = require('../web/fm1link.js');
     assert.strictEqual(outputDisconnectCount, 1, 'selected output disconnect is surfaced so stale route ownership can be cleared');
     outputs.set('out-c', { id: 'out-c', name: 'FM-1 BLE MIDI', state: 'connected', send: bytes => sent.push(['ble', Array.from(bytes)]) });
     access.onstatechange({});
-    assert.strictEqual(outputReconnectCount, 1, 'selected output reconnect is surfaced');
+    assert.strictEqual(outputReconnectCount, reconnectCountBeforeDisconnect + 1, 'selected output reconnect is surfaced after the initial auto-selection');
 
     console.log('FM1LINK integration tests passed');
   } finally {
