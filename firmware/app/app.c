@@ -67,6 +67,16 @@ static uint8_t arp_order[NKEYS], arp_latched[NKEYS], arp_step_index, arp_gate_ac
 static uint32_t arp_next_tick, arp_gate_off_tick, arp_rng = 0x55A17EEDu;
 static settings_t settings;
 static uint32_t keys_prev, buttons_prev;
+/* Connection snapshots are main-loop-owned. USB's platform generation changes
+ * on a new host link; BLE exposes independent host/device link states. */
+static uint32_t midi_usb_link_seen;
+static uint8_t midi_ble_host_linked;
+static uint8_t midi_ble_device_ready;
+static uint8_t midi_ble_host_drop_pending;
+static uint8_t midi_ble_device_drop_pending;
+static uint32_t midi_ble_host_drop_ms;
+static uint32_t midi_ble_device_drop_ms;
+#define MIDI_BLE_RELEASE_DEBOUNCE_MS 100u
 static uint8_t key_note[NKEYS];
 static uint8_t key_velocity[NKEYS];
 static int32_t last_note = -1;
@@ -137,9 +147,8 @@ static int queue_external_cv(uint8_t index, float value)
     event.type = M55_EVT_EXT;
     event.param_id = index;
     event.value = value < -1.0f ? -1.0f : value > 1.0f ? 1.0f : value;
-    if (m55_engine_push_event(&engine, event)) return 1;
-    request_audio_panic();
-    return 0;
+    /* CV is non-critical and may be dropped before the reserved release slots. */
+    return m55_engine_push_event(&engine, event) ? 1 : 0;
 }
 
 static int queue_note(uint8_t note, uint8_t velocity, int on)
@@ -149,9 +158,14 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     event.type = on ? M55_EVT_NOTE_ON : M55_EVT_NOTE_OFF;
     event.note = note;
     event.velocity = on ? velocity : 0u;
-    if (m55_engine_push_event(&engine, event))
+    if (on) {
+        /* If the non-critical region is full, reject the new gate and leave
+         * reserved queue capacity for subsequent releases. */
+        return m55_engine_push_event(&engine, event) ? 1 : 0;
+    }
+    if (m55_engine_push_event_critical(&engine, event))
         return 1;
-    /* A full queue must not silently lose a release and leave a gated voice. */
+    /* Even the reserved release region can fill. Never silently strand a gate. */
     request_audio_panic();
     return 0;
 }
@@ -201,9 +215,9 @@ static void send_key_midi_raw(uint8_t note, uint8_t velocity, int on)
     plat_midi_send(packet, TO_USB | TO_BLE);
 }
 
-/* M55 firmware exposes the RemoteFM1-compatible panel-control channel.
- * Musical keys remain ordinary channel-1 notes; panel controls use channel 15.
- * This is the firmware's own output protocol, not a claim about stock V16. */
+/* M55 custom panel MIDI subset, modeled on the RemoteFM1 panel message shapes.
+ * Exact RemoteFM1 interoperability is not yet hardware-verified.
+ * Musical keys remain channel 1; panel messages use channel 15. */
 static void send_panel_button(uint8_t id, int on)
 {
     const uint32_t packet = (on ? 0x09u : 0x08u)
@@ -235,7 +249,7 @@ static int32_t read_panel_encoder(int role)
 {
     int32_t turns = plat_enc(role);
     int32_t remaining = turns;
-    /* RemoteFM1 relative-64 carries at most 63 detents per packet. Preserve
+    /* M55 relative-64 panel values carry at most 63 detents per packet. Preserve
      * the complete UI delta by splitting larger accumulated turns into packets. */
     while (remaining > 63) {
         const uint32_t packet = 0x0Bu | (0xBEu << 8)
@@ -1246,6 +1260,106 @@ static uint8_t midi_source_base(int port)
     return 0xFFu;
 }
 
+static void midi_release_source(uint8_t source)
+{
+    uint32_t note;
+    for (note = 0; note < 128u; ++note) {
+        if (arp_enabled) arp_midi_owner_set((uint8_t)note, source, 0);
+        else (void)owner_change((uint8_t)note, source, 0, 0u);
+    }
+}
+
+static void midi_release_source_range(uint8_t first_source, uint8_t count)
+{
+    uint8_t i;
+    for (i = 0; i < count; ++i)
+        midi_release_source((uint8_t)(first_source + i));
+}
+
+/* Called from the main loop, never from an ISR. USB's generation counter
+ * identifies a new connection (not the instant of physical detach), so stale
+ * USB ownership is cleared no later than reconnect. BLE has explicit link
+ * state and is released on the observed falling edge. */
+static void midi_monitor_links(void)
+{
+    const uint32_t now = plat_ms();
+    const uint32_t usb_link = plat_midi_out_link();
+    const uint8_t ble_host = (uint8_t)(plat_ble_linked() != 0);
+    const uint8_t ble_device = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
+
+    if (usb_link != midi_usb_link_seen) {
+        /* This is an epoch/reconnect boundary, not a physical unplug event. */
+        midi_release_source_range(0u, 16u);
+        midi_usb_link_seen = usb_link;
+    }
+
+    /* A brief BLE supervision/link-state flap must not terminate held notes.
+     * Release only after the disconnect remains observable for the debounce
+     * interval; a reconnect cancels the pending release. */
+    if (ble_host) {
+        midi_ble_host_linked = 1u;
+        midi_ble_host_drop_pending = 0u;
+    } else if (midi_ble_host_linked) {
+        if (!midi_ble_host_drop_pending) {
+            midi_ble_host_drop_pending = 1u;
+            midi_ble_host_drop_ms = now;
+        } else if ((uint32_t)(now - midi_ble_host_drop_ms) >= MIDI_BLE_RELEASE_DEBOUNCE_MS) {
+            midi_release_source_range(16u, 16u);
+            midi_ble_host_linked = 0u;
+            midi_ble_host_drop_pending = 0u;
+        }
+    }
+
+    if (ble_device) {
+        midi_ble_device_ready = 1u;
+        midi_ble_device_drop_pending = 0u;
+    } else if (midi_ble_device_ready) {
+        if (!midi_ble_device_drop_pending) {
+            midi_ble_device_drop_pending = 1u;
+            midi_ble_device_drop_ms = now;
+        } else if ((uint32_t)(now - midi_ble_device_drop_ms) >= MIDI_BLE_RELEASE_DEBOUNCE_MS) {
+            midi_release_source_range(32u, 16u);
+            midi_ble_device_ready = 0u;
+            midi_ble_device_drop_pending = 0u;
+        }
+    }
+}
+
+/* Absolute M55 parameter map on MIDI channel 16 (status nibble 0xF).
+ * Values are normalized 0..127. All writes stay in the main loop and are
+ * coalesced through the existing bounded SPSC patch queue before audio render. */
+static void midi_apply_control_cc(uint8_t cc, uint8_t value)
+{
+    const float n = (float)value / 127.0f;
+    const float n2 = n * n;
+    int changed = 0;
+    /* Mutate the main-loop edit mirror directly: avoid a second full patch
+     * copy on the small target stack. The bounded patch queue takes the
+     * single snapshot later in flush_patch_update(). */
+    switch (cc) {
+    case 40u: { const float v = 20.0f + 17980.0f * n2; if (ui_patch.vcf_cutoff_hz != v) { ui_patch.vcf_cutoff_hz = v; changed = 1; } break; }
+    case 41u: { const float v = 0.96f * n; if (ui_patch.vcf_resonance != v) { ui_patch.vcf_resonance = v; changed = 1; } break; }
+    case 42u: { const float v = 2.0f * n; if (ui_patch.vca_base_gain != v) { ui_patch.vca_base_gain = v; changed = 1; } break; }
+    case 43u: { const float v = 0.05f + 29.95f * n2; if (ui_patch.lfo_rate_hz != v) { ui_patch.lfo_rate_hz = v; changed = 1; } break; }
+    case 44u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[0] != v) { ui_patch.vco_base_hz[0] = v; changed = 1; } break; }
+    case 45u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[1] != v) { ui_patch.vco_base_hz[1] = v; changed = 1; } break; }
+    case 46u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[2] != v) { ui_patch.vco_base_hz[2] = v; changed = 1; } break; }
+    case 47u: { const float v = 1.5f * n; if (ui_patch.master_gain != v) { ui_patch.master_gain = v; changed = 1; } break; }
+    case 48u: { const float v = 0.05f + 0.90f * n; if (ui_patch.vco_pw[0] != v) { ui_patch.vco_pw[0] = v; changed = 1; } break; }
+    case 49u: { const float v = 0.05f + 0.90f * n; if (ui_patch.vco_pw[1] != v) { ui_patch.vco_pw[1] = v; changed = 1; } break; }
+    case 50u: { const float v = 0.05f + 0.90f * n; if (ui_patch.vco_pw[2] != v) { ui_patch.vco_pw[2] = v; changed = 1; } break; }
+    case 51u: { const float v = 2.0f * n; if (ui_patch.noise_mix != v) { ui_patch.noise_mix = v; changed = 1; } break; }
+    case 52u: { const float v = 2.0f * n; if (ui_patch.mix[0] != v) { ui_patch.mix[0] = v; changed = 1; } break; }
+    case 53u: { const float v = 2.0f * n; if (ui_patch.mix[1] != v) { ui_patch.mix[1] = v; changed = 1; } break; }
+    case 54u: { const float v = 2.0f * n; if (ui_patch.mix[2] != v) { ui_patch.mix[2] = v; changed = 1; } break; }
+    default: return; /* Unknown or unsupported CCs are intentionally ignored. */
+    }
+    if (!changed) return;
+    if (preset_index == M55_INIT_PATCH_INDEX) base_patch = ui_patch;
+    patch_pending = 1u; /* one bounded patch snapshot per input frame */
+    redraw = 1u;
+}
+
 static void midi_input(void)
 {
     uint32_t packet;
@@ -1258,15 +1372,34 @@ static void midi_input(void)
         const uint8_t channel = status & 0x0Fu;
         const uint8_t base = midi_source_base(port);
         if (base == 0xFFu) continue;
-        if (command == 0x90u && data2 > 0u) {
-            if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 1);
-            else {
-                seq_record_note(data1, data2);
-                owner_change(data1, (uint8_t)(base + channel), 1, data2);
+        {
+            const uint8_t source = (uint8_t)(base + channel);
+            /* Channel 15 is reserved for our outgoing panel map. Channel 16
+             * is the dedicated inbound M55 parameter-control channel. This
+             * channel separation plus the absence of MIDI-thru prevents our
+             * own panel/key output from being interpreted as a fresh input. */
+            if (channel == 14u) continue;
+            if (command == 0xB0u) {
+                if (data1 == 123u) {
+                    /* CC123 is source+channel scoped: do not release a pitch
+                     * still owned by another USB/BLE/TRS input. */
+                    midi_release_source(source);
+                } else if (channel == 15u) {
+                    midi_apply_control_cc(data1, data2);
+                }
+                continue;
             }
-        } else if (command == 0x80u || (command == 0x90u && data2 == 0u)) {
-            if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 0);
-            else owner_change(data1, (uint8_t)(base + channel), 0, 0u);
+            if (channel == 15u) continue; /* control channel is CC-only */
+            if (command == 0x90u && data2 > 0u) {
+                if (arp_enabled) arp_midi_owner_set(data1, source, 1);
+                else {
+                    seq_record_note(data1, data2);
+                    owner_change(data1, source, 1, data2);
+                }
+            } else if (command == 0x80u || (command == 0x90u && data2 == 0u)) {
+                if (arp_enabled) arp_midi_owner_set(data1, source, 0);
+                else owner_change(data1, source, 0, 0u);
+            }
         }
     }
 }
@@ -1313,6 +1446,9 @@ void app_init(void)
     (void)m55_factory_aux_get(M55_INIT_PATCH_INDEX, &base_aux);
     ui_aux = base_aux;
     settings_load();
+    midi_usb_link_seen = plat_midi_out_link();
+    midi_ble_host_linked = (uint8_t)(plat_ble_linked() != 0);
+    midi_ble_device_ready = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
     select_preset(preset_index, 1);
 }
 
@@ -1387,6 +1523,7 @@ void app_input_only(void)
     int32_t turns;
 
     touch_poll();
+    midi_monitor_links();
     midi_input();
     keys = touch_keys();
     buttons = plat_buttons();
@@ -1833,6 +1970,38 @@ int app_expect(const char *what, int *got)
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
         *got = (int)ui_patch.vco_wave[0];
+    else if (!strcmp(what, "vcf_cutoff"))
+        *got = (int)(ui_patch.vcf_cutoff_hz + 0.5f);
+    else if (!strcmp(what, "engine_vcf_cutoff"))
+        *got = (int)(engine.current_patch.vcf_cutoff_hz + 0.5f);
+    else if (!strcmp(what, "vcf_resonance_pct"))
+        *got = (int)(ui_patch.vcf_resonance * 100.0f + 0.5f);
+    else if (!strcmp(what, "vca_gain_pct"))
+        *got = (int)(ui_patch.vca_base_gain * 100.0f + 0.5f);
+    else if (!strcmp(what, "lfo_rate_centi_hz"))
+        *got = (int)(ui_patch.lfo_rate_hz * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco1_hz"))
+        *got = (int)(ui_patch.vco_base_hz[0] + 0.5f);
+    else if (!strcmp(what, "vco2_hz"))
+        *got = (int)(ui_patch.vco_base_hz[1] + 0.5f);
+    else if (!strcmp(what, "vco3_hz"))
+        *got = (int)(ui_patch.vco_base_hz[2] + 0.5f);
+    else if (!strcmp(what, "master_gain_pct"))
+        *got = (int)(ui_patch.master_gain * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco1_pw_pct"))
+        *got = (int)(ui_patch.vco_pw[0] * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco2_pw_pct"))
+        *got = (int)(ui_patch.vco_pw[1] * 100.0f + 0.5f);
+    else if (!strcmp(what, "vco3_pw_pct"))
+        *got = (int)(ui_patch.vco_pw[2] * 100.0f + 0.5f);
+    else if (!strcmp(what, "noise_mix_pct"))
+        *got = (int)(ui_patch.noise_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "mix1_pct"))
+        *got = (int)(ui_patch.mix[0] * 100.0f + 0.5f);
+    else if (!strcmp(what, "mix2_pct"))
+        *got = (int)(ui_patch.mix[1] * 100.0f + 0.5f);
+    else if (!strcmp(what, "mix3_pct"))
+        *got = (int)(ui_patch.mix[2] * 100.0f + 0.5f);
     else if (!strcmp(what, "drive"))
         *got = (int)(ui_aux.fx.drive * 100.0f + 0.5f);
     else if (!strcmp(what, "fx_drive"))

@@ -1,0 +1,199 @@
+{
+  "meta": {
+    "date": "2026-12-19T20:03:00+01:00",
+    "device": "iPhone",
+    "ios_version": "",
+    "daw": "GarageBand iOS",
+    "daw_version": "",
+    "baseline_firmware": "stock-V16",
+    "baseline_source_ref": "",
+    "baseline_build_or_capture_ref": "",
+    "implementation_firmware": "M55-PR106",
+    "implementation_source_ref": "",
+    "implementation_build_ref": "",
+    "test_operator": "",
+    "evidence_refs": []
+  },
+  "stock_v16_baseline": {
+    "usb_c_midi_in": {
+      "ble_off": true,
+      "status": "UNTESTED",
+      "duplicate_triggers": null,
+      "stuck_notes": null,
+      "observed_channels": [],
+      "notes": ""
+    },
+    "ble_midi_in": {
+      "usb_physically_disconnected": true,
+      "status": "UNTESTED",
+      "duplicate_audio_or_echo": null,
+      "stuck_notes": null,
+      "observed_channels": [],
+      "notes": ""
+    },
+    "panel_and_cc_out": {
+      "transport": "",
+      "observed_key_channels": [],
+      "observed_panel_channels": [],
+      "encoders_seen": [],
+      "master_messages_seen": [],
+      "buttons_seen": [],
+      "status": "UNTESTED",
+      "notes": ""
+    },
+    "audio_35mm_local": {
+      "speaker_mutes_on_plug": null,
+      "clean_signal": null,
+      "status": "UNTESTED",
+      "notes": ""
+    },
+    "audio_ios_return": {
+      "audio_interface_or_usb_audio_path": "",
+      "bluetooth_audio_off": true,
+      "feedback_or_echo": null,
+      "status": "UNTESTED",
+      "notes": ""
+    },
+    "coexistence_usb_plus_ble": {
+      "status": "UNTESTED",
+      "duplicate_notes": null,
+      "panic_required": null,
+      "notes": ""
+    }
+  },
+  "m55_build_edge_cases": {
+    "midi_echo": {
+      "channel_isolation_ok": null,
+      "same_source_echo_dropped": null,
+      "dual_transport_dedup_ok": null,
+      "daw_feedback_loop_free": null,
+      "status": "UNTESTED",
+      "evidence_refs": []
+    },
+    "stuck_notes": {
+      "multisource_note_off_ok": null,
+      "cc123_or_panic_clears_gate": null,
+      "cc_flood_priority_ok": null,
+      "disconnect_reconnect_clean": null,
+      "status": "UNTESTED",
+      "evidence_refs": []
+    },
+    "resync_and_bank": {
+      "persistent_patch_count": 16,
+      "stored_bank": "12_factory_plus_4_user",
+      "ui_positions": "1-12_factory_13_init_ram_14-17_user",
+      "firmware_zero_based_indices": "factory_0-11_init_12_user_13-16",
+      "init_is_ram_only": null,
+      "user4_slot_accepted_and_persisted": null,
+      "ui_position_17_selects_user4": null,
+      "stale_fullstate_rejected": null,
+      "partial_14bit_master_cleared": null,
+      "last_generation_id": null,
+      "status": "UNTESTED",
+      "evidence_refs": []
+    },
+    "cc_input": {
+      "channel16_cc40_to_54_mapping_host_pass": null,
+      "non_channel16_cc_ignored_host_pass": null,
+      "unknown_cc_ignored_host_pass": null,
+      "channel15_panel_echo_rejected_host_pass": null,
+      "incoming_cc_not_midi_thru_host_pass": null,
+      "cc_changes_coalesced_through_bounded_patch_queue_host_pass": null,
+      "init_buffer_updated_only_when_init_selected_host_pass": null,
+      "no_flash_write_from_cc_input_host_pass": null,
+      "note_off_reserve_engine_regression_pass": null,
+      "status": "UNTESTED",
+      "evidence_refs": []
+    }
+  },
+  "gate": {
+    "verdict": "HOLD",
+    "blocking_items": [],
+    "unproven_items": [
+      "m55_build_edge_cases.cc_input.channel16_cc40_to_54_mapping_host_pass",
+      "m55_build_edge_cases.cc_input.non_channel16_cc_ignored_host_pass",
+      "m55_build_edge_cases.cc_input.unknown_cc_ignored_host_pass",
+      "m55_build_edge_cases.cc_input.channel15_panel_echo_rejected_host_pass",
+      "m55_build_edge_cases.cc_input.incoming_cc_not_midi_thru_host_pass",
+      "m55_build_edge_cases.cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass",
+      "m55_build_edge_cases.cc_input.init_buffer_updated_only_when_init_selected_host_pass",
+      "m55_build_edge_cases.cc_input.no_flash_write_from_cc_input_host_pass",
+      "m55_build_edge_cases.cc_input.note_off_reserve_engine_regression_pass",
+      "stock_v16_baseline.audio_35mm_local.clean_signal",
+      "m55_build_edge_cases.midi_echo.channel_isolation_ok",
+      "m55_build_edge_cases.midi_echo.same_source_echo_dropped",
+      "m55_build_edge_cases.midi_echo.dual_transport_dedup_ok",
+      "m55_build_edge_cases.midi_echo.daw_feedback_loop_free",
+      "m55_build_edge_cases.stuck_notes.multisource_note_off_ok",
+      "m55_build_edge_cases.stuck_notes.cc123_or_panic_clears_gate",
+      "m55_build_edge_cases.stuck_notes.cc_flood_priority_ok",
+      "m55_build_edge_cases.stuck_notes.disconnect_reconnect_clean",
+      "m55_build_edge_cases.resync_and_bank.init_is_ram_only",
+      "m55_build_edge_cases.resync_and_bank.user4_slot_accepted_and_persisted",
+      "m55_build_edge_cases.resync_and_bank.ui_position_17_selects_user4",
+      "m55_build_edge_cases.resync_and_bank.stale_fullstate_rejected",
+      "m55_build_edge_cases.resync_and_bank.partial_14bit_master_cleared",
+      "stock_v16_baseline.usb_c_midi_in.duplicate_triggers",
+      "stock_v16_baseline.usb_c_midi_in.stuck_notes",
+      "stock_v16_baseline.ble_midi_in.duplicate_audio_or_echo",
+      "stock_v16_baseline.ble_midi_in.stuck_notes",
+      "stock_v16_baseline.audio_ios_return.feedback_or_echo",
+      "stock_v16_baseline.coexistence_usb_plus_ble.duplicate_notes",
+      "stock_v16_baseline.coexistence_usb_plus_ble.panic_required",
+      "meta.baseline_source_ref",
+      "meta.baseline_build_or_capture_ref",
+      "meta.implementation_source_ref",
+      "meta.implementation_build_ref"
+    ],
+    "semantics": {
+      "null": "UNTESTED_OR_UNPROVEN; forces HOLD, not a failure and not a blocking_items entry",
+      "false": "For a required positive criterion: tested and failed, so HOLD + blocking path. For a defect-observation/veto field: tested and defect absent; this is conformant. A true veto field means the defect was observed and blocks.",
+      "true": "A criterion passed a reproducible test; requires firmware/source/build evidence and does not alone authorize PASS",
+      "conditional_pass": "Only when every required field is non-null and conformant, required provenance is present, and no veto is active; merge/flash authorization remains separate"
+    },
+    "required_paths": [
+      "m55_build_edge_cases.cc_input.channel16_cc40_to_54_mapping_host_pass",
+      "m55_build_edge_cases.cc_input.non_channel16_cc_ignored_host_pass",
+      "m55_build_edge_cases.cc_input.unknown_cc_ignored_host_pass",
+      "m55_build_edge_cases.cc_input.channel15_panel_echo_rejected_host_pass",
+      "m55_build_edge_cases.cc_input.incoming_cc_not_midi_thru_host_pass",
+      "m55_build_edge_cases.cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass",
+      "m55_build_edge_cases.cc_input.init_buffer_updated_only_when_init_selected_host_pass",
+      "m55_build_edge_cases.cc_input.no_flash_write_from_cc_input_host_pass",
+      "m55_build_edge_cases.cc_input.note_off_reserve_engine_regression_pass",
+      "stock_v16_baseline.audio_35mm_local.clean_signal",
+      "m55_build_edge_cases.midi_echo.channel_isolation_ok",
+      "m55_build_edge_cases.midi_echo.same_source_echo_dropped",
+      "m55_build_edge_cases.midi_echo.dual_transport_dedup_ok",
+      "m55_build_edge_cases.midi_echo.daw_feedback_loop_free",
+      "m55_build_edge_cases.stuck_notes.multisource_note_off_ok",
+      "m55_build_edge_cases.stuck_notes.cc123_or_panic_clears_gate",
+      "m55_build_edge_cases.stuck_notes.cc_flood_priority_ok",
+      "m55_build_edge_cases.stuck_notes.disconnect_reconnect_clean",
+      "m55_build_edge_cases.resync_and_bank.init_is_ram_only",
+      "m55_build_edge_cases.resync_and_bank.user4_slot_accepted_and_persisted",
+      "m55_build_edge_cases.resync_and_bank.ui_position_17_selects_user4",
+      "m55_build_edge_cases.resync_and_bank.stale_fullstate_rejected",
+      "m55_build_edge_cases.resync_and_bank.partial_14bit_master_cleared"
+    ],
+    "veto_paths": [
+      "stock_v16_baseline.usb_c_midi_in.duplicate_triggers",
+      "stock_v16_baseline.usb_c_midi_in.stuck_notes",
+      "stock_v16_baseline.ble_midi_in.duplicate_audio_or_echo",
+      "stock_v16_baseline.ble_midi_in.stuck_notes",
+      "stock_v16_baseline.audio_ios_return.feedback_or_echo",
+      "stock_v16_baseline.coexistence_usb_plus_ble.duplicate_notes",
+      "stock_v16_baseline.coexistence_usb_plus_ble.panic_required"
+    ],
+    "rule": "If any required positive path is false, or any veto/defect observation path is true: HOLD and add the exact path to blocking_items. Else if any required positive path or required observation path is null, or provenance is missing: HOLD and list unproven paths separately. A false value on a defect-observation path means the test observed no defect; it is not a failure. Else: CONDITIONAL_PASS. Never infer PASS from an UNTESTED section.",
+    "required_observation_paths": [
+      "stock_v16_baseline.usb_c_midi_in.duplicate_triggers",
+      "stock_v16_baseline.usb_c_midi_in.stuck_notes",
+      "stock_v16_baseline.ble_midi_in.duplicate_audio_or_echo",
+      "stock_v16_baseline.ble_midi_in.stuck_notes",
+      "stock_v16_baseline.audio_ios_return.feedback_or_echo",
+      "stock_v16_baseline.coexistence_usb_plus_ble.duplicate_notes",
+      "stock_v16_baseline.coexistence_usb_plus_ble.panic_required"
+    ]
+  }
+}
