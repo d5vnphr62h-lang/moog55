@@ -412,6 +412,7 @@
   #hud > * { pointer-events: auto; }
   .hud-status { display: inline-flex; align-items: center; min-height: 32px; padding: 6px 9px; border: 1px solid #59616b; border-radius: 8px; background: rgba(7,8,9,.96); color: #f0f3f6; font: 700 11px/1.1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .035em; white-space: nowrap; opacity: 1; }
   .hud-status[data-state="active"] { border-color: #aeb6c1; color: #fff; }
+  #audio-status, #midi-status { opacity: 1; }
   .hud-btn { background: rgba(20,23,27,.96); color: #f0f3f6; border: 1px solid #737b86; border-radius: 8px; padding: 7px 10px; min-height: 32px; font: 700 12px -apple-system, "Segoe UI", Roboto, sans-serif; opacity: 1; }
   .midi-connect-btn { background: linear-gradient(180deg, #737b86 0%, #555b64 65%, #292e35 100%); border-color: #cfd5dc; color: #fff; }
   .hud-btn.active { background: var(--panel-charcoal); color: var(--panel-ink); opacity: 1; }
@@ -2945,8 +2946,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
         flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'MIDI NIET BESCHIKBAAR', 3000);
         return;
       }
-      drawMon();
       if (r.ports.length && r.outputs.length) mon.classList.add('collapsed');
+      else mon.classList.remove('collapsed');
+      drawMon();
       flash(r.ports.length + ' MIDI IN · ' + r.outputs.length + ' MIDI OUT');
     } finally { button.disabled = false; }
   });
