@@ -176,8 +176,7 @@ static bool pop_event(m55_engine_t *e, m55_event_t *out) {
     return true;
 }
 static void reset_filter(m55_voice_t *v) {
-    memset(v->vcf_s, 0, sizeof(v->vcf_s));
-    v->vcf_fb_prev = v->vcf_in_prev = v->vcf_out_prev = 0.0f;
+    m55_904a_reset(&v->vcf);
 }
 static bool age_is_older(uint32_t a, uint32_t b) {
     /* Serial-number arithmetic: valid while compared ages differ by less than 2^31 events. */
@@ -269,33 +268,6 @@ static float envelope_step(m55_voice_t *v, const m55_patch_t *p, float dt) {
         default: v->env_level = 0.0f; break;
     }
     return clamp_finite(v->env_level, 0.0f, 1.0f, 0.0f);
-}
-static float ladder_filter(m55_voice_t *v, float input, float cutoff, float resonance, float sample_rate, bool cal) {
-    const float internal_rate = sample_rate * 2.0f;
-    /* explicit integrator: keep g <= 0.7 or the stages saturate (seen at fs=22.05k, fc=18k) */
-    /* D5 (calibrated): the stage coefficient g = 1-exp(-2*pi*fc/ir) puts the real -6 dB/pole corner on the label (v0.3.1's tan() form
-       put it one octave low) and k up to 4.5*res lets res ~0.96 self-oscillate like a 904A at maximum emphasis. */
-    const float fc_max = cal ? fminf(0.45f * internal_rate, -logf(1.0f - 0.7f) * internal_rate / (2.0f * (float)M_PI))
-                             : fminf(0.45f * internal_rate, (internal_rate / (float)M_PI) * atanf(0.7f));
-    const float fc = clamp_finite(cutoff, 20.0f, fc_max, 1000.0f);
-    const float g = cal ? 1.0f - expf(-2.0f * (float)M_PI * fc / internal_rate) : tanf((float)M_PI * fc / internal_rate);
-    const float k = cal ? clamp_finite(resonance * 4.5f, 0.0f, 4.6f, 0.0f) : clamp_finite(resonance * 3.85f, 0.0f, 3.85f, 0.0f);
-    const float x[2] = { 0.5f * (v->vcf_in_prev + input), input };
-    float y[2] = { 0.0f, 0.0f };
-    for (int j = 0; j < 2; ++j) {
-        const float u = tanhf(clamp_finite(x[j] - k * v->vcf_fb_prev, -4.0f, 4.0f, 0.0f));
-        float a = v->vcf_s[0] + g * (u - tanhf(v->vcf_s[0]));
-        v->vcf_s[0] = clamp_finite(a, -2.0f, 2.0f, 0.0f);
-        for (int i = 1; i < 4; ++i) {
-            a = v->vcf_s[i] + g * (tanhf(v->vcf_s[i - 1]) - tanhf(v->vcf_s[i]));
-            v->vcf_s[i] = clamp_finite(a, -2.0f, 2.0f, 0.0f);
-        }
-        v->vcf_fb_prev = v->vcf_s[3];
-        y[j] = v->vcf_s[3];
-    }
-    v->vcf_in_prev = input;
-    v->vcf_out_prev = 0.5f * (y[0] + y[1]);
-    return v->vcf_out_prev;
 }
 
 void m55_engine_init(m55_engine_t *e, float sample_rate) {
@@ -451,7 +423,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             float source = 0.0f;
             if (cable->src == M55_SRC_EG1_OUT) source = eg0;
             else if (cable->src == M55_SRC_LFO_OUT) source = e->lfo_prev_sample;
-            else if (cable->src == M55_SRC_VCF_OUT) source = e->voices[0].vcf_out_prev;
+            else if (cable->src == M55_SRC_VCF_OUT) source = e->voices[0].vcf.output_prev;
             else if (cable->src == M55_SRC_TRIG1) source = e->voices[0].trig_samples_rem ? 1.0f : 0.0f;
             else if (cable->src == M55_SRC_EXT1) source = e->ext[0];
             else if (cable->src == M55_SRC_EXT2) source = e->ext[1];
@@ -502,7 +474,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                     case M55_SRC_EG1_OUT: source = eg_a; break;
                     case M55_SRC_EG2_OUT: source = eg_b; break;
                     case M55_SRC_NOISE: source = noise; break;
-                    case M55_SRC_VCF_OUT: source = v->vcf_out_prev; break;
+                    case M55_SRC_VCF_OUT: source = v->vcf.output_prev; break;
                     case M55_SRC_TRIG1: source = trigger; break;
                     case M55_SRC_EXT1: source = e->ext[0]; break;
                     case M55_SRC_EXT2: source = e->ext[1]; break;
@@ -539,7 +511,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 v->prev_osc_sample[2] * p->mix[2],
                 noise * p->noise_mix) / 3.0f;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
-            const float filtered = ladder_filter(v, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
+            const float filtered = m55_904a_process(&v->vcf, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
             float gain = m55_902_gain(
                 p->vca_base_gain, dual_911 ? eg_b : env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);

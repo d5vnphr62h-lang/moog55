@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, test/dual-eg-cross-runtime-parity-2026-12-18]
   pull_request:
-    branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/issue-46-independent-eg-a-b]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feature/904a-module-extraction-2026-12-19, feat/issue-46-independent-eg-a-b]
 
 permissions:
   contents: read
