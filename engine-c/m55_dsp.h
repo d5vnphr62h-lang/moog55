@@ -9,9 +9,37 @@
 #ifdef __cplusplus
 #include <atomic>
 typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
-#else
+#elif defined(PLAT_HOST) || defined(__linux__) || defined(__APPLE__)
 #include <stdatomic.h>
 typedef atomic_uint m55_atomic_uint;
+#else
+/* The PI32v2 app is single-core: main-loop input is the sole SPSC producer
+ * and the audio callback is its sole interrupt-context consumer. Aligned
+ * 32-bit volatile loads/stores plus compiler barriers are sufficient here;
+ * the target toolchain has no lock-free C11 atomic runtime. Do not enable
+ * fm1-base CPU2 or add another queue producer without replacing this path. */
+typedef volatile uint32_t m55_atomic_uint;
+#define memory_order_relaxed 0
+#define memory_order_acquire 1
+#define memory_order_release 2
+static inline unsigned m55_target_atomic_load(const m55_atomic_uint *p, int order)
+{
+    const unsigned value = *p;
+    if (order == memory_order_acquire)
+        __asm__ volatile("" ::: "memory");
+    return value;
+}
+static inline void m55_target_atomic_store(m55_atomic_uint *p, unsigned value, int order)
+{
+    if (order == memory_order_release)
+        __asm__ volatile("" ::: "memory");
+    *p = value;
+    if (order == memory_order_release)
+        __asm__ volatile("" ::: "memory");
+}
+#define atomic_init(p, value) (*(p) = (value))
+#define atomic_load_explicit(p, order) m55_target_atomic_load((p), (order))
+#define atomic_store_explicit(p, value, order) m55_target_atomic_store((p), (value), (order))
 #endif
 
 #ifdef __cplusplus
@@ -22,6 +50,14 @@ extern "C" {
 #define M55_MAX_CABLES 12
 #define M55_EVENT_QUEUE_CAP 128u
 #define M55_PATCH_QUEUE_CAP 8u
+#define M55_FX_QUEUE_CAP 4u
+#define M55_DELAY_MAX_SAMPLES 57601u /* 1.2 s at 48 kHz, with one wrap guard sample */
+#define M55_REVERB_COMB1_SAMPLES 1493u
+#define M55_REVERB_COMB2_SAMPLES 1601u
+#define M55_REVERB_COMB3_SAMPLES 1747u
+#define M55_REVERB_COMB4_SAMPLES 1867u
+#define M55_REVERB_AP1_SAMPLES 225u
+#define M55_REVERB_AP2_SAMPLES 556u
 #define M55_LIN_FM_MAX_HZ 240.0f
 #define M55_VCF_MOD_OCTAVES 4.0f
 
@@ -35,6 +71,15 @@ typedef enum { M55_EVT_NOTE_ON=1, M55_EVT_NOTE_OFF=2, M55_EVT_PARAM=3, M55_EVT_B
 
 typedef struct { m55_evt_type_t type; uint8_t note, velocity; uint16_t param_id; float value; } m55_event_t;
 typedef struct { uint8_t src, dst; m55_sig_type_t sig_type; float amount; bool enabled; } m55_cable_t;
+typedef struct {
+    float drive;              /* 0..1, normalized tanh waveshaper */
+    float delay_mix;          /* reserved for the native delay port */
+    float delay_time_s;       /* reserved for the native delay port */
+    float delay_feedback;     /* reserved for the native delay port */
+    float reverb_mix;         /* reserved for the native reverb port */
+    float reverb_decay_s;     /* reserved for the native reverb port */
+} m55_fx_params_t;
+
 typedef struct {
     char name[16]; bool poly_mode; int8_t octave_shift; float master_gain;
     m55_wave_t vco_wave[3]; float vco_base_hz[3], vco_fine_cents[3], vco_pw[3], vco_fm_index[3];
@@ -57,7 +102,22 @@ typedef struct {
     float sample_rate; bool calibrated; /* v2: D5 filter calibration + D6 band-limited oscillators; false = v0.3.1 behaviour */
     m55_patch_t current_patch;
     m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; m55_atomic_uint patch_head, patch_tail;
-    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+    m55_fx_params_t fx_current, fx_queue[M55_FX_QUEUE_CAP];
+    m55_atomic_uint fx_head, fx_tail;
+    float drive_k, drive_norm, drive_prev_input, drive_prev_wet;
+    int16_t delay_buffer[M55_DELAY_MAX_SAMPLES]; /* 16-bit dithered mono delay; fixed, no allocation */
+    uint32_t delay_write, delay_samples, delay_rng;
+    float delay_tone_state, delay_tone_alpha;
+    float reverb_comb1[M55_REVERB_COMB1_SAMPLES];
+    float reverb_comb2[M55_REVERB_COMB2_SAMPLES];
+    float reverb_comb3[M55_REVERB_COMB3_SAMPLES];
+    float reverb_comb4[M55_REVERB_COMB4_SAMPLES];
+    float reverb_ap1[M55_REVERB_AP1_SAMPLES];
+    float reverb_ap2[M55_REVERB_AP2_SAMPLES];
+    uint32_t reverb_comb_idx[4], reverb_ap_idx[2];
+    float reverb_comb_lp[4], reverb_comb_feedback[4], reverb_damp_alpha;
+    uint32_t dropped_fx;
+    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail; uint32_t dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
     float bend, ext[2]; float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
 } m55_engine_t;
@@ -65,6 +125,7 @@ typedef struct {
 void m55_engine_init(m55_engine_t *eng, float sample_rate);
 /* Both queues are SPSC: exactly one producer and one audio-thread consumer. */
 bool m55_engine_try_set_patch(m55_engine_t *eng, const m55_patch_t *patch);
+bool m55_engine_try_set_fx(m55_engine_t *eng, const m55_fx_params_t *fx);
 void m55_engine_set_patch(m55_engine_t *eng, const m55_patch_t *patch);
 bool m55_engine_push_event(m55_engine_t *eng, m55_event_t evt);
 uint32_t m55_engine_get_dropped_events(const m55_engine_t *eng);
