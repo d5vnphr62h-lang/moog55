@@ -98,7 +98,9 @@
   </div>
 
 <div id="start" role="button" tabindex="0" aria-label="Tik om audio te starten"><div><h1>M55 POCKET</h1><p id="start-status" aria-live="polite">Tik om audio te starten</p><small>iPhone: zet de stille-modus-schakelaar uit · draai het toestel (portret wordt automatisch gedraaid)</small></div></div>
-<div id="mon"></div><div id="err"></div><div id="probe"></div>
+<div id="mon"></div>
+<section id="event-console" class="event-console collapsed" aria-label="Eventconsole"><div class="event-console-head"><b>EVENTLOG <span id="event-count">0</span></b><button id="event-toggle" type="button" aria-expanded="false">OPEN</button></div><div id="event-console-body" hidden><div class="event-console-tools"><select id="event-filter" aria-label="Filter eventlog"><option value="ALL">ALLE EVENTS</option><option value="IN">MIDI IN</option><option value="OUT">MIDI OUT</option><option value="LINK">VERBINDING</option><option value="ERROR">FOUTEN</option><option value="APP">APP / AUDIO</option></select><button id="event-copy" type="button">KOPIEER LOG</button><button id="event-clear" type="button">WIS</button></div><pre id="event-lines">Nog geen events.</pre><small id="event-note">Maximaal 500 regels · kopieerfunctie neemt alle categorieën mee.</small></div></section>
+<div id="err"></div><div id="probe"></div>
 <script src="m55-worklet.js"></script>
 <script src="model.js"></script>
 <script src="patches.js"></script>
