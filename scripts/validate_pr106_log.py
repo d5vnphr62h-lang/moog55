@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Validate the PR #106 bench log tri-state gate (standard library only)."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+DEFAULT_LOG = "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
+BASELINE_PREFIX = "stock_v16_baseline."
+M55_PREFIX = "m55_build_edge_cases."
+
+# These are setup/configuration facts, not test-result flags.
+SETUP_BOOL_SUFFIXES = {
+    "ble_off",
+    "usb_physically_disconnected",
+    "bluetooth_audio_off",
+}
+
+
+def walk(obj: Any, prefix: str = ""):
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            path = f"{prefix}.{key}" if prefix else key
+            yield path, value
+            if isinstance(value, (dict, list)):
+                yield from walk(value, path)
+    elif isinstance(obj, list):
+        for index, value in enumerate(obj):
+            path = f"{prefix}[{index}]"
+            yield path, value
+            if isinstance(value, (dict, list)):
+                yield from walk(value, path)
+
+
+def get_path(data: dict, dotted_path: str):
+    value: Any = data
+    for part in dotted_path.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Validate PR #106 tri-state test log and release gate."
+    )
+    parser.add_argument(
+        "path",
+        nargs="?",
+        default=DEFAULT_LOG,
+        help=f"JSON test log (default: {DEFAULT_LOG})",
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("integrated", "v16-baseline"),
+        default="integrated",
+        help="integrated validates V16 + M55; v16-baseline validates only stock V16",
+    )
+    return parser.parse_args()
+
+
+def in_scope(path: str, mode: str) -> bool:
+    if mode == "v16-baseline":
+        return path.startswith(BASELINE_PREFIX)
+    return path.startswith((BASELINE_PREFIX, M55_PREFIX))
+
+
+def main() -> int:
+    args = parse_args()
+    log_path = Path(args.path)
+
+    try:
+        data = json.loads(log_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"ERROR: cannot read valid JSON from {log_path}: {exc}", file=sys.stderr)
+        return 2
+
+    gate = data.get("gate")
+    if not isinstance(gate, dict):
+        print("ERROR: missing object gate", file=sys.stderr)
+        return 2
+
+    required_paths = [
+        p for p in gate.get("required_paths", [])
+        if isinstance(p, str) and in_scope(p, args.mode)
+    ]
+    observation_paths = [
+        p for p in gate.get("required_observation_paths", [])
+        if isinstance(p, str) and in_scope(p, args.mode)
+    ]
+    veto_paths = [
+        p for p in gate.get("veto_paths", [])
+        if isinstance(p, str) and in_scope(p, args.mode)
+    ]
+
+    failures: set[str] = set()
+    untested: set[str] = set()
+    warnings: list[str] = []
+    errors: list[str] = []
+
+    # Positive requirements: true = proven conformant, false = tested failure.
+    for path in required_paths:
+        value = get_path(data, path)
+        if value is False:
+            failures.add(path)
+        elif value is None:
+            untested.add(path)
+        elif value is not True:
+            errors.append(f"{path}: expected true/false/null, got {type(value).__name__}")
+
+    # Defect observations: true = defect observed (veto); false = tested clean.
+    # A required observation is still unproven while null.
+    observation_set = set(observation_paths)
+    for path in observation_paths:
+        value = get_path(data, path)
+        if value is True:
+            failures.add(path)
+        elif value is None:
+            untested.add(path)
+        elif value is not False:
+            errors.append(f"{path}: expected true/false/null, got {type(value).__name__}")
+
+    # A veto path is blocking only when true. False is a clean observation.
+    for path in veto_paths:
+        value = get_path(data, path)
+        if value is True:
+            failures.add(path)
+        elif value is None:
+            untested.add(path)
+        elif value is not False:
+            errors.append(f"{path}: expected true/false/null, got {type(value).__name__}")
+
+    # Verify UNTESTED sections do not contain successful result flags.
+    # Setup booleans (e.g. BLE disabled) are intentionally excluded.
+    sections = (
+        ("stock_v16_baseline", BASELINE_PREFIX),
+        ("m55_build_edge_cases", M55_PREFIX),
+    )
+    for section_name, prefix in sections:
+        if args.mode == "v16-baseline" and section_name != "stock_v16_baseline":
+            continue
+        section = data.get(section_name)
+        if not isinstance(section, dict):
+            continue
+        for subsection_name, subsection in section.items():
+            if not isinstance(subsection, dict) or subsection.get("status") != "UNTESTED":
+                continue
+            subsection_path = f"{prefix}{subsection_name}"
+            result_paths = (
+                set(required_paths) | observation_set | set(veto_paths)
+            )
+            for result_path in result_paths:
+                if result_path.startswith(subsection_path + "."):
+                    value = get_path(data, result_path)
+                    if value is True:
+                        errors.append(
+                            f"{result_path}: true result flag inside status UNTESTED"
+                        )
+
+    # Provenance is mandatory for a conditional pass. V16 and M55 evidence
+    # are kept separate and are never inferred from one another.
+    meta = data.get("meta", {})
+    provenance_fields = (
+        ("baseline_source_ref", "baseline_build_or_capture_ref")
+        if args.mode == "v16-baseline"
+        else (
+            "baseline_source_ref",
+            "baseline_build_or_capture_ref",
+            "implementation_source_ref",
+            "implementation_build_ref",
+        )
+    )
+    missing_provenance = [
+        f"meta.{field}" for field in provenance_fields
+        if not isinstance(meta, dict) or not meta.get(field)
+    ]
+    untested.update(missing_provenance)
+
+    expected_verdict = (
+        "HOLD" if failures or untested else "CONDITIONAL_PASS"
+    )
+    actual_verdict = gate.get("verdict")
+    blocking_items = gate.get("blocking_items", [])
+    if not isinstance(blocking_items, list):
+        errors.append("gate.blocking_items must be a JSON array")
+        blocking_items = []
+
+    missing_blocks = failures - set(blocking_items)
+    stale_blocks = set(blocking_items) - failures
+    if missing_blocks:
+        errors.append(
+            "missing gate.blocking_items: " + ", ".join(sorted(missing_blocks))
+        )
+    if stale_blocks:
+        errors.append(
+            "stale/unjustified gate.blocking_items: " + ", ".join(sorted(stale_blocks))
+        )
+    if actual_verdict != expected_verdict:
+        errors.append(
+            f"gate.verdict is {actual_verdict!r}; expected {expected_verdict!r}"
+        )
+
+    print(f"MODE: {args.mode}")
+    print(f"FAILURES / VETOES ({len(failures)}): {sorted(failures)}")
+    print(f"UNTESTED / NULL ({len(untested)}): {len(untested)}")
+    for item in sorted(untested):
+        print(f"  - {item}")
+    if warnings:
+        print("WARNINGS:")
+        for warning in warnings:
+            print(f"  - {warning}")
+    if errors:
+        print("GATE CHECK FAILED:")
+        for error in errors:
+            print(f"  - {error}")
+        return 1
+
+    print(f"GATE CHECK OK -> {actual_verdict}")
+    if actual_verdict == "CONDITIONAL_PASS":
+        print("NOTE: CONDITIONAL_PASS is not merge or flash authorization.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
