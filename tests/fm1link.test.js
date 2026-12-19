@@ -80,6 +80,8 @@ t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () =
   assert.strictEqual(L.sendKeyLed(27, true, 16), 0, 'key LED index is bounded to 0..26');
   L.state.cfg.profile = 'remotefm1'; assert.strictEqual(L.sendKeyLed(0, true, 16), 0, 'stock V16 key LED messages are blocked in RemoteFM1 mode'); L.state.cfg.profile = 'stock';
   got.length = 0; assert.strictEqual(L.noteOn(1, 60, 100, true), 1); assert.deepStrictEqual(got, [['fm1', [0x90, 60, 100]]], 'test-note routing can be restricted to FM-1');
+  got.length = 0; assert.strictEqual(L.noteOn(1, 65, 90, false, 'out-iac'), 1); assert.strictEqual(L.noteOff(1, 65, false, 'out-iac'), 1);
+  assert.deepStrictEqual(got, [['iac', [0x90, 65, 90]], ['iac', [0x80, 65, 0]]], 'generic MIDI OUT can target a selected non-FM-1 port');
   assert.strictEqual(L.escapeHTML('<img src=x onerror=1> &\"'), '&lt;img src=x onerror=1&gt; &amp;&quot;'); L.state.outs = [];
 });
 t('MASTER 14-bit CC7/CC39, pitch bend, other channel notes', () => {
@@ -99,12 +101,30 @@ t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks
   assert.strictEqual(L.state.outs[0].name, hostile, 'output label is retained as raw data');
   const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(ui.includes('FM1LINK.escapeHTML(p.name)'), 'input option label is escaped at its HTML sink');
-  assert(ui.includes('FM1LINK.escapeHTML(o.name)'), 'output summary label is escaped at its HTML sink');
+  assert(ui.includes("options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang')") && ui.includes('FM1LINK.escapeHTML(p.name)'), 'output dropdown labels are escaped at their HTML sink');
   assert(ui.includes('FM1LINK.escapeHTML(p.hint)') && ui.includes('FM1LINK.escapeHTML(p.state)'), 'all dynamic option label fields are escaped');
   L.state.access = null; L.state.ports = []; L.state.outs = [];
+  L.state.cfg.inputId = ''; L.state.cfg.outputId = '';
 });
 
 
+t('iOS fallback points to MIDIWeb Browser and requires runtime Web MIDI detection', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('MIDIWeb Browser'), 'iOS guidance names the Apple WebMIDI browser');
+  assert(ui.includes('https://apps.apple.com/gb/app/midiweb-browser/id6757226617'), 'iOS guidance links the MIDIWeb Browser app');
+  assert(ui.includes('https://midiweb.app'), 'iOS guidance links the MIDIWeb project');
+  const link = require('fs').readFileSync(require.resolve('../web/fm1link.js'), 'utf8');
+  assert(ui.includes('FM1LINK.midiEnvironment'), 'UI renders runtime capability diagnostics');
+  assert(link.includes('navigator.requestMIDIAccess'), 'MIDI permission is requested only when the runtime exposes Web MIDI');
+});
+t('webplayer MIDI OUT targets the selected generic MIDI output, not only a named FM-1', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('function selectedOutputId()'), 'generic selected output resolver exists');
+  assert(ui.includes('FM1LINK.noteOn(channel, n, v, false, outputId)'), 'sequencer MIDI OUT supports a selected generic MIDI destination');
+  assert(ui.includes('FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, false, e.midiOutPortId)'), 'virtual keyboard MIDI OUT supports a selected generic MIDI destination');
+  assert(ui.includes('MIDI I/O · FM-1 LINK'), 'diagnostics expose MIDI I/O status');
+  assert(ui.includes('mon-collapse'), 'diagnostics panel can be collapsed to keep the keyboard visible');
+});
 t('platform hints identify iOS/iPadOS and browser family without asserting the rendering engine', () => {
   assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148', 5),
     { os: 'ios', browser: 'chrome-ios', engine: 'unknown' });
@@ -113,5 +133,25 @@ t('platform hints identify iOS/iPadOS and browser family without asserting the r
   assert.deepStrictEqual(L.platformInfo('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36', 5),
     { os: 'android', browser: 'chrome-android', engine: 'unknown' });
 });
+t('MIDI environment distinguishes secure context, Web MIDI API and Permissions Policy', () => {
+  const android = { userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36', maxTouchPoints: 5, isSecureContext: true, requestMIDIAccess() {} };
+  const ok = L.midiEnvironment(android);
+  assert.strictEqual(ok.reason, null); assert.strictEqual(ok.hasWebMidi, true); assert.strictEqual(ok.secureContext, true);
+  assert.strictEqual(L.midiEnvironment(Object.assign({}, android, { isSecureContext: false })).reason, 'insecure');
+  assert.strictEqual(L.midiEnvironment(Object.assign({}, android, { permissionsPolicy: { allowsFeature: () => false } })).reason, 'policy');
+  const ios = L.midiEnvironment({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148', isSecureContext: true });
+  assert.strictEqual(ios.reason, 'ios');
+});
+t('default MIDI port selection prefers one FM-1 port and otherwise only auto-selects a single device', () => {
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: false, state: 'connected' }, { id: 'b', fm1: true, state: 'connected' }]), 'b');
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: false, state: 'connected' }]), 'a');
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: false, state: 'connected' }, { id: 'b', fm1: false, state: 'connected' }]), '');
+  assert.strictEqual(L.chooseDefaultPort([{ id: 'a', fm1: true, state: 'disconnected' }]), '');
+});
+t('Android and desktop Chrome remain the primary browser-family targets', () => {
+  assert.strictEqual(L.platformInfo('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36', 5).browser, 'chrome-android');
+  assert.strictEqual(L.platformInfo('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36', 0).browser, 'chrome');
+});
+
 
 console.log(`\n${pass} tests passed`);
