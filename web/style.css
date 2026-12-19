@@ -397,10 +397,15 @@
   }
 
   /* ---- additions for M55 Pocket v0.5 ---- */
-  #hud { position: fixed; top: 2px; right: 4px; z-index: 30; display: flex; gap: 4px; opacity: .45; }
-  .hud-btn { background: rgba(20,23,27,.8); color: #d7e2ec; border: 1px solid #353b44; border-radius: 8px; padding: 2px 6px; font: 600 10px -apple-system, "Segoe UI", Roboto, sans-serif; opacity: .55; }
-  .hud-btn.active { background: var(--panel-charcoal); color: var(--panel-ink); opacity: .9; }
+  #hud { position: fixed; top: max(6px, env(safe-area-inset-top, 0px)); left: 6px; right: 6px; z-index: 10000; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; opacity: 1; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  .hud-status { display: inline-flex; align-items: center; min-height: 32px; padding: 6px 9px; border: 1px solid #59616b; border-radius: 8px; background: rgba(7,8,9,.96); color: #f0f3f6; font: 700 11px/1.1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .035em; white-space: nowrap; opacity: 1; }
+  .hud-status[data-state="active"] { border-color: #aeb6c1; color: #fff; }
+  .hud-btn { background: rgba(20,23,27,.96); color: #f0f3f6; border: 1px solid #737b86; border-radius: 8px; padding: 7px 10px; min-height: 32px; font: 700 12px -apple-system, "Segoe UI", Roboto, sans-serif; opacity: 1; }
+  .midi-connect-btn { background: linear-gradient(180deg, #737b86 0%, #555b64 65%, #292e35 100%); border-color: #cfd5dc; color: #fff; }
+  .hud-btn.active { background: var(--panel-charcoal); color: var(--panel-ink); opacity: 1; }
   .hud-btn:active, .hud-btn:hover { opacity: 1; }
+  @media (max-width: 640px) { #hud { gap: 4px; } .hud-status { min-height: 30px; padding: 5px 7px; font-size: 10px; } .hud-btn { min-height: 30px; padding: 6px 8px; font-size: 11px; } }
   #probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: #070809dd; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 9999; user-select: none; -webkit-user-select: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #start:focus-visible { outline: 3px solid var(--panel-charcoal); outline-offset: -8px; }
