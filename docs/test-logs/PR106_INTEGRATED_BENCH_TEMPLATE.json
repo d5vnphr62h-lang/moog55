@@ -99,17 +99,12 @@
     "unproven_items": [],
     "semantics": {
       "null": "UNTESTED_OR_UNPROVEN; forces HOLD, not a failure and not a blocking_items entry",
-      "false": "A tested required criterion failed or a defect/veto was observed; forces HOLD and adds its exact JSON path to blocking_items",
+      "false": "For a required positive criterion: tested and failed, so HOLD + blocking path. For a defect-observation/veto field: tested and defect absent; this is conformant. A true veto field means the defect was observed and blocks.",
       "true": "A criterion passed a reproducible test; requires firmware/source/build evidence and does not alone authorize PASS",
       "conditional_pass": "Only when every required field is non-null and conformant, required provenance is present, and no veto is active; merge/flash authorization remains separate"
     },
     "required_paths": [
-      "stock_v16_baseline.usb_c_midi_in.duplicate_triggers",
-      "stock_v16_baseline.usb_c_midi_in.stuck_notes",
-      "stock_v16_baseline.ble_midi_in.duplicate_audio_or_echo",
-      "stock_v16_baseline.ble_midi_in.stuck_notes",
       "stock_v16_baseline.audio_35mm_local.clean_signal",
-      "stock_v16_baseline.audio_ios_return.feedback_or_echo",
       "m55_build_edge_cases.midi_echo.channel_isolation_ok",
       "m55_build_edge_cases.midi_echo.same_source_echo_dropped",
       "m55_build_edge_cases.midi_echo.dual_transport_dedup_ok",
@@ -133,6 +128,15 @@
       "stock_v16_baseline.coexistence_usb_plus_ble.duplicate_notes",
       "stock_v16_baseline.coexistence_usb_plus_ble.panic_required"
     ],
-    "rule": "If any required path is false, or any veto path is true: HOLD and add the exact path to blocking_items. Else if any required path is null, or provenance is missing: HOLD and list unproven paths separately. Else: CONDITIONAL_PASS. Never infer PASS from an UNTESTED section."
+    "rule": "If any required positive path is false, or any veto/defect observation path is true: HOLD and add the exact path to blocking_items. Else if any required positive path or required observation path is null, or provenance is missing: HOLD and list unproven paths separately. A false value on a defect-observation path means the test observed no defect; it is not a failure. Else: CONDITIONAL_PASS. Never infer PASS from an UNTESTED section.",
+    "required_observation_paths": [
+      "stock_v16_baseline.usb_c_midi_in.duplicate_triggers",
+      "stock_v16_baseline.usb_c_midi_in.stuck_notes",
+      "stock_v16_baseline.ble_midi_in.duplicate_audio_or_echo",
+      "stock_v16_baseline.ble_midi_in.stuck_notes",
+      "stock_v16_baseline.audio_ios_return.feedback_or_echo",
+      "stock_v16_baseline.coexistence_usb_plus_ble.duplicate_notes",
+      "stock_v16_baseline.coexistence_usb_plus_ble.panic_required"
+    ]
   }
 }
