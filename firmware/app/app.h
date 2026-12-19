@@ -10,13 +10,13 @@
 #define APP_HOST_EXPECT
 
 /* Keep the first three object IDs stable: settings, panel calibration, BLE bonds.
- * Four independent A/B pairs occupy the checked 0x97000..0x9EFFF user-data window. */
+ * Three independent A/B pairs occupy the checked 0x97000..0x9CFFF user-data window. */
 enum {
     OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE,
-    OBJ_USER_PATCH0, OBJ_USER_PATCH1, OBJ_USER_PATCH2, OBJ_USER_PATCH3,
+    OBJ_USER_PATCH0, OBJ_USER_PATCH1, OBJ_USER_PATCH2,
     OBJ_NOBJ
 };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0x97000u, 0x99000u, 0x9B000u, 0x9D000u}
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0x97000u, 0x99000u, 0x9B000u}
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
