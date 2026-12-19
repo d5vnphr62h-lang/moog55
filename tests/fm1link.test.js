@@ -154,4 +154,20 @@ t('Android and desktop Chrome remain the primary browser-family targets', () => 
 });
 
 
+
+t('visible connection HUD separates audio from MIDI and exposes MIDI traffic counters', () => {
+  const fs = require('fs');
+  const html = fs.readFileSync(require.resolve('../web/index.html'), 'utf8');
+  const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8');
+  const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  const link = fs.readFileSync(require.resolve('../web/fm1link.js'), 'utf8');
+  assert(html.includes('id="audio-status"') && html.includes('id="midi-status"'), 'audio and MIDI have separate persistent status labels');
+  assert(html.includes('MIDI VERBINDEN'), 'the connection action is clearly labelled');
+  assert(ui.includes('function updateConnectionStatus()'), 'connection status has one update path');
+  assert(ui.includes('audioStatus.textContent') && ui.includes('midiStatus.textContent'), 'audio and MIDI status are updated independently');
+  assert(ui.includes('RX ' + "' + L.rxCount") && ui.includes('TX ' + "' + L.txCount"), 'diagnostics render RX/TX counters');
+  assert(link.includes('L.rxCount++') && link.includes('L.txCount += n'), 'MIDI input and successful output messages are counted');
+  assert(css.includes('#midi-status') && css.includes('#audio-status') && css.includes('opacity: 1'), 'the connection HUD remains legible without hover');
+});
+
 console.log(`\n${pass} tests passed`);
