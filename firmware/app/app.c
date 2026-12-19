@@ -1310,13 +1310,9 @@ static void midi_input(void)
             if (channel == 14u) continue;
             if (command == 0xB0u) {
                 if (data1 == 123u) {
-                    uint32_t note;
                     /* CC123 is source+channel scoped: do not release a pitch
                      * still owned by another USB/BLE/TRS input. */
-                    for (note = 0; note < 128u; ++note) {
-                        if (arp_enabled) arp_midi_owner_set((uint8_t)note, source, 0);
-                        else (void)owner_change((uint8_t)note, source, 0, 0u);
-                    }
+                    midi_release_source(source);
                 } else if (channel == 15u) {
                     midi_apply_control_cc(data1, data2);
                 }
