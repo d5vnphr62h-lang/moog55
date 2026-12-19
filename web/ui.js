@@ -470,8 +470,9 @@
         flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'MIDI NIET BESCHIKBAAR', 3000);
         return;
       }
-      drawMon();
       if (r.ports.length && r.outputs.length) mon.classList.add('collapsed');
+      else mon.classList.remove('collapsed');
+      drawMon();
       flash(r.ports.length + ' MIDI IN · ' + r.outputs.length + ' MIDI OUT');
     } finally { button.disabled = false; }
   });
