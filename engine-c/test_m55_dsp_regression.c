@@ -284,6 +284,11 @@ static void test_vco3_lin_fm_cable_effect(void) {
     p.vco_wave[0] = M55_WAVE_SINE; p.vco_wave[2] = M55_WAVE_SAW; p.vco_fm_index[2] = 1.0f;
     p.cable_count = 1;
     p.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCO3_LIN_FM, M55_SIG_AUDIO, 1.0f, true };
+    m55_patch_t baseline_patch = base.current_patch;
+    baseline_patch.poly_mode = false; baseline_patch.mix[0] = 0.0f; baseline_patch.mix[1] = 0.0f; baseline_patch.mix[2] = 1.0f;
+    baseline_patch.vco_wave[0] = M55_WAVE_SINE; baseline_patch.vco_wave[2] = M55_WAVE_SAW;
+    baseline_patch.vco_fm_index[2] = 1.0f; baseline_patch.cable_count = 0;
+    assert(m55_engine_try_set_patch(&base, &baseline_patch));
     assert(m55_engine_try_set_patch(&mod, &p));
     note_on(&base, 60); note_on(&mod, 60);
     float a[4096], b[4096];
