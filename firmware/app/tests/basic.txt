@@ -30,6 +30,35 @@ expect engine_vcf_cutoff 18000
 midi USB BF 29 7F
 wait 30
 expect vcf_resonance_pct 96
+
+# Exercise every remaining CC40-54 mapping at its upper endpoint.
+midi USB BF 2A 7F
+midi USB BF 2B 7F
+midi USB BF 2C 7F
+midi USB BF 2D 7F
+midi USB BF 2E 7F
+midi USB BF 2F 7F
+midi USB BF 30 7F
+midi USB BF 31 7F
+midi USB BF 32 7F
+midi USB BF 33 7F
+midi USB BF 34 7F
+midi USB BF 35 7F
+midi USB BF 36 7F
+wait 40
+expect vca_gain_pct 200
+expect lfo_rate_centi_hz 3000
+expect vco1_hz 2000
+expect vco2_hz 2000
+expect vco3_hz 2000
+expect master_gain_pct 150
+expect vco1_pw_pct 95
+expect vco2_pw_pct 95
+expect vco3_pw_pct 95
+expect noise_mix_pct 200
+expect mix1_pct 200
+expect mix2_pct 200
+expect mix3_pct 200
 # The same CC number on the musical-note channel and unknown CCs are ignored.
 midi USB B0 28 00
 midi USB BF 63 7F
@@ -57,6 +86,18 @@ midi BLE 90 3C 64
 wait 30
 expect note 60
 midi USB B0 7B 00
+wait 30
+expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# Ordinary Note Off is source-scoped too: USB cannot release BLE's held pitch.
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 30
+expect note 60
+midi USB 80 3C 00
 wait 30
 expect note 60
 midi BLE 80 3C 00
