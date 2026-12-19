@@ -187,3 +187,24 @@ Deterministic review order:
 1. Any required positive check false, or any veto field true → HOLD; add exact paths to `blocking_items`.
 2. Otherwise, any required check or required defect observation null, or missing provenance → HOLD; list as unproven, not failed.
 3. Otherwise → CONDITIONAL_PASS. Merge and flash remain separately authorized actions.
+
+
+## PR #106 CC-input implementation-to-test traceability
+
+The PR #106 CC path is present in the implementation branch; the following template fields remain null until the corresponding automated run or bench evidence is attached. Null means **not yet proven**, not that the code is necessarily absent.
+
+| JSON field | Required proof |
+|---|---|
+| `cc_input.channel16_cc40_to_54_mapping_host_pass` | Host acceptance for mapped channel-16 CC40–54 values and patch-field results |
+| `cc_input.non_channel16_cc_ignored_host_pass` | Channel-1 and other non-control channels do not mutate the patch |
+| `cc_input.unknown_cc_ignored_host_pass` | Unknown CC numbers do not mutate patch state |
+| `cc_input.channel15_panel_echo_rejected_host_pass` | Incoming channel-15 panel messages are ignored |
+| `cc_input.incoming_cc_not_midi_thru_host_pass` | No incoming CC is forwarded back to USB/BLE output |
+| `cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass` | Input-frame CC changes are coalesced and submitted through the existing bounded patch queue |
+| `cc_input.init_buffer_updated_only_when_init_selected_host_pass` | INIT RAM mirror changes only when INIT is selected; user/factory buffers remain isolated |
+| `cc_input.no_flash_write_from_cc_input_host_pass` | CC input performs no persistent flash write |
+| `cc_input.note_off_reserve_engine_regression_pass` | Canonical engine C regression proves noncritical traffic cannot consume the Note Off reserve |
+
+The source-scoped CC123 and multi-source ownership proofs are tracked under `stuck_notes.multisource_note_off_ok` and `stuck_notes.cc123_or_panic_clears_gate`. The queue saturation and release-priority proof is split between `cc_input.note_off_reserve_engine_regression_pass` and `stuck_notes.cc_flood_priority_ok`.
+
+A host PASS must cite the exact PR head / commit and CI run. A physical bench PASS must cite the M55 firmware build identity and capture/log evidence. The stock V16 baseline is not a substitute for these M55-only tests.
