@@ -125,6 +125,25 @@ class AudioBrowserContractTests(unittest.TestCase):
         finally:
             context.close()
 
+    def test_suspended_audio_context_resumes_on_next_pointer_gesture(self):
+        context, page = self.make_page()
+        try:
+            page.mouse.click(422, 195)
+            page.wait_for_function("window.M55APP.S.started === true", timeout=10000)
+            page.evaluate("A.ctx.suspend()")
+            page.wait_for_function("A.ctx && A.ctx.state === 'suspended'", timeout=5000)
+            x, y = page.evaluate("""() => {
+              const key = document.querySelector('.white-key[data-note="60"]');
+              const r = key.getBoundingClientRect();
+              return [r.x + r.width / 2, r.y + r.height * 0.8];
+            }""")
+            page.mouse.click(x, y)
+            page.wait_for_function("A.ctx && A.ctx.state === 'running'", timeout=5000)
+            page.wait_for_function("M55APP.S.msg.includes('AUDIO RESUMED')", timeout=5000)
+            self.assertTrue(page.evaluate("A.ready && M55APP.S.started"))
+        finally:
+            context.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -479,6 +479,23 @@
   $('#start').addEventListener('keydown', startAudio);
   window.M55START = startAudio;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
+  let resumePending = false;
+  const resumeAudioOnGesture = () => {
+    if (!S.started || (A.ready && A.ctx && A.ctx.state === 'running') || resumePending) return;
+    resumePending = true;
+    A.start().then(() => {
+      commit();
+      if (A.ctx && A.ctx.state === 'running') flash('AUDIO RESUMED');
+    }).catch((e) => {
+      const er = $('#err');
+      er.textContent = 'Audio hervatten mislukt: ' + (e && e.message ? e.message : String(e));
+      er.style.display = 'block';
+    }).finally(() => { resumePending = false; });
+  };
+  /* iOS may suspend Web Audio after backgrounding or an interruption.
+   * Resume synchronously from the next real user gesture, before key handlers run. */
+  document.addEventListener('pointerdown', resumeAudioOnGesture, { capture: true });
+  document.addEventListener('keydown', resumeAudioOnGesture, { capture: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
