@@ -93,3 +93,17 @@ The **M55 FM-1 host validation** workflow runs the host simulator and scripted f
 The additive stereo renderer and FM-1 left/right output path compile in the pinned PI32v2 target package. [Target package run #124](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50385087976) passed. Static report: image 176,464 bytes; RAM .data+.bss 40,076 / 98,304 bytes; pool 226,828 / 344,064 bytes (117,236 bytes remaining); RAM text 3,752 / 32,768 bytes. Firmware SHA-256: `32e539fc9f2e7a6981bae3f6afd56da1acd53a2f9386f5a8505312b4075e518f`. Package artifact [17266505295](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50385087976/artifacts/17266505295), ZIP SHA-256 `cba99cebb12332ad6cea84831d5c4ae399fb9cd8f474fc7751f5d64b4260b240`. This is compile/package validation only, not a PI32v2 render-time or physical stereo test. The stock preset loader still forces mono until target CPU timing is measured.
 
 - Initial inbound MIDI control contract: notes on channels 1–14; channel 15 reserved/ignored for panel-echo protection; channel-16 absolute CC40–54 controls existing M55 patch fields through the bounded SPSC patch queue; CC123 releases only the matching input source/channel's notes. Unknown CCs are ignored and there is no MIDI-thru. The event ring reserves 16 entries for Note Off/CC123 release bursts; non-critical events cannot consume that reserve, and a fully exhausted release queue falls back to audio panic.
+
+## Integrated MIDI CC branch — latest static target package audit
+
+The integrated MIDI CC / prioritized Note Off firmware source has a successful PI32v2 target package build on implementation commit `ab9099ccc3b3bc26dbae5652b22d434b81c6d5c8` (Actions target-package run [#154](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50542180794)). The target linker report is:
+
+- App image: 180,528 bytes.
+- RAM `.data + .bss`: 40,204 / 98,304 bytes.
+- `PLAT_POOL`: 227,672 / 344,064 bytes (116,392 bytes remaining).
+- RAM code: 3,752 / 32,768 bytes.
+- Development package: `FM-1_1200`, 616,895 bytes; `m55pocket.fwsc` SHA-256 `1f7d59cc063cf634c535abd94867e8e455890a5daee6219b664298cab54d19a4`.
+
+The exact package passed the FM1Kit 0.8.0 static package/recovery audit (same Actions run; audit artifact [17331582358](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50542180794/artifacts/17331582358), report SHA-256 `1f7d59cc063cf634c535abd94867e8e455890a5daee6219b664298cab54d19a4`). FM1Kit reports identity, chip-key checksum, both FM-1 flash chip variants, saved-data sector separation, updater compatibility and Transporter recovery placement as passing. It also emits a non-blocking `leaving` note: once installed, this firmware installs other packages that use Felucca's fixed update check.
+
+This is a static build/package audit only. It does not measure PI32v2 worst-case CPU time, runtime stack high-water, physical USB/BLE/audio behavior, or prove that this individual FM-1 has a whole-flash backup. The package metadata warning remains: author, licence, install, repository and screenshot fields are absent, so this is not release-ready. No flash or license change is authorized.
