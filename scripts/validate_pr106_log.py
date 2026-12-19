@@ -201,6 +201,10 @@ def main() -> int:
                         errors.append(
                             f"{result_path}: true result flag inside status UNTESTED"
                         )
+                    if result_path in failures:
+                        errors.append(
+                            f"{result_path}: blocking failure/veto conflicts with status UNTESTED"
+                        )
 
     # Provenance is mandatory for a conditional pass. V16 and M55 evidence
     # are kept separate and are never inferred from one another.
@@ -264,6 +268,14 @@ def main() -> int:
         recorded_unproven = []
     elif len(recorded_unproven) != len(set(recorded_unproven)):
         errors.append("gate.unproven_items contains duplicate paths")
+    # A path cannot simultaneously be a proven blocker and be labelled
+    # unproven. Catch this even when the subsection status is not UNTESTED.
+    contradictory_unproven = failures & set(recorded_unproven)
+    for path in sorted(contradictory_unproven):
+        errors.append(
+            f"{path}: blocking failure/veto also appears in gate.unproven_items"
+        )
+
     # In V16 mode, ignore M55-only unproven entries already present in the
     # integrated template; compare only baseline entries and required provenance.
     relevant_recorded = {
