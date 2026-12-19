@@ -29,6 +29,7 @@ gcc -std=c11 -O1 -DM55_ENGINE_V2 -I$E c_filter_stability.c $E/m55_dsp.c $E/modul
 gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c $E/modules/m55_904a.c $E/modules/m55_921.c -lm -o build/dump2
 for m in 0 1; do for s in 0 1 2; do ./build/dump2 $s $m > build/c2_${m}_$s.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
 gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c $E/modules/m55_904a.c $E/modules/m55_921.c -lm -o build/perf2 && ./build/perf2
+gcc -std=gnu11 -O2 -I$E c_perf_fx.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c $E/modules/m55_904a.c $E/modules/m55_921.c -lm -o build/perf_fx && ./build/perf_fx
 echo "== 12. C-engine v2 extra's (glide, bend, mix, noiseMix, LFO-vorm/vibrato/tremolo, EXT) vs JS =="
 gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c $E/modules/m55_904a.c $E/modules/m55_921.c -lm -o build/dump3
 for s in 3 4 5 6 7; do ./build/dump3 $s > build/c3_$s.txt; done; node parity_v3.js
