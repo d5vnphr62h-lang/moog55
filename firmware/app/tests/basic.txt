@@ -638,3 +638,24 @@ expect arp_gate_percent 100
 expect arp_swing 75
 tap ARP
 wait 5
+
+
+# USER 4 is stored at UI preset index 16; INIT remains a separate working selection.
+# Exercise a DAW-originated parameter change, save it, and reload the fourth user slot.
+spin PRESET 3
+wait 20
+expect preset 16
+midi USB BF 28 40
+wait 30
+expect vcf_cutoff 4586
+tap SAVE
+wait 80
+expect user_saved 1
+spin PRESET -1
+wait 20
+expect preset 15
+spin PRESET 1
+wait 30
+expect preset 16
+expect user_loaded 1
+expect vcf_cutoff 4586
