@@ -20,6 +20,8 @@ on:
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
+      - "tests/c_perf_fx.c"
+      - "tests/run_all.sh"
       - ".github/workflows/m55-fm1-host.yml"
   workflow_dispatch:
 
