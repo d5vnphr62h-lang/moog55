@@ -13,6 +13,10 @@ on:
     paths:
       - "engine-c/**"
       - "firmware/**"
+      - "scripts/validate_pr106_log.py"
+      - "scripts/test_validate_pr106_log.py"
+      - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
+      - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - ".github/workflows/m55-fm1-host.yml"
   workflow_dispatch:
 
@@ -26,6 +30,8 @@ jobs:
           python-version: "3.12"
       - name: Install host build dependencies
         run: python -m pip install --disable-pip-version-check Pillow
+      - name: Run PR106 validator regression tests
+        run: python -m unittest scripts/test_validate_pr106_log.py -v
       - name: Validate integrated PR106 tri-state bench template
         run: python scripts/validate_pr106_log.py
       - name: Validate stock V16 baseline profile
