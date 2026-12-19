@@ -18,8 +18,8 @@ Niet gedaan: #79, #72, #75 (PR #74 hieronder).
 - Kernbevindingen: een `.rfm1` is een volledige FM-1-firmware (paneel, LCD, flash) in wasm; brug naar M55 = `firmware/app` + fm1base-glue in FM1VST, niet `engine-c` direct; PLAN.md noemt 15-25x native voor wasm3 (ChoralRoot) = risico voor M55; `fm1core.h`, `rfm1_shim.c`, `FM1Rfm1.cmake`, fm1base-glue zijn GPL-3.0-only; GarageBand-hosttest ontbreekt in de bron.
 - ❓ Geen `.rfm1` gebouwd (geen Emscripten), niets op iPhone/FM-1/GarageBand.
 
-## PR #74 (nog te reviewen: commentaar volgt)
+## PR #74 (review geplaatst als commentaar, kop `66db681`)
 Gecontroleerd tegen eigen clones 🟢: blob-SHA's van `fm1core.h`, `RFM1-FORMAT.md`, `proto/rfm1.h`, `rfm_app.c`, `LICENSING.md` kloppen met het rapport in #74; MPL-SPDX op vier genoemde bestanden klopt; MASTER CC7/CC39 kanaal 15, encoders CC16+e met 64+delta en max 63, BLE-audio 0.3.6 kloppen. Gelezen 🔵: `docs/FM1_UNIVERSAL_CONTROL_ARCHITECTURE.md`, `docs/REMOTE_FM1_PANEL_ADAPTER_AUDIT.md`, `docs/REMOTE_FM1_RFM1_AUV3_FEASIBILITY.md`. Docs-only, dus geen `run_all` nodig.
-Open punten voor #74: ontbrekende fm1base-glue-route (zie issue #73), geen eigen M55-rekenkost, bestandsnaamconflict met mijn addendum (opgelost aan mijn kant).
+Review: geen blokkers; vier aanvullingen geplaatst. Open punten voor #74: ontbrekende fm1base-glue-route (zie issue #73), geen eigen M55-rekenkost, bestandsnaamconflict met mijn addendum (opgelost aan mijn kant).
 
 Claude-Session: https://claude.ai/code/session_01Wq7amFz137UvdFCkahi1JF
