@@ -114,7 +114,7 @@ const A = (() => {
       a.node = null; nodes = null;
       if (a.ctx === ctx) a.ctx = null;
       try { if (ctx.state !== 'closed') await ctx.close(); } catch (closeError) {}
-      if (e && e.code) throw e;
+      if (e && typeof e.code === 'string' && e.code.indexOf('AUDIO_') === 0) throw e;
       throw capabilityError('AUDIO_WORKLET_INIT_FAILED', 'AudioWorklet kon niet worden gestart: ' + (e && e.message ? e.message : String(e)), e);
     }
   };
