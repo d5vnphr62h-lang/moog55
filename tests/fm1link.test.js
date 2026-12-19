@@ -111,7 +111,9 @@ t('iOS fallback points to MIDIWeb Browser and requires runtime Web MIDI detectio
   assert(ui.includes('MIDIWeb Browser'), 'iOS guidance names the Apple WebMIDI browser');
   assert(ui.includes('https://apps.apple.com/gb/app/midiweb-browser/id6757226617'), 'iOS guidance links the MIDIWeb Browser app');
   assert(ui.includes('https://midiweb.app'), 'iOS guidance links the MIDIWeb project');
-  assert(ui.includes('navigator.requestMIDIAccess'), 'guidance makes runtime capability the gate');
+  const link = require('fs').readFileSync(require.resolve('../web/fm1link.js'), 'utf8');
+  assert(ui.includes('FM1LINK.midiEnvironment'), 'UI renders runtime capability diagnostics');
+  assert(link.includes('navigator.requestMIDIAccess'), 'MIDI permission is requested only when the runtime exposes Web MIDI');
 });
 t('webplayer MIDI OUT targets the selected generic MIDI output, not only a named FM-1', () => {
   const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
