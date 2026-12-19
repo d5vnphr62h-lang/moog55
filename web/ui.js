@@ -283,7 +283,7 @@
   $('#event-copy').addEventListener('click', async () => {
     const payload = (FM1LINK.state.events || []).map(e => '[' + e.at + '] [' + e.category + '] ' + e.detail).join('\n');
     try { if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('clipboard unavailable'); await navigator.clipboard.writeText(payload); $('#event-copy').textContent = 'GEKOPIEERD'; }
-    catch (_) { const area = document.createElement('textarea'); area.value = payload; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} area.remove(); $('#event-copy').textContent = ok ? 'GEKOPIEERD' : 'SELECTEER LOG'; }
+    catch (_) { const previous = $('#event-copy-fallback'); if (previous) previous.remove(); const area = document.createElement('textarea'); area.id = 'event-copy-fallback'; area.value = payload; area.readOnly = true; area.rows = 6; area.setAttribute('aria-label', 'Log om handmatig te kopiëren'); $('#event-console-body').appendChild(area); area.focus(); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (ok) { area.remove(); $('#event-copy').textContent = 'GEKOPIEERD'; } else { $('#event-copy').textContent = 'SELECTEER LOG'; area.scrollIntoView({ block: 'nearest' }); } }
     setTimeout(() => { $('#event-copy').textContent = 'KOPIEER LOG'; }, 1800);
   });
   drawEventConsole();
