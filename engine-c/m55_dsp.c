@@ -45,7 +45,7 @@ bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t type) {
     switch (type) {
         case M55_SIG_AUDIO:
             return (src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_NOISE || src == M55_SRC_VCF_OUT) &&
-                   (dst == M55_DST_VCO1_LIN_FM || dst == M55_DST_VCO2_LIN_FM || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
+                   (dst == M55_DST_VCO1_LIN_FM || dst == M55_DST_VCO2_LIN_FM || dst == M55_DST_VCO3_LIN_FM || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
         case M55_SIG_CV:
             /* LFO is global; voice-derived sources use voice 0 as the documented global modulation tap. */
             if (dst == M55_DST_LFO_RATE) return src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT ||
@@ -451,6 +451,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                     case M55_DST_VCO3_1V_OCT: cv[2] += value; break;
                     case M55_DST_VCO1_LIN_FM: fm[0] += value * p->vco_fm_index[0] * M55_LIN_FM_MAX_HZ; break;
                     case M55_DST_VCO2_LIN_FM: fm[1] += value * p->vco_fm_index[1] * M55_LIN_FM_MAX_HZ; break;
+                    case M55_DST_VCO3_LIN_FM: fm[2] += value * p->vco_fm_index[2] * M55_LIN_FM_MAX_HZ; break;
                     case M55_DST_VCO1_PWM: pw_mod[0] += value * 0.45f; break;
                     case M55_DST_VCO2_PWM: pw_mod[1] += value * 0.45f; break;
                     case M55_DST_VCO3_PWM: pw_mod[2] += value * 0.45f; break;
