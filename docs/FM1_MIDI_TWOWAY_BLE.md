@@ -39,8 +39,9 @@ The MIDIMON and MIDI-bridge projects demonstrate that custom FM-1 firmware can e
 |---|---|---|---|
 | Desktop Chrome / Edge | Web MIDI can enumerate OS MIDI ports | Paired BLE-MIDI ports can be exposed through the OS MIDI stack | Expected route; still needs a real FM-1 test |
 | Android Chrome | Web MIDI is supported by Chrome Android | Works only if Android exposes the paired BLE-MIDI device as a MIDI port | Expected route; OS/device test required |
-| iPhone/iPad Safari | Web MIDI is not supported | Not available through Web MIDI | Unsupported in the current browser player |
-| Chrome or another browser on iOS | Do not infer support from the browser brand; check the actual runtime | Same limitation unless that specific browser/runtime exposes MIDI | Unverified; runtime capability test required |
+| iPhone/iPad Safari | Web MIDI is not exposed by Safari | Not available through this page | Unsupported in Safari |
+| MIDIWeb Browser on iPhone/iPad | Designed to provide WebMIDI access on Apple platforms; actual runtime must expose `navigator.requestMIDIAccess()` | Depends on the app/runtime and OS MIDI device visibility | Candidate host; M55 connection still requires owner test |
+| Chrome or another browser on iOS | Do not infer support from the browser brand; check the actual runtime | Same limitation unless that specific browser/runtime exposes MIDI | Runtime capability test required |
 | Native iOS app | CoreMIDI can provide USB and BLE-MIDI access to the app | CoreMIDI can provide BLE-MIDI access | Plausible bridge route; not implemented |
 
 The Web MIDI API is a secure-context API and requires user permission. Its port model exposes input and output ports, state changes and device metadata, but does not provide a reliable standardized `USB` versus `BLE` transport field. A name containing “USB” or “BLE” is therefore only a hint, not a transport fact.
@@ -57,7 +58,7 @@ M-VAVE advertises BLE-MIDI on the stock FM-1 and the manual describes it as a MI
 
 ### iOS
 
-Safari on iOS does not expose `navigator.requestMIDIAccess()`. The current M55 Pocket page therefore cannot use its Web MIDI adapter in iPhone Safari, regardless of whether the FM-1 is paired. Do not equate audio arriving through the FM-1 speaker or USB audio with MIDI control.
+Safari on iOS does not expose `navigator.requestMIDIAccess()`. The current M55 Pocket page therefore cannot use its Web MIDI adapter in iPhone Safari, regardless of whether the FM-1 is paired. Do not equate audio arriving through the FM-1 speaker or USB audio with MIDI control. MIDIWeb Browser is a separate Apple-platform browser project intended to make WebMIDI sites accessible on iPhone/iPad. M55 Pocket does not assume support from its app name or user-agent: the existing `FM1LINK.connect()` checks `navigator.requestMIDIAccess()` in the actual runtime and only then requests MIDI permission. If the API is present, the existing input/output selection and MIDI routing are reused; if absent, the page displays the MIDIWeb guidance and leaves touch/audio operation available. This integration is feature-detected but has not yet been validated on the owner's iPhone/FM-1 combination.
 
 A robust future iOS route is a small native host using CoreMIDI for USB/BLE-MIDI and a narrow, typed JavaScript bridge into the existing web player (for example, a WKWebView message handler). The web player should keep the same event/control API; the native bridge supplies input events and selected-output send operations. This is a separate app task, not a capability of the present web page.
 
@@ -131,6 +132,8 @@ For iOS, do not infer the browser engine from the user-agent either. Mainstream 
 - RemoteFM1 protocol source: https://github.com/Quixotic7/RemoteFM1/blob/main/proto/rfm1.h
 - RemoteFM1 protocol document: https://github.com/Quixotic7/RemoteFM1/blob/main/docs/PROTOCOL.md
 - MIDI Association BLE-MIDI specification page: https://midi.org/midi-over-bluetooth-low-energy-ble-midi
+- MIDIWeb Browser / MIDIWeb platform (Apple-platform browser for WebMIDI sites): https://midiweb.app
+- MIDIWeb Hub (community directory; not the browser app itself): https://github.com/5of12/MIDIWeb-Hub
 - MDN Web MIDI API (secure context, MIDI input/output API): https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API
 - Web MIDI browser support data: https://caniuse.com/midi
 - Android Bluetooth MIDI service implementation and UUIDs: https://android.googlesource.com/platform/frameworks/base/+/master/media/packages/BluetoothMidiService/src/com/android/bluetoothmidiservice/BluetoothMidiDevice.java
