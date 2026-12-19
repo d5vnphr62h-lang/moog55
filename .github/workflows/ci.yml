@@ -2,9 +2,9 @@ name: M55 host validation
 
 on:
   push:
-    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feature/921a-921b-oscillator-module-2026-12-19, feature/midiweb-ios-webmidi-bridge-2026-12-19, test/dual-eg-cross-runtime-parity-2026-12-18]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feature/921a-921b-oscillator-module-2026-12-19, feature/midiweb-ios-webmidi-bridge-2026-12-19, feature/dual-911-web-parity-2026-12-19, test/dual-eg-cross-runtime-parity-2026-12-18]
   pull_request:
-    branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feature/904a-module-extraction-2026-12-19, feature/921a-921b-oscillator-module-2026-12-19, feat/issue-46-independent-eg-a-b]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feature/904a-module-extraction-2026-12-19, feature/921a-921b-oscillator-module-2026-12-19, feature/midiweb-ios-webmidi-bridge-2026-12-19, feat/issue-46-independent-eg-a-b]
 
 permissions:
   contents: read
