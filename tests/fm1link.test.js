@@ -170,8 +170,6 @@ t('visible connection HUD separates audio from MIDI and exposes MIDI traffic cou
   assert(css.includes('#midi-status') && css.includes('#audio-status') && css.includes('opacity: 1'), 'the connection HUD remains legible without hover');
 });
 
-console.log(`\n${pass} tests passed`);
-
 
 t('event log stores timestamped categories and enforces a bounded buffer', () => {
   L.state.clearEventLog(); L.state.logEvent('IN', '90 3c 64');
@@ -189,3 +187,5 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(css.includes('.event-console.collapsed')); assert(ui.includes('navigator.clipboard.writeText(payload)'));
   assert(ui.includes('FM1LINK.state.events || []'), 'copy uses the full unfiltered event buffer');
 });
+
+console.log(`\n${pass} tests passed`);
