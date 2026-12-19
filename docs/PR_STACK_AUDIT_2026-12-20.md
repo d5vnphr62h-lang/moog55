@@ -15,6 +15,15 @@ This is a point-in-time review of the open implementation stack. It records GitH
 | [#105](https://github.com/d5vnphr62h-lang/moog55/pull/105) | `fix/m55-sixteen-preset-slots-2026-12-19` | #104 branch | Open, draft | FM-1 host validation passed. Patch-bank semantics documented; no device test. |
 | [#106](https://github.com/d5vnphr62h-lang/moog55/pull/106) | `feature/m55-midi-cc-input-2026-12-19` | #105 branch | Open, draft | FM-1 host validation passed. Target package #154 and FM1Kit static package/recovery audit passed. Eight-voice FX host stress benchmark passed. Physical CPU/stack/audio timing remains unmeasured. |
 
+## PR #93 WebPlayer additions
+
+- Persistent, separate audio and MIDI status plus a visible MIDI connection action.
+- Collapsible session event console, kept above the keybed and below the mobile HUD; records MIDI IN/OUT bytes, port state, virtual Note On/Off, panel controls, parameter/master changes, patch/transport actions, audio state and worklet/runtime errors.
+- Copy export includes platform/browser family, secure-context and Web MIDI policy/capability, selected port names, AudioContext state/sample rate, event counts and timestamps. No stable port IDs, full user-agent string or automatic upload. If Clipboard API fails, a selectable textarea remains for manual copying.
+- AudioContext suspension/interruption is visible in the HUD; an explicit `AUDIO HERVATTEN` button resumes only after a user gesture. There is no automatic background resume.
+- A one-time warning flags channel-15 RemoteFM1-shaped panel traffic when the profile is still STOCK. No auto-profile change and no custom M55 CC output.
+- iOS CoreMIDI/WKWebView bridge protocol is documented as a future native-host contract only; Safari/Chrome iOS do not gain Web MIDI from this work.
+
 ## Firmware package evidence
 
 Target package run [#154](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50542180794) built an `FM-1_1200` development package (616,895 B; SHA-256 `1f7d59cc063cf634c535abd94867e8e455890a5daee6219b664298cab54d19a4`). Linker usage: image 180,528 B; `.data + .bss` 40,204 / 98,304 B; `PLAT_POOL` 227,672 / 344,064 B; RAM code 3,752 / 32,768 B. FM1Kit 0.8.0 reports `passes: true`, including identity, chip-key checksums, both flash-chip variants, saved-data sector separation and Transporter recovery placement. It emits a non-blocking note about installing other firmwares with Felucca's fixed update check.
