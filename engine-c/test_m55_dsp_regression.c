@@ -272,7 +272,25 @@ static void test_vcf_and_lin_fm_cable_effects(void) {
     assert(sqrt(dsum / 256.0) > 1.0e-6);
 
     assert(m55_cable_compatible(M55_SRC_VCO2_OUT, M55_DST_VCO1_LIN_FM, M55_SIG_AUDIO));
+    assert(m55_cable_compatible(M55_SRC_VCO1_OUT, M55_DST_VCO3_LIN_FM, M55_SIG_AUDIO));
     assert(!m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO1_LIN_FM, M55_SIG_AUDIO));
+}
+
+static void test_vco3_lin_fm_cable_effect(void) {
+    m55_engine_t base, mod;
+    m55_engine_init(&base, 48000.0f); m55_engine_init(&mod, 48000.0f);
+    m55_patch_t p = mod.current_patch;
+    p.poly_mode = false; p.mix[0] = 0.0f; p.mix[1] = 0.0f; p.mix[2] = 1.0f;
+    p.vco_wave[0] = M55_WAVE_SINE; p.vco_wave[2] = M55_WAVE_SAW; p.vco_fm_index[2] = 1.0f;
+    p.cable_count = 1;
+    p.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCO3_LIN_FM, M55_SIG_AUDIO, 1.0f, true };
+    assert(m55_engine_try_set_patch(&mod, &p));
+    note_on(&base, 60); note_on(&mod, 60);
+    float a[4096], b[4096];
+    m55_engine_render_f32(&base, a, 4096); m55_engine_render_f32(&mod, b, 4096);
+    double sum = 0.0;
+    for (int i = 0; i < 4096; ++i) { const double d = (double)a[i] - (double)b[i]; sum += d * d; }
+    assert(sqrt(sum / 4096.0) > 1.0e-6);
 }
 static void test_vertical_slice_note_range_and_cable_removal(void) {
     m55_engine_t keys; m55_patch_t p;
@@ -518,6 +536,7 @@ int main(void) {
     test_lfo_vco_sources_and_voice_cable_effect();
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
+    test_vco3_lin_fm_cable_effect();
     test_vertical_slice_note_range_and_cable_removal();
     test_fx_drive_queue_and_waveshaper();
     test_fixed_delay_line();
