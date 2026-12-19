@@ -409,8 +409,14 @@
   function fit() {
     const cs = getComputedStyle(probe), pad = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
     const w = innerWidth - pad.l - pad.r, h = innerHeight - pad.t - pad.b; portrait = h > w;
-    const aw = portrait ? h : w, ah = portrait ? w : h; scale = Math.min(aw / 1200, ah / 675);
-    const cx = pad.l + w / 2 - innerWidth / 2, cy = pad.t + h / 2 - innerHeight / 2;
+    const diagOpen = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('m55-diag-open'));
+    /* Reserve a real viewport rail for diagnostics: right side in landscape, bottom in portrait.
+       The entire FM-1 chassis, including all 27 keys, remains visible beside/above the panel. */
+    const rail = !diagOpen ? 0 : (portrait ? Math.min(260, Math.max(210, h * 0.32)) : Math.min(260, Math.max(180, w * 0.26)));
+    const aw = portrait ? h - rail : w - rail, ah = portrait ? w : h;
+    scale = Math.min(aw / 1200, ah / 675);
+    const cx = pad.l + (portrait ? w : w - rail) / 2 - innerWidth / 2;
+    const cy = pad.t + (portrait ? h - rail : h) / 2 - innerHeight / 2;
     stage.style.transform = `translate(${cx}px,${cy}px) ${portrait ? 'rotate(90deg) ' : ''}scale(${scale})`;
   }
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120)); fit();
