@@ -201,9 +201,9 @@ static void send_key_midi_raw(uint8_t note, uint8_t velocity, int on)
     plat_midi_send(packet, TO_USB | TO_BLE);
 }
 
-/* M55 firmware exposes the RemoteFM1-compatible panel-control channel.
- * Musical keys remain ordinary channel-1 notes; panel controls use channel 15.
- * This is the firmware's own output protocol, not a claim about stock V16. */
+/* M55 custom panel MIDI subset, modeled on the RemoteFM1 panel message shapes.
+ * Exact RemoteFM1 interoperability is not yet hardware-verified.
+ * Musical keys remain channel 1; panel messages use channel 15. */
 static void send_panel_button(uint8_t id, int on)
 {
     const uint32_t packet = (on ? 0x09u : 0x08u)
@@ -1246,6 +1246,49 @@ static uint8_t midi_source_base(int port)
     return 0xFFu;
 }
 
+static void midi_release_source(uint8_t source)
+{
+    uint32_t note;
+    for (note = 0; note < 128u; ++note) {
+        if (arp_enabled) arp_midi_owner_set((uint8_t)note, source, 0);
+        else (void)owner_change((uint8_t)note, source, 0, 0u);
+    }
+}
+
+/* Absolute M55 parameter map on MIDI channel 16 (status nibble 0xF).
+ * Values are normalized 0..127. All writes stay in the main loop and are
+ * coalesced through the existing bounded SPSC patch queue before audio render. */
+static void midi_apply_control_cc(uint8_t cc, uint8_t value)
+{
+    const float n = (float)value / 127.0f;
+    const float n2 = n * n;
+    m55_patch_t p = ui_patch;
+    int changed = 0;
+    switch (cc) {
+    case 20u: { const float v = 20.0f + 17980.0f * n2; if (p.vcf_cutoff_hz != v) { p.vcf_cutoff_hz = v; changed = 1; } break; }
+    case 21u: { const float v = 0.96f * n; if (p.vcf_resonance != v) { p.vcf_resonance = v; changed = 1; } break; }
+    case 22u: { const float v = 2.0f * n; if (p.vca_base_gain != v) { p.vca_base_gain = v; changed = 1; } break; }
+    case 23u: { const float v = 0.05f + 29.95f * n2; if (p.lfo_rate_hz != v) { p.lfo_rate_hz = v; changed = 1; } break; }
+    case 24u: { const float v = 20.0f + 1980.0f * n2; if (p.vco_base_hz[0] != v) { p.vco_base_hz[0] = v; changed = 1; } break; }
+    case 25u: { const float v = 20.0f + 1980.0f * n2; if (p.vco_base_hz[1] != v) { p.vco_base_hz[1] = v; changed = 1; } break; }
+    case 26u: { const float v = 20.0f + 1980.0f * n2; if (p.vco_base_hz[2] != v) { p.vco_base_hz[2] = v; changed = 1; } break; }
+    case 27u: { const float v = 1.5f * n; if (p.master_gain != v) { p.master_gain = v; changed = 1; } break; }
+    case 28u: { const float v = 0.05f + 0.90f * n; if (p.vco_pw[0] != v) { p.vco_pw[0] = v; changed = 1; } break; }
+    case 29u: { const float v = 0.05f + 0.90f * n; if (p.vco_pw[1] != v) { p.vco_pw[1] = v; changed = 1; } break; }
+    case 30u: { const float v = 0.05f + 0.90f * n; if (p.vco_pw[2] != v) { p.vco_pw[2] = v; changed = 1; } break; }
+    case 31u: { const float v = 2.0f * n; if (p.noise_mix != v) { p.noise_mix = v; changed = 1; } break; }
+    case 32u: { const float v = 2.0f * n; if (p.mix[0] != v) { p.mix[0] = v; changed = 1; } break; }
+    case 33u: { const float v = 2.0f * n; if (p.mix[1] != v) { p.mix[1] = v; changed = 1; } break; }
+    case 34u: { const float v = 2.0f * n; if (p.mix[2] != v) { p.mix[2] = v; changed = 1; } break; }
+    default: return; /* Unknown or unsupported CCs are intentionally ignored. */
+    }
+    if (!changed) return;
+    ui_patch = p;
+    if (preset_index == M55_INIT_PATCH_INDEX) base_patch = p;
+    patch_pending = 1u; /* one bounded patch snapshot per input frame */
+    redraw = 1u;
+}
+
 static void midi_input(void)
 {
     uint32_t packet;
@@ -1258,15 +1301,38 @@ static void midi_input(void)
         const uint8_t channel = status & 0x0Fu;
         const uint8_t base = midi_source_base(port);
         if (base == 0xFFu) continue;
-        if (command == 0x90u && data2 > 0u) {
-            if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 1);
-            else {
-                seq_record_note(data1, data2);
-                owner_change(data1, (uint8_t)(base + channel), 1, data2);
+        {
+            const uint8_t source = (uint8_t)(base + channel);
+            /* Channel 15 is reserved for our outgoing panel map. Channel 16
+             * is the dedicated inbound M55 parameter-control channel. This
+             * channel separation plus the absence of MIDI-thru prevents our
+             * own panel/key output from being interpreted as a fresh input. */
+            if (channel == 14u) continue;
+            if (command == 0xB0u) {
+                if (data1 == 123u) {
+                    uint32_t note;
+                    /* CC123 is source+channel scoped: do not release a pitch
+                     * still owned by another USB/BLE/TRS input. */
+                    for (note = 0; note < 128u; ++note) {
+                        if (arp_enabled) arp_midi_owner_set((uint8_t)note, source, 0);
+                        else (void)owner_change((uint8_t)note, source, 0, 0u);
+                    }
+                } else if (channel == 15u) {
+                    midi_apply_control_cc(data1, data2);
+                }
+                continue;
             }
-        } else if (command == 0x80u || (command == 0x90u && data2 == 0u)) {
-            if (arp_enabled) arp_midi_owner_set(data1, (uint8_t)(base + channel), 0);
-            else owner_change(data1, (uint8_t)(base + channel), 0, 0u);
+            if (channel == 15u) continue; /* control channel is CC-only */
+            if (command == 0x90u && data2 > 0u) {
+                if (arp_enabled) arp_midi_owner_set(data1, source, 1);
+                else {
+                    seq_record_note(data1, data2);
+                    owner_change(data1, source, 1, data2);
+                }
+            } else if (command == 0x80u || (command == 0x90u && data2 == 0u)) {
+                if (arp_enabled) arp_midi_owner_set(data1, source, 0);
+                else owner_change(data1, source, 0, 0u);
+            }
         }
     }
 }
