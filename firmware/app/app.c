@@ -72,6 +72,11 @@ static uint32_t keys_prev, buttons_prev;
 static uint32_t midi_usb_link_seen;
 static uint8_t midi_ble_host_linked;
 static uint8_t midi_ble_device_ready;
+static uint8_t midi_ble_host_drop_pending;
+static uint8_t midi_ble_device_drop_pending;
+static uint32_t midi_ble_host_drop_ms;
+static uint32_t midi_ble_device_drop_ms;
+#define MIDI_BLE_RELEASE_DEBOUNCE_MS 100u
 static uint8_t key_note[NKEYS];
 static uint8_t key_velocity[NKEYS];
 static int32_t last_note = -1;
@@ -1277,21 +1282,47 @@ static void midi_release_source_range(uint8_t first_source, uint8_t count)
  * state and is released on the observed falling edge. */
 static void midi_monitor_links(void)
 {
+    const uint32_t now = plat_ms();
     const uint32_t usb_link = plat_midi_out_link();
     const uint8_t ble_host = (uint8_t)(plat_ble_linked() != 0);
     const uint8_t ble_device = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
 
     if (usb_link != midi_usb_link_seen) {
+        /* This is an epoch/reconnect boundary, not a physical unplug event. */
         midi_release_source_range(0u, 16u);
         midi_usb_link_seen = usb_link;
     }
-    if (midi_ble_host_linked && !ble_host)
-        midi_release_source_range(16u, 16u);
-    if (midi_ble_device_ready && !ble_device)
-        midi_release_source_range(32u, 16u);
 
-    midi_ble_host_linked = ble_host;
-    midi_ble_device_ready = ble_device;
+    /* A brief BLE supervision/link-state flap must not terminate held notes.
+     * Release only after the disconnect remains observable for the debounce
+     * interval; a reconnect cancels the pending release. */
+    if (ble_host) {
+        midi_ble_host_linked = 1u;
+        midi_ble_host_drop_pending = 0u;
+    } else if (midi_ble_host_linked) {
+        if (!midi_ble_host_drop_pending) {
+            midi_ble_host_drop_pending = 1u;
+            midi_ble_host_drop_ms = now;
+        } else if ((uint32_t)(now - midi_ble_host_drop_ms) >= MIDI_BLE_RELEASE_DEBOUNCE_MS) {
+            midi_release_source_range(16u, 16u);
+            midi_ble_host_linked = 0u;
+            midi_ble_host_drop_pending = 0u;
+        }
+    }
+
+    if (ble_device) {
+        midi_ble_device_ready = 1u;
+        midi_ble_device_drop_pending = 0u;
+    } else if (midi_ble_device_ready) {
+        if (!midi_ble_device_drop_pending) {
+            midi_ble_device_drop_pending = 1u;
+            midi_ble_device_drop_ms = now;
+        } else if ((uint32_t)(now - midi_ble_device_drop_ms) >= MIDI_BLE_RELEASE_DEBOUNCE_MS) {
+            midi_release_source_range(32u, 16u);
+            midi_ble_device_ready = 0u;
+            midi_ble_device_drop_pending = 0u;
+        }
+    }
 }
 
 /* Absolute M55 parameter map on MIDI channel 16 (status nibble 0xF).
