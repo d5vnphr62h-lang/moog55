@@ -16,7 +16,6 @@ on:
       - "firmware/build.sh"
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
-      - "web/**"
       - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:
