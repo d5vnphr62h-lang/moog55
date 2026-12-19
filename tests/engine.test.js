@@ -72,6 +72,15 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   console.log('     routes without audible/measurable effect:', dead.length ? dead.join(', ') : 'none');
   assert.strictEqual(dead.length, 0);
 });
+t('CV patch cables modulate each oscillator pulse width in the JS renderer', () => {
+  const base = { poly: false, wave: [3, 3, 3], pw: [0.5, 0.5, 0.5], attack: 0.001, sustain: 1, cables: [] };
+  const mod = Object.assign({}, base, { cables: [{ src: SRC.LFO, dst: DST.VCO1_PWM, type: SIG.CV, amount: 0.8, enabled: true }] });
+  assert(M.cableCompatible(SRC.LFO, DST.VCO1_PWM, SIG.CV));
+  const a = mk(48000, base), b = mk(48000, mod); a.noteOn(60, 110); b.noteOn(60, 110);
+  const x = run(a, 1024), y = run(b, 1024); let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-6, 'LFO -> VCO1 PWM must change the rendered signal');
+});
 t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
   const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
     attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
