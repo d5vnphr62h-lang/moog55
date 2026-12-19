@@ -134,7 +134,51 @@ Do not infer the active firmware from the device name. Record the selected firmw
 
 For iOS, do not infer the browser engine from the user-agent either. Mainstream iOS browser apps commonly use WebKit, but sideloaded alternative-engine projects such as [Reynard](https://github.com/minh-ton/reynard-browser) exist. The FM1LINK platform helper therefore reports the engine as unknown and relies on runtime feature detection for Web MIDI.
 
-## 6. Sources
+## 6. iOS native CoreMIDI bridge contract (planned; not implemented)
+
+The webplayer must remain one shared UI/audio application across Android and iOS. The transport adapter is the only platform-specific layer. Android Chrome and compatible desktop browsers use the existing Web MIDI adapter. An iPhone browser without `navigator.requestMIDIAccess()` cannot reach USB-MIDI or BLE-MIDI merely because the FM-1 is paired; Safari/Chrome iOS remain audio/touch-only until a host supplies MIDI.
+
+A future small iOS host can use CoreMIDI for USB class-compliant MIDI and BLE-MIDI, with a WKWebView message bridge. This is a separate native deliverable; this document specifies the interface only and does not claim that a native bridge exists.
+
+### JavaScript-to-native messages
+
+The page sends only through the named WKWebView handler `window.webkit.messageHandlers.m55Midi.postMessage(message)`:
+
+```json
+{"v":1,"type":"connect"}
+{"v":1,"type":"disconnect"}
+{"v":1,"type":"send","portId":"native-output-id","bytes":[144,60,100]}
+```
+
+- `connect` and `disconnect` are issued only from an explicit user action; the native host owns CoreMIDI permission and endpoint discovery.
+- `send.bytes` is a single MIDI 1.0 message with 1–3 bytes for the initial scope. Validate status/data-byte ranges and reject SysEx; the browser path currently requests `sysex:false`.
+- The native host must not infer USB versus BLE from endpoint names. Transport metadata is optional and is only reported when CoreMIDI/OS APIs identify it authoritatively.
+
+### Native-to-JavaScript messages
+
+After the page has loaded, the native host calls the exported `window.M55NativeMIDI.receive(message)` function:
+
+```json
+{"v":1,"type":"ports","inputs":[{"id":"native-input-id","name":"FM-1 BLE","state":"connected"}],"outputs":[{"id":"native-output-id","name":"FM-1 BLE","state":"connected"}]}
+{"v":1,"type":"midi","portId":"native-input-id","portName":"FM-1 BLE","bytes":[144,60,100],"timestampMs":123456}
+{"v":1,"type":"state","portId":"native-output-id","state":"disconnected"}
+```
+
+- `ports` replaces the native endpoint snapshot and drives the same IN/OUT selectors and status HUD used by Web MIDI.
+- `midi` forwards validated bytes through the existing FM1LINK decode/dispatch path; timestamps are diagnostic initially and must not be presented as sample-accurate scheduling.
+- A disconnect must flow through the same cleanup contract as browser port loss: release source-owned notes, clear pending output ownership and prevent stuck notes. Reconnect must not replay stale Note Ons.
+- The native host must validate the webview origin and message schema, cap message sizes, and expose no generic arbitrary-JavaScript or arbitrary-URL bridge.
+
+### Acceptance gates
+
+1. iPhone physical USB-C and BLE-MIDI are tested separately against stock V16, recording actual CoreMIDI endpoint names/IDs and firmware identity.
+2. Test Note On/Off, overlapping same-pitch sources, CC, reconnect, app background/foreground and forced disconnect; verify no stuck notes or duplicate echoes.
+3. Compare the same webplayer build and patch behavior in Android Chrome Web MIDI and iOS WKWebView CoreMIDI bridge.
+4. Test USB audio separately from USB MIDI and only claim GarageBand behavior after owner-supplied physical iPhone evidence.
+
+The bridge must reuse the existing event normalization, ownership, routing and diagnostic contracts; it must not fork the webplayer UI or repurpose any of the 27 musical keys.
+
+## 7. Sources
 
 - M-VAVE FM-1 product page (stock V16 listing and USB-C / BLE-MIDI features): https://www.m-vave.com/product?id=fm-1
 - M-VAVE official V16 release notes (CC70–93 FX control, CC7/CC11/CC121 and external key-LED notes 0–26): https://forum.m-vave.com/topic/23
