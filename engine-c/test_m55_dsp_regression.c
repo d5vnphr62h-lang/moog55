@@ -87,6 +87,9 @@ static void test_pitch_and_validation(void) {
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 1, 220) - 440.0f) < 0.001f);
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 0, 220) - 220.0f) < 0.001f);
     assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_1V_OCT, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO2_PWM, M55_SIG_CV));
+    assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_PWM, M55_SIG_AUDIO));
     assert(m55_cable_compatible(M55_SRC_VCO1_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO2_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO3_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
@@ -217,7 +220,21 @@ static void test_pwm_and_per_voice_filter_state(void) {
     assert(m55_engine_push_event(&wide,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=60,.velocity=110}));
     float a[1024],b[1024]; m55_engine_render_f32(&narrow,a,1024); m55_engine_render_f32(&wide,b,1024);
     double diff=0.0; for(int i=0;i<1024;i++){double d=(double)a[i]-(double)b[i];diff+=d*d;}
-    assert(sqrt(diff/1024.0)>1.0e-5); /* PWM must alter the rendered signal. */
+    assert(sqrt(diff/1024.0)>1.0e-5); /* static PWM must alter the rendered signal. */
+
+    m55_engine_t pwm_base, pwm_mod; m55_engine_init(&pwm_base,48000); m55_engine_init(&pwm_mod,48000);
+    m55_patch_t pb=pwm_base.current_patch, pm=pwm_mod.current_patch;
+    pb.poly_mode=false; pm.poly_mode=false;
+    pb.vco_wave[0]=M55_WAVE_RECT; pm.vco_wave[0]=M55_WAVE_RECT;
+    pb.vco_pw[0]=pm.vco_pw[0]=0.5f; pb.env_attack_s=pm.env_attack_s=0.001f;
+    pb.env_sustain=pm.env_sustain=1.0f; pb.cable_count=0; pm.cable_count=1;
+    pm.cables[0]=(m55_cable_t){M55_SRC_LFO_OUT,M55_DST_VCO1_PWM,M55_SIG_CV,0.8f,true};
+    assert(m55_engine_try_set_patch(&pwm_base,&pb)); assert(m55_engine_try_set_patch(&pwm_mod,&pm));
+    assert(m55_engine_push_event(&pwm_base,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=60,.velocity=110}));
+    assert(m55_engine_push_event(&pwm_mod,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=60,.velocity=110}));
+    float pba[1024], pma[1024]; m55_engine_render_f32(&pwm_base,pba,1024); m55_engine_render_f32(&pwm_mod,pma,1024);
+    double pwm_diff=0.0; for(int i=0;i<1024;i++){double d=(double)pba[i]-(double)pma[i];pwm_diff+=d*d;}
+    assert(sqrt(pwm_diff/1024.0)>1.0e-6); /* CV -> pulse-width must be audible. */
 
     m55_engine_t poly; m55_engine_init(&poly,48000); m55_patch_t pp=poly.current_patch; pp.poly_mode=true;
     assert(m55_engine_try_set_patch(&poly,&pp));
