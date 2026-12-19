@@ -13,14 +13,43 @@ const nav = {
   platform: 'iPhone', maxTouchPoints: 5, onLine: true,
   requestMIDIAccess: async () => { midiCalls.request++; throw new Error('must not request separately'); },
 };
+function makeClassList() {
+  const values = new Set();
+  return {
+    add(name) { values.add(name); },
+    remove(name) { values.delete(name); },
+    contains(name) { return values.has(name); },
+    toggle(name, force) {
+      const next = force === undefined ? !values.has(name) : Boolean(force);
+      if (next) values.add(name); else values.delete(name);
+      return next;
+    },
+  };
+}
+const uiNodes = {};
+const panel = { classList: makeClassList() };
+const header = { addEventListener(name, fn) { this.listener = fn; } };
+const button = { attrs: {}, addEventListener(name, fn) { this.listener = fn; }, setAttribute(k,v) { this.attrs[k]=v; } };
+const sum = { textContent: '' }, log = { textContent: '' };
+const root = {
+  classList: makeClassList(),
+  querySelector(selector) {
+    return ({ '#m55-diag-panel': panel, '#m55-diag-btn': button, '#m55-diag-hdr': header,
+      '#m55-diag-sum': sum, '#m55-diag-log': log })[selector];
+  },
+};
 const doc = {
-  readyState: 'loading', visibilityState: 'visible', body: null,
+  readyState: 'loading', visibilityState: 'visible', documentElement: { classList: makeClassList() },
+  body: { appendChild(node) { uiNodes.root = node; } },
+  createElement() { return root; },
   addEventListener(name, fn) { if (name === 'DOMContentLoaded') domReady = fn; },
 };
+let resizeEvents = 0;
 const win = {
   navigator: nav, location: { href: 'https://example.test/' }, isSecureContext: true,
   AudioContext: originalAudioContext, AudioWorkletNode: function AudioWorkletNode() {},
   addEventListener(name, fn) { (listeners[name] ||= []).push(fn); },
+  dispatchEvent(event) { if (event && event.type === 'resize') resizeEvents++; },
   setInterval() { return 1; },
 };
 const fm1 = {
@@ -40,12 +69,21 @@ win.A = { ctx: null, node: null, start: async () => 'started' };
 const sandbox = {
   window: win, document: doc, performance: { now: () => 10 },
   Date, ArrayBuffer, Promise, String, Number, Boolean, Object, Array, Math, JSON, Error,
-  console, setTimeout, clearTimeout,
+  console, setTimeout, clearTimeout, Event: class Event { constructor(type) { this.type = type; } },
 };
 vm.runInNewContext(source, sandbox, { filename: 'm55-diag.js' });
 assert.ok(win.__M55_DIAG__, 'diagnostics API installed');
 assert.equal(typeof domReady, 'function', 'boot waits for DOMContentLoaded');
 domReady();
+assert.ok(uiNodes.root, 'diagnostic UI is mounted');
+button.listener();
+assert.equal(panel.classList.contains('open'), true, 'diagnostic panel opens');
+assert.equal(root.classList.contains('open'), true, 'diagnostic dock enters split layout');
+assert.equal(doc.documentElement.classList.contains('m55-diag-open'), true, 'FM-1 layout receives reserved-rail state');
+assert.equal(resizeEvents, 1, 'opening diagnostics recalculates the FM-1 viewport');
+header.listener({ target: { dataset: { act: 'close' } } });
+assert.equal(doc.documentElement.classList.contains('m55-diag-open'), false, 'closing diagnostics restores full FM-1 layout');
+assert.equal(resizeEvents, 2, 'closing diagnostics restores the original viewport');
 assert.equal(midiCalls.request, 0, 'diagnostics must not request Web MIDI permission');
 assert.equal(win.AudioContext, originalAudioContext, 'diagnostics must not wrap AudioContext');
 fm1.state.onEvent({ type: 'note', on: true, note: 60 }, [0x90, 60, 100]);
@@ -61,4 +99,6 @@ assert.equal(win.__M55_DIAG__.state.caps.isChromeOnIOS, true, 'Chrome branding i
 const report = JSON.parse(win.__M55_DIAG__.getReport('test'));
 assert.equal(report.midi.state, 'available-not-connected', 'Web MIDI API exists but no FM1LINK access');
 assert.ok(report.limitations.some(x => x.includes('suspend')), 'iOS background limitation is explicit');
+const uiSource = fs.readFileSync(require('node:path').join(__dirname, '../web/ui.js'), 'utf8');
+assert.ok(uiSource.includes("classList.contains('m55-diag-open')"), 'FM-1 viewport reserves space for the diagnostic dock');
 console.log('M55 diagnostics tests: PASS');
