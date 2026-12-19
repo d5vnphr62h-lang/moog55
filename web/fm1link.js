@@ -106,9 +106,10 @@ const FM1LINK = (() => {
   }
   function handle(d, portName) {
     L.rxCount++;
-    L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + Array.from(d).map(x => x.toString(16).padStart(2, '0')).join(' '));
-    if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
+    const rawBytes = Array.from(d).map(x => x.toString(16).padStart(2, '0')).join(' ');
+    if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + rawBytes + ' · LEARN ' + m.name); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
     const ev = decode(d);
+    L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + describe(d, ev));
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
     L.onChange(); L.onEvent(ev, d); return ev;
   }
