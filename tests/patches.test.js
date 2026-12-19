@@ -77,6 +77,25 @@ t('vertical slice: one VCO/EG/VCF/VCA CV cable changes sound; removing it restor
   assert(!Mo.connections(removed, {}).some(c => c.kind === 'patch' && c.from === 'EG.OUT' && c.to === 'VCF.CV'));
   assert(diff(baseline, render(removed, 0.25)) < 1e-8, 'removing the cable must restore the original sound route');
 });
+t('LFO-to-PW patch cable is legal, visible and changes the rendered pulse waveform', () => {
+  const p = clone(patches[0]); p.params.poly = false; p.params.wave = [M.WAVE.RECT, M.WAVE.RECT, M.WAVE.RECT];
+  p.params.mix = [1, 0, 0]; p.params.noiseMix = 0; p.params.attack = 0.001; p.params.sustain = 1; p.cables = [];
+  const baseline = render(p, 0.25), connected = clone(p);
+  connected.cables.push({ from: 'LFO.OUT', to: 'VCO1.PW', type: 'CV', amount: 0.8 });
+  assert.deepStrictEqual(Mo.validate(connected), []);
+  assert(Mo.connections(connected, {}).some(c => c.kind === 'patch' && c.from === 'LFO.OUT' && c.to === 'VCO1.PW'));
+  assert(diff(baseline, render(connected, 0.25)) > 1e-3);
+});
+t('VCO1 audio-rate FM can target VCO3, is visible and affects sound', () => {
+  const p = clone(patches[0]); p.params.poly = false; p.params.wave = [M.WAVE.SINE, M.WAVE.SINE, M.WAVE.SAW];
+  p.params.mix = [0, 0, 1]; p.params.noiseMix = 0; p.params.fmIndex = [1, 1, 1];
+  p.params.attack = 0.001; p.params.sustain = 1; p.cables = [];
+  const baseline = render(p, 0.25), connected = clone(p);
+  connected.cables.push({ from: 'VCO1.OUT', to: 'VCO3.FM', type: 'AUDIO', amount: 1 });
+  assert.deepStrictEqual(Mo.validate(connected), []);
+  assert(Mo.connections(connected, {}).some(c => c.kind === 'patch' && c.from === 'VCO1.OUT' && c.to === 'VCO3.FM'));
+  assert(diff(baseline, render(connected, 0.25)) > 1e-3);
+});
 t('modules drawn = modules touched by connections; no cable to a module that is not shown', () => {
   for (const p of patches) { const act = new Set(Mo.activeModules(p, { SEQ: true, ARP: true })); for (const c of Mo.connections(p, { SEQ: true, ARP: true })) for (const e of [c.from, c.to]) assert(act.has(e.split('.')[0]), `${p.id}: ${e}`); }
 });

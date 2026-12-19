@@ -36,9 +36,16 @@
     if (A.ready) { A.panic(); commit(); }
     flash(p.origin.status);
   }
-  function selectedFm1OutputId() {
+  function selectedOutputId() {
     const c = FM1LINK.state.cfg;
-    return c.outputId && FM1LINK.state.outs.some(o => o.id === c.outputId && o.fm1 && o.state !== 'disconnected') ? c.outputId : null;
+    return c.outputId && FM1LINK.state.outs.some(o => o.id === c.outputId && o.state !== 'disconnected') ? c.outputId : null;
+  }
+  function selectedFm1OutputId() {
+    const id = selectedOutputId();
+    return id && FM1LINK.state.outs.some(o => o.id === id && o.fm1) ? id : null;
+  }
+  function sendOutputAllNotesOff(channel, outputId) {
+    return outputId ? FM1LINK.cc(channel, 123, 0, false, outputId) : 0;
   }
   /* Pair every successful sequencer Note On with the exact output/channel that accepted it. */
   const midiOutSeqNotes = new Map();
@@ -47,8 +54,8 @@
     noteOn: (n, v, w) => {
       A.noteOn(n, v, w);
       if (!S.midiOut) return;
-      const outputId = selectedFm1OutputId(), channel = FM1LINK.state.cfg.noteChannel;
-      if (outputId && FM1LINK.noteOn(channel, n, v, true, outputId)) {
+      const outputId = selectedOutputId(), channel = FM1LINK.state.cfg.noteChannel;
+      if (outputId && FM1LINK.noteOn(channel, n, v, false, outputId)) {
         const q = midiOutSeqNotes.get(n) || [];
         q.push({ channel, outputId });
         midiOutSeqNotes.set(n, q);
@@ -59,7 +66,7 @@
       const q = midiOutSeqNotes.get(n);
       if (!q || !q.length) return;
       const route = q.shift();
-      FM1LINK.noteOff(route.channel, n, true, route.outputId);
+      FM1LINK.noteOff(route.channel, n, false, route.outputId);
       if (!q.length) midiOutSeqNotes.delete(n);
     },
     getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.patch.s960, transpose: S.oct * 12 }),
@@ -97,7 +104,7 @@
     if (keyDown.has(id)) return;
     const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
     const linkCfg = FM1LINK.state.cfg;
-    const outputId = routeMidi && S.midiOut && !S.patch.arp.on ? selectedFm1OutputId() : null;
+    const outputId = routeMidi && S.midiOut && !S.patch.arp.on ? selectedOutputId() : null;
     const e = { phys, note, direct: false, virtualKey: !!routeMidi, midiOut: false, midiOutChannel: linkCfg.noteChannel, midiOutPortId: outputId };
     keyDown.set(id, e);
     if (routeMidi && linkCfg.profile === 'stock' && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
@@ -111,7 +118,7 @@
     if (!S.patch.arp.on) {
       e.direct = true;
       A.noteOn(note, vel || 100);
-      if (e.midiOutPortId) e.midiOut = FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, true, e.midiOutPortId) > 0;
+      if (e.midiOutPortId) e.midiOut = FM1LINK.noteOn(e.midiOutChannel, note, vel || 100, false, e.midiOutPortId) > 0;
     }
   }
   function releaseNote(id) {
@@ -119,7 +126,7 @@
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
     if (e.keyLed) FM1LINK.sendKeyLed(e.keyLed.index, false, e.keyLed.channel, e.keyLed.outputId);
-    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, true, e.midiOutPortId);
+    if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, false, e.midiOutPortId);
   }
   function releaseAll() { for (const id of [...keyDown.keys()]) releaseNote(id); }
   function refreshHeldKeyLeds(outputId, channel, enabled) {
@@ -141,7 +148,7 @@
   kb.addEventListener('pointerup', up); kb.addEventListener('pointercancel', up); kb.addEventListener('lostpointercapture', up);
   kb.addEventListener('contextmenu', e => e.preventDefault());
   const KEYMAP = 'awsedftgyhujkolp;\''; const kbHeld = new Set();
-  addEventListener('keydown', (e) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const i = KEYMAP.indexOf(e.key); if (i < 0) return; kbHeld.add(e.key); pressNote('k' + e.key, clamp(60 + i, 53, 79), 100, true); });
+  addEventListener('keydown', (e) => { const t = e.target; if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)))) return; const i = KEYMAP.indexOf(e.key); if (i < 0) return; e.preventDefault(); kbHeld.add(e.key); pressNote('k' + e.key, clamp(60 + i, 53, 79), 100, true); });
   addEventListener('keyup', (e) => { if (kbHeld.delete(e.key)) releaseNote('k' + e.key); });
 
   /* ---------- pages / knob assignment ---------- */
@@ -256,7 +263,7 @@
   function releaseTestNote() {
     if (!testNoteActive) return;
     if (testNoteTimer) clearTimeout(testNoteTimer);
-    FM1LINK.noteOff(testNoteActive.channel, 60, true, testNoteActive.outputId);
+    FM1LINK.noteOff(testNoteActive.channel, 60, false, testNoteActive.outputId);
     testNoteActive = null; testNoteTimer = null;
   }
   function drawMon() {
@@ -266,34 +273,44 @@
         (p.fm1 ? '★ ' : '· ') + FM1LINK.escapeHTML(p.hint) + ' ' + FM1LINK.escapeHTML(p.name) + ' (' + FM1LINK.escapeHTML(p.state) + ')</option>').join('');
     const channelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.keyLedChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
     const noteChannelOptions = Array.from({ length: 16 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.noteChannel === i + 1 ? ' selected' : '') + '>' + (i + 1) + '</option>').join('');
+    const selectedOutput = !!selectedOutputId();
     const selectedFm1 = !!selectedFm1OutputId();
     const stockLedTarget = c.profile === 'stock' && selectedFm1;
     const modeKey = c.profile === 'remotefm1' ? 'mode' : 'learnMode';
     const modeValue = c[modeKey];
-    mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' +
-      '<label>IN (één bron): <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
-      '<label>OUT (één doel): <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
+    const cap = L.capability || FM1LINK.midiEnvironment(navigator, window.isSecureContext === true, document.permissionsPolicy || document.featurePolicy);
+    const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
+    const policyText = cap.policyAllowed === true ? 'allowed' : cap.policyAllowed === false ? 'blocked' : 'unknown';
+    const capabilityText = browserName + ' · secure context: ' + (cap.secureContext ? 'yes' : 'no') + ' · Web MIDI: ' + (cap.hasWebMidi ? 'yes' : 'no') + ' · policy: ' + policyText;
+    mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button" aria-expanded="true">MIN</button> <button id="mon-x" type="button">×</button></div>' +
+      '<div id="mon-content"><small class="midi-capability">' + FM1LINK.escapeHTML(capabilityText) + '</small><br>' +
+      '<label>IN: <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
+      '<label>OUT: <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
       '<label>NOTE CH <select id="mon-note-ch">' + noteChannelOptions + '</select></label><br>' +
       '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
       '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
-      '<small>Stock V16: keyboard-LED notes 0–26 on Effect Ch; no SysEx. STOCK is default. REMOTE FM1 is a separate custom protocol. USB/BLE labels are hints only.</small>' +
-      '<br>encoder-modus: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> volgorde: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
-      '<br>uit: ' + ((L.outs || []).length ? (L.outs || []).map(o => (o.fm1 ? '★ ' : '· ') + FM1LINK.escapeHTML(o.name)).join(', ') : 'geen MIDI-uitgang') +
-      ' <button id="mon-test" type="button"' + (selectedFm1 ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedFm1 ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
-      '<br>leer: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
-      '<pre>' + L.log.slice(-8).join('\n') + '</pre>';
+      '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
+      '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
+      '<br>devices: ' + ((L.ports.length + (L.outs || []).length) ? (L.ports.length + ' IN / ' + (L.outs || []).length + ' OUT') : 'geen MIDI-apparaten') +
+      ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
+      '<br>learn: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
+      '<pre>' + L.log.slice(-8).join('\n') + '</pre></div>';
+    const collapseButton = $('#mon-collapse');
+    collapseButton.textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN';
+    collapseButton.setAttribute('aria-expanded', String(!mon.classList.contains('collapsed')));
     $('#mon-x').onclick = () => { releaseTestNote(); mon.style.display = 'none'; };
+    $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; $('#mon-collapse').setAttribute('aria-expanded', String(!mon.classList.contains('collapsed'))); };
     $('#mon-in').onchange = (e) => { FM1LINK.selectInput(e.target.value); drawMon(); };
     $('#mon-out').onchange = (e) => {
       releaseTestNote();
       const old = c.outputId;
-      if (S.midiOut && old) FM1LINK.allNotesOff(c.noteChannel, old);
+      if (S.midiOut && old) sendOutputAllNotesOff(c.noteChannel, old);
       midiOutSeqNotes.clear();
       if (c.keyLedMirror && old) for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, old);
       FM1LINK.selectOutput(e.target.value);
       const nextFm1 = !!selectedFm1OutputId();
-      if (S.midiOut && !nextFm1) { S.midiOut = false; midiOutSeqNotes.clear(); flash('MIDI OUT UIT: GEEN FM-1-UITGANG'); }
-      else if (S.midiOut) FM1LINK.allNotesOff(c.noteChannel, c.outputId);
+      if (S.midiOut && !selectedOutputId()) { S.midiOut = false; midiOutSeqNotes.clear(); flash('MIDI OUT UIT: GEEN UITGANG'); }
+      else if (S.midiOut) sendOutputAllNotesOff(c.noteChannel, c.outputId);
       if (c.keyLedMirror && !nextFm1) { c.keyLedMirror = false; FM1LINK.save(); }
       if (c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
@@ -304,7 +321,7 @@
     $('#mon-note-ch').onchange = (e) => {
       const old = c.noteChannel, next = Math.max(1, Math.min(16, Number(e.target.value) || 1));
       releaseTestNote();
-      if (S.midiOut) FM1LINK.allNotesOff(old, c.outputId);
+      if (S.midiOut) sendOutputAllNotesOff(old, c.outputId);
       midiOutSeqNotes.clear();
       c.noteChannel = next; FM1LINK.save(); drawMon();
     };
@@ -335,11 +352,11 @@
       FM1LINK.save(); drawMon();
     };
     $('#mon-mode').onclick = () => { c[modeKey] = ({ rel64: 'abs', abs: 'rel', rel: 'rel64' })[modeValue] || 'rel64'; FM1LINK.state.last = {}; FM1LINK.save(); drawMon(); };
-    $('#mon-test').onclick = () => { releaseTestNote(); const outId = c.outputId, channel = c.noteChannel; if (FM1LINK.noteOn(channel, 60, 100, true, outId)) { testNoteActive = { outputId: outId, channel }; testNoteTimer = setTimeout(releaseTestNote, 300); } };
+    $('#mon-test').onclick = () => { releaseTestNote(); const outId = selectedOutputId(), channel = c.noteChannel; if (outId && FM1LINK.noteOn(channel, 60, 100, false, outId)) { testNoteActive = { outputId: outId, channel }; testNoteTimer = setTimeout(releaseTestNote, 300); } };
     $('#mon-midiout').onclick = () => {
-      const outputId = selectedFm1OutputId(); if (!outputId) return;
+      const outputId = selectedOutputId(); if (!outputId) return;
       releaseTestNote();
-      FM1LINK.allNotesOff(c.noteChannel, outputId);
+      sendOutputAllNotesOff(c.noteChannel, outputId);
       midiOutSeqNotes.clear();
       S.midiOut = !S.midiOut;
       flash(S.midiOut ? 'MIDI OUT AAN' : 'MIDI OUT UIT'); drawMon();
@@ -367,12 +384,13 @@
   };
   FM1LINK.state.onOutputReconnect = () => {
     releaseTestNote();
-    const outputId = selectedFm1OutputId(), cfg = FM1LINK.state.cfg;
-    if (cfg.keyLedMirror && (cfg.profile !== 'stock' || !outputId)) { cfg.keyLedMirror = false; FM1LINK.save(); }
-    if (S.midiOut && outputId) { FM1LINK.allNotesOff(cfg.noteChannel, outputId); midiOutSeqNotes.clear(); }
-    if (cfg.profile === 'stock' && cfg.keyLedMirror && outputId) {
-      for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, cfg.keyLedChannel, outputId);
-      refreshHeldKeyLeds(outputId, cfg.keyLedChannel, true);
+    const outputId = selectedOutputId(), cfg = FM1LINK.state.cfg;
+    const fm1OutputId = selectedFm1OutputId();
+    if (cfg.keyLedMirror && (cfg.profile !== 'stock' || !fm1OutputId)) { cfg.keyLedMirror = false; FM1LINK.save(); }
+    if (S.midiOut && outputId) { sendOutputAllNotesOff(cfg.noteChannel, outputId); midiOutSeqNotes.clear(); }
+    if (cfg.profile === 'stock' && cfg.keyLedMirror && fm1OutputId) {
+      for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, cfg.keyLedChannel, fm1OutputId);
+      refreshHeldKeyLeds(fm1OutputId, cfg.keyLedChannel, true);
     }
   };
   FM1LINK.state.onEvent = (ev) => {
@@ -391,15 +409,39 @@
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
   };
   $('#btn-midi').addEventListener('click', async () => {
-    const r = await FM1LINK.connect();
-    if (!r.ok) {
-      flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'GEEN WEBMIDI', 3000);
-      mon.style.display = 'block'; mon.innerHTML = '<b>FM-1 LINK</b> <button id="mon-x" type="button">×</button><br>' + (r.reason === 'ios'
-        ? 'Safari op iPhone/iPad ondersteunt geen Web MIDI. De speler werkt hier wel met aanraking; voor de FM-1 via USB-C/Bluetooth: gebruik Chrome op Android of computer, of een iOS-browser-app met Web MIDI (niet door ons getest).'
-        : r.reason === 'denied' ? 'Toestemming voor MIDI is geweigerd. Sta het toe in de site-instellingen en probeer opnieuw.' : 'Deze browser heeft geen Web MIDI. Gebruik Chrome of Edge.');
-      $('#mon-x').onclick = () => { mon.style.display = 'none'; }; return;
-    }
-    mon.style.display = 'block'; drawMon(); flash(r.ports.length + ' MIDI IN');
+    const button = $('#btn-midi');
+    button.disabled = true;
+    try {
+      const r = await FM1LINK.connect();
+      mon.style.display = 'block';
+      mon.classList.remove('collapsed');
+      if (!r.ok) {
+        const message = r.reason === 'ios'
+          ? 'iOS Safari en iOS Chrome bieden hier geen native Web MIDI. De virtuele toetsen en interne synthesizer blijven werken. Voor MIDI kun je MIDIWeb Browser proberen, mits die runtime Web MIDI aanbiedt.'
+          : r.reason === 'insecure'
+            ? 'Web MIDI vereist een veilige HTTPS-verbinding (of localhost). Open de gepubliceerde HTTPS-webplayer; een gewone HTTP- of file://-pagina kan geen MIDI-toegang krijgen.'
+            : r.reason === 'policy'
+              ? 'Web MIDI wordt door de beveiligingspolicy van deze pagina geblokkeerd. Controleer de host/iframe Permissions Policy.'
+              : r.reason === 'denied'
+                ? 'MIDI-toestemming is geweigerd. Sta MIDI-toegang toe in de browser/site-instellingen en probeer opnieuw.'
+                : r.reason === 'busy'
+                  ? 'De browser is al bezig MIDI-toegang te openen. Probeer het over enkele seconden opnieuw.'
+                  : r.reason === 'unsupported'
+                    ? 'Deze browser ondersteunt geen bruikbare Web MIDI-toegang.'
+                    : r.reason === 'error'
+                      ? 'MIDI kon niet worden geopend: ' + FM1LINK.escapeHTML(r.detail || r.errorName || 'onbekende fout')
+                      : 'Deze browseromgeving biedt geen Web MIDI. Gebruik Chrome op Android of Chrome/Edge op desktop.';
+        const cap = r.platform ? FM1LINK.escapeHTML(r.platform.browser + ' · secure context: ' + (r.secureContext ? 'yes' : 'no') + ' · Web MIDI API: ' + (r.hasWebMidi ? 'yes' : 'no')) : '';
+        mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button">MIN</button> <button id="mon-x" type="button">×</button></div><div id="mon-content"><small class="midi-capability">' + cap + '</small><p>' + message + '</p>' +
+          (r.reason === 'ios' ? '<p><a href="https://apps.apple.com/gb/app/midiweb-browser/id6757226617" target="_blank" rel="noopener noreferrer">MIDIWeb Browser in de App Store</a> · <a href="https://midiweb.app" target="_blank" rel="noopener noreferrer">projectinfo</a></p>' : '') + '</div>';
+        $('#mon-x').onclick = () => { mon.style.display = 'none'; };
+        $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; };
+        flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'MIDI NIET BESCHIKBAAR', 3000);
+        return;
+      }
+      drawMon();
+      flash(r.ports.length + ' MIDI IN · ' + r.outputs.length + ' MIDI OUT');
+    } finally { button.disabled = false; }
   });
   window.M55LINK = { handle: FM1LINK.handle };
   $('#btn-full').addEventListener('click', () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d)); });
