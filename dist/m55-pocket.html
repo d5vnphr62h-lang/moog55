@@ -413,6 +413,8 @@
   .hud-status { display: inline-flex; align-items: center; min-height: 32px; padding: 6px 9px; border: 1px solid #59616b; border-radius: 8px; background: rgba(7,8,9,.96); color: #f0f3f6; font: 700 11px/1.1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .035em; white-space: nowrap; opacity: 1; }
   .hud-status[data-state="active"] { border-color: #aeb6c1; color: #fff; }
   #audio-status, #midi-status { opacity: 1; }
+  .hud-btn[hidden] { display: none !important; }
+  .hud-status[data-state="paused"] { border-color: #cfd5dc; color: #fff; }
   .hud-btn { background: rgba(20,23,27,.96); color: #f0f3f6; border: 1px solid #737b86; border-radius: 8px; padding: 7px 10px; min-height: 32px; font: 700 12px -apple-system, "Segoe UI", Roboto, sans-serif; opacity: 1; }
   .midi-connect-btn { background: linear-gradient(180deg, #737b86 0%, #555b64 65%, #292e35 100%); border-color: #cfd5dc; color: #fff; }
   .hud-btn.active { background: var(--panel-charcoal); color: var(--panel-ink); opacity: 1; }
@@ -466,7 +468,7 @@
 </style>
 </head>
 <body>
-<div id="hud" aria-label="Verbindingsstatus"><span id="audio-status" class="hud-status" data-state="idle" aria-live="polite">AUDIO: UIT</span><span id="midi-status" class="hud-status" data-state="idle" aria-live="polite">MIDI: NIET VERBONDEN</span><button id="btn-midi" class="hud-btn midi-connect-btn" type="button">MIDI VERBINDEN</button><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button></div>
+<div id="hud" aria-label="Verbindingsstatus"><span id="audio-status" class="hud-status" data-state="idle" aria-live="polite">AUDIO: UIT</span><button id="btn-audio-resume" class="hud-btn" type="button" hidden>AUDIO HERVATTEN</button><span id="midi-status" class="hud-status" data-state="idle" aria-live="polite">MIDI: NIET VERBONDEN</span><button id="btn-midi" class="hud-btn midi-connect-btn" type="button">MIDI VERBINDEN</button><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button></div>
 <div id="stage">
     <div class="fm1-chassis" role="application" aria-label="M-VAVE FM-1 System 55">
       <div class="top-deck">
@@ -2817,9 +2819,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       if (typeof audioStatusContext.addEventListener === 'function') audioStatusContext.addEventListener('statechange', updateConnectionStatus);
     }
     if (audioStatusContext && audioStatusContext.state !== lastLoggedAudioState) { lastLoggedAudioState = audioStatusContext.state; FM1LINK.state.logEvent('AUDIO', 'AudioContext status · ' + lastLoggedAudioState); }
-    const audioRunning = !!(S.started && A.ctx && A.ctx.state === 'running');
-    audioStatus.textContent = audioRunning ? 'AUDIO: ACTIEF' : 'AUDIO: UIT';
-    audioStatus.dataset.state = audioRunning ? 'active' : 'idle';
+    const audioState = audioStatusContext ? audioStatusContext.state : 'idle';
+    const audioRunning = !!(S.started && A.ctx && audioState === 'running');
+    const audioPaused = audioState === 'suspended' || audioState === 'interrupted';
+    audioStatus.textContent = audioRunning ? 'AUDIO: ACTIEF' : audioPaused ? 'AUDIO: GEPAUZEERD' : audioState === 'closed' ? 'AUDIO: GESLOTEN' : 'AUDIO: UIT';
+    audioStatus.dataset.state = audioRunning ? 'active' : audioPaused ? 'paused' : 'idle';
+    const resumeButton = $('#btn-audio-resume');
+    if (resumeButton) resumeButton.hidden = !(S.started && A.ctx && audioPaused);
     const L = FM1LINK.state;
     const inputs = L.ports.filter(p => p.state !== 'disconnected').length;
     const outputs = (L.outs || []).filter(p => p.state !== 'disconnected').length;
@@ -2990,6 +2996,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
   };
   updateConnectionStatus();
+  $('#btn-audio-resume').addEventListener('click', async () => {
+    const ctx = A.ctx; if (!ctx || ctx.state === 'closed') return;
+    try { await ctx.resume(); if (ctx.state === 'running') logEvent('AUDIO', 'AudioContext hervat via gebruikersactie'); else logEvent('ERROR', 'AudioContext resume eindigde in status ' + ctx.state); }
+    catch (e) { logEvent('ERROR', 'AudioContext hervatten mislukt · ' + (e && e.message ? e.message : String(e))); }
+    updateConnectionStatus();
+  });
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');
     button.disabled = true;
