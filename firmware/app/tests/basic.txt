@@ -577,7 +577,7 @@ tap ARP
 wait 5
 expect arp_running 0
 
-# All three user slots share the same complete patch format, including arpeggiator configuration.
+# All four user slots share the same complete patch format, including arpeggiator configuration.
 spin PRESET 6
 wait 10
 expect preset 13
