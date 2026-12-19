@@ -178,6 +178,12 @@ After the page has loaded, the native host calls the exported `window.M55NativeM
 
 The bridge must reuse the existing event normalization, ownership, routing and diagnostic contracts; it must not fork the webplayer UI or repurpose any of the 27 musical keys.
 
+### M55 Pocket panel profile interoperability
+
+The custom M55 firmware panel-output implementation is a deliberate hybrid for this webplayer: musical keys remain ordinary channel-1 Note On/Off; buttons use channel 15 note IDs 0–13; encoders use channel 15 CC16–22; MASTER uses CC7/39. With the webplayer's `REMOTEFM1` profile selected, channel-15 button/encoder traffic is decoded while channel-1 keys continue to pass through as ordinary musical notes. The profile's channel-16 key special-case remains for the upstream RemoteFM1 protocol; it does not prevent channel-1 notes from being treated as notes.
+
+The webplayer now emits a one-time diagnostic hint if channel-15 button/encoder-shaped traffic arrives while the profile is still `STOCK`. It does not auto-switch profiles and does not send any custom M55 CC messages to the device. Keep `STOCK` selected for stock V16; select `REMOTEFM1` only after a compatible custom M55 firmware is actually running.
+
 ## 7. Sources
 
 - M-VAVE FM-1 product page (stock V16 listing and USB-C / BLE-MIDI features): https://www.m-vave.com/product?id=fm-1
