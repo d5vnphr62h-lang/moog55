@@ -14,7 +14,13 @@ int main(void){
     m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=60,.velocity=127});
     int sat=0,tot=0; double maxs=0;
     for(int i=0;i<200;i++){ m55_engine_render_f32(&e,b,64);
-      for(int k=0;k<4;k++){ float s=fabsf(e.voices[0].vcf.stage[k]); if(s>maxs)maxs=s; if(s>=1.999f)sat++; tot++; } }
+      for(int k=0;k<4;k++){
+#ifdef M55_ENGINE_V2
+      float s=fabsf(e.voices[0].vcf.stage[k]);
+#else
+      float s=fabsf(e.voices[0].vcf_s[k]);
+#endif
+      if(s>maxs)maxs=s; if(s>=1.999f)sat++; tot++; } }
     printf("fs=%6.0f cut=%5.0f res=%.2f  max|state|=%.3f  clamp-hits=%d/%d %s\n",rates[r],cuts[c],res[q],maxs,sat,tot, sat? "<-- SATURATED":"");
   }
 }
