@@ -263,7 +263,7 @@
   function releaseTestNote() {
     if (!testNoteActive) return;
     if (testNoteTimer) clearTimeout(testNoteTimer);
-    FM1LINK.noteOff(testNoteActive.channel, 60, true, testNoteActive.outputId);
+    FM1LINK.noteOff(testNoteActive.channel, 60, false, testNoteActive.outputId);
     testNoteActive = null; testNoteTimer = null;
   }
   function drawMon() {
@@ -295,6 +295,9 @@
       ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
       '<br>learn: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
       '<pre>' + L.log.slice(-8).join('\n') + '</pre></div>';
+    const collapseButton = $('#mon-collapse');
+    collapseButton.textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN';
+    collapseButton.setAttribute('aria-expanded', String(!mon.classList.contains('collapsed')));
     $('#mon-x').onclick = () => { releaseTestNote(); mon.style.display = 'none'; };
     $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; $('#mon-collapse').setAttribute('aria-expanded', String(!mon.classList.contains('collapsed'))); };
     $('#mon-in').onchange = (e) => { FM1LINK.selectInput(e.target.value); drawMon(); };
