@@ -107,3 +107,14 @@ The integrated MIDI CC / prioritized Note Off firmware source has a successful P
 The exact package passed the FM1Kit 0.8.0 static package/recovery audit (same Actions run; audit artifact [17331582358](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50542180794/artifacts/17331582358), report SHA-256 `1f7d59cc063cf634c535abd94867e8e455890a5daee6219b664298cab54d19a4`). FM1Kit reports identity, chip-key checksum, both FM-1 flash chip variants, saved-data sector separation, updater compatibility and Transporter recovery placement as passing. It also emits a non-blocking `leaving` note: once installed, this firmware installs other packages that use Felucca's fixed update check.
 
 This is a static build/package audit only. It does not measure PI32v2 worst-case CPU time, runtime stack high-water, physical USB/BLE/audio behavior, or prove that this individual FM-1 has a whole-flash backup. The package metadata warning remains: author, licence, install, repository and screenshot fields are absent, so this is not release-ready. No flash or license change is authorized.
+
+### Host FX stress benchmark (2026-12-20)
+
+Added `tests/c_perf_fx.c` and wired it into the PR106 host workflow. The benchmark renders 10 seconds of 48 kHz audio with eight active voices and delay/reverb enabled, comparing drive off/on. Host workflow [run #157](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50554988550) passed:
+
+- Drive off: 10 s audio in 1.187 s (8.4x realtime; 11.87% of one host core).
+- Drive on: 10 s audio in 1.200 s (8.3x realtime; 12.00% of one host core).
+- Drive-on/off host-time ratio: 1.011x.
+- `sizeof(m55_engine_t)` on the host ABI: 151,764 bytes.
+
+This confirms the benchmark harness runs and gives a reproducible host baseline. It is not a PI32v2 timing result and must not be used as evidence that the physical FM-1 can sustain eight voices or worst-case FX. Target CPU cycles, stack high-water and audio underruns remain unmeasured.
