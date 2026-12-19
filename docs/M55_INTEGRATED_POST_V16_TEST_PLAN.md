@@ -161,3 +161,29 @@ Mark integrated acceptance **FAIL / HOLD** if any test permits:
 Mark tests **BLOCKED / NOT IMPLEMENTED** where the protocol or mechanism does not yet exist. Never convert BLOCKED into PASS based on a design note or a host test of a different mechanism.
 
 No PR merge or firmware flash is authorized by this checklist.
+
+
+## Canonical bank decision and test provenance
+
+The controlling decision is recorded in [M55_PRESET_BANK_DECISION_PR105_PR106.md](M55_PRESET_BANK_DECISION_PR105_PR106.md): **Option A**. The bank contains 16 persistent patches (12 factory + four user patches); INIT is a separate RAM-only working buffer. If displayed between the factory and user groups, the UI has 17 selectable positions: 1–12 factory, 13 INIT, 14–17 user 1–4. User 4 is valid and must be saved/reloaded; position 17 must select User 4. No seventeenth persistent patch exists.
+
+PR #105 owns storage and preset-bank behavior. PR #106's test template records the same bank contract. FullState, RESYNC, generation-ID rejection and partial 14-bit MASTER-pair invalidation remain unimplemented; their test fields stay null until implementation and host tests exist. Do not treat template schema or planned checks as evidence.
+
+The stock-V16 baseline and M55 implementation tests are separate runs:
+- Stock V16 records observed MIDI channels and behavior only. Do not impose the M55 channel-15/channel-16 contract on V16.
+- M55-only tests (CC40–54, channel isolation, source ownership, queue priority, bank persistence and future RESYNC) require an identified M55 firmware/source/build reference.
+- Never combine V16 and M55 evidence into one PASS.
+
+## Tri-state gate semantics
+
+- `null` = untested / unproven. It forces HOLD and belongs in an unproven list, not in `blocking_items`.
+- For a **positive requirement**, `false` = tested and failed; it forces HOLD and adds the exact JSON path to `blocking_items`.
+- For a **defect-observation / veto field** (for example `duplicate_triggers`, `stuck_notes`, `feedback_or_echo`), `true` means the defect was observed and blocks; `false` means the test ran and the defect was absent. A null observation still forces HOLD as unproven.
+- `panic_required` is a veto only when an unexpected panic was needed or recovery failed. A deliberate queue-saturation test that exercises the documented panic fallback and recovers correctly is not itself a failure; document it in notes.
+- No result flag may be true in a section marked `UNTESTED`. A section marked `PASS` must have all required fields populated and source/build evidence.
+- `CONDITIONAL_PASS` requires all required positive checks to be true, all required defect observations to be false, and complete provenance. It does not authorize merge or flash.
+
+Deterministic review order:
+1. Any required positive check false, or any veto field true → HOLD; add exact paths to `blocking_items`.
+2. Otherwise, any required check or required defect observation null, or missing provenance → HOLD; list as unproven, not failed.
+3. Otherwise → CONDITIONAL_PASS. Merge and flash remain separately authorized actions.
