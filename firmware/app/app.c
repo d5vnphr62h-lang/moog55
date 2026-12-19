@@ -261,12 +261,19 @@ static int32_t read_panel_encoder(int role)
 static void update_panel_master(void)
 {
     static uint16_t previous = 0xFFFFu;
+    static uint32_t previous_usb_link;
+    static int previous_ble_connected = -1;
     uint32_t raw = plat_master();
+    uint32_t usb_link = plat_midi_out_link();
+    int ble_connected = plat_ble_connected();
     uint16_t value;
     uint32_t msb, lsb;
+    int link_changed = usb_link != previous_usb_link || ble_connected != previous_ble_connected;
+    previous_usb_link = usb_link;
+    previous_ble_connected = ble_connected;
     if (raw > 4096u) raw = 4096u;
     value = (uint16_t)((raw * 16383u + 2048u) / 4096u);
-    if (value == previous) return;
+    if (value == previous && !link_changed) return;
     previous = value;
     msb = (uint32_t)(value >> 7);
     lsb = (uint32_t)(value & 0x7Fu);
