@@ -182,7 +182,7 @@ tap EDIT
 wait 30
 expect edit_mode 0
 
-# Four persistent user slots follow the twelve factory patches and INIT.
+# Four persistent user slots follow the twelve factory patches; INIT is a separate working buffer.
 # Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
 turn PRESET 13
 wait 40
@@ -577,7 +577,7 @@ tap ARP
 wait 5
 expect arp_running 0
 
-# The four user slots persist the complete arpeggiator configuration, not just DSP parameters.
+# All four user slots share the same complete patch format, including arpeggiator configuration.
 spin PRESET 6
 wait 10
 expect preset 13
