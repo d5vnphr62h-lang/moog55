@@ -458,6 +458,7 @@
 .event-console-head button, .event-console-tools button, .event-console-tools select { min-height: 28px; background: #252a30; color: #e1e5ea; border: 1px solid #59616b; border-radius: 6px; padding: 3px 7px; font: inherit; touch-action: manipulation; }
 #event-console-body { max-height: calc(min(42vh, 320px) - 42px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .event-console-tools { flex-wrap: wrap; padding: 4px 0; } .event-console-tools select { flex: 1; min-width: 100px; }
+#event-copy-fallback { display: block; width: 100%; min-height: 96px; margin: 6px 0; padding: 6px; background: #0b0e12; color: #e1e5ea; border: 1px solid #59616b; border-radius: 6px; font: inherit; user-select: text; -webkit-user-select: text; }
 #event-lines { margin: 4px 0; max-height: 210px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #d3dae2; user-select: text; -webkit-user-select: text; }
 #event-note { display: block; color: #9da8b4; font-size: 10px; }
 @media (max-width: 640px) { .event-console { right: 5px; top: max(42px, calc(env(safe-area-inset-top, 0px) + 38px)); width: min(340px, calc(100vw - 10px)); } .event-console.collapsed { width: min(160px, calc(100vw - 10px)); } }
@@ -2784,7 +2785,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   $('#event-copy').addEventListener('click', async () => {
     const payload = (FM1LINK.state.events || []).map(e => '[' + e.at + '] [' + e.category + '] ' + e.detail).join('\n');
     try { if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('clipboard unavailable'); await navigator.clipboard.writeText(payload); $('#event-copy').textContent = 'GEKOPIEERD'; }
-    catch (_) { const area = document.createElement('textarea'); area.value = payload; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} area.remove(); $('#event-copy').textContent = ok ? 'GEKOPIEERD' : 'SELECTEER LOG'; }
+    catch (_) { const previous = $('#event-copy-fallback'); if (previous) previous.remove(); const area = document.createElement('textarea'); area.id = 'event-copy-fallback'; area.value = payload; area.readOnly = true; area.rows = 6; area.setAttribute('aria-label', 'Log om handmatig te kopiëren'); $('#event-console-body').appendChild(area); area.focus(); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (ok) { area.remove(); $('#event-copy').textContent = 'GEKOPIEERD'; } else { $('#event-copy').textContent = 'SELECTEER LOG'; area.scrollIntoView({ block: 'nearest' }); } }
     setTimeout(() => { $('#event-copy').textContent = 'KOPIEER LOG'; }, 1800);
   });
   drawEventConsole();
