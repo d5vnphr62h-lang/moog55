@@ -28,3 +28,12 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 - Gate rising starts a contour; gate falling releases it; a rising trigger retriggers while the gate is held.
 - Each 911 instance has independent state. The API is allocation-free and processes one sample per call; callers can keep separate EG-A and EG-B instances per voice.
 - The matching scalar implementation is exported by the AudioWorklet for JS tests. This commit adds the module and parity-oriented behavior tests; it does not yet switch the production render path or alter legacy patch behavior. EG-A/EG-B routing is the next integration step.
+
+
+## 904A ladder filter module (extracted)
+
+- `modules/m55_904a.c/.h` now owns the existing four-pole, two-times-oversampled ladder filter state and sample step.
+- The engine keeps one independent 904A state per voice and calls the module from the production render path.
+- The calibrated and legacy coefficient paths are preserved verbatim: calibrated mode retains the D5 -6 dB/pole mapping and high-resonance behavior; legacy mode retains the prior `tanf` coefficient and resonance scaling.
+- This is an extraction of the existing filter algorithm, not a claim of component-level circuit accuracy or a complete patchable module graph.
+- `modules/test_m55_904a.c` exercises finite/bounded output, reset, resonance stress and supported sample rates.
