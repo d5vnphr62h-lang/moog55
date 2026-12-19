@@ -108,6 +108,7 @@ t('MIDI port labels remain raw data and are escaped only at HTML rendering sinks
 t('iOS fallback points to MIDIWeb Browser and requires runtime Web MIDI detection', () => {
   const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(ui.includes('MIDIWeb Browser'), 'iOS guidance names the Apple WebMIDI browser');
+  assert(ui.includes('https://apps.apple.com/gb/app/midiweb-browser/id6757226617'), 'iOS guidance links the MIDIWeb Browser app');
   assert(ui.includes('https://midiweb.app'), 'iOS guidance links the MIDIWeb project');
   assert(ui.includes('navigator.requestMIDIAccess'), 'guidance makes runtime capability the gate');
 });
