@@ -21,19 +21,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
         with:
-          python-version: "3.x"
+          enablement: true
 
-      - name: Build standalone web player
-        run: python3 tools/build_standalone.py
-
+      # dist/m55-pocket.html is the reviewed standalone release snapshot.
+      # Source integration remains tracked in the feature PR chain separately.
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
           cp dist/m55-pocket.html _site/index.html
-          cp /dev/null _site/.nojekyll
+          touch _site/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
