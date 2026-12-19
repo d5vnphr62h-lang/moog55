@@ -69,6 +69,15 @@ def in_scope(path: str, mode: str) -> bool:
     return path.startswith((BASELINE_PREFIX, M55_PREFIX))
 
 
+def sections_for_mode(mode: str):
+    if mode == "v16-baseline":
+        return (("stock_v16_baseline", BASELINE_PREFIX),)
+    return (
+        ("stock_v16_baseline", BASELINE_PREFIX),
+        ("m55_build_edge_cases", M55_PREFIX),
+    )
+
+
 def main() -> int:
     args = parse_args()
     log_path = Path(args.path)
@@ -133,6 +142,31 @@ def main() -> int:
             untested.add(path)
         elif value is not False:
             errors.append(f"{path}: expected true/false/null, got {type(value).__name__}")
+
+    # A section marked PASS must have every in-scope mandatory result field
+    # populated and conformant (positive requirements true, defect observations false).
+    positive_set = set(required_paths)
+    for section_name, prefix in sections_for_mode(args.mode):
+        section = data.get(section_name)
+        if not isinstance(section, dict):
+            continue
+        for subsection_name, subsection in section.items():
+            if not isinstance(subsection, dict) or subsection.get("status") != "PASS":
+                continue
+            subsection_path = f"{prefix}{subsection_name}"
+            scoped_paths = [
+                p for p in (positive_set | observation_set | set(veto_paths))
+                if p.startswith(subsection_path + ".")
+            ]
+            for result_path in scoped_paths:
+                value = get_path(data, result_path)
+                expected = True if result_path in positive_set else False
+                if value is None:
+                    errors.append(f"{subsection_path}: PASS but {result_path} is null/missing")
+                elif value is not expected:
+                    errors.append(
+                        f"{subsection_path}: PASS but {result_path} is {value!r}; expected {expected}"
+                    )
 
     # Verify UNTESTED sections do not contain successful result flags.
     # Setup booleans (e.g. BLE disabled) are intentionally excluded.
