@@ -62,7 +62,7 @@ t('every legal cable has a measurable effect vs. no cable (same start state)', (
   const dead = [];
   for (let s = 0; s < SRC.COUNT; s++) for (let d = 0; d < DST.COUNT; d++) {
     const ty = M.cableType(s, d); if (ty < 0) continue;
-    const base = { poly: false, wave: [2, 3, 2], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
+    const base = { poly: false, wave: [3, 3, 3], fmIndex: [1, 1, 1], cables: [] }, wc = Object.assign({}, base, { cables: [{ src: s, dst: d, type: ty, amount: 0.8, enabled: true }] });
     const a = mk(48000, base), b = mk(48000, wc); a.setExt(0, 0.8); a.setExt(1, -0.6); b.setExt(0, 0.8); b.setExt(1, -0.6); a.noteOn(60, 100); b.noteOn(60, 100);
     const x = run(a, 6000), y = run(b, 6000); let diff = 0; for (let i = 0; i < 6000; i++) diff += (x[i] - y[i]) ** 2;
     if (Math.sqrt(diff / 6000) < 1e-6) dead.push(`${s}->${d}`);
