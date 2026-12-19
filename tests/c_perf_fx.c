@@ -33,7 +33,7 @@ static double run_case(const char *label, float drive)
 
     const double seconds = (double)(end.tv_sec - start.tv_sec) +
         (double)(end.tv_nsec - start.tv_nsec) * 1.0e-9;
-    printf("%s: 10 s audio in %.3f s -> %.1fx realtime, %.2f%% of one host core; sizeof(engine)=%zu B\\n",
+    printf("%s: 10 s audio in %.3f s -> %.1fx realtime, %.2f%% of one host core; sizeof(engine)=%zu B\n",
         label, seconds, 10.0 / seconds, seconds * 10.0, sizeof(engine));
     return seconds;
 }
@@ -43,9 +43,9 @@ int main(void)
     const double without_drive = run_case("8 voices + delay/reverb, drive off", 0.0f);
     const double with_drive = run_case("8 voices + drive + delay/reverb", 1.0f);
     if (without_drive < 0.0 || with_drive < 0.0) {
-        fputs("FX performance benchmark setup failed\\n", stderr);
+        fputs("FX performance benchmark setup failed\n", stderr);
         return 1;
     }
-    printf("Drive-on / drive-off host-time ratio: %.3fx\\n", with_drive / without_drive);
+    printf("Drive-on / drive-off host-time ratio: %.3fx\n", with_drive / without_drive);
     return 0;
 }
