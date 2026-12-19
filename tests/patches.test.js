@@ -129,4 +129,20 @@ t('dual 911 model and contour controls activate dual mode; legacy ADSR controls 
   assert.strictEqual(p.params.attack, 0.3);
 });
 
+
+t('FX editor ranges match firmware panel limits for delay time and reverb decay', () => {
+  const delay = Mo.PARAMS['fx.dly.time'];
+  const reverb = Mo.PARAMS['fx.rev.decay'];
+  assert.strictEqual(delay.min, 0.01, 'delay minimum must match firmware 10 ms');
+  assert.strictEqual(delay.max, 1.2, 'delay maximum must match firmware 1.2 s');
+  assert.strictEqual(reverb.min, 0.1, 'reverb minimum must match firmware 100 ms');
+  assert.strictEqual(reverb.max, 6, 'reverb maximum must match firmware 6 s');
+  const p = clone(patches.find(x => x.id === 'init'));
+  const s = { patch: p, step: 0 };
+  delay.set(s, delay.min); assert.strictEqual(delay.get(s), 0.01);
+  delay.set(s, delay.max); assert.strictEqual(delay.get(s), 1.2);
+  reverb.set(s, reverb.min); assert.strictEqual(reverb.get(s), 0.1);
+  reverb.set(s, reverb.max); assert.strictEqual(reverb.get(s), 6);
+});
+
 console.log(`\n${pass} tests passed`);

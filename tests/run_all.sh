@@ -36,3 +36,6 @@ echo "== 13. native dual 911 C / AudioWorklet sample parity (10-second trace) ==
 gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I$E/modules 911_parity_dump.c $E/modules/m55_911.c -lm -o build/911_parity_dump
 ./build/911_parity_dump > build/911_dual_c.txt
 node 911_parity.js
+
+echo "== 14. Browser audio capabilities (Web MIDI is optional) =="
+if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tests/ios_browser_capabilities.py web); else echo "playwright ontbreekt: browser capability tests overgeslagen"; fi

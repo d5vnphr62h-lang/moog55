@@ -115,9 +115,9 @@ const M55MODEL = (() => {
   def('kbd.octave',{ label: 'OCTAVE', mod: 'KBD', kind: 'int', min: -3, max: 3, get: s => s.patch.params.octave, set: (s, v) => { s.patch.params.octave = v; }, fmt: v => (v > 0 ? '+' : '') + v });
   def('out.master',{ label: 'LEVEL', mod: 'OUT', min: 0, max: 1, get: s => s.patch.params.master, set: (s, v) => { s.patch.params.master = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('fx.rev.mix',   { label: 'REV MIX', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.rev.mix, set: (s, v) => { s.patch.fx.rev.mix = v; }, fmt: v => Math.round(v * 100) + '%' });
-  def('fx.rev.decay', { label: 'REV TIME', mod: 'FX', kind: 'log', min: 0.3, max: 6, get: s => s.patch.fx.rev.decay, set: (s, v) => { s.patch.fx.rev.decay = v; }, fmt: secs });
+  def('fx.rev.decay', { label: 'REV TIME', mod: 'FX', kind: 'log', min: 0.1, max: 6, get: s => s.patch.fx.rev.decay, set: (s, v) => { s.patch.fx.rev.decay = v; }, fmt: secs });
   def('fx.dly.mix',   { label: 'DLY MIX', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.dly.mix, set: (s, v) => { s.patch.fx.dly.mix = v; }, fmt: v => Math.round(v * 100) + '%' });
-  def('fx.dly.time',  { label: 'DLY TIME', mod: 'FX', min: 0.05, max: 1, get: s => s.patch.fx.dly.time, set: (s, v) => { s.patch.fx.dly.time = v; }, fmt: secs });
+  def('fx.dly.time',  { label: 'DLY TIME', mod: 'FX', min: 0.01, max: 1.2, get: s => s.patch.fx.dly.time, set: (s, v) => { s.patch.fx.dly.time = v; }, fmt: secs });
   def('fx.dly.fb',    { label: 'DLY FB', mod: 'FX', min: 0, max: 0.9, get: s => s.patch.fx.dly.fb, set: (s, v) => { s.patch.fx.dly.fb = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('fx.drive',     { label: 'DRIVE', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.drive, set: (s, v) => { s.patch.fx.drive = v; }, fmt: v => Math.round(v * 100) + '%' });
   /* sequencer / arpeggiator (stored in the patch, played by transport.js) */

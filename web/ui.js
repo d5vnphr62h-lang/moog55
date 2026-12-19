@@ -458,11 +458,14 @@
     if (startStatus) startStatus.textContent = 'Tik ontvangen \u2014 audio wordt gestart\u2026';
     const er = $('#err'); er.style.display = 'none';
     try {
-      if (!window.AudioContext && !window.webkitAudioContext) throw new Error('Deze browser ondersteunt Web Audio niet. Open de webplayer in Safari of Chrome.');
+      const caps = A.capabilities();
+      if (!caps.audioContext) throw new Error('Deze browser ondersteunt Web Audio niet. Open de webplayer in Safari of Chrome.');
+      if (!caps.audioWorklet) throw new Error('AudioWorklet wordt niet ondersteund; de M55-audio-engine kan hier niet starten.');
       await A.start();
       if (A.ctx && A.ctx.state !== 'running') await A.ctx.resume();
-      if (!A.ctx || A.ctx.state !== 'running') throw new Error('AudioContext is niet actief (' + (A.ctx ? A.ctx.state : 'ontbreekt') + ').');
+      if (!A.ctx || A.ctx.state !== 'running' || !A.ready) throw new Error('Audio-engine is niet gereed (' + (A.ctx ? A.ctx.state : 'context ontbreekt') + ').');
       commit(); S.started = true;
+      if (!caps.webMidi) flash('AUDIO ONLY · MIDI OPTIONEEL');
       if (startStatus) startStatus.textContent = 'Audio actief';
       startLayer.style.display = 'none';
     } catch (e) {
@@ -476,6 +479,23 @@
   $('#start').addEventListener('keydown', startAudio);
   window.M55START = startAudio;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
+  let resumePending = false;
+  const resumeAudioOnGesture = () => {
+    if (!S.started || (A.ready && A.ctx && A.ctx.state === 'running') || resumePending) return;
+    resumePending = true;
+    A.start().then(() => {
+      commit();
+      if (A.ctx && A.ctx.state === 'running') flash('AUDIO RESUMED');
+    }).catch((e) => {
+      const er = $('#err');
+      er.textContent = 'Audio hervatten mislukt: ' + (e && e.message ? e.message : String(e));
+      er.style.display = 'block';
+    }).finally(() => { resumePending = false; });
+  };
+  /* iOS may suspend Web Audio after backgrounding or an interruption.
+   * Resume synchronously from the next real user gesture, before key handlers run. */
+  document.addEventListener('pointerdown', resumeAudioOnGesture, { capture: true });
+  document.addEventListener('keydown', resumeAudioOnGesture, { capture: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */

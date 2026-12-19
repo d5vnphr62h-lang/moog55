@@ -2,7 +2,7 @@ name: M55 host validation
 
 on:
   push:
-    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/dual-911-web-editor-2026-12-18, fix/dual-911-rapid-retrigger-2026-12-19, test/dual-eg-cross-runtime-parity-2026-12-18]
+    branches: [main, firmware/moog960-8stage-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/dual-911-web-editor-2026-12-18, fix/dual-911-rapid-retrigger-2026-12-19, feat/webplayer-firmware-parity-2026-12-19, test/dual-eg-cross-runtime-parity-2026-12-18]
   pull_request:
     branches: [main, firmware/moog960-8stage-2026-12-18, feature/stereo-render-parity-2026-12-18, feature/iphone-installer-pipeline-2026-12-18, feature/native-dual-eg-2026-12-18, feat/dual-911-web-editor-2026-12-18, feat/issue-46-independent-eg-a-b]
 
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   host-tests:
     name: C / JavaScript host tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Check out repository
@@ -26,6 +26,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned Playwright
+        run: python -m pip install --disable-pip-version-check playwright==1.56.0
+
+      - name: Install Chromium for browser tests
+        run: python -m playwright install --with-deps chromium
 
       - name: Rebuild standalone player and verify committed bundle
         run: |
