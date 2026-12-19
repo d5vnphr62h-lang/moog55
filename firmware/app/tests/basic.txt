@@ -1,8 +1,31 @@
 # M55 Pocket host-simulator acceptance tests.
 wait 100
+
+# Native panel MIDI protocol: buttons are momentary notes on channel 15.
+# The octave buttons remain panel events while the 27-key keyboard remains channel-1 notes.
+out
+tap OCT+
+wait 10
+expect_out USB 9E 01 7F
+expect_out USB 8E 01 00
+out
+tap OCT-
+wait 10
+expect_out USB 9E 00 7F
+expect_out USB 8E 00 00
+out
+
+# MASTER is emitted as a 14-bit CC7/CC39 pair on channel 15.
+master 2048
+expect_out USB BE 07 3F
+expect_out USB BE 27 7F
+out
+
+# Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
 key 7 down 100
 wait 40
 expect note 60
+expect_out USB 90 3C 64
 key 7 up
 wait 250
 expect note -1
