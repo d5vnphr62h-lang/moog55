@@ -37,3 +37,12 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 - The calibrated and legacy coefficient paths are preserved verbatim: calibrated mode retains the D5 -6 dB/pole mapping and high-resonance behavior; legacy mode retains the prior `tanf` coefficient and resonance scaling.
 - This is an extraction of the existing filter algorithm, not a claim of component-level circuit accuracy or a complete patchable module graph.
 - `modules/test_m55_904a.c` exercises finite/bounded output, reset, resonance stress and supported sample rates.
+
+
+## 921A/921B oscillator core extraction
+
+- `modules/m55_921.c/.h` owns the existing three VCO waveform core used by the renderer.
+- The module preserves the engine's existing sine, triangle, saw and pulse algorithms, including PolyBLEP, four-sample BLEP/BLAMP high-quality correction and pulse-width handling.
+- Phase accumulation remains voice-owned in the engine; the 921 module is a deterministic sample kernel with no hidden/global state.
+- The engine routes all three oscillator voices through this module. This is a code extraction and architectural boundary, not a claim of full discrete-component 921A/921B circuit emulation.
+- The standalone tests cover waveform range, finite handling, phase wrapping, pulse-width response, and both legacy/high-quality correction modes.
