@@ -155,7 +155,7 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
   patch.cables.push({ from: 'VCO1.OUT', to: 'VCO2.SYNC', type: 'TRIGGER', amount: 1 });
   assert.deepStrictEqual(Mo.validate(patch), []);
   const engine = Mo.toEngine(patch);
-  assert(engine.cables.some(c => c.src === M.SRC.VCO1 && c.dst === M.DST.VCO2_SYNC && c.sig_type === M.SIG.TRIGGER));
+  assert(engine.cables.some(c => c.src === M.SRC.VCO1 && c.dst === M.DST.VCO2_SYNC && c.type === M.SIG.TRIGGER));
   assert(Mo.connections(patch, {}).some(c => c.from === 'VCO1.OUT' && c.to === 'VCO2.SYNC' && c.type === 'TRIGGER'));
 });
 
