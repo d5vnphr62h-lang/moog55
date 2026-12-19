@@ -234,10 +234,23 @@ static void update_panel_buttons(uint32_t buttons, uint32_t previous)
 static int32_t read_panel_encoder(int role)
 {
     int32_t turns = plat_enc(role);
-    if (turns) {
-        /* RemoteFM1 relative-64: 65 is one clockwise detent, 63 one counter-clockwise. */
-        turns = clamp(turns, -63, 63);
-        const uint32_t value = (uint32_t)(64 + turns);
+    int32_t remaining = turns;
+    /* RemoteFM1 relative-64 carries at most 63 detents per packet. Preserve
+     * the complete UI delta by splitting larger accumulated turns into packets. */
+    while (remaining > 63) {
+        const uint32_t packet = 0x0Bu | (0xBEu << 8)
+            | ((uint32_t)(16 + role) << 16) | (127u << 24);
+        plat_midi_send(packet, TO_USB | TO_BLE);
+        remaining -= 63;
+    }
+    while (remaining < -63) {
+        const uint32_t packet = 0x0Bu | (0xBEu << 8)
+            | ((uint32_t)(16 + role) << 16) | (1u << 24);
+        plat_midi_send(packet, TO_USB | TO_BLE);
+        remaining += 63;
+    }
+    if (remaining) {
+        const uint32_t value = (uint32_t)(64 + remaining);
         const uint32_t packet = 0x0Bu | (0xBEu << 8)
             | ((uint32_t)(16 + role) << 16) | (value << 24);
         plat_midi_send(packet, TO_USB | TO_BLE);
