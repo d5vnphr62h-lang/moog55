@@ -23,8 +23,12 @@ out
 
 # Inbound M55 absolute parameter CCs use channel 16 only; values enter the
 # bounded patch snapshot queue and are consumed by the audio render thread.
+# The same channel-16 CC must not be sent back to its input transport.
+out
 midi USB BF 28 7F
 wait 30
+expect_no_out USB BF 28 7F
+out
 expect vcf_cutoff 18000
 expect engine_vcf_cutoff 18000
 midi USB BF 29 7F
