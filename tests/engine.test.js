@@ -203,6 +203,33 @@ t('legacy ADSR remains selected by default and ignores stored dual contour value
   assert.strictEqual(e.voices[0].egALevel, e.voices[0].envLevel);
 });
 
+
+t('921B hard sync uses VCO1 wrap events to reset VCO2 phase', () => {
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO2_SYNC, SIG.TRIGGER));
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO3_SYNC, SIG.TRIGGER));
+  assert(M.cableCompatible(SRC.VCO2, DST.VCO3_SYNC, SIG.TRIGGER));
+  assert(!M.cableCompatible(SRC.VCO2, DST.VCO2_SYNC, SIG.TRIGGER));
+  assert(!M.cableCompatible(SRC.VCO3, DST.VCO3_SYNC, SIG.TRIGGER));
+  assert.strictEqual(M.cableType(SRC.VCO1, DST.VCO2_SYNC), SIG.TRIGGER);
+
+  const basePatch = {
+    poly: false, wave: [WAVE.SINE, WAVE.SINE, WAVE.SINE],
+    baseHz: [110, 165, 440], mix: [0, 1, 0], noiseMix: 0,
+    attack: 0.001, sustain: 1, release: 0.05,
+    vcaGain: 1, vcaExp: false, master: 1, cutoff: 18000, res: 0,
+    cables: [],
+  };
+  const syncedPatch = Object.assign({}, basePatch, {
+    cables: [{ src: SRC.VCO1, dst: DST.VCO2_SYNC, type: SIG.TRIGGER, amount: 1, enabled: true }],
+  });
+  const a = mk(48000, basePatch), b = mk(48000, syncedPatch);
+  a.noteOn(60, 127); b.noteOn(60, 127);
+  const x = run(a, 4096), y = run(b, 4096);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-5, 'VCO1 wrap must reset VCO2 phase and change the slave waveform');
+});
+
 console.log(`\n${pass} tests passed`);
 
 // D5 calibration: nominal cutoff = real corner of a 4-pole ladder; resonance can self-oscillate

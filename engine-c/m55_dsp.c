@@ -55,7 +55,11 @@ bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t type) {
                    (dst == M55_DST_VCO1_1V_OCT || dst == M55_DST_VCO2_1V_OCT || dst == M55_DST_VCO3_1V_OCT || dst == M55_DST_VCO1_PWM || dst == M55_DST_VCO2_PWM || dst == M55_DST_VCO3_PWM || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN) &&
                    (src != M55_SRC_EG2_OUT || dst == M55_DST_VCA_GAIN);
         case M55_SIG_GATE:
+            return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_TRIG1) &&
+                   (dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN || dst == M55_DST_LFO_RATE);
         case M55_SIG_TRIGGER:
+            if (dst == M55_DST_VCO2_SYNC) return src == M55_SRC_VCO1_OUT;
+            if (dst == M55_DST_VCO3_SYNC) return src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT;
             return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_TRIG1) &&
                    (dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN || dst == M55_DST_LFO_RATE);
         default: return false;
@@ -426,9 +430,16 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             ++active;
             float cv[3] = {0.0f, 0.0f, 0.0f}, fm[3] = {0.0f, 0.0f, 0.0f}, pw_mod[3] = {0.0f, 0.0f, 0.0f};
             float cutoff_mod = 0.0f, gain_mod = 0.0f;
+            bool sync_vco2_from_vco1 = false, sync_vco3_from_vco1 = false, sync_vco3_from_vco2 = false;
             for (uint8_t c = 0; c < p->cable_count; ++c) {
                 const m55_cable_t *cable = &p->cables[c];
                 if (!cable->enabled || cable->dst == M55_DST_LFO_RATE || !m55_cable_compatible(cable->src, cable->dst, cable->sig_type)) continue;
+                if (cable->sig_type == M55_SIG_TRIGGER && fabsf(cable->amount) > 1.0e-6f) {
+                    if (cable->dst == M55_DST_VCO2_SYNC && cable->src == M55_SRC_VCO1_OUT) sync_vco2_from_vco1 = true;
+                    if (cable->dst == M55_DST_VCO3_SYNC && cable->src == M55_SRC_VCO1_OUT) sync_vco3_from_vco1 = true;
+                    if (cable->dst == M55_DST_VCO3_SYNC && cable->src == M55_SRC_VCO2_OUT) sync_vco3_from_vco2 = true;
+                    if (cable->dst == M55_DST_VCO2_SYNC || cable->dst == M55_DST_VCO3_SYNC) continue;
+                }
                 float source = 0.0f;
                 switch (cable->src) {
                     case M55_SRC_VCO1_OUT: source = v->prev_osc_sample[0]; break;
@@ -464,14 +475,23 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             else v->pitch = (float)v->active_note;
             const float pm = lfo * p->lfo_pitch * 0.5f;
             float oscillator_sum = 0.0f;
+            float phase_step[3];
             for (int osc_index = 0; osc_index < 3; ++osc_index) {
                 float frequency = m55_note_to_freq_1v_oct(v->pitch + e->bend, p->octave_shift, p->vco_fine_cents[osc_index], cv[osc_index] + pm, p->vco_base_hz[osc_index]);
                 frequency = clamp_finite(frequency + fm[osc_index], 0.01f, 0.45f * fs, 440.0f);
-                const float phase_step = frequency / fs;
+                phase_step[osc_index] = frequency / fs;
+            }
+            bool master_wrap[3] = { false, false, false };
+            for (int osc_index = 0; osc_index < 3; ++osc_index) {
+                if (osc_index == 1 && sync_vco2_from_vco1 && master_wrap[0]) v->phase[1] = 0.0f;
+                if (osc_index == 2 && ((sync_vco3_from_vco1 && master_wrap[0]) || (sync_vco3_from_vco2 && master_wrap[1]))) v->phase[2] = 0.0f;
+                const float phase_before = v->phase[osc_index];
+                const float next_phase = phase_before + phase_step[osc_index];
+                master_wrap[osc_index] = next_phase >= 1.0f;
                 const float pulse_width = clamp_finite(p->vco_pw[osc_index] + pw_mod[osc_index], 0.05f, 0.95f, p->vco_pw[osc_index]);
-                const float sample = m55_921_process(v->phase[osc_index], phase_step, (uint8_t)p->vco_wave[osc_index], pulse_width, e->calibrated);
+                const float sample = m55_921_process(phase_before, phase_step[osc_index], (uint8_t)p->vco_wave[osc_index], pulse_width, e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
-                v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
+                v->phase[osc_index] = wrap_phase(next_phase);
                 /* 984 input is assembled from the oscillator taps below. */
             }
             oscillator_sum = m55_984_process_sample(

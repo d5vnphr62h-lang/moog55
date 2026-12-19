@@ -42,6 +42,7 @@ const M55MODEL = (() => {
                     'S960.CV2': SRC.EXT1, 'S960.CV3': SRC.EXT2 };   /* 960 rows 2 and 3 as control voltages */
   const DST_MAP = { 'VCO1.CV': DST.VCO1_1V, 'VCO1.FM': DST.VCO1_FM, 'VCO2.CV': DST.VCO2_1V, 'VCO2.FM': DST.VCO2_FM, 'VCO3.CV': DST.VCO3_1V, 'VCO3.FM': DST.VCO3_FM,
                     'VCO1.PW': DST.VCO1_PWM, 'VCO2.PW': DST.VCO2_PWM, 'VCO3.PW': DST.VCO3_PWM,
+                    'VCO2.SYNC': DST.VCO2_SYNC, 'VCO3.SYNC': DST.VCO3_SYNC,
                     'VCF.CV': DST.VCF_CUT, 'VCA.CV': DST.VCA, 'LFO.RATE': DST.LFO_RATE };
   const TYPE_MAP = { AUDIO: SIG.AUDIO, CV: SIG.CV, GATE: SIG.GATE, TRIGGER: SIG.TRIGGER };
   const TYPE_NAME = ['AUDIO', 'CV', 'GATE', 'TRIGGER'];

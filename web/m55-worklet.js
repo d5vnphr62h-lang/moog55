@@ -22,7 +22,7 @@ const M55 = (() => {
   const ENV = { IDLE: 0, ATTACK: 1, DECAY: 2, SUSTAIN: 3, RELEASE: 4 };
   const SRC = { VCO1: 0, VCO2: 1, VCO3: 2, LFO: 3, EG1: 4, NOISE: 5, VCF: 6, TRIG1: 7, EXT1: 8, EXT2: 9, EG2: 10, COUNT: 11 };
   const ENV_MODEL = { LEGACY_ADSR: 0, DUAL_911: 1 };
-  const DST = { VCO1_1V: 0, VCO1_FM: 1, VCO2_1V: 2, VCO2_FM: 3, VCO3_1V: 4, VCF_CUT: 5, VCA: 6, LFO_RATE: 7, VCO1_PWM: 8, VCO2_PWM: 9, VCO3_PWM: 10, VCO3_FM: 11, COUNT: 12 };
+  const DST = { VCO1_1V: 0, VCO1_FM: 1, VCO2_1V: 2, VCO2_FM: 3, VCO3_1V: 4, VCF_CUT: 5, VCA: 6, LFO_RATE: 7, VCO1_PWM: 8, VCO2_PWM: 9, VCO3_PWM: 10, VCO3_FM: 11, VCO2_SYNC: 12, VCO3_SYNC: 13, COUNT: 14 };
   const SIG = { AUDIO: 0, CV: 1, GATE: 2, TRIGGER: 3, COUNT: 4 };
   const TWO_PI = 2 * Math.PI;
 
@@ -93,7 +93,11 @@ const M55 = (() => {
                (dst === DST.VCO1_1V || dst === DST.VCO2_1V || dst === DST.VCO3_1V || dst === DST.VCO1_PWM || dst === DST.VCO2_PWM || dst === DST.VCO3_PWM || dst === DST.VCF_CUT || dst === DST.VCA) &&
                (src !== SRC.EG2 || dst === DST.VCA);
       case SIG.GATE:
+        return (src === SRC.LFO || src === SRC.EG1 || src === SRC.TRIG1) &&
+               (dst === DST.VCF_CUT || dst === DST.VCA || dst === DST.LFO_RATE);
       case SIG.TRIGGER:
+        if (dst === DST.VCO2_SYNC) return src === SRC.VCO1;
+        if (dst === DST.VCO3_SYNC) return src === SRC.VCO1 || src === SRC.VCO2;
         return (src === SRC.LFO || src === SRC.EG1 || src === SRC.TRIG1) &&
                (dst === DST.VCF_CUT || dst === DST.VCA || dst === DST.LFO_RATE);
       default: return false;
@@ -101,7 +105,7 @@ const M55 = (() => {
   }
   /* UI helper: first signal type that makes (src,dst) legal, or -1. */
   function cableType(src, dst) {
-    for (const t of [SIG.CV, SIG.AUDIO, SIG.GATE]) if (cableCompatible(src, dst, t)) return t;
+    for (const t of [SIG.CV, SIG.AUDIO, SIG.TRIGGER, SIG.GATE]) if (cableCompatible(src, dst, t)) return t;
     return -1;
   }
 
@@ -390,8 +394,15 @@ const M55 = (() => {
           if (dual911 ? (!v.gate && v.egAState.stage === ENV911.IDLE && v.egBState.stage === ENV911.IDLE) : (v.stage === ENV.IDLE && !v.gate)) continue;
           active++;
           let cv0 = 0, cv1 = 0, cv2 = 0, fm0 = 0, fm1 = 0, fm2 = 0, pw0 = 0, pw1 = 0, pw2 = 0, cutMod = 0, gainMod = 0;
+          let syncVco2FromVco1 = false, syncVco3FromVco1 = false, syncVco3FromVco2 = false;
           for (const c of cables) {
             if (c.dst === DST.LFO_RATE) continue;
+            if (c.type === SIG.TRIGGER && Math.abs(c.amount) > 1e-6) {
+              if (c.dst === DST.VCO2_SYNC && c.src === SRC.VCO1) syncVco2FromVco1 = true;
+              if (c.dst === DST.VCO3_SYNC && c.src === SRC.VCO1) syncVco3FromVco1 = true;
+              if (c.dst === DST.VCO3_SYNC && c.src === SRC.VCO2) syncVco3FromVco2 = true;
+              if (c.dst === DST.VCO2_SYNC || c.dst === DST.VCO3_SYNC) continue;
+            }
             let src;
             switch (c.src) {
               case SRC.VCO1: src = v.prevOsc[0]; break; case SRC.VCO2: src = v.prevOsc[1]; break; case SRC.VCO3: src = v.prevOsc[2]; break;
@@ -416,13 +427,21 @@ const M55 = (() => {
           const pm = lfo * p.lfoPitch * 0.5;
           const cvs = [cv0 + pm, cv1 + pm, cv2 + pm], fms = [fm0, fm1, fm2], pws = [pw0, pw1, pw2];
           let sum = 0;
+          const steps = [0, 0, 0];
           for (let o = 0; o < 3; o++) {
             let fr = noteToFreq(v.pitch + this.bend, p.octave, p.fine[o], cvs[o], p.baseHz[o]);
             fr = clampF(fr + fms[o], 0.01, 0.45 * fs, 440);
-            const step = fr / fs;
+            steps[o] = fr / fs;
+          }
+          const masterWrap = [false, false, false];
+          for (let o = 0; o < 3; o++) {
+            if (o === 1 && syncVco2FromVco1 && masterWrap[0]) v.phase[1] = 0;
+            if (o === 2 && ((syncVco3FromVco1 && masterWrap[0]) || (syncVco3FromVco2 && masterWrap[1]))) v.phase[2] = 0;
+            const phaseBefore = v.phase[o], nextPhase = phaseBefore + steps[o];
+            masterWrap[o] = nextPhase >= 1;
             const pulseWidth = clampF(p.pw[o] + pws[o], 0.05, 0.95, p.pw[o]);
-            const smp = oscillator(v.phase[o], step, p.wave[o], pulseWidth);
-            v.prevOsc[o] = smp; v.phase[o] = wrap(v.phase[o] + step);
+            const smp = oscillator(phaseBefore, steps[o], p.wave[o], pulseWidth);
+            v.prevOsc[o] = smp; v.phase[o] = wrap(nextPhase);
           }
           sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
