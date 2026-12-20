@@ -528,17 +528,17 @@ static void test_panic_discards_pending_note_ons(void) {
 static void test_patch_sanitization_preserves_ui_ranges(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     m55_patch_t p=e.current_patch;
-    p.master_gain=1.5f;
+    p.master_gain=2.0f;
     p.vca_base_gain=2.0f;
     p.lfo_rate_hz=0.01f;
     p.lfo_pitch=2.0f;
     p.lfo_amp=2.0f;
     p.glide_s=5.0f;
     p.mix[0]=p.mix[1]=p.mix[2]=2.0f;
-    p.vco_fm_index[0]=p.vco_fm_index[1]=p.vco_fm_index[2]=8.0f;
+    p.vco_fm_index[0]=p.vco_fm_index[1]=p.vco_fm_index[2]=16.0f;
     assert(m55_engine_try_set_patch(&e,&p));
     render(&e,1);
-    assert(fabsf(e.current_patch.master_gain-1.5f)<0.0001f);
+    assert(fabsf(e.current_patch.master_gain-2.0f)<0.0001f);
     assert(fabsf(e.current_patch.vca_base_gain-2.0f)<0.0001f);
     assert(fabsf(e.current_patch.lfo_rate_hz-0.01f)<0.0001f);
     /* Verify the effective oscillator rate, not only patch readback. */
@@ -558,7 +558,7 @@ static void test_patch_sanitization_preserves_ui_ranges(void) {
     assert(fabsf(e.current_patch.glide_s-5.0f)<0.0001f);
     for (unsigned i=0;i<3;i++) {
         assert(fabsf(e.current_patch.mix[i]-2.0f)<0.0001f);
-        assert(fabsf(e.current_patch.vco_fm_index[i]-8.0f)<0.0001f);
+        assert(fabsf(e.current_patch.vco_fm_index[i]-16.0f)<0.0001f);
     }
 }
 
