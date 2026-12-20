@@ -173,11 +173,48 @@
     }
   }
 
+  class GenerationAckAssembler {
+    constructor(options) {
+      const o = options || {};
+      this.channel = o.channel === undefined ? 15 : o.channel;
+      this.reset();
+    }
+
+    reset() {
+      this.generationMsb = null;
+      this.generationLsb = null;
+    }
+
+    push(message) {
+      if (!message || message.status !== statusForChannel(this.channel) ||
+          !Number.isInteger(message.cc) || !Number.isInteger(message.value) ||
+          message.value < 0 || message.value > 127) return { status: 'ignored' };
+      if (message.cc === CC_GENERATION_MSB) {
+        this.generationMsb = message.value;
+        return { status: 'staging' };
+      }
+      if (message.cc === CC_GENERATION_LSB) {
+        this.generationLsb = message.value;
+        return { status: 'staging' };
+      }
+      if (message.cc === CC_COMMIT && message.value === 2) {
+        if (this.generationMsb === null || this.generationLsb === null) {
+          this.reset();
+          return { status: 'incomplete' };
+        }
+        const generation = (this.generationMsb << 7) | this.generationLsb;
+        this.reset();
+        return { status: 'acknowledged', generation };
+      }
+      return { status: 'ignored' };
+    }
+  }
+
   const api = Object.freeze({
     PARAMETER_CCS, CC_BEGIN, CC_GENERATION_MSB, CC_GENERATION_LSB,
     CC_COMMIT, CC_REQUEST, GENERATION_MODULUS, encodeParameters,
     decodeParameters, encodeSnapshot, encodeRequest, isNewerGeneration,
-    nextGeneration, SnapshotAssembler
+    nextGeneration, SnapshotAssembler, GenerationAckAssembler
   });
   root.M55STATESYNC = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
