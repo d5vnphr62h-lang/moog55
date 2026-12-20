@@ -223,8 +223,6 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     if (m.params !== undefined) {
       if (!isRecord(m.params) || Object.keys(m.params).length > M55_V1_2_LIMITS.maxParamsPerModule) {
         issue(errors, `invalid/excessive params on ${m.id}`);
-      } else if (containsNonFiniteNumber(m.params)) {
-        issue(errors, `non-finite param value on ${m.id}`);
       }
     }
     byId.set(m.id, { instance: m, def });
