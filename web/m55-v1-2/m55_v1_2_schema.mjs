@@ -120,9 +120,30 @@ export const M55_V1_2_REGISTRY = Object.freeze({
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const issue = (errors, message) => errors.push(message);
 
+function containsNonFiniteNumber(value) {
+  if (typeof value === "number") return !Number.isFinite(value);
+  if (Array.isArray(value)) return value.some(containsNonFiniteNumber);
+  if (isRecord(value)) return Object.values(value).some(containsNonFiniteNumber);
+  return false;
+}
+
 export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}) {
   const errors = [], warnings = [];
   if (!isRecord(patch)) return { ok: false, errors: ["patch must be an object"], warnings };
+  let serializedPatch;
+  try {
+    serializedPatch = JSON.stringify(patch);
+  } catch {
+    issue(errors, "patch is not JSON serializable");
+    return { ok: false, errors, warnings };
+  }
+  if (typeof serializedPatch !== "string") {
+    issue(errors, "patch is not JSON serializable");
+    return { ok: false, errors, warnings };
+  }
+  if (new TextEncoder().encode(serializedPatch).byteLength > M55_V1_2_LIMITS.maxPatchBytes) {
+    issue(errors, `patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
+  }
   if (typeof patch.id !== "string" || !patch.id.trim()) issue(errors, "patch.id is required");
   if (typeof patch.name !== "string" || !patch.name.trim()) issue(errors, "patch.name is required");
   if (patch.schemaVersion !== 1) issue(errors, "unsupported schemaVersion (expected 1)");
@@ -139,14 +160,19 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     }
     if (ids.has(m.id)) { issue(errors, `duplicate module id: ${m.id}`); continue; }
     ids.add(m.id);
-    const def = registry[m.type];
+    const hasModuleType = registry !== null && typeof registry === "object" && Object.hasOwn(registry, m.type);
+    const def = hasModuleType ? registry[m.type] : undefined;
     if (!def) { issue(errors, `unknown module type: ${m.type}`); continue; }
     if (!Number.isInteger(def.tier) || def.tier < M55_V1_2_LIMITS.uiTierMin || def.tier > M55_V1_2_LIMITS.uiTierMax) {
       issue(errors, `invalid UI tier on ${m.id}`);
     }
     if (strictCapability(opts) && def.capability !== "implemented") issue(errors, `module ${m.id} (${m.type}) is not implemented`);
-    if (m.params !== undefined && (!isRecord(m.params) || Object.keys(m.params).length > M55_V1_2_LIMITS.maxParamsPerModule)) {
-      issue(errors, `invalid/excessive params on ${m.id}`);
+    if (m.params !== undefined) {
+      if (!isRecord(m.params) || Object.keys(m.params).length > M55_V1_2_LIMITS.maxParamsPerModule) {
+        issue(errors, `invalid/excessive params on ${m.id}`);
+      } else if (containsNonFiniteNumber(m.params)) {
+        issue(errors, `non-finite param value on ${m.id}`);
+      }
     }
     byId.set(m.id, { instance: m, def });
   }
@@ -165,8 +191,15 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     }
     if (sp.signal !== dp.signal) { issue(errors, `signal mismatch on ${r.id}`); continue; }
     if (r.amount !== undefined && (!Number.isFinite(r.amount) || r.amount < -1 || r.amount > 1)) issue(errors, `amount out of range on ${r.id}`);
-    if (r.coupling !== undefined && !M55_FM_COUPLINGS.includes(r.coupling)) issue(errors, `unknown coupling on ${r.id}`);
-    if (dp.coupling && r.coupling !== dp.coupling) issue(errors, `coupling mismatch on ${r.id}: expected ${dp.coupling}`);
+    if (r.coupling !== undefined) {
+      if (!M55_FM_COUPLINGS.includes(r.coupling)) {
+        issue(errors, `unknown coupling on ${r.id}`);
+      } else if (!dp.coupling) {
+        issue(errors, `coupling not supported by destination port on ${r.id}`);
+      } else if (r.coupling !== dp.coupling) {
+        issue(errors, `coupling mismatch on ${r.id}: expected ${dp.coupling}`);
+      }
+    }
     if (strictCapability(opts) && (sp.capability !== "implemented" || dp.capability !== "implemented")) issue(errors, `port capability not implemented on ${r.id}`);
     if (strictCapability(opts) && src.def.capability !== "implemented") issue(errors, `source module not implemented on ${r.id}`);
     if (strictCapability(opts) && dst.def.capability !== "implemented") issue(errors, `destination module not implemented on ${r.id}`);
