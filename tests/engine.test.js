@@ -230,6 +230,27 @@ t('921B hard sync uses VCO1 wrap events to reset VCO2 phase', () => {
   assert(Math.sqrt(diff / x.length) > 1e-5, 'VCO1 wrap must reset VCO2 phase and change the slave waveform');
 });
 
+t('canonical DSP parameter ranges and effective LFO frequency match the FM-1 engine', () => {
+  const e = mk(48000, {
+    master: 2, vcaGain: 2, lfoHz: 0.01, lfoPitch: 2, lfoAmp: 2,
+    glide: 5, noiseMix: 2, mix: [2, 2, 2], fmIndex: [16, 16, 16], cables: [],
+  });
+  assert.strictEqual(e.patch.master, 2);
+  assert.strictEqual(e.patch.vcaGain, 2);
+  assert.strictEqual(e.patch.lfoPitch, 2);
+  assert.strictEqual(e.patch.lfoAmp, 2);
+  assert.strictEqual(e.patch.glide, 5);
+  assert.deepStrictEqual(e.patch.mix, [2, 2, 2]);
+  assert.deepStrictEqual(e.patch.fmIndex, [16, 16, 16]);
+  let before = e.lfoPhase;
+  run(e, 1);
+  assert(Math.abs((e.lfoPhase - before) - (0.01 / 48000)) < 1e-10, 'effective LFO lower limit');
+  e.setPatch(Object.assign({}, e.patch, { lfoHz: 30 }));
+  before = e.lfoPhase;
+  run(e, 1);
+  assert(Math.abs((e.lfoPhase - before) - (30 / 48000)) < 1e-10, 'effective LFO upper limit');
+});
+
 console.log(`\n${pass} tests passed`);
 
 // D5 calibration: nominal cutoff = real corner of a 4-pole ladder; resonance can self-oscillate
