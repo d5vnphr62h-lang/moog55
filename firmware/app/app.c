@@ -1370,7 +1370,7 @@ static void midi_apply_control_cc(uint8_t cc, uint8_t value)
     case 40u: { const float v = 20.0f + 17980.0f * n2; if (ui_patch.vcf_cutoff_hz != v) { ui_patch.vcf_cutoff_hz = v; changed = 1; } break; }
     case 41u: { const float v = 0.96f * n; if (ui_patch.vcf_resonance != v) { ui_patch.vcf_resonance = v; changed = 1; } break; }
     case 42u: { const float v = 2.0f * n; if (ui_patch.vca_base_gain != v) { ui_patch.vca_base_gain = v; changed = 1; } break; }
-    case 43u: { const float v = 0.05f + 29.95f * n2; if (ui_patch.lfo_rate_hz != v) { ui_patch.lfo_rate_hz = v; changed = 1; } break; }
+    case 43u: { const float v = 0.01f + 29.99f * n2; if (ui_patch.lfo_rate_hz != v) { ui_patch.lfo_rate_hz = v; changed = 1; } break; }
     case 44u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[0] != v) { ui_patch.vco_base_hz[0] = v; changed = 1; } break; }
     case 45u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[1] != v) { ui_patch.vco_base_hz[1] = v; changed = 1; } break; }
     case 46u: { const float v = 20.0f + 1980.0f * n2; if (ui_patch.vco_base_hz[2] != v) { ui_patch.vco_base_hz[2] = v; changed = 1; } break; }
