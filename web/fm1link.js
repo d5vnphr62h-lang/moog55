@@ -270,7 +270,7 @@ const FM1LINK = (() => {
   const cc = (ch, num, val, onlyFm1, outputId) => send(bytesFor('cc', ch, num, val), !!onlyFm1, outputId);
   const allNotesOff = (ch, outputId) => cc(ch == null ? 1 : ch, 123, 0, true, outputId);
 
-  function requestState() {
+  function requestState(force) {
     if (!STATE_SYNC || L.cfg.profile !== 'remotefm1') return false;
     const inputId = String(L.cfg.inputId || ''), outputId = String(L.cfg.outputId || '');
     if (!L.boundInput) {
@@ -283,7 +283,7 @@ const FM1LINK = (() => {
       L.onChange();
       return false;
     }
-    if (L.stateSync.status === 'requesting' && L.stateSync.inputId === inputId && L.stateSync.outputId === outputId)
+    if (!force && L.stateSync.status === 'requesting' && L.stateSync.inputId === inputId && L.stateSync.outputId === outputId)
       return false;
     L.syncAssembler = new STATE_SYNC.SnapshotAssembler({ channel: 15, generation: L.stateSync.generation });
     L.ackAssembler = new STATE_SYNC.GenerationAckAssembler({ channel: 15 });
