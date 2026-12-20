@@ -9,7 +9,7 @@ const base = (modules, routes, extra = {}) => ({ id: "neg", name: "neg", schemaV
 const cable = (id, srcMod, srcPort, dstMod, dstPort, extra = {}) => ({ id, routeClass: "PATCH_CABLE", srcMod, srcPort, dstMod, dstPort, ...extra });
 const has = (res, text) => res.errors.some(e => e.includes(text));
 
-// ---- Deel 1: wordt nu al afgedwongen (🟢 uitgevoerd) ----
+// ---- Deel 1: bestaand validatorgedrag dat met tests wordt vastgepind ----
 test("neg: AUDIO -> CV wordt geweigerd (signal mismatch)", () => {
   const res = validatePatchV1_2(base(
     [{ id: "v", type: "921B_VCO" }, { id: "f", type: "904A_VCF" }],
@@ -54,6 +54,13 @@ test("neg: prototype-sleutels als moduletype geven 'unknown module type'", () =>
     assert.ok(has(res, "unknown module type"), `type=${type}: ${res.errors.join("; ")}`);
   }
 });
+test("neg: maxPatchBytes meet UTF-8-bytes, niet JavaScript string.length", () => {
+  const patch = base([{ id: "e", type: "911_EG", params: { note: "é".repeat(8192) } }], []);
+  assert.ok(JSON.stringify(patch).length < M55_V1_2_LIMITS.maxPatchBytes);
+  assert.ok(new TextEncoder().encode(JSON.stringify(patch)).byteLength > M55_V1_2_LIMITS.maxPatchBytes);
+  const res = validatePatchV1_2(patch);
+  assert.equal(res.ok, false); assert.ok(has(res, "patch size limit exceeded"));
+});
 test("neg: maxPatchBytes accepteert de exacte grens en weigert één byte erboven", () => {
   const patch = base([{ id: "e", type: "911_EG", params: { note: "" } }], []);
   const initialBytes = new TextEncoder().encode(JSON.stringify(patch)).byteLength;
@@ -64,11 +71,17 @@ test("neg: maxPatchBytes accepteert de exacte grens en weigert één byte erbove
   const res = validatePatchV1_2(patch);
   assert.equal(res.ok, false); assert.ok(has(res, "patch size limit exceeded"));
 });
-test("neg: niet-eindige parameterwaarde (NaN/Infinity) wordt geweigerd", () => {
+test("neg: niet-eindige parameterwaarde wordt ook genest in objecten en arrays geweigerd", () => {
   for (const value of [NaN, Infinity, -Infinity]) {
-    const res = validatePatchV1_2(base([{ id: "e", type: "911_EG", params: { attack: value } }], []));
-    assert.equal(res.ok, false, `attack=${value}`); assert.ok(has(res, "non-finite param value"));
+    const patch = base([{ id: "e", type: "911_EG", params: { nested: { curve: [0.1, value] } } }], []);
+    const res = validatePatchV1_2(patch);
+    assert.equal(res.ok, false, `nested=${value}`); assert.ok(has(res, "non-finite param value"));
   }
+});
+test("pos: eindige geneste parameters en -0 blijven geldig", () => {
+  const patch = base([{ id: "e", type: "911_EG", params: { nested: { curve: [0.1, -0, 1] } } }], []);
+  const res = validatePatchV1_2(patch);
+  assert.equal(res.ok, true, res.errors.join("; "));
 });
 test("neg: coupling op een poort zonder coupling wordt geweigerd", () => {
   const res = validatePatchV1_2(base(
@@ -82,10 +95,5 @@ test("gat: switchId moet een bestaande schakelaar zijn", { todo: "registry kent 
     [{ id: "r1", routeClass: "SWITCH_ROUTE", switchId: "bestaat_niet", srcMod: "k", srcPort: "out_gate", dstMod: "e", dstPort: "in_gate" }]));
   assert.equal(res.ok, false);
 });
-test("neg: 921B-audio-uitgang krijgt geen impliciete AUDIO -> CV-uitzondering", () => {
-  // De 921B/LFO-semantiek blijft een afzonderlijk ontwerpbesluit; de huidige domeinregel blijft gelden.
-  const res = validatePatchV1_2(base(
-    [{ id: "v", type: "921B_VCO" }, { id: "f", type: "904A_VCF" }],
-    [cable("r1", "v", "out_triangle", "f", "in_cv_cutoff", { coupling: "EXPONENTIAL" })]));
-  assert.equal(res.ok, false); assert.ok(has(res, "signal mismatch"));
-});
+// 921B als lagefrequentiemodulatiebron blijft een open architectuurvraag.
+// Er staat hier bewust geen acceptatietest voor AUDIO -> CV zolang die beslissing ontbreekt.
