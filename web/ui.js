@@ -19,12 +19,42 @@
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
+  let applyingRemoteState = false;
+  let applyingRemotePanelEvent = false;
+  let pendingStateSync = false;
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
 
   /* ---------- engine glue ---------- */
+  function stateForSync() {
+    const p = S.patch.params;
+    return {
+      cutoffHz: p.cutoff, resonance: p.res, vcaGain: p.vcaGain, lfoHz: p.lfoHz,
+      vcoHz: p.baseHz.slice(), masterGain: p.master, pulseWidth: p.pw.slice(),
+      noiseMix: p.noiseMix, mix: p.mix.slice()
+    };
+  }
+  function applyRemoteState(state) {
+    if (!state || !S.patch) return;
+    const p = S.patch.params;
+    p.cutoff = state.cutoffHz; p.res = state.resonance; p.vcaGain = state.vcaGain;
+    p.lfoHz = state.lfoHz; p.baseHz = state.vcoHz.slice(); p.master = state.masterGain;
+    p.pw = state.pulseWidth.slice(); p.noiseMix = state.noiseMix; p.mix = state.mix.slice();
+    if (A.ready) {
+      applyingRemoteState = true;
+      try { commit(); } finally { applyingRemoteState = false; }
+    }
+  }
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
+    const sync = FM1LINK.state.stateSync;
+    if (!applyingRemoteState && !applyingRemotePanelEvent && FM1LINK.state.cfg.profile === 'remotefm1' && sync.generation != null) {
+      if (sync.status === 'sending') pendingStateSync = true;
+      else if (sync.status === 'synced' || sync.status === 'acknowledged') {
+        const generation = FM1LINK.nextStateGeneration();
+        if (generation != null) FM1LINK.sendStateSnapshot(stateForSync(), generation);
+      }
+    }
   }
   function loadPatch(i) {
     i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
@@ -282,12 +312,16 @@
     const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
     const policyText = cap.policyAllowed === true ? 'allowed' : cap.policyAllowed === false ? 'blocked' : 'unknown';
     const capabilityText = browserName + ' · secure context: ' + (cap.secureContext ? 'yes' : 'no') + ' · Web MIDI: ' + (cap.hasWebMidi ? 'yes' : 'no') + ' · policy: ' + policyText;
+    const sync = L.stateSync || { status: 'idle', generation: null };
+    const syncText = c.profile === 'remotefm1' ? 'STATE SYNC: ' + sync.status.toUpperCase() + ' · GEN ' + (sync.generation == null ? '--' : sync.generation) : 'STATE SYNC: UIT';
     mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button" aria-expanded="true">MIN</button> <button id="mon-x" type="button">×</button></div>' +
       '<div id="mon-content"><small class="midi-capability">' + FM1LINK.escapeHTML(capabilityText) + '</small><br>' +
       '<label>IN: <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
       '<label>OUT: <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
       '<label>NOTE CH <select id="mon-note-ch">' + noteChannelOptions + '</select></label><br>' +
-      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
+      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label> ' +
+      '<button id="mon-sync" type="button"' + (c.profile === 'remotefm1' && selectedOutput ? '' : ' disabled') + '>SYNC NU</button><br>' +
+      '<small>' + FM1LINK.escapeHTML(syncText) + '</small><br>' +
       '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
       '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
       '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
@@ -299,6 +333,7 @@
     collapseButton.textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN';
     collapseButton.setAttribute('aria-expanded', String(!mon.classList.contains('collapsed')));
     $('#mon-x').onclick = () => { releaseTestNote(); mon.style.display = 'none'; };
+    $('#mon-sync').onclick = () => { FM1LINK.requestState(true); drawMon(); };
     $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; $('#mon-collapse').setAttribute('aria-expanded', String(!mon.classList.contains('collapsed'))); };
     $('#mon-in').onchange = (e) => { FM1LINK.selectInput(e.target.value); drawMon(); };
     $('#mon-out').onchange = (e) => {
@@ -332,7 +367,8 @@
         c.keyLedMirror = false;
         refreshHeldKeyLeds(null, c.keyLedChannel, false);
       }
-      c.profile = next; FM1LINK.state.last = {}; FM1LINK.save(); drawMon();
+      if (next === 'stock') pendingStateSync = false;
+      FM1LINK.setProfile(next); drawMon();
     };
     $('#mon-led').onclick = () => {
       const outId = c.outputId, ch = c.keyLedChannel;
@@ -393,7 +429,25 @@
       refreshHeldKeyLeds(fm1OutputId, cfg.keyLedChannel, true);
     }
   };
+  FM1LINK.state.onStateSync = (ev) => {
+    if (!ev) return;
+    if (ev.type === 'state-sync') {
+      if (pendingStateSync) {
+        pendingStateSync = false;
+        commit();
+      } else applyRemoteState(ev.state);
+      flash('FM1 STATE SYNC · GEN ' + ev.generation, 1100);
+    } else if (ev.type === 'state-ack' && pendingStateSync) {
+      pendingStateSync = false;
+      commit();
+    } else if (ev.type === 'state-generation') {
+      flash('FM1 STATE CHANGED · GEN ' + ev.generation, 1100);
+    }
+    drawMon();
+  };
   FM1LINK.state.onEvent = (ev) => {
+    applyingRemotePanelEvent = true;
+    try {
     if (!ev) return;
     if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
     if (ev.type === 'btn') { if (!ev.on) return; if (ev.name === 'OCT-') setOct(-1); else if (ev.name === 'OCT+') setOct(1); else if (BTN_FN[ev.name]) pressFn(BTN_FN[ev.name]); return; }
@@ -407,6 +461,7 @@
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    } finally { applyingRemotePanelEvent = false; }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');

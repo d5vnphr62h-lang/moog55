@@ -1660,7 +1660,7 @@ const M55MODEL = (() => {
     def(k + '.range', { label: 'RANGE', mod: m, kind: 'int', min: -2, max: 2, get: s => Math.round(Math.log2(s.patch.params.baseHz[n] / 440)), set: (s, v) => { s.patch.params.baseHz[n] = 440 * Math.pow(2, v); }, fmt: v => (v > 0 ? '+' : '') + v + ' OCT' });
     def(k + '.fine',  { label: 'FINE',  mod: m, min: -100, max: 100, step: 1, get: s => s.patch.params.fine[n], set: (s, v) => { s.patch.params.fine[n] = v; }, fmt: v => (v > 0 ? '+' : '') + Math.round(v) + 'c' });
     def(k + '.pw',    { label: 'PW',    mod: m, min: 0.05, max: 0.95, get: s => s.patch.params.pw[n], set: (s, v) => { s.patch.params.pw[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
-    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 8, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
+    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 8, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => fx(v, 2) });
     def(k + '.level', { label: 'LEVEL', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.mix[n], set: (s, v) => { s.patch.params.mix[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
   }
   def('noise.level', { label: 'NOISE', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.noiseMix, set: (s, v) => { s.patch.params.noiseMix = v; }, fmt: v => Math.round(v * 100) + '%' });
@@ -2362,6 +2362,233 @@ const LCD = (() => {
 
 </script>
 <script>
+/* M55 StateSync v1: transactional snapshot codec for the existing CC40-54 map.
+ * Transport adapter owns port identity and invokes one assembler per input port.
+ * This module performs no MIDI I/O and has no browser or platform dependencies. */
+(function (root) {
+  'use strict';
+
+  const PARAMETER_CCS = Object.freeze(Array.from({ length: 15 }, (_, i) => 40 + i));
+  const CC_BEGIN = 55;
+  const CC_GENERATION_MSB = 56;
+  const CC_GENERATION_LSB = 57;
+  const CC_COMMIT = 58;
+  const CC_REQUEST = 59;
+  const GENERATION_MODULUS = 0x4000;
+  const GENERATION_HALF_RANGE = 0x2000;
+  const DEFAULT_TIMEOUT_MS = 500;
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
+  const quantize = v => Math.round(clamp(v, 0, 1) * 127);
+  const statusForChannel = channel => 0xB0 | (channel - 1);
+
+  function encodeParameters(state) {
+    if (!state || !Array.isArray(state.vcoHz) || state.vcoHz.length !== 3 ||
+        !Array.isArray(state.pulseWidth) || state.pulseWidth.length !== 3 ||
+        !Array.isArray(state.mix) || state.mix.length !== 3) {
+      throw new TypeError('StateSync v1 requires vcoHz, pulseWidth and mix arrays of length 3');
+    }
+    const cutoff = quantize(Math.sqrt(clamp((state.cutoffHz - 20) / 17980, 0, 1)));
+    const lfo = quantize(Math.sqrt(clamp((state.lfoHz - 0.01) / 29.99, 0, 1)));
+    const vco = state.vcoHz.map(v => quantize(Math.sqrt(clamp((v - 20) / 1980, 0, 1))));
+    const pw = state.pulseWidth.map(v => quantize((v - 0.05) / 0.90));
+    return [
+      cutoff,
+      quantize(state.resonance / 0.96),
+      quantize(state.vcaGain / 2),
+      lfo,
+      ...vco,
+      quantize(state.masterGain / 1.5),
+      ...pw,
+      quantize(state.noiseMix / 2),
+      ...state.mix.map(v => quantize(v / 2))
+    ];
+  }
+
+  function decodeParameters(values) {
+    if (!Array.isArray(values) || values.length !== 15 ||
+        values.some(v => !Number.isInteger(v) || v < 0 || v > 127)) {
+      throw new TypeError('StateSync v1 requires exactly 15 seven-bit parameter values');
+    }
+    const n = values.map(v => v / 127);
+    const hz = x => 20 + 1980 * x * x;
+    return {
+      cutoffHz: 20 + 17980 * n[0] * n[0],
+      resonance: 0.96 * n[1],
+      vcaGain: 2 * n[2],
+      lfoHz: 0.01 + 29.99 * n[3] * n[3],
+      vcoHz: [hz(n[4]), hz(n[5]), hz(n[6])],
+      masterGain: 1.5 * n[7],
+      pulseWidth: [0.05 + 0.90 * n[8], 0.05 + 0.90 * n[9], 0.05 + 0.90 * n[10]],
+      noiseMix: 2 * n[11],
+      mix: [2 * n[12], 2 * n[13], 2 * n[14]]
+    };
+  }
+
+  function encodeSnapshot(state, generation, channel) {
+    const gen = Number(generation);
+    const ch = channel === undefined ? 16 : channel;
+    if (!Number.isInteger(gen) || gen < 0 || gen >= GENERATION_MODULUS)
+      throw new RangeError('generation must be a 14-bit unsigned integer');
+    if (!Number.isInteger(ch) || ch < 1 || ch > 16)
+      throw new RangeError('MIDI channel must be 1..16');
+    const status = statusForChannel(ch);
+    const values = encodeParameters(state);
+    const messages = [
+      { status, cc: CC_BEGIN, value: 1 },
+      { status, cc: CC_GENERATION_MSB, value: (gen >> 7) & 0x7f },
+      { status, cc: CC_GENERATION_LSB, value: gen & 0x7f }
+    ];
+    for (let i = 0; i < PARAMETER_CCS.length; i++)
+      messages.push({ status, cc: PARAMETER_CCS[i], value: values[i] });
+    messages.push({ status, cc: CC_COMMIT, value: 1 });
+    return messages;
+  }
+
+  function encodeRequest(channel) {
+    const ch = channel === undefined ? 16 : channel;
+    if (!Number.isInteger(ch) || ch < 1 || ch > 16)
+      throw new RangeError('MIDI channel must be 1..16');
+    return { status: statusForChannel(ch), cc: CC_REQUEST, value: 1 };
+  }
+
+  function isNewerGeneration(candidate, current) {
+    if (current === null || current === undefined) return true;
+    const delta = (candidate - current + GENERATION_MODULUS) % GENERATION_MODULUS;
+    return delta > 0 && delta < GENERATION_HALF_RANGE;
+  }
+
+  function nextGeneration(current) {
+    return current === null || current === undefined ? 0 : (current + 1) % GENERATION_MODULUS;
+  }
+
+  class SnapshotAssembler {
+    constructor(options) {
+      const o = options || {};
+      this.channel = o.channel === undefined ? 15 : o.channel;
+      this.timeoutMs = o.timeoutMs === undefined ? DEFAULT_TIMEOUT_MS : o.timeoutMs;
+      this.generation = o.generation === undefined ? null : o.generation;
+      this.reset();
+    }
+
+    reset() {
+      this.startedAt = null;
+      this.generationMsb = null;
+      this.generationLsb = null;
+      this.values = new Array(15);
+      this.mask = 0;
+    }
+
+    push(message, now) {
+      const t = Number.isFinite(now) ? now : 0;
+      if (!message || message.status !== statusForChannel(this.channel) ||
+          !Number.isInteger(message.cc) || !Number.isInteger(message.value) ||
+          message.value < 0 || message.value > 127) return { status: 'ignored' };
+
+      if (this.startedAt !== null && t - this.startedAt > this.timeoutMs)
+        this.reset();
+
+      if (message.cc === CC_BEGIN) {
+        if (message.value !== 1) { this.reset(); return { status: 'invalid' }; }
+        this.reset();
+        this.startedAt = t;
+        return { status: 'started' };
+      }
+      if (this.startedAt === null) return { status: 'ignored' };
+
+      if (message.cc === CC_GENERATION_MSB) {
+        this.generationMsb = message.value;
+        return { status: 'staging' };
+      }
+      if (message.cc === CC_GENERATION_LSB) {
+        this.generationLsb = message.value;
+        return { status: 'staging' };
+      }
+      if (message.cc >= 40 && message.cc <= 54) {
+        const index = message.cc - 40;
+        this.values[index] = message.value;
+        this.mask |= (1 << index);
+        return { status: 'staging' };
+      }
+      if (message.cc === CC_COMMIT) {
+        const completeMask = (1 << 15) - 1;
+        if (message.value !== 1 || this.mask !== completeMask ||
+            this.generationMsb === null || this.generationLsb === null) {
+          this.reset();
+          return { status: 'incomplete' };
+        }
+        const generation = (this.generationMsb << 7) | this.generationLsb;
+        const values = this.values.slice();
+        this.reset();
+        const state = decodeParameters(values);
+        if (generation === this.generation)
+          return { status: 'duplicate', generation, state };
+        if (!isNewerGeneration(generation, this.generation))
+          return { status: 'stale', generation };
+        this.generation = generation;
+        return { status: 'accepted', generation, state };
+      }
+      return { status: 'ignored' };
+    }
+
+    expire(now) {
+      if (this.startedAt !== null && now - this.startedAt > this.timeoutMs) {
+        this.reset();
+        return true;
+      }
+      return false;
+    }
+  }
+
+  class GenerationAckAssembler {
+    constructor(options) {
+      const o = options || {};
+      this.channel = o.channel === undefined ? 15 : o.channel;
+      this.reset();
+    }
+
+    reset() {
+      this.generationMsb = null;
+      this.generationLsb = null;
+    }
+
+    push(message) {
+      if (!message || message.status !== statusForChannel(this.channel) ||
+          !Number.isInteger(message.cc) || !Number.isInteger(message.value) ||
+          message.value < 0 || message.value > 127) return { status: 'ignored' };
+      if (message.cc === CC_GENERATION_MSB) {
+        this.generationMsb = message.value;
+        return { status: 'staging' };
+      }
+      if (message.cc === CC_GENERATION_LSB) {
+        this.generationLsb = message.value;
+        return { status: 'staging' };
+      }
+      if (message.cc === CC_COMMIT && message.value === 2) {
+        if (this.generationMsb === null || this.generationLsb === null) {
+          this.reset();
+          return { status: 'incomplete' };
+        }
+        const generation = (this.generationMsb << 7) | this.generationLsb;
+        this.reset();
+        return { status: 'acknowledged', generation };
+      }
+      return { status: 'ignored' };
+    }
+  }
+
+  const api = Object.freeze({
+    PARAMETER_CCS, CC_BEGIN, CC_GENERATION_MSB, CC_GENERATION_LSB,
+    CC_COMMIT, CC_REQUEST, GENERATION_MODULUS, encodeParameters,
+    decodeParameters, encodeSnapshot, encodeRequest, isNewerGeneration,
+    nextGeneration, SnapshotAssembler, GenerationAckAssembler
+  });
+  root.M55STATESYNC = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
 /* FM1LINK: connects a REAL FM-1 (USB-C or Bluetooth MIDI) to this web player as a MIDI device.
  *
  * Default profile is stock MIDI. The optional RemoteFM1 (Quixotic7/RemoteFM1) as summarised in docs/REFERENCES.md. NOT yet verified on hardware:
@@ -2376,9 +2603,11 @@ const LCD = (() => {
  * Browser support depends on runtime Web MIDI availability; iOS Safari does not expose Web MIDI. */
 'use strict';
 const FM1LINK = (() => {
+  const STATE_SYNC = typeof M55STATESYNC !== 'undefined' ? M55STATESYNC :
+    (typeof require === 'function' ? require('./m55-state-sync.js') : null);
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
+  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {}, onStateSync: () => {}, syncAssembler: null, ackAssembler: null, stateSync: { generation: null, state: null, status: 'idle', inputId: '', outputId: '' } };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
 
@@ -2467,6 +2696,46 @@ const FM1LINK = (() => {
     return `${hex}  ${ev ? ev.type + (ev.name ? ':' + ev.name : '') + (ev.note != null ? ' ' + ev.note : '') + (ev.delta != null ? ' d=' + ev.delta : '') : ''}`;
   }
   function handle(d, portName) {
+    if (STATE_SYNC && L.cfg.profile === 'remotefm1' && L.syncAssembler && d && d.length >= 3) {
+      const status = d[0], command = status & 0xF0, channel = (status & 15) + 1;
+      const ccNumber = d[1], value = d[2];
+      if (command === 0xB0 && channel === 15 && ((ccNumber >= 55 && ccNumber <= 58) || (ccNumber >= 40 && ccNumber <= 54 && L.syncAssembler.startedAt !== null))) {
+        const message = { status, cc: ccNumber, value };
+        const snapshot = L.syncAssembler.push(message, Date.now());
+        const ack = L.ackAssembler ? L.ackAssembler.push(message) : { status: 'ignored' };
+        let ev = null;
+        if (snapshot.status === 'accepted' || snapshot.status === 'duplicate') {
+          L.stateSync = Object.assign({}, L.stateSync, {
+            generation: snapshot.generation, state: snapshot.state, status: 'synced',
+            inputId: L.cfg.inputId || '', outputId: L.cfg.outputId || ''
+          });
+          ev = { type: 'state-sync', generation: snapshot.generation, state: snapshot.state, duplicate: snapshot.status === 'duplicate' };
+          L.log.push('STATE ' + snapshot.status.toUpperCase() + ' gen=' + snapshot.generation);
+          L.onStateSync(ev);
+        } else if (snapshot.status === 'stale') {
+          ev = { type: 'state-stale', generation: snapshot.generation };
+          L.log.push('STATE STALE gen=' + snapshot.generation);
+        }
+        if (ack.status === 'acknowledged') {
+          const known = L.stateSync.generation;
+          if (L.stateSync.status === 'sending' && ack.generation === known) {
+            L.stateSync = Object.assign({}, L.stateSync, { status: 'acknowledged' });
+            ev = { type: 'state-ack', generation: ack.generation };
+            L.log.push('STATE ACK gen=' + ack.generation);
+            L.onStateSync(ev);
+          } else if (known == null || STATE_SYNC.isNewerGeneration(ack.generation, known)) {
+            L.stateSync = Object.assign({}, L.stateSync, { generation: ack.generation, status: 'remote-change' });
+            ev = { type: 'state-generation', generation: ack.generation };
+            L.log.push('STATE CHANGED gen=' + ack.generation);
+            requestState();
+          }
+        }
+        if (L.log.length > 14) L.log.shift();
+        L.onChange();
+        if (ev) L.onEvent(ev, d);
+        return ev;
+      }
+    }
     if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
     const ev = decode(d);
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
@@ -2509,6 +2778,8 @@ const FM1LINK = (() => {
     const hadInput = !!L.boundInput;
     if (L.boundInput && L.boundInput.onmidimessage === L.boundHandler) L.boundInput.onmidimessage = null;
     L.boundInput = null; L.boundHandler = null;
+    L.syncAssembler = null; L.ackAssembler = null;
+    L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'disconnected', inputId: '', outputId: '' });
     if (hadInput) L.onDisconnect();
   }
   function refreshPorts() {
@@ -2528,10 +2799,17 @@ const FM1LINK = (() => {
     if (selected && !L.boundInput) {
       L.boundHandler = (m) => handle(m.data, selected.name);
       selected.onmidimessage = L.boundHandler; L.boundInput = selected;
+      if (L.cfg.profile === 'remotefm1') requestState();
     }
     const selectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');
-    if (wasOutputConnected && !selectedOut) L.onOutputDisconnect();
-    if (!wasOutputConnected && selectedOut) L.onOutputReconnect();
+    if (wasOutputConnected && !selectedOut) {
+      L.onOutputDisconnect();
+      if (L.cfg.profile === 'remotefm1') L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'waiting-output' });
+    }
+    if (!wasOutputConnected && selectedOut) {
+      L.onOutputReconnect();
+      if (L.cfg.profile === 'remotefm1') requestState();
+    }
     save();
     L.onChange();
   }
@@ -2543,7 +2821,9 @@ const FM1LINK = (() => {
   function selectOutput(id) {
     id = id == null ? '' : String(id);
     if (id && !L.outs.some(p => p.id === id && p.state !== 'disconnected')) return false;
-    L.cfg.outputId = id || ''; save(); L.onChange(); return true;
+    L.cfg.outputId = id || ''; save(); L.onChange();
+    if (L.cfg.profile === 'remotefm1') requestState();
+    return true;
   }
   async function connect() {
     const secureContext = typeof window === 'undefined' ? true : window.isSecureContext === true;
@@ -2580,13 +2860,85 @@ const FM1LINK = (() => {
   const noteOff = (ch, note, onlyFm1, outputId) => send(bytesFor('off', ch, note), !!onlyFm1, outputId);
   const cc = (ch, num, val, onlyFm1, outputId) => send(bytesFor('cc', ch, num, val), !!onlyFm1, outputId);
   const allNotesOff = (ch, outputId) => cc(ch == null ? 1 : ch, 123, 0, true, outputId);
+
+  function requestState(force) {
+    if (!STATE_SYNC || L.cfg.profile !== 'remotefm1') return false;
+    const inputId = String(L.cfg.inputId || ''), outputId = String(L.cfg.outputId || '');
+    if (!L.boundInput) {
+      L.stateSync = Object.assign({}, L.stateSync, { status: 'waiting-input' });
+      L.onChange();
+      return false;
+    }
+    if (!outputId || !(L.outs || []).some(o => o.id === outputId && o.state !== 'disconnected')) {
+      L.stateSync = Object.assign({}, L.stateSync, { status: 'waiting-output' });
+      L.onChange();
+      return false;
+    }
+    if (L.stateSync.inputId !== inputId || L.stateSync.outputId !== outputId)
+      L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, inputId, outputId });
+    if (!force && L.stateSync.status === 'requesting' && L.stateSync.inputId === inputId && L.stateSync.outputId === outputId)
+      return false;
+    L.syncAssembler = new STATE_SYNC.SnapshotAssembler({ channel: 15, generation: L.stateSync.generation });
+    L.ackAssembler = new STATE_SYNC.GenerationAckAssembler({ channel: 15 });
+    L.stateSync = Object.assign({}, L.stateSync, { status: 'requesting', inputId, outputId });
+    const sent = send(bytesFor('cc', 16, STATE_SYNC.CC_REQUEST, 1), false, outputId, true);
+    if (!sent) L.stateSync = Object.assign({}, L.stateSync, { status: 'send-failed' });
+    else L.log.push('STATE REQUEST -> ' + outputId);
+    if (L.log.length > 14) L.log.shift();
+    L.onChange();
+    return !!sent;
+  }
+
+  function sendStateSnapshot(state, generation) {
+    if (!STATE_SYNC || L.cfg.profile !== 'remotefm1') return false;
+    const current = L.stateSync.generation;
+    if (current == null || !STATE_SYNC.isNewerGeneration(generation, current)) return false;
+    const values = STATE_SYNC.encodeParameters(state);
+    if (L.stateSync.state) {
+      const previous = STATE_SYNC.encodeParameters(L.stateSync.state);
+      if (values.every((value, index) => value === previous[index])) return true;
+    }
+    const outputId = String(L.cfg.outputId || '');
+    if (!outputId || !(L.outs || []).some(o => o.id === outputId && o.state !== 'disconnected')) return false;
+    const messages = STATE_SYNC.encodeSnapshot(state, generation, 16);
+    L.stateSync = Object.assign({}, L.stateSync, { generation, state: STATE_SYNC.decodeParameters(values), status: 'sending', outputId });
+    let sent = 0;
+    for (const message of messages)
+      sent += send(bytesFor('cc', 16, message.cc, message.value), false, outputId, true);
+    if (sent !== messages.length) {
+      L.stateSync = Object.assign({}, L.stateSync, { status: 'send-failed' });
+      L.onChange();
+      return false;
+    }
+    L.log.push('STATE SEND gen=' + generation);
+    if (L.log.length > 14) L.log.shift();
+    L.onChange();
+    return true;
+  }
+
+  function nextStateGeneration() {
+    return STATE_SYNC && L.stateSync.generation != null ? STATE_SYNC.nextGeneration(L.stateSync.generation) : null;
+  }
+
+  function setProfile(profile) {
+    L.cfg.profile = profile === 'remotefm1' ? 'remotefm1' : 'stock';
+    L.last = {};
+    if (L.cfg.profile === 'remotefm1') requestState();
+    else {
+      L.syncAssembler = null; L.ackAssembler = null;
+      L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'disabled', inputId: '', outputId: '' });
+    }
+    save(); L.onChange();
+    return L.cfg.profile;
+  }
+
   function sendKeyLed(index, on, channel, outputId) {
     if (L.cfg.profile !== 'stock' || !Number.isInteger(index) || index < 0 || index > 26 || !Number.isInteger(channel) || channel < 1 || channel > 16) return 0;
     return send(bytesFor(on ? 'on' : 'off', channel, index, on ? 127 : 0), true, outputId, true);
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort, requestState, sendStateSnapshot, nextStateGeneration, setProfile };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 
@@ -2613,12 +2965,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
+  let applyingRemoteState = false;
+  let applyingRemotePanelEvent = false;
+  let pendingStateSync = false;
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
 
   /* ---------- engine glue ---------- */
+  function stateForSync() {
+    const p = S.patch.params;
+    return {
+      cutoffHz: p.cutoff, resonance: p.res, vcaGain: p.vcaGain, lfoHz: p.lfoHz,
+      vcoHz: p.baseHz.slice(), masterGain: p.master, pulseWidth: p.pw.slice(),
+      noiseMix: p.noiseMix, mix: p.mix.slice()
+    };
+  }
+  function applyRemoteState(state) {
+    if (!state || !S.patch) return;
+    const p = S.patch.params;
+    p.cutoff = state.cutoffHz; p.res = state.resonance; p.vcaGain = state.vcaGain;
+    p.lfoHz = state.lfoHz; p.baseHz = state.vcoHz.slice(); p.master = state.masterGain;
+    p.pw = state.pulseWidth.slice(); p.noiseMix = state.noiseMix; p.mix = state.mix.slice();
+    if (A.ready) {
+      applyingRemoteState = true;
+      try { commit(); } finally { applyingRemoteState = false; }
+    }
+  }
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
+    const sync = FM1LINK.state.stateSync;
+    if (!applyingRemoteState && !applyingRemotePanelEvent && FM1LINK.state.cfg.profile === 'remotefm1' && sync.generation != null) {
+      if (sync.status === 'sending') pendingStateSync = true;
+      else if (sync.status === 'synced' || sync.status === 'acknowledged') {
+        const generation = FM1LINK.nextStateGeneration();
+        if (generation != null) FM1LINK.sendStateSnapshot(stateForSync(), generation);
+      }
+    }
   }
   function loadPatch(i) {
     i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
@@ -2876,12 +3258,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
     const policyText = cap.policyAllowed === true ? 'allowed' : cap.policyAllowed === false ? 'blocked' : 'unknown';
     const capabilityText = browserName + ' · secure context: ' + (cap.secureContext ? 'yes' : 'no') + ' · Web MIDI: ' + (cap.hasWebMidi ? 'yes' : 'no') + ' · policy: ' + policyText;
+    const sync = L.stateSync || { status: 'idle', generation: null };
+    const syncText = c.profile === 'remotefm1' ? 'STATE SYNC: ' + sync.status.toUpperCase() + ' · GEN ' + (sync.generation == null ? '--' : sync.generation) : 'STATE SYNC: UIT';
     mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button" aria-expanded="true">MIN</button> <button id="mon-x" type="button">×</button></div>' +
       '<div id="mon-content"><small class="midi-capability">' + FM1LINK.escapeHTML(capabilityText) + '</small><br>' +
       '<label>IN: <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
       '<label>OUT: <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
       '<label>NOTE CH <select id="mon-note-ch">' + noteChannelOptions + '</select></label><br>' +
-      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
+      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label> ' +
+      '<button id="mon-sync" type="button"' + (c.profile === 'remotefm1' && selectedOutput ? '' : ' disabled') + '>SYNC NU</button><br>' +
+      '<small>' + FM1LINK.escapeHTML(syncText) + '</small><br>' +
       '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
       '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
       '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
@@ -2893,6 +3279,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     collapseButton.textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN';
     collapseButton.setAttribute('aria-expanded', String(!mon.classList.contains('collapsed')));
     $('#mon-x').onclick = () => { releaseTestNote(); mon.style.display = 'none'; };
+    $('#mon-sync').onclick = () => { FM1LINK.requestState(true); drawMon(); };
     $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; $('#mon-collapse').setAttribute('aria-expanded', String(!mon.classList.contains('collapsed'))); };
     $('#mon-in').onchange = (e) => { FM1LINK.selectInput(e.target.value); drawMon(); };
     $('#mon-out').onchange = (e) => {
@@ -2926,7 +3313,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
         c.keyLedMirror = false;
         refreshHeldKeyLeds(null, c.keyLedChannel, false);
       }
-      c.profile = next; FM1LINK.state.last = {}; FM1LINK.save(); drawMon();
+      if (next === 'stock') pendingStateSync = false;
+      FM1LINK.setProfile(next); drawMon();
     };
     $('#mon-led').onclick = () => {
       const outId = c.outputId, ch = c.keyLedChannel;
@@ -2987,7 +3375,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       refreshHeldKeyLeds(fm1OutputId, cfg.keyLedChannel, true);
     }
   };
+  FM1LINK.state.onStateSync = (ev) => {
+    if (!ev) return;
+    if (ev.type === 'state-sync') {
+      if (pendingStateSync) {
+        pendingStateSync = false;
+        commit();
+      } else applyRemoteState(ev.state);
+      flash('FM1 STATE SYNC · GEN ' + ev.generation, 1100);
+    } else if (ev.type === 'state-ack' && pendingStateSync) {
+      pendingStateSync = false;
+      commit();
+    } else if (ev.type === 'state-generation') {
+      flash('FM1 STATE CHANGED · GEN ' + ev.generation, 1100);
+    }
+    drawMon();
+  };
   FM1LINK.state.onEvent = (ev) => {
+    applyingRemotePanelEvent = true;
+    try {
     if (!ev) return;
     if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
     if (ev.type === 'btn') { if (!ev.on) return; if (ev.name === 'OCT-') setOct(-1); else if (ev.name === 'OCT+') setOct(1); else if (BTN_FN[ev.name]) pressFn(BTN_FN[ev.name]); return; }
@@ -3001,6 +3407,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    } finally { applyingRemotePanelEvent = false; }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');

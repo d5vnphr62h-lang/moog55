@@ -12,9 +12,11 @@
  * Browser support depends on runtime Web MIDI availability; iOS Safari does not expose Web MIDI. */
 'use strict';
 const FM1LINK = (() => {
+  const STATE_SYNC = typeof M55STATESYNC !== 'undefined' ? M55STATESYNC :
+    (typeof require === 'function' ? require('./m55-state-sync.js') : null);
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
+  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {}, onStateSync: () => {}, syncAssembler: null, ackAssembler: null, stateSync: { generation: null, state: null, status: 'idle', inputId: '', outputId: '' } };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
 
@@ -103,6 +105,46 @@ const FM1LINK = (() => {
     return `${hex}  ${ev ? ev.type + (ev.name ? ':' + ev.name : '') + (ev.note != null ? ' ' + ev.note : '') + (ev.delta != null ? ' d=' + ev.delta : '') : ''}`;
   }
   function handle(d, portName) {
+    if (STATE_SYNC && L.cfg.profile === 'remotefm1' && L.syncAssembler && d && d.length >= 3) {
+      const status = d[0], command = status & 0xF0, channel = (status & 15) + 1;
+      const ccNumber = d[1], value = d[2];
+      if (command === 0xB0 && channel === 15 && ((ccNumber >= 55 && ccNumber <= 58) || (ccNumber >= 40 && ccNumber <= 54 && L.syncAssembler.startedAt !== null))) {
+        const message = { status, cc: ccNumber, value };
+        const snapshot = L.syncAssembler.push(message, Date.now());
+        const ack = L.ackAssembler ? L.ackAssembler.push(message) : { status: 'ignored' };
+        let ev = null;
+        if (snapshot.status === 'accepted' || snapshot.status === 'duplicate') {
+          L.stateSync = Object.assign({}, L.stateSync, {
+            generation: snapshot.generation, state: snapshot.state, status: 'synced',
+            inputId: L.cfg.inputId || '', outputId: L.cfg.outputId || ''
+          });
+          ev = { type: 'state-sync', generation: snapshot.generation, state: snapshot.state, duplicate: snapshot.status === 'duplicate' };
+          L.log.push('STATE ' + snapshot.status.toUpperCase() + ' gen=' + snapshot.generation);
+          L.onStateSync(ev);
+        } else if (snapshot.status === 'stale') {
+          ev = { type: 'state-stale', generation: snapshot.generation };
+          L.log.push('STATE STALE gen=' + snapshot.generation);
+        }
+        if (ack.status === 'acknowledged') {
+          const known = L.stateSync.generation;
+          if (L.stateSync.status === 'sending' && ack.generation === known) {
+            L.stateSync = Object.assign({}, L.stateSync, { status: 'acknowledged' });
+            ev = { type: 'state-ack', generation: ack.generation };
+            L.log.push('STATE ACK gen=' + ack.generation);
+            L.onStateSync(ev);
+          } else if (known == null || STATE_SYNC.isNewerGeneration(ack.generation, known)) {
+            L.stateSync = Object.assign({}, L.stateSync, { generation: ack.generation, status: 'remote-change' });
+            ev = { type: 'state-generation', generation: ack.generation };
+            L.log.push('STATE CHANGED gen=' + ack.generation);
+            requestState();
+          }
+        }
+        if (L.log.length > 14) L.log.shift();
+        L.onChange();
+        if (ev) L.onEvent(ev, d);
+        return ev;
+      }
+    }
     if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
     const ev = decode(d);
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
@@ -145,6 +187,8 @@ const FM1LINK = (() => {
     const hadInput = !!L.boundInput;
     if (L.boundInput && L.boundInput.onmidimessage === L.boundHandler) L.boundInput.onmidimessage = null;
     L.boundInput = null; L.boundHandler = null;
+    L.syncAssembler = null; L.ackAssembler = null;
+    L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'disconnected', inputId: '', outputId: '' });
     if (hadInput) L.onDisconnect();
   }
   function refreshPorts() {
@@ -164,10 +208,17 @@ const FM1LINK = (() => {
     if (selected && !L.boundInput) {
       L.boundHandler = (m) => handle(m.data, selected.name);
       selected.onmidimessage = L.boundHandler; L.boundInput = selected;
+      if (L.cfg.profile === 'remotefm1') requestState();
     }
     const selectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');
-    if (wasOutputConnected && !selectedOut) L.onOutputDisconnect();
-    if (!wasOutputConnected && selectedOut) L.onOutputReconnect();
+    if (wasOutputConnected && !selectedOut) {
+      L.onOutputDisconnect();
+      if (L.cfg.profile === 'remotefm1') L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'waiting-output' });
+    }
+    if (!wasOutputConnected && selectedOut) {
+      L.onOutputReconnect();
+      if (L.cfg.profile === 'remotefm1') requestState();
+    }
     save();
     L.onChange();
   }
@@ -179,7 +230,9 @@ const FM1LINK = (() => {
   function selectOutput(id) {
     id = id == null ? '' : String(id);
     if (id && !L.outs.some(p => p.id === id && p.state !== 'disconnected')) return false;
-    L.cfg.outputId = id || ''; save(); L.onChange(); return true;
+    L.cfg.outputId = id || ''; save(); L.onChange();
+    if (L.cfg.profile === 'remotefm1') requestState();
+    return true;
   }
   async function connect() {
     const secureContext = typeof window === 'undefined' ? true : window.isSecureContext === true;
@@ -216,12 +269,84 @@ const FM1LINK = (() => {
   const noteOff = (ch, note, onlyFm1, outputId) => send(bytesFor('off', ch, note), !!onlyFm1, outputId);
   const cc = (ch, num, val, onlyFm1, outputId) => send(bytesFor('cc', ch, num, val), !!onlyFm1, outputId);
   const allNotesOff = (ch, outputId) => cc(ch == null ? 1 : ch, 123, 0, true, outputId);
+
+  function requestState(force) {
+    if (!STATE_SYNC || L.cfg.profile !== 'remotefm1') return false;
+    const inputId = String(L.cfg.inputId || ''), outputId = String(L.cfg.outputId || '');
+    if (!L.boundInput) {
+      L.stateSync = Object.assign({}, L.stateSync, { status: 'waiting-input' });
+      L.onChange();
+      return false;
+    }
+    if (!outputId || !(L.outs || []).some(o => o.id === outputId && o.state !== 'disconnected')) {
+      L.stateSync = Object.assign({}, L.stateSync, { status: 'waiting-output' });
+      L.onChange();
+      return false;
+    }
+    if (L.stateSync.inputId !== inputId || L.stateSync.outputId !== outputId)
+      L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, inputId, outputId });
+    if (!force && L.stateSync.status === 'requesting' && L.stateSync.inputId === inputId && L.stateSync.outputId === outputId)
+      return false;
+    L.syncAssembler = new STATE_SYNC.SnapshotAssembler({ channel: 15, generation: L.stateSync.generation });
+    L.ackAssembler = new STATE_SYNC.GenerationAckAssembler({ channel: 15 });
+    L.stateSync = Object.assign({}, L.stateSync, { status: 'requesting', inputId, outputId });
+    const sent = send(bytesFor('cc', 16, STATE_SYNC.CC_REQUEST, 1), false, outputId, true);
+    if (!sent) L.stateSync = Object.assign({}, L.stateSync, { status: 'send-failed' });
+    else L.log.push('STATE REQUEST -> ' + outputId);
+    if (L.log.length > 14) L.log.shift();
+    L.onChange();
+    return !!sent;
+  }
+
+  function sendStateSnapshot(state, generation) {
+    if (!STATE_SYNC || L.cfg.profile !== 'remotefm1') return false;
+    const current = L.stateSync.generation;
+    if (current == null || !STATE_SYNC.isNewerGeneration(generation, current)) return false;
+    const values = STATE_SYNC.encodeParameters(state);
+    if (L.stateSync.state) {
+      const previous = STATE_SYNC.encodeParameters(L.stateSync.state);
+      if (values.every((value, index) => value === previous[index])) return true;
+    }
+    const outputId = String(L.cfg.outputId || '');
+    if (!outputId || !(L.outs || []).some(o => o.id === outputId && o.state !== 'disconnected')) return false;
+    const messages = STATE_SYNC.encodeSnapshot(state, generation, 16);
+    L.stateSync = Object.assign({}, L.stateSync, { generation, state: STATE_SYNC.decodeParameters(values), status: 'sending', outputId });
+    let sent = 0;
+    for (const message of messages)
+      sent += send(bytesFor('cc', 16, message.cc, message.value), false, outputId, true);
+    if (sent !== messages.length) {
+      L.stateSync = Object.assign({}, L.stateSync, { status: 'send-failed' });
+      L.onChange();
+      return false;
+    }
+    L.log.push('STATE SEND gen=' + generation);
+    if (L.log.length > 14) L.log.shift();
+    L.onChange();
+    return true;
+  }
+
+  function nextStateGeneration() {
+    return STATE_SYNC && L.stateSync.generation != null ? STATE_SYNC.nextGeneration(L.stateSync.generation) : null;
+  }
+
+  function setProfile(profile) {
+    L.cfg.profile = profile === 'remotefm1' ? 'remotefm1' : 'stock';
+    L.last = {};
+    if (L.cfg.profile === 'remotefm1') requestState();
+    else {
+      L.syncAssembler = null; L.ackAssembler = null;
+      L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'disabled', inputId: '', outputId: '' });
+    }
+    save(); L.onChange();
+    return L.cfg.profile;
+  }
+
   function sendKeyLed(index, on, channel, outputId) {
     if (L.cfg.profile !== 'stock' || !Number.isInteger(index) || index < 0 || index > 26 || !Number.isInteger(channel) || channel < 1 || channel > 16) return 0;
     return send(bytesFor(on ? 'on' : 'off', channel, index, on ? 127 : 0), true, outputId, true);
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort, requestState, sendStateSnapshot, nextStateGeneration, setProfile };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;

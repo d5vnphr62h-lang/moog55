@@ -848,3 +848,36 @@ wait 30
 expect preset 16
 expect user_loaded 1
 expect vcf_cutoff 4586
+
+# A local panel edit advances the authoritative generation and announces it to the browser.
+# Generation 2000 establishes a known point after the earlier preset and DAW tests.
+midi USB BF 37 01
+midi USB BF 38 0F
+midi USB BF 39 50
+midi USB BF 28 00
+midi USB BF 29 00
+midi USB BF 2A 00
+midi USB BF 2B 00
+midi USB BF 2C 00
+midi USB BF 2D 00
+midi USB BF 2E 00
+midi USB BF 2F 00
+midi USB BF 30 00
+midi USB BF 31 00
+midi USB BF 32 00
+midi USB BF 33 00
+midi USB BF 34 00
+midi USB BF 35 00
+midi USB BF 36 00
+midi USB BF 3A 01
+wait 40
+expect midi_generation 2000
+out
+tap HOME
+tap EDIT
+turn K1 1
+wait 30
+expect midi_generation 2001
+expect_out USB BE 38 0F
+expect_out USB BE 39 51
+expect_out USB BE 3A 02

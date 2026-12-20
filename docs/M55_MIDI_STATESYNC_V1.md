@@ -1,6 +1,6 @@
 # M55 MIDI StateSync v1 — parameter snapshot contract
 
-**Status:** protocol codec and host-side regression tests added on a feature branch. Firmware and FM1LINK transport integration are not yet implemented. This is not a claim of end-to-end synchronization.
+**Status:** implemented as a bounded firmware + browser-adapter slice for the existing CC40–54 parameter map. Host and PI32v2 target validation are required for every implementation head; physical USB/BLE round-trip testing remains outstanding.
 
 ## Scope
 
@@ -22,7 +22,7 @@ All messages are Control Change on a dedicated channel:
 
 A snapshot is exactly 19 CC messages: BEGIN, generation MSB, generation LSB, all 15 parameter values in any order, COMMIT. The receiver stages values privately and applies nothing until COMMIT verifies that all 15 fields and both generation bytes arrived. Duplicate parameter CCs are last-value-wins; unknown CCs are ignored. A malformed or incomplete transaction is discarded.
 
-The receiver is scoped to one selected MIDI input port. It must be reset on port detach, source/profile change, and session teardown. Do not combine packets from USB and BLE into one transaction.
+The receiver is scoped to one selected MIDI input port. Firmware keeps separate bounded assemblers for USB, BLE-host, BLE-device and TRS input sources; FM1LINK keeps one assembler for the explicitly selected input. Assemblers are reset on port detach, source/profile change and session teardown. Do not combine packets from USB and BLE into one transaction. The 14-bit generation is RAM/session scoped: the browser clears its remembered generation on input/output disconnect or endpoint change so a device reboot that restarts its counter can establish a fresh baseline on reconnect.
 
 ## Generation semantics
 
@@ -48,7 +48,7 @@ Local panel edits remain authoritative on the firmware. A stale host snapshot mu
 
 The codec mirrors the existing firmware CC40–54 equations, including square-root inverse encoding for the cutoff, LFO-rate and oscillator-frequency mappings. All wire values are 7-bit, so the reconstructed values are quantized approximations, not bit-identical float state. The browser UI should show the accepted quantized state after a round trip.
 
-## Required tests before transport integration
+## Regression coverage and remaining validation
 
 - Complete 15-field snapshot accepted once.
 - Missing field, missing generation byte, invalid BEGIN/COMMIT and timeout are rejected without partial mutation.
@@ -56,11 +56,11 @@ The codec mirrors the existing firmware CC40–54 equations, including square-ro
 - Duplicate field uses the final value.
 - Equal, older and half-range generations are rejected.
 - 14-bit wraparound accepts 16383 → 0.
-- Interleaved USB/BLE packets cannot complete one another's transaction.
+- Interleaved USB/BLE packets cannot complete one another's transaction (separate assembler instances and firmware source slots).
 - Reconnect discards partial transactions before requesting a fresh snapshot.
 - Applying a snapshot creates one bounded patch queue update and performs no flash write.
 - Firmware-originated snapshots are not decoded as incoming control events or echoed back.
 
 ## Implementation boundary
 
-The current PR #106 firmware still accepts unversioned CC40–54 deltas. This v1 codec is preparatory: do not advertise FullState, RESYNC or generation-based stale-state protection as implemented until the firmware handler and FM1LINK transport integration are complete and exact-head CI passes. The complete patch/session state remains a later extension.
+Legacy unversioned CC40–54 deltas remain supported. FM1LINK can send versioned snapshots for local web-player parameter changes after an initial state request; it suppresses echo while applying firmware-originated state and queues a newer local edit while an earlier transaction is awaiting its ACK. Firmware generation announcements after local edits trigger a fresh state request. The v1 feature is implemented only for this parameter subset; do not describe it as complete patch FullState or complete cross-domain RESYNC. The complete patch/session state remains a later extension. Physical tests must verify selected USB and BLE routes, reconnect behavior, generation convergence and no echo on an actual FM-1 running the compatible M55 firmware.
