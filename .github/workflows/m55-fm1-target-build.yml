@@ -14,6 +14,7 @@ on:
       - fix/p1-panic-and-patch-ranges-2026-12-20
       - feature/m55-midi-state-sync-firmware-2026-12-20
       - fix/m55-16-preset-limit-2026-12-20
+      - fix/m55-usb-host-audio-exclusive-route-2026-12-20
     paths:
       - "engine-c/**"
       - "firmware/app/**"
@@ -99,3 +100,30 @@ jobs:
           path: moog55/firmware/app/build/fm1kit-package-audit.json
           if-no-files-found: warn
           retention-days: 30
+
+  host-simulator:
+    name: USB host audio routing simulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install host-side font generator dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Build FM-1 host simulator
+        run: sh firmware/build.sh --host
+      - name: Prepare silent USB playback fixture
+        run: |
+          python3 - <<'PY'
+          import os, wave
+          path = os.path.join(os.environ["RUNNER_TEMP"], "host-silence.wav")
+          with wave.open(path, "wb") as w:
+              w.setnchannels(2)
+              w.setsampwidth(2)
+              w.setframerate(44100)
+              w.writeframes(bytes(4 * 44100 * 5))
+          PY
+      - name: Run firmware integration tests
+        run: firmware/app/build/host/m55pocket_host firmware/app/tests/usb_host_audio.txt "$RUNNER_TEMP"
