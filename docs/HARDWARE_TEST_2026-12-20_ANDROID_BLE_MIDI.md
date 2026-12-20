@@ -9,7 +9,7 @@
 - Android BLE-MIDI connection app used to expose the FM-1 through Android's MIDI subsystem.
 - M55 Pocket browser player opened in Chrome from the project's HTTPS GitHub Pages deployment.
 - Webplayer MIDI IN/OUT selector had previously shown only the unrelated `MIDI DRC (connected)` port before the BLE-MIDI connection app was used.
-- Physical FM-1 firmware was described by the owner as the original/stock firmware. Treat stock V16 as the likely profile based on the project test context, but confirm the exact firmware version before interpreting any panel-control result.
+- **Owner confirmed that the physical FM-1 is still running official stock firmware V16.**
 
 ## Owner-reported observations
 
@@ -31,12 +31,11 @@
 
 ## Next validation steps
 
-1. Record the exact physical FM-1 firmware/profile/version shown by the device or updater.
-2. Keep the known-good BLE-MIDI bridge app connected and verify Chrome selects the FM-1 port as MIDI IN (not merely the unrelated DRC port).
-3. Capture raw MIDI bytes while testing, separately: one encoder clockwise/counter-clockwise, MASTER movement, each relevant function button, and preset selector movement. Test one control at a time.
-4. Repeat the same raw capture over USB-MIDI if available, keeping USB and BLE tests separate.
-5. If stock V16 emits no panel events, do not attempt to solve that in browser JavaScript: the host cannot decode messages the device never transmits. The choices are to retain stock V16 and use the physical keys for notes while operating controls in the webplayer, or separately evaluate a compatible custom M55 firmware build for the physical FM-1.
-6. Before any physical firmware flash, require an exported full-flash backup/recovery plan, verified package identity/hash, and explicit owner approval. No flash is authorized by this test log.
+1. Keep the known-good BLE-MIDI bridge app connected and verify Chrome selects the FM-1 port as MIDI IN (not merely the unrelated DRC port).
+2. Capture raw MIDI bytes while testing, separately: one encoder clockwise/counter-clockwise, MASTER movement, each relevant function button, and preset selector movement. Test one control at a time.
+3. Repeat the same raw capture over USB-MIDI if available, keeping USB and BLE tests separate.
+4. If stock V16 emits no panel events, do not attempt to solve that in browser JavaScript: the host cannot decode messages the device never transmits. The choices are to retain stock V16 and use the physical keys for notes while operating controls in the webplayer, or separately evaluate a compatible custom M55 firmware build for the physical FM-1.
+5. Before any physical firmware flash, require an exported full-flash backup/recovery plan, verified package identity/hash, and explicit owner approval. No flash is authorized by this test log.
 
 ## Current acceptance status
 
