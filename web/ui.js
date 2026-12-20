@@ -19,12 +19,38 @@
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
+  let applyingRemoteState = false;
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
 
   /* ---------- engine glue ---------- */
+  function stateForSync() {
+    const p = S.patch.params;
+    return {
+      cutoffHz: p.cutoff, resonance: p.res, vcaGain: p.vcaGain, lfoHz: p.lfoHz,
+      vcoHz: p.baseHz.slice(), masterGain: p.master, pulseWidth: p.pw.slice(),
+      noiseMix: p.noiseMix, mix: p.mix.slice()
+    };
+  }
+  function applyRemoteState(state) {
+    if (!state || !S.patch) return;
+    const p = S.patch.params;
+    p.cutoff = state.cutoffHz; p.res = state.resonance; p.vcaGain = state.vcaGain;
+    p.lfoHz = state.lfoHz; p.baseHz = state.vcoHz.slice(); p.master = state.masterGain;
+    p.pw = state.pulseWidth.slice(); p.noiseMix = state.noiseMix; p.mix = state.mix.slice();
+    if (A.ready) {
+      applyingRemoteState = true;
+      try { commit(); } finally { applyingRemoteState = false; }
+    }
+  }
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
+    const sync = FM1LINK.state.stateSync;
+    if (!applyingRemoteState && FM1LINK.state.cfg.profile === 'remotefm1' &&
+        sync.generation != null && (sync.status === 'synced' || sync.status === 'acknowledged')) {
+      const generation = FM1LINK.nextStateGeneration();
+      if (generation != null) FM1LINK.sendStateSnapshot(stateForSync(), generation);
+    }
   }
   function loadPatch(i) {
     i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
@@ -397,6 +423,16 @@
       for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, cfg.keyLedChannel, fm1OutputId);
       refreshHeldKeyLeds(fm1OutputId, cfg.keyLedChannel, true);
     }
+  };
+  FM1LINK.state.onStateSync = (ev) => {
+    if (!ev) return;
+    if (ev.type === 'state-sync') {
+      applyRemoteState(ev.state);
+      flash('FM1 STATE SYNC · GEN ' + ev.generation, 1100);
+    } else if (ev.type === 'state-generation') {
+      flash('FM1 STATE CHANGED · GEN ' + ev.generation, 1100);
+    }
+    drawMon();
   };
   FM1LINK.state.onEvent = (ev) => {
     if (!ev) return;
