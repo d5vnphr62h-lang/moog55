@@ -156,10 +156,13 @@
         const generation = (this.generationMsb << 7) | this.generationLsb;
         const values = this.values.slice();
         this.reset();
+        const state = decodeParameters(values);
+        if (generation === this.generation)
+          return { status: 'duplicate', generation, state };
         if (!isNewerGeneration(generation, this.generation))
           return { status: 'stale', generation };
         this.generation = generation;
-        return { status: 'accepted', generation, state: decodeParameters(values) };
+        return { status: 'accepted', generation, state };
       }
       return { status: 'ignored' };
     }
