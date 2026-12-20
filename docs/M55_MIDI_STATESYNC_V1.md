@@ -1,6 +1,6 @@
 # M55 MIDI StateSync v1 — parameter snapshot contract
 
-**Status:** protocol codec and host-side regression tests added on a feature branch. Firmware and FM1LINK transport integration are not yet implemented. This is not a claim of end-to-end synchronization.
+**Status:** implemented as a bounded firmware + browser-adapter slice for the existing CC40–54 parameter map. Host and PI32v2 target validation are required for every implementation head; physical USB/BLE round-trip testing remains outstanding.
 
 ## Scope
 
@@ -63,4 +63,4 @@ The codec mirrors the existing firmware CC40–54 equations, including square-ro
 
 ## Implementation boundary
 
-The current PR #106 firmware still accepts unversioned CC40–54 deltas. This v1 codec is preparatory: do not advertise FullState, RESYNC or generation-based stale-state protection as implemented until the firmware handler and FM1LINK transport integration are complete and exact-head CI passes. The complete patch/session state remains a later extension.
+Legacy unversioned CC40–54 deltas remain supported. FM1LINK can send versioned snapshots for local web-player parameter changes after an initial state request; it suppresses echo while applying firmware-originated state and queues a newer local edit while an earlier transaction is awaiting its ACK. Firmware generation announcements after local edits trigger a fresh state request. The v1 feature is implemented only for this parameter subset; do not describe it as complete patch FullState or complete cross-domain RESYNC. The complete patch/session state remains a later extension. Physical tests must verify selected USB and BLE routes, reconnect behavior, generation convergence and no echo on an actual FM-1 running the compatible M55 firmware.
