@@ -2245,10 +2245,23 @@ const LCD = (() => {
  * The RemoteFM1 panel map is opt-in only; stock V16 panel events must be learned from observed MIDI.
  * Browser support depends on runtime Web MIDI availability; iOS Safari does not expose Web MIDI. */
 'use strict';
+/* FM1LINK: connects a REAL FM-1 (USB-C or Bluetooth MIDI) to this web player as a MIDI device.
+ *
+ * Default profile is stock MIDI. The optional RemoteFM1 (Quixotic7/RemoteFM1) as summarised in docs/REFERENCES.md. NOT yet verified on hardware:
+ *   keys     channel 16  note-on/off 53+k (k = 0..26, F3..G5)
+ *   buttons  channel 15  note-on b = 0 OCT-, 1 OCT+, 2 FX, 3 SEL, 4 ENV, 5 LFO, 6 EDIT, 7 GLO, 8 HOME, 9 SAVE, 10 ARP, 11 SEQ, 12 PLAY, 13 REC
+ *   encoders CC 16+e (e = 0..6) on ch 15, RELATIVE: value 64+d (RemoteFM1 proto/rfm1.h + docs/PROTOCOL.md s.4). The order SELECT, ALGORITHM,
+ *            PRESETS, KNOB1-4 follows RemoteFM1's role order (docs/BUTTON-LABELS.md); the matrix index itself is unverified on hardware.
+ *            Modes: 'rel64' (default), 'abs', 'rel' (two's complement, legacy).
+ *   MASTER   CC7 (MSB) / CC39 (LSB)
+ * Output (send, noteOn, cc) and MIDI learn exist; LED/screen SysEx (RemoteFM1 LEDS 0x11 / TILES 0x12) is NOT implemented (see docs/FM1_MIDI_TWOWAY_BLE.md).
+ * The RemoteFM1 panel map is opt-in only; stock V16 panel events must be learned from observed MIDI.
+ * Browser support depends on runtime Web MIDI availability; iOS Safari does not expose Web MIDI. */
+'use strict';
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1, inputChosen: false };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
+  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {}, panelHintShown: false };
   try {
     const s = localStorage.getItem('m55.fm1link');
     if (s) {
@@ -2347,10 +2360,22 @@ const FM1LINK = (() => {
     const hex = Array.from(d).map(x => x.toString(16).padStart(2, '0')).join(' ');
     return `${hex}  ${ev ? ev.type + (ev.name ? ':' + ev.name : '') + (ev.note != null ? ' ' + ev.note : '') + (ev.delta != null ? ' d=' + ev.delta : '') : ''}`;
   }
+  function looksLikeRemotePanelMessage(d) {
+    if (!d || d.length < 3 || !Number.isInteger(d[0]) || !Number.isInteger(d[1])) return false;
+    const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1, data1 = d[1];
+    if (ch !== 15) return false;
+    return ((cmd === 0x90 || cmd === 0x80) && data1 >= 0 && data1 <= 13) ||
+      (cmd === 0xb0 && (data1 === 7 || data1 === 39 || (data1 >= 16 && data1 <= 22)));
+  }
   function handle(d, portName) {
+    if (L.cfg.profile === 'stock' && !L.panelHintShown && looksLikeRemotePanelMessage(d)) {
+      L.panelHintShown = true;
+      L.log.push('PROFILE HINT: channel-15 M55/RemoteFM1 panel-shaped MIDI detected while STOCK is selected. Choose REMOTE FM1 only when compatible custom firmware is running; keep STOCK for official V16.');
+    }
     if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
     const ev = decode(d);
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
+    while (L.log.length > 14) L.log.shift();
     L.onChange(); L.onEvent(ev, d); return ev;
   }
   function portId(port) { return String(port && port.id || ''); }
@@ -2472,7 +2497,7 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort, looksLikeRemotePanelMessage };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 
