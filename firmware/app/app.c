@@ -142,13 +142,18 @@ static int take_audio_panic(void)
 static int queue_external_cv(uint8_t index, float value)
 {
     m55_event_t event;
+    int queued;
+    uint32_t irq;
     if (index > 1u) return 0;
     memset(&event, 0, sizeof event);
     event.type = M55_EVT_EXT;
     event.param_id = index;
     event.value = value < -1.0f ? -1.0f : value > 1.0f ? 1.0f : value;
-    /* CV is non-critical and may be dropped before the reserved release slots. */
-    return m55_engine_push_event(&engine, event) ? 1 : 0;
+    /* Serialize the complete SPSC publication against the audio ISR. */
+    irq = plat_lock();
+    queued = m55_engine_push_event(&engine, event) ? 1 : 0;
+    plat_unlock(irq);
+    return queued;
 }
 
 static int queue_note(uint8_t note, uint8_t velocity, int on)
@@ -173,30 +178,45 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
 /* Idempotent ownership: one engine gate per pitch, regardless of overlapping sources. */
 static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
 {
+    uint32_t irq = plat_lock();
+    int result = 1;
     const int before = owner_any(note);
     const uint8_t byte = (uint8_t)(source >> 3);
     const uint8_t bit = (uint8_t)(1u << (source & 7u));
-    if (byte >= OWNER_BYTES) return 0;
+    /* Ownership mutation and its corresponding queue publication are one
+     * transaction with respect to the audio ISR's global panic boundary. */
+    if (byte >= OWNER_BYTES) {
+        result = 0;
+        goto done;
+    }
     if (on) {
-        if (note_owners[note][byte] & bit) return 1; /* duplicate Note On from same source */
+        if (note_owners[note][byte] & bit) goto done; /* duplicate Note On from same source */
         owner_set(note, source, 1);
     } else {
-        if (!(note_owners[note][byte] & bit)) return 1;
+        if (!(note_owners[note][byte] & bit)) goto done;
         owner_set(note, source, 0);
     }
-    const int after = owner_any(note);
-    if (!before && after) {
-        if (!queue_note(note, velocity ? velocity : 100u, 1)) {
-            owner_set(note, source, 0);
-            return 0;
+    {
+        const int after = owner_any(note);
+        if (!before && after) {
+            if (!queue_note(note, velocity ? velocity : 100u, 1)) {
+                owner_set(note, source, 0);
+                result = 0;
+                goto done;
+            }
+            last_note = note;
+            last_velocity = velocity ? velocity : 100u;
+        } else if (before && !after) {
+            if (!queue_note(note, 0u, 0)) {
+                result = 0;
+                goto done;
+            }
+            if (last_note == note) last_note = -1;
         }
-        last_note = note;
-        last_velocity = velocity ? velocity : 100u;
-    } else if (before && !after) {
-        if (!queue_note(note, 0u, 0)) return 0;
-        if (last_note == note) last_note = -1;
     }
-    return 1;
+done:
+    plat_unlock(irq);
+    return result;
 }
 
 static int midi_output_any(uint8_t note)
