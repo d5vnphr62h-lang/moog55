@@ -325,6 +325,10 @@ static void release_local_key_outputs(uint32_t held_keys)
 static void panic_audio_thread(void)
 {
     uint32_t i;
+    /* Discard stale queued Note Ons before releasing current voices. Otherwise
+     * the render loop below could replay a Note On after this panic and leave
+     * a gate active even though the ownership table has already been cleared. */
+    (void)m55_engine_discard_pending_events(&engine);
     for (i = 0; i < M55_MAX_VOICES; ++i) {
         m55_voice_t *v = &engine.voices[i];
         v->gate = false;
