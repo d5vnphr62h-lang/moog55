@@ -12,6 +12,35 @@ StateSync v1 synchronizes the existing CC40–54 parameter subset. A complete sa
 
 A raw C-struct dump is explicitly unsuitable: it would couple the wire protocol to ABI padding, compiler layout, float representation and enum sizes. v2 must use a canonical field-wise schema shared by C and JavaScript.
 
+## 2. Canonical field inventory
+
+The v2 serializer should cover the following active working-state fields. Names below follow the current C structures; this is a field inventory, not yet a wire-field-ID assignment.
+
+| Domain | Fields |
+|---|---|
+| Patch metadata | `name[16]`, `poly_mode`, `octave_shift`, `master_gain` |
+| Each of 3 VCOs | `wave`, `base_hz`, `fine_cents`, `pulse_width`, `fm_index`, `mix` |
+| LFO | `wave`, `rate_hz`, `pitch_depth`, `amp_depth` |
+| Noise | `mode`, `mix` |
+| Legacy contour | `attack_s`, `decay_s`, `sustain`, `release_s` |
+| EG-A and EG-B | each: `delay_s`, `attack_s`, `decay_s`, `sustain`, `release_s` |
+| Filter/VCA | `cutoff_hz`, `resonance`, `vca_exponential`, `vca_base_gain` |
+| Glide and cables | `glide_s`; 0–6 cable records with `src`, `dst`, `sig_type`, `amount`, `enabled` |
+| Sequencer | `bpm`, `rate`, `gate_percent`, `swing_percent`, `pattern`, `kind`; 16 patterns, each with length and 16 note/gate/accent steps |
+| Arpeggiator | `mode`, `octaves`, `rate`, `gate_percent`, `swing_percent`, `bpm`, `latch` |
+| S960 | `rows[3][8]`, `ranges[3]`, `stage[8]`, `chain`, `clock`, `gate`, `root`, `row3_time` |
+| FX | `drive`, `delay_mix`, `delay_time`, `delay_feedback`, `reverb_mix`, `reverb_decay` |
+
+### Quantization rules to settle before codec implementation
+
+- Enums and booleans: one 7-bit value with explicit bounds.
+- Ratios and percentages: 14-bit unsigned linear fixed-point where the UI resolution benefits.
+- Frequency/time ranges: 14-bit logarithmic or piecewise mapping with documented inverse and endpoint tests.
+- Signed cable amounts and fine tuning: 14-bit offset-binary around the zero point.
+- Sequencer note/gate/accent values: one 7-bit value each, with per-field validation.
+- Patch names: strict 15-character ASCII for the first schema, or a separately versioned 7-bit-safe UTF-8 packing scheme. Never silently truncate a multibyte character.
+- Every mapping must have a C/JS golden vector for min, max, midpoint, zero, invalid enum and round-trip tolerance.
+
 ## 2. State and persistence boundary
 
 v2 should synchronize the active working buffer only.
