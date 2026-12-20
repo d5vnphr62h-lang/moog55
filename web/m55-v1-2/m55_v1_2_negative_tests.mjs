@@ -47,16 +47,21 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
   }
 });
 
-// ---- Deel 2: bekende gaten (todo; verwachte uitkomst is wat we WILLEN) ----
+// ---- Open registryvraag: switchId kan nog niet aan een schakelaar worden gekoppeld ----
 test("neg: prototype-sleutels als moduletype geven 'unknown module type'", () => {
   for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
     const res = validatePatchV1_2(base([{ id: "x", type }], []));
     assert.ok(has(res, "unknown module type"), `type=${type}: ${res.errors.join("; ")}`);
   }
 });
-test("neg: patch groter dan maxPatchBytes wordt geweigerd", () => {
-  const mods = [{ id: "e", type: "911_EG", params: { note: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes * 4) } }];
-  const res = validatePatchV1_2(base(mods, []));
+test("neg: maxPatchBytes accepteert de exacte grens en weigert één byte erboven", () => {
+  const patch = base([{ id: "e", type: "911_EG", params: { note: "" } }], []);
+  const initialBytes = new TextEncoder().encode(JSON.stringify(patch)).byteLength;
+  patch.modules[0].params.note = "x".repeat(M55_V1_2_LIMITS.maxPatchBytes - initialBytes);
+  assert.equal(new TextEncoder().encode(JSON.stringify(patch)).byteLength, M55_V1_2_LIMITS.maxPatchBytes);
+  assert.equal(validatePatchV1_2(patch).ok, true);
+  patch.modules[0].params.note += "x";
+  const res = validatePatchV1_2(patch);
   assert.equal(res.ok, false); assert.ok(has(res, "patch size limit exceeded"));
 });
 test("neg: niet-eindige parameterwaarde (NaN/Infinity) wordt geweigerd", () => {
