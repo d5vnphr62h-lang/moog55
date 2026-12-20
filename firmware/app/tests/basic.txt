@@ -74,10 +74,10 @@ wait 20
 expect note -1
 
 # StateSync v1: accept one complete, newer 15-parameter snapshot atomically.
-# Generation 16 follows the preceding legacy CC setup and sets CC40-54 to minimum values.
+# Generation 100 follows the preceding legacy CC setup and sets CC40-54 to minimum values.
 midi USB BF 37 01
 midi USB BF 38 00
-midi USB BF 39 10
+midi USB BF 39 64
 midi USB BF 28 00
 midi USB BF 29 00
 midi USB BF 2A 00
@@ -98,7 +98,7 @@ wait 40
 expect vcf_cutoff 20
 expect vca_gain_pct 0
 expect lfo_rate_centi_hz 1
-expect midi_generation 16
+expect midi_generation 100
 
 # A request returns a complete current-state snapshot on the separate channel-15 feedback lane.
 out
@@ -106,15 +106,15 @@ midi USB BF 3B 01
 wait 30
 expect_out USB BE 37 01
 expect_out USB BE 38 00
-expect_out USB BE 39 10
+expect_out USB BE 39 64
 expect_out USB BE 28 00
 expect_out USB BE 3A 01
 
-## A complete but stale generation 15 snapshot is rejected and answered with the current state.
+## A complete but stale generation 99 snapshot is rejected and answered with the current state.
 out
 midi USB BF 37 01
 midi USB BF 38 00
-midi USB BF 39 0F
+midi USB BF 39 63
 midi USB BF 28 7F
 midi USB BF 29 7F
 midi USB BF 2A 7F
@@ -133,19 +133,19 @@ midi USB BF 36 7F
 midi USB BF 3A 01
 wait 40
 expect vcf_cutoff 20
-expect midi_generation 16
+expect midi_generation 100
 expect_out USB BE 28 00
 
-## Incomplete generation 17 snapshot must not apply even one staged parameter.
+## Incomplete generation 101 snapshot must not apply even one staged parameter.
 out
 midi USB BF 37 01
 midi USB BF 38 00
-midi USB BF 39 11
+midi USB BF 39 65
 midi USB BF 28 7F
 midi USB BF 3A 01
 wait 30
 expect vcf_cutoff 20
-expect midi_generation 16
+expect midi_generation 100
 
 # Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
 key 7 down 100
