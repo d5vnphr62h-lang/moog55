@@ -38,25 +38,32 @@ test("neg: AUDIO-zelflus wordt geweigerd", () => {
     [cable("r1", "m", "out_audio", "m", "in_1")]));
   assert.equal(res.ok, false); assert.ok(has(res, "self-loop"));
 });
-test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
-  for (const amount of [2, NaN]) {
-    const res = validatePatchV1_2(base(
-      [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
-      [cable("r1", "e", "out_cv", "a", "in_cv_ctl", { amount })]));
-    assert.equal(res.ok, false, `amount=${amount}`); assert.ok(has(res, "amount out of range"));
-  }
+test("neg: amount buiten -1..1 wordt geweigerd; NaN valt onder Strict JSON-only", () => {
+  const invalidRange = validatePatchV1_2(base(
+    [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
+    [cable("r1", "e", "out_cv", "a", "in_cv_ctl", { amount: 2 })]));
+  assert.equal(invalidRange.ok, false);
+  assert.ok(has(invalidRange, "amount out of range"));
+
+  const nonFinite = validatePatchV1_2(base(
+    [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
+    [cable("r1", "e", "out_cv", "a", "in_cv_ctl", { amount: NaN })]));
+  assert.equal(nonFinite.ok, false);
+  assert.ok(has(nonFinite, "strict JSON-only violation"));
 });
 
 // ---- Vier validatorregels die in deze branch worden afgedwongen ----
-test("neg: JSON.stringify-fouten worden als validatiefout teruggegeven", () => {
+test("neg: BigInt en circulaire verwijzingen worden door Strict JSON-only afgewezen", () => {
   const withBigInt = base([{ id: "e", type: "911_EG", params: { value: 1n } }], []);
   const bigIntResult = validatePatchV1_2(withBigInt);
-  assert.equal(bigIntResult.ok, false); assert.ok(has(bigIntResult, "not JSON serializable"));
+  assert.equal(bigIntResult.ok, false);
+  assert.ok(has(bigIntResult, "strict JSON-only violation"));
 
   const circular = base([{ id: "e", type: "911_EG", params: {} }], []);
   circular.meta = {}; circular.meta.self = circular.meta;
   const circularResult = validatePatchV1_2(circular);
-  assert.equal(circularResult.ok, false); assert.ok(has(circularResult, "not JSON serializable"));
+  assert.equal(circularResult.ok, false);
+  assert.ok(has(circularResult, "strict JSON-only violation"));
 });
 test("neg: prototype-sleutels als moduletype geven 'unknown module type'", () => {
   for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
@@ -81,11 +88,12 @@ test("neg: maxPatchBytes accepteert de exacte grens en weigert één byte erbove
   const res = validatePatchV1_2(patch);
   assert.equal(res.ok, false); assert.ok(has(res, "patch size limit exceeded"));
 });
-test("neg: niet-eindige parameterwaarde wordt ook genest in objecten en arrays geweigerd", () => {
+test("neg: niet-eindige parameterwaarden worden ook genest in objecten en arrays geweigerd", () => {
   for (const value of [NaN, Infinity, -Infinity]) {
     const patch = base([{ id: "e", type: "911_EG", params: { nested: { curve: [0.1, value] } } }], []);
     const res = validatePatchV1_2(patch);
-    assert.equal(res.ok, false, `nested=${value}`); assert.ok(has(res, "non-finite param value"));
+    assert.equal(res.ok, false, `nested=${value}`);
+    assert.ok(has(res, "strict JSON-only violation"));
   }
 });
 test("pos: eindige geneste parameters en -0 blijven geldig", () => {
@@ -140,6 +148,27 @@ test("strict JSON-only: symbol-keys en non-enumerable properties worden geweiger
   assert.equal(hiddenResult.ok, false);
   assert.ok(has(hiddenResult, "strict JSON-only violation"));
 });
+
+test("strict JSON-only: eigen __proto__-data-property wordt veilig als JSON-data behandeld", () => {
+  const meta = {};
+  Object.defineProperty(meta, "__proto__", {
+    value: { nested: "ok" }, enumerable: true, writable: true, configurable: true,
+  });
+  const patch = base([], [], { meta });
+  const result = validatePatchV1_2(patch);
+  assert.equal(result.ok, true, result.errors.join("; "));
+  assert.equal(Object.getPrototypeOf(meta), Object.prototype);
+  assert.equal(Object.hasOwn(meta, "__proto__"), true);
+
+  const invalidMeta = {};
+  Object.defineProperty(invalidMeta, "__proto__", {
+    value: { nested: undefined }, enumerable: true, writable: true, configurable: true,
+  });
+  const invalid = validatePatchV1_2(base([], [], { meta: invalidMeta }));
+  assert.equal(invalid.ok, false);
+  assert.ok(has(invalid, "strict JSON-only violation"));
+});
+
 test("strict JSON-only: getters en setters worden geweigerd zonder ze uit te voeren", () => {
   let invoked = false;
   const patch = base([], []);
@@ -152,9 +181,9 @@ test("strict JSON-only: getters en setters worden geweigerd zonder ze uit te voe
   assert.ok(has(res, "strict JSON-only violation"));
   assert.equal(invoked, false);
 });
-test("strict JSON-only: Date, Map en class instances worden geweigerd", () => {
+test("strict JSON-only: Date, Map, Set en class instances worden geweigerd", () => {
   class CustomMeta { constructor() { this.value = 1; } }
-  for (const value of [new Date(0), new Map([["x", 1]]), new CustomMeta()]) {
+  for (const value of [new Date(0), new Map([["x", 1]]), new Set([1]), new CustomMeta()]) {
     const res = validatePatchV1_2(base([], [], { meta: value }));
     assert.equal(res.ok, false);
     assert.ok(has(res, "strict JSON-only violation"), res.errors.join("; "));
