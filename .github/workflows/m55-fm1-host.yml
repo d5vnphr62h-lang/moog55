@@ -13,6 +13,13 @@ on:
       - "tests/run_all.sh"
       - "web/m55-state-sync.js"
       - "tests/m55-state-sync.test.js"
+      - "tests/m55-state-sync-link.test.js"
+      - "web/fm1link.js"
+      - "web/ui.js"
+      - "web/index.html"
+      - "web/sw.js"
+      - "tools/build_standalone.py"
+      - "dist/m55-pocket.html"
       - ".github/workflows/m55-fm1-host.yml"
   pull_request:
     paths:
@@ -55,6 +62,14 @@ jobs:
 
       - name: Run M55 StateSync v1 codec regressions
         run: node tests/m55-state-sync.test.js
+
+      - name: Run M55 FM1LINK StateSync integration regressions
+        run: node tests/m55-state-sync-link.test.js
+
+      - name: Verify standalone player bundle matches web sources
+        run: |
+          python tools/build_standalone.py
+          git diff --exit-code -- dist/m55-pocket.html
 
       - name: Run M55 firmware acceptance script
         run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
