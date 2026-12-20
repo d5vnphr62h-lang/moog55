@@ -509,6 +509,47 @@ static void test_schroeder_reverb(void)
     assert(wet.reverb_comb_idx[0] == (8194u % M55_REVERB_COMB1_SAMPLES));
 }
 
+static void test_panic_discards_pending_note_ons(void) {
+    m55_engine_t e; m55_engine_init(&e,48000);
+    assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=60,.velocity=100}));
+    assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=64,.velocity=100}));
+    assert(m55_engine_discard_pending_events(&e)==2u);
+    render(&e,1);
+    for (unsigned i=0;i<M55_MAX_VOICES;i++) assert(!e.voices[i].gate);
+    /* A new event after the panic boundary must still be accepted and rendered. */
+    assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_ON,.note=67,.velocity=100}));
+    render(&e,1);
+    int found=0;
+    for (unsigned i=0;i<M55_MAX_VOICES;i++)
+        if (e.voices[i].gate && e.voices[i].active_note==67u) found=1;
+    assert(found);
+}
+
+static void test_patch_sanitization_preserves_ui_ranges(void) {
+    m55_engine_t e; m55_engine_init(&e,48000);
+    m55_patch_t p=e.current_patch;
+    p.master_gain=1.5f;
+    p.vca_base_gain=2.0f;
+    p.lfo_rate_hz=30.0f;
+    p.lfo_pitch=2.0f;
+    p.lfo_amp=2.0f;
+    p.glide_s=5.0f;
+    p.mix[0]=p.mix[1]=p.mix[2]=2.0f;
+    p.vco_fm_index[0]=p.vco_fm_index[1]=p.vco_fm_index[2]=8.0f;
+    assert(m55_engine_try_set_patch(&e,&p));
+    render(&e,1);
+    assert(fabsf(e.current_patch.master_gain-1.5f)<0.0001f);
+    assert(fabsf(e.current_patch.vca_base_gain-2.0f)<0.0001f);
+    assert(fabsf(e.current_patch.lfo_rate_hz-30.0f)<0.0001f);
+    assert(fabsf(e.current_patch.lfo_pitch-2.0f)<0.0001f);
+    assert(fabsf(e.current_patch.lfo_amp-2.0f)<0.0001f);
+    assert(fabsf(e.current_patch.glide_s-5.0f)<0.0001f);
+    for (unsigned i=0;i<3;i++) {
+        assert(fabsf(e.current_patch.mix[i]-2.0f)<0.0001f);
+        assert(fabsf(e.current_patch.vco_fm_index[i]-8.0f)<0.0001f);
+    }
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
