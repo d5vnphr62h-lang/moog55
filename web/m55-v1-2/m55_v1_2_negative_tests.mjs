@@ -107,3 +107,82 @@ test("gat: switchId moet een bestaande schakelaar zijn", { todo: "registry kent 
 });
 // 921B als lagefrequentiemodulatiebron blijft een open architectuurvraag.
 // Er staat hier bewust geen acceptatietest voor AUDIO -> CV zolang die beslissing ontbreekt.
+
+// ---- Strict JSON-only contract: volledige patch vóór bytecontrole ----
+test("strict JSON-only: undefined, functions, symbols en BigInt worden geweigerd", () => {
+  const invalidValues = [undefined, () => {}, Symbol("x"), 1n];
+  for (const value of invalidValues) {
+    const patch = base([], [], { meta: { nested: [value] } });
+    const res = validatePatchV1_2(patch);
+    assert.equal(res.ok, false);
+    assert.ok(has(res, "strict JSON-only violation"), res.errors.join("; "));
+  }
+});
+test("strict JSON-only: niet-eindige getallen worden in de volledige patch geweigerd", () => {
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const patch = base([], [], { meta: { nested: { value } } });
+    const res = validatePatchV1_2(patch);
+    assert.equal(res.ok, false);
+    assert.ok(has(res, "strict JSON-only violation"), res.errors.join("; "));
+  }
+});
+test("strict JSON-only: symbol-keys en non-enumerable properties worden geweigerd", () => {
+  const symbolKeyPatch = base([], []);
+  symbolKeyPatch.meta = { ok: true };
+  symbolKeyPatch.meta[Symbol("hidden")] = "value";
+  const symbolKeyResult = validatePatchV1_2(symbolKeyPatch);
+  assert.equal(symbolKeyResult.ok, false);
+  assert.ok(has(symbolKeyResult, "strict JSON-only violation"));
+
+  const hiddenPatch = base([], []);
+  Object.defineProperty(hiddenPatch, "hidden", { value: "not serialized", enumerable: false });
+  const hiddenResult = validatePatchV1_2(hiddenPatch);
+  assert.equal(hiddenResult.ok, false);
+  assert.ok(has(hiddenResult, "strict JSON-only violation"));
+});
+test("strict JSON-only: getters en setters worden geweigerd zonder ze uit te voeren", () => {
+  let invoked = false;
+  const patch = base([], []);
+  Object.defineProperty(patch, "meta", {
+    enumerable: true,
+    get() { invoked = true; return {}; },
+  });
+  const res = validatePatchV1_2(patch);
+  assert.equal(res.ok, false);
+  assert.ok(has(res, "strict JSON-only violation"));
+  assert.equal(invoked, false);
+});
+test("strict JSON-only: Date, Map en class instances worden geweigerd", () => {
+  class CustomMeta { constructor() { this.value = 1; } }
+  for (const value of [new Date(0), new Map([["x", 1]]), new CustomMeta()]) {
+    const res = validatePatchV1_2(base([], [], { meta: value }));
+    assert.equal(res.ok, false);
+    assert.ok(has(res, "strict JSON-only violation"), res.errors.join("; "));
+  }
+});
+test("strict JSON-only: sparse arrays en arrays met extra of symbol properties worden geweigerd", () => {
+  const sparse = [];
+  sparse.length = 1;
+  const extra = [];
+  extra.extra = true;
+  const symbol = [];
+  symbol[Symbol("extra")] = true;
+  for (const value of [sparse, extra, symbol]) {
+    const res = validatePatchV1_2(base([], [], { meta: { value } }));
+    assert.equal(res.ok, false);
+    assert.ok(has(res, "strict JSON-only violation"), res.errors.join("; "));
+  }
+});
+test("strict JSON-only: circulaire verwijzingen worden geweigerd", () => {
+  const meta = {};
+  meta.self = meta;
+  const res = validatePatchV1_2(base([], [], { meta }));
+  assert.equal(res.ok, false);
+  assert.ok(has(res, "strict JSON-only violation"));
+});
+test("strict JSON-only: geldige null-prototype objecten en dichte arrays blijven geldig", () => {
+  const meta = Object.create(null);
+  meta.flags = [null, true, 0, "ok"];
+  const res = validatePatchV1_2(base([], [], { meta }));
+  assert.equal(res.ok, true, res.errors.join("; "));
+});
