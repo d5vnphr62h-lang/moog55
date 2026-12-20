@@ -141,6 +141,9 @@ bool m55_engine_push_event(m55_engine_t *eng, m55_event_t evt);
 /* Note Off may consume the reserved queue capacity; only for critical releases. */
 bool m55_engine_push_event_critical(m55_engine_t *eng, m55_event_t evt);
 uint32_t m55_engine_get_dropped_events(const m55_engine_t *eng);
+/* Audio-consumer context only: discard all queued events during a global panic.
+ * The SPSC producer must not call this function. Returns the discarded count. */
+uint32_t m55_engine_discard_pending_events(m55_engine_t *eng);
 uint32_t m55_engine_get_dropped_patches(const m55_engine_t *eng);
 bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t sig_type);
 float m55_note_to_freq_1v_oct(float midi_note, int8_t octave_shift, float fine_cents, float cv_octaves, float base_hz);
