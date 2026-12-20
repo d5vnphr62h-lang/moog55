@@ -71,7 +71,7 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.name[sizeof(p.name) - 1] = '\0';
     p.octave_shift = (int8_t)clamp_finite((float)p.octave_shift, -4.0f, 4.0f, 0.0f);
     p.master_gain = clamp_finite(p.master_gain, 0.0f, 2.0f, 0.0f);
-    p.lfo_rate_hz = clamp_finite(p.lfo_rate_hz, 0.05f, 30.0f, 4.0f);
+    p.lfo_rate_hz = clamp_finite(p.lfo_rate_hz, 0.01f, 30.0f, 4.0f);
     if ((int)p.noise_mode < 0 || p.noise_mode >= M55_NOISE_COUNT) p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = clamp_finite(p.env_attack_s, 0.0005f, 10.0f, 0.01f);
     p.env_decay_s = clamp_finite(p.env_decay_s, 0.001f, 10.0f, 0.2f);
