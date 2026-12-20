@@ -9,6 +9,7 @@ on:
       - feature/stereo-render-parity-2026-12-18
       - feature/iphone-installer-pipeline-2026-12-18
       - feature/native-dual-eg-2026-12-18
+      - feature/921b-hard-sync-2026-12-19
     paths:
       - "engine-c/**"
       - "firmware/app/**"
