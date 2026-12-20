@@ -1,3 +1,14 @@
+# USB MIDI activity alone must not mute the internal M55 synth.
+midi USB 90 41 64
+wait 10
+peakreset
+key 7 down 100
+wait 40
+expect peak_db_min -60
+key 7 up
+midi USB 80 41 00
+wait 20
+
 # Host USB playback is exclusive: the FM-1 DSP must not double the host's audio.
 # The workflow provides a silent WAV fixture in the simulator output directory.
 usb_play host-silence.wav
