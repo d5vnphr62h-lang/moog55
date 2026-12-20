@@ -71,8 +71,8 @@ const M55MODEL = (() => {
     def(k + '.range', { label: 'RANGE', mod: m, kind: 'int', min: -2, max: 2, get: s => Math.round(Math.log2(s.patch.params.baseHz[n] / 440)), set: (s, v) => { s.patch.params.baseHz[n] = 440 * Math.pow(2, v); }, fmt: v => (v > 0 ? '+' : '') + v + ' OCT' });
     def(k + '.fine',  { label: 'FINE',  mod: m, min: -100, max: 100, step: 1, get: s => s.patch.params.fine[n], set: (s, v) => { s.patch.params.fine[n] = v; }, fmt: v => (v > 0 ? '+' : '') + Math.round(v) + 'c' });
     def(k + '.pw',    { label: 'PW',    mod: m, min: 0.05, max: 0.95, get: s => s.patch.params.pw[n], set: (s, v) => { s.patch.params.pw[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
-    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 1, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
-    def(k + '.level', { label: 'LEVEL', mod: 'MIX', min: 0, max: 1, get: s => s.patch.params.mix[n], set: (s, v) => { s.patch.params.mix[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
+    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 8, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => fx(v, 2) });
+    def(k + '.level', { label: 'LEVEL', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.mix[n], set: (s, v) => { s.patch.params.mix[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
   }
   def('noise.level', { label: 'NOISE', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.noiseMix, set: (s, v) => { s.patch.params.noiseMix = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('noise.color', { label: 'COLOR', mod: 'NOISE', kind: 'enum', labels: ['WHITE', 'PINK'], min: 0, max: 1, get: s => s.patch.params.noise, set: (s, v) => { s.patch.params.noise = v; } });
@@ -80,7 +80,7 @@ const M55MODEL = (() => {
   def('vcf.res',    { label: 'RES',    mod: 'VCF', min: 0, max: 0.96, get: s => s.patch.params.res, set: (s, v) => { s.patch.params.res = v; }, fmt: v => Math.round(v / 0.96 * 100) + '%' });
   def('vcf.env',    { label: 'EG>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'EG.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'EG.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vcf.lfo',    { label: 'LFO>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'LFO.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'LFO.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
-  def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 1, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 2, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('vca.curve',  { label: 'CURVE',  mod: 'VCA', kind: 'enum', labels: ['LIN', 'EXP'], min: 0, max: 1, get: s => s.patch.params.vcaExp ? 1 : 0, set: (s, v) => { s.patch.params.vcaExp = !!v; } });
   const legacyEg = p => ({ delay: 0, attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
   const readEg = (s, which, field) => {
@@ -108,14 +108,14 @@ const M55MODEL = (() => {
     def(prefix + '.release', { label: 'RELEASE', mod, kind: 'log', min: 0.001, max: 10, get: s => readEg(s, which, 'release'), set: (s, v) => writeEg(s, which, 'release', v), fmt: secs });
   }
   def('lfo.wave', { label: 'WAVE',  mod: 'LFO', kind: 'enum', labels: ['SIN', 'TRI', 'SAW', 'SQR'], min: 0, max: 3, get: s => s.patch.params.lfoWave, set: (s, v) => { s.patch.params.lfoWave = v; } });
-  def('lfo.rate', { label: 'RATE',  mod: 'LFO', kind: 'log', min: 0.05, max: 40, get: s => s.patch.params.lfoHz, set: (s, v) => { s.patch.params.lfoHz = v; }, fmt: v => fx(v, v < 10 ? 2 : 1) + 'Hz' });
-  def('lfo.pmd',  { label: 'PMD>VCO', mod: 'LFO', min: 0, max: 1, get: s => s.patch.params.lfoPitch, set: (s, v) => { s.patch.params.lfoPitch = v; }, fmt: v => Math.round(v * 100) + '%' });
-  def('lfo.amd',  { label: 'AMD>VCA', mod: 'LFO', min: 0, max: 1, get: s => s.patch.params.lfoAmp,   set: (s, v) => { s.patch.params.lfoAmp = v; },   fmt: v => Math.round(v * 100) + '%' });
+  def('lfo.rate', { label: 'RATE',  mod: 'LFO', kind: 'log', min: 0.01, max: 30, get: s => s.patch.params.lfoHz, set: (s, v) => { s.patch.params.lfoHz = v; }, fmt: v => fx(v, v < 10 ? 2 : 1) + 'Hz' });
+  def('lfo.pmd',  { label: 'PMD>VCO', mod: 'LFO', min: 0, max: 2, get: s => s.patch.params.lfoPitch, set: (s, v) => { s.patch.params.lfoPitch = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('lfo.amd',  { label: 'AMD>VCA', mod: 'LFO', min: 0, max: 2, get: s => s.patch.params.lfoAmp,   set: (s, v) => { s.patch.params.lfoAmp = v; },   fmt: v => Math.round(v * 100) + '%' });
   P['vca.lfo'] = Object.assign({}, P['lfo.amd'], { key: 'vca.lfo', label: 'LFO>VCA', mod: 'VCA' });
-  def('kbd.glide', { label: 'GLIDE', mod: 'KBD', min: 0, max: 2, get: s => s.patch.params.glide, set: (s, v) => { s.patch.params.glide = v; }, fmt: v => v < 0.005 ? 'OFF' : secs(v) });
+  def('kbd.glide', { label: 'GLIDE', mod: 'KBD', min: 0, max: 5, get: s => s.patch.params.glide, set: (s, v) => { s.patch.params.glide = v; }, fmt: v => v < 0.005 ? 'OFF' : secs(v) });
   def('kbd.mode',  { label: 'MODE',  mod: 'KBD', kind: 'enum', labels: ['MONO', 'POLY'], min: 0, max: 1, get: s => s.patch.params.poly ? 1 : 0, set: (s, v) => { s.patch.params.poly = !!v; } });
   def('kbd.octave',{ label: 'OCTAVE', mod: 'KBD', kind: 'int', min: -3, max: 3, get: s => s.patch.params.octave, set: (s, v) => { s.patch.params.octave = v; }, fmt: v => (v > 0 ? '+' : '') + v });
-  def('out.master',{ label: 'LEVEL', mod: 'OUT', min: 0, max: 1, get: s => s.patch.params.master, set: (s, v) => { s.patch.params.master = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('out.master',{ label: 'LEVEL', mod: 'OUT', min: 0, max: 1.5, get: s => s.patch.params.master, set: (s, v) => { s.patch.params.master = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('fx.rev.mix',   { label: 'REV MIX', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.rev.mix, set: (s, v) => { s.patch.fx.rev.mix = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('fx.rev.decay', { label: 'REV TIME', mod: 'FX', kind: 'log', min: 0.3, max: 6, get: s => s.patch.fx.rev.decay, set: (s, v) => { s.patch.fx.rev.decay = v; }, fmt: secs });
   def('fx.dly.mix',   { label: 'DLY MIX', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.dly.mix, set: (s, v) => { s.patch.fx.dly.mix = v; }, fmt: v => Math.round(v * 100) + '%' });

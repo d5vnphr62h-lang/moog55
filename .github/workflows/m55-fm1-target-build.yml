@@ -11,6 +11,7 @@ on:
       - feature/native-dual-eg-2026-12-18
       - feature/921b-hard-sync-2026-12-19
       - feature/m55-midi-cc-input-2026-12-19
+      - fix/p1-panic-and-patch-ranges-2026-12-20
     paths:
       - "engine-c/**"
       - "firmware/app/**"

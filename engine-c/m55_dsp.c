@@ -70,8 +70,8 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     m55_patch_t p = *src;
     p.name[sizeof(p.name) - 1] = '\0';
     p.octave_shift = (int8_t)clamp_finite((float)p.octave_shift, -4.0f, 4.0f, 0.0f);
-    p.master_gain = clamp_finite(p.master_gain, 0.0f, 1.0f, 0.0f);
-    p.lfo_rate_hz = clamp_finite(p.lfo_rate_hz, 0.05f, 40.0f, 4.0f);
+    p.master_gain = clamp_finite(p.master_gain, 0.0f, 2.0f, 0.0f);
+    p.lfo_rate_hz = clamp_finite(p.lfo_rate_hz, 0.01f, 30.0f, 4.0f);
     if ((int)p.noise_mode < 0 || p.noise_mode >= M55_NOISE_COUNT) p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = clamp_finite(p.env_attack_s, 0.0005f, 10.0f, 0.01f);
     p.env_decay_s = clamp_finite(p.env_decay_s, 0.001f, 10.0f, 0.2f);
@@ -90,20 +90,20 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.eg_b_params.release_s = clamp_finite(p.eg_b_params.release_s, 0.0f, 10.0f, p.env_release_s);
     p.vcf_cutoff_hz = clamp_finite(p.vcf_cutoff_hz, 20.0f, 18000.0f, 1000.0f);
     p.vcf_resonance = clamp_finite(p.vcf_resonance, 0.0f, 0.96f, 0.0f);
-    p.vca_base_gain = clamp_finite(p.vca_base_gain, 0.0f, 1.0f, 0.0f);
+    p.vca_base_gain = clamp_finite(p.vca_base_gain, 0.0f, 2.0f, 0.0f);
     p.lfo_wave = (uint8_t)clamp_finite((float)p.lfo_wave, 0.0f, 3.0f, 0.0f);
-    p.lfo_pitch = clamp_finite(p.lfo_pitch, 0.0f, 1.0f, 0.0f);
-    p.lfo_amp = clamp_finite(p.lfo_amp, 0.0f, 1.0f, 0.0f);
-    p.glide_s = clamp_finite(p.glide_s, 0.0f, 2.0f, 0.0f);
+    p.lfo_pitch = clamp_finite(p.lfo_pitch, 0.0f, 2.0f, 0.0f);
+    p.lfo_amp = clamp_finite(p.lfo_amp, 0.0f, 2.0f, 0.0f);
+    p.glide_s = clamp_finite(p.glide_s, 0.0f, 5.0f, 0.0f);
     p.noise_mix = clamp_finite(p.noise_mix, 0.0f, 2.0f, 0.0f);
-    for (int i = 0; i < 3; ++i) p.mix[i] = clamp_finite(p.mix[i], 0.0f, 1.0f, 1.0f);
+    for (int i = 0; i < 3; ++i) p.mix[i] = clamp_finite(p.mix[i], 0.0f, 2.0f, 1.0f);
     if (p.cable_count > M55_MAX_CABLES) p.cable_count = M55_MAX_CABLES;
     for (int i = 0; i < 3; ++i) {
         if ((int)p.vco_wave[i] < 0 || p.vco_wave[i] >= M55_WAVE_COUNT) p.vco_wave[i] = M55_WAVE_SAW;
         p.vco_base_hz[i] = clamp_finite(p.vco_base_hz[i], 1.0f, 10000.0f, 440.0f);
         p.vco_fine_cents[i] = clamp_finite(p.vco_fine_cents[i], -100.0f, 100.0f, 0.0f);
         p.vco_pw[i] = clamp_finite(p.vco_pw[i], 0.05f, 0.95f, 0.5f);
-        p.vco_fm_index[i] = clamp_finite(p.vco_fm_index[i], 0.0f, 1.0f, 0.0f);
+        p.vco_fm_index[i] = clamp_finite(p.vco_fm_index[i], 0.0f, 16.0f, 0.0f);
     }
     uint8_t kept = 0;
     for (uint8_t i = 0; i < p.cable_count; ++i) {
@@ -358,6 +358,19 @@ uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e)
     return e ? e->dropped_patches : 0u;
 }
 
+uint32_t m55_engine_discard_pending_events(m55_engine_t *e)
+{
+    unsigned tail, head, pending;
+    if (!e) return 0u;
+    /* The audio thread owns evt_tail. On the single-core target this runs
+     * inside that consumer context, so the main-loop producer is paused. */
+    tail = atomic_load_explicit(&e->evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&e->evt_head, memory_order_acquire);
+    pending = (head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP;
+    atomic_store_explicit(&e->evt_tail, head, memory_order_release);
+    return (uint32_t)pending;
+}
+
 static void engine_render(m55_engine_t *e, float *out, float *out_left, float *out_right, size_t frames) {
     if (!e || (!out && (!out_left || !out_right))) return;
     const float fs = (isfinite(e->sample_rate) && e->sample_rate > 1000.0f && e->sample_rate <= 192000.0f) ? e->sample_rate : 48000.0f;
@@ -422,7 +435,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             else if (cable->src == M55_SRC_VCO3_OUT) source = e->voices[0].prev_osc_sample[2];
             lfo_mod += clamp_finite(source, -1.25f, 1.25f, 0.0f) * clamp_finite(cable->amount, -1.0f, 1.0f, 0.0f) * 4.0f;
         }
-        const float lfo_hz = clamp_finite(p->lfo_rate_hz + lfo_mod, 0.05f, 40.0f, 4.0f);
+        const float lfo_hz = clamp_finite(p->lfo_rate_hz + lfo_mod, 0.01f, 30.0f, 4.0f);
         e->lfo_phase = wrap_phase(e->lfo_phase + lfo_hz * dt);
         float lfo;
         switch (p->lfo_wave) {
