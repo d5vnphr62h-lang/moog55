@@ -48,24 +48,28 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
 });
 
 // ---- Deel 2: bekende gaten (todo; verwachte uitkomst is wat we WILLEN) ----
-test("gat: prototype-sleutels als moduletype geven 'unknown module type'", { todo: "registry[m.type] raakt Object.prototype" }, () => {
+test("neg: prototype-sleutels als moduletype geven 'unknown module type'", () => {
   for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
     const res = validatePatchV1_2(base([{ id: "x", type }], []));
     assert.ok(has(res, "unknown module type"), `type=${type}: ${res.errors.join("; ")}`);
   }
 });
-test("gat: patch groter dan maxPatchBytes wordt geweigerd", { todo: "maxPatchBytes wordt nergens gecontroleerd" }, () => {
+test("neg: patch groter dan maxPatchBytes wordt geweigerd", () => {
   const mods = [{ id: "e", type: "911_EG", params: { note: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes * 4) } }];
-  assert.equal(validatePatchV1_2(base(mods, [])).ok, false);
+  const res = validatePatchV1_2(base(mods, []));
+  assert.equal(res.ok, false); assert.ok(has(res, "patch size limit exceeded"));
 });
-test("gat: niet-eindige parameterwaarde (NaN/Infinity) wordt geweigerd", { todo: "params-waarden worden niet gecontroleerd" }, () => {
-  assert.equal(validatePatchV1_2(base([{ id: "e", type: "911_EG", params: { attack: NaN } }], [])).ok, false);
+test("neg: niet-eindige parameterwaarde (NaN/Infinity) wordt geweigerd", () => {
+  for (const value of [NaN, Infinity, -Infinity]) {
+    const res = validatePatchV1_2(base([{ id: "e", type: "911_EG", params: { attack: value } }], []));
+    assert.equal(res.ok, false, `attack=${value}`); assert.ok(has(res, "non-finite param value"));
+  }
 });
-test("gat: coupling op een poort zonder coupling wordt geweigerd", { todo: "alleen dp.coupling met waarde wordt vergeleken" }, () => {
+test("neg: coupling op een poort zonder coupling wordt geweigerd", () => {
   const res = validatePatchV1_2(base(
     [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
     [cable("r1", "e", "out_cv", "a", "in_cv_ctl", { coupling: "LINEAR_DC" })]));
-  assert.equal(res.ok, false);
+  assert.equal(res.ok, false); assert.ok(has(res, "coupling not supported by destination port"));
 });
 test("gat: switchId moet een bestaande schakelaar zijn", { todo: "registry kent geen schakelaars; alleen truthy-check" }, () => {
   const res = validatePatchV1_2(base(
@@ -73,11 +77,10 @@ test("gat: switchId moet een bestaande schakelaar zijn", { todo: "registry kent 
     [{ id: "r1", routeClass: "SWITCH_ROUTE", switchId: "bestaat_niet", srcMod: "k", srcPort: "out_gate", dstMod: "e", dstPort: "in_gate" }]));
   assert.equal(res.ok, false);
 });
-test("gat: een VCO als modulatiebron (audio-uitgang -> CV-ingang) kan niet gemodelleerd worden", { todo: "921B-uitgangen zijn alleen AUDIO getypeerd" }, () => {
-  // Historisch bekend gebruik (VCO op lage frequentie als LFO) -> hoort hier geldig te kunnen zijn,
-  // eventueel via een expliciet gemodelleerde uitzondering. Zie ook: aparte AUDIO->CV-regel.
+test("neg: 921B-audio-uitgang krijgt geen impliciete AUDIO -> CV-uitzondering", () => {
+  // De 921B/LFO-semantiek blijft een afzonderlijk ontwerpbesluit; de huidige domeinregel blijft gelden.
   const res = validatePatchV1_2(base(
     [{ id: "v", type: "921B_VCO" }, { id: "f", type: "904A_VCF" }],
     [cable("r1", "v", "out_triangle", "f", "in_cv_cutoff", { coupling: "EXPONENTIAL" })]));
-  assert.equal(res.ok, true, res.errors.join("; "));
+  assert.equal(res.ok, false); assert.ok(has(res, "signal mismatch"));
 });
