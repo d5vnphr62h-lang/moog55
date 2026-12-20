@@ -2926,7 +2926,7 @@ const FM1LINK = (() => {
     if (L.cfg.profile === 'remotefm1') requestState();
     else {
       L.syncAssembler = null; L.ackAssembler = null;
-      L.stateSync = Object.assign({}, L.stateSync, { status: 'disabled' });
+      L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'disabled', inputId: '', outputId: '' });
     }
     save(); L.onChange();
     return L.cfg.profile;
