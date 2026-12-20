@@ -13,6 +13,7 @@ on:
       - feature/m55-midi-cc-input-2026-12-19
       - fix/p1-panic-and-patch-ranges-2026-12-20
       - feature/m55-midi-state-sync-firmware-2026-12-20
+      - fix/m55-16-preset-limit-2026-12-20
     paths:
       - "engine-c/**"
       - "firmware/app/**"
