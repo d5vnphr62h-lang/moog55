@@ -91,6 +91,8 @@ static char status_line[24] = "READY";
  * transaction per physical input source so USB/BLE/TRS packets cannot mix. */
 typedef struct {
     uint8_t active;
+    uint8_t discard_active;
+    uint32_t discard_until_ms;
     uint8_t generation_msb;
     uint8_t generation_lsb;
     uint8_t generation_mask;
@@ -1477,8 +1479,11 @@ static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
     if (slot >= 4u) return;
     rx = &midi_sync_rx[slot];
     now = plat_ms();
-    if (rx->active && (uint32_t)(now - rx->started_ms) > MIDI_SYNC_TIMEOUT_MS)
+    if (rx->active && (uint32_t)(now - rx->started_ms) > MIDI_SYNC_TIMEOUT_MS) {
         memset(rx, 0, sizeof *rx);
+        rx->discard_active = 1u;
+        rx->discard_until_ms = now + MIDI_SYNC_TIMEOUT_MS;
+    }
 
     if (cc == MIDI_SYNC_CC_BEGIN) {
         memset(rx, 0, sizeof *rx);
@@ -1487,6 +1492,10 @@ static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
             rx->started_ms = now;
         }
         return;
+    }
+    if (rx->discard_active) {
+        if ((int32_t)(now - rx->discard_until_ms) < 0) return;
+        rx->discard_active = 0u;
     }
     if (!rx->active) return;
 
@@ -1503,11 +1512,15 @@ static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
     } else if (cc == MIDI_SYNC_CC_COMMIT) {
         if (value != 1u || rx->generation_mask != 3u || rx->parameter_mask != 0x7FFFu) {
             memset(rx, 0, sizeof *rx);
+            rx->discard_active = 1u;
+            rx->discard_until_ms = now + MIDI_SYNC_TIMEOUT_MS;
             return;
         }
         generation = (uint16_t)(((uint16_t)rx->generation_msb << 7) | rx->generation_lsb);
         if (!midi_state_generation_is_newer(generation, midi_state_generation)) {
             memset(rx, 0, sizeof *rx);
+            rx->discard_active = 1u;
+            rx->discard_until_ms = now + MIDI_SYNC_TIMEOUT_MS;
             /* A stale host snapshot is answered with the current authoritative state. */
             midi_state_send_snapshot();
             return;
@@ -1548,10 +1561,16 @@ static void midi_input(void)
                     midi_release_source(source);
                 } else if (channel == 15u) {
                     const uint8_t sync_slot = (uint8_t)(base >> 4);
-                    if (data1 == MIDI_SYNC_CC_REQUEST && data2 == 1u)
+                    if (data1 == MIDI_SYNC_CC_REQUEST && data2 == 1u) {
+                        if (sync_slot < 4u && midi_sync_rx[sync_slot].active) {
+                            memset(&midi_sync_rx[sync_slot], 0, sizeof midi_sync_rx[sync_slot]);
+                            midi_sync_rx[sync_slot].discard_active = 1u;
+                            midi_sync_rx[sync_slot].discard_until_ms = plat_ms() + MIDI_SYNC_TIMEOUT_MS;
+                        }
                         midi_state_send_snapshot();
-                    else if (data1 == MIDI_SYNC_CC_BEGIN ||
-                             (sync_slot < 4u && midi_sync_rx[sync_slot].active &&
+                    } else if (data1 == MIDI_SYNC_CC_BEGIN ||
+                             (sync_slot < 4u &&
+                              (midi_sync_rx[sync_slot].active || midi_sync_rx[sync_slot].discard_active) &&
                               (data1 <= MIDI_SYNC_CC_COMMIT)))
                         midi_state_sync_cc(sync_slot, data1, data2);
                     else if (data1 >= 40u && data1 <= 54u)
