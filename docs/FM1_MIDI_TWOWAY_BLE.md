@@ -184,7 +184,9 @@ The custom M55 firmware's initial incoming control map is intentionally separate
 |---|---|---|
 | 1–14 | Note On/Off | Musical note input, with per-transport/channel ownership |
 | 15 | Any | Reserved for outgoing M55 panel events; ignored on firmware input to block panel-message echo |
-| 16 | CC40–54 | Absolute M55 patch parameters |
+| 16 | CC40–54 | Legacy absolute M55 patch parameters and v1 snapshot payload |
+| 16 | CC55–59 | StateSync v1 BEGIN / generation / COMMIT / current-state request |
+| 15 | CC55–58 | Firmware → host StateSync v1 snapshot and generation ACK feedback |
 
 Channel 16 CC40–54 map (7-bit value 0–127, normalized to 0–1). This range avoids the RemoteFM1 panel encoder CC16–22 and MASTER CC7/39 message shapes:
 
@@ -200,7 +202,9 @@ Channel 16 CC40–54 map (7-bit value 0–127, normalized to 0–1). This range 
 | 51 | Noise mix | 0–2, linear |
 | 52–54 | VCO 1–3 mixer level | 0–2, linear |
 
-CC123 (All Notes Off) is accepted on non-reserved channels and releases only the notes owned by that input transport and MIDI channel. Other owners of the same pitch are preserved. Unknown CCs and CCs on channels other than 16 are ignored, except CC123. The current firmware has no MIDI-thru path: incoming messages are not echoed to USB or BLE.
+StateSync v1 uses channel 16 CC55=BEGIN, CC56/57=generation, CC58=COMMIT and CC59=request-current-state. A complete snapshot stages all 15 CC40–54 values and is applied atomically only when the generation and full payload are valid. Firmware feedback uses channel 15 CC55–58 for full snapshots and generation ACKs. This is enabled only in the explicit RemoteFM1/M55 custom profile; it is not a stock V16 protocol claim. The v1 state map still excludes envelopes, oscillator wave/FM, cables, FX, sequencer/arp and preset identity; see `docs/M55_MIDI_STATESYNC_V2_PLAN.md`.
+
+CC123 (All Notes Off) is accepted on non-reserved channels and releases only the notes owned by that input transport and MIDI channel. Other owners of the same pitch are preserved. Unknown CCs and CCs on channels other than 16 are ignored, except CC123 and the documented StateSync framing. The current firmware has no MIDI-thru path: incoming messages are not echoed to USB or BLE.
 
 The parser runs in the main input loop. Changed parameter snapshots are coalesced and submitted through the existing bounded SPSC patch queue; the audio thread applies them at a render boundary. This is a bounded patch-snapshot handoff, not a new dynamically allocated CC queue. Queue overflow is reported by the existing dropped-patch counter and the newest pending snapshot remains eligible for a later retry. Note-release overflow raises the existing audio panic flag.
 
