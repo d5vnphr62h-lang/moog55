@@ -282,7 +282,7 @@ wait 30
 expect octave 0
 
 # Factory bank contains twelve protected patches; HOME recalls the separate INIT buffer.
-turn PRESET 14
+turn PRESET 13
 wait 30
 expect preset 9
 turn PRESET 2
@@ -294,7 +294,7 @@ expect preset 12
 
 # FM-1 edit pages use the existing EDIT/SEL/ENV/LFO/GLO buttons and K1-K4.
 # Factory patches remain editable in the working buffer; edits are not yet saved to user slots.
-turn PRESET 5
+turn PRESET 4
 wait 30
 expect preset 0
 tap EDIT
@@ -390,7 +390,7 @@ tap EDIT
 wait 30
 expect edit_mode 0
 
-# Four persistent user slots follow the twelve factory patches; INIT is a separate working buffer.
+# Three persistent user slots follow the twelve factory patches; INIT is a separate working buffer.
 # Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
 turn PRESET 13
 wait 40

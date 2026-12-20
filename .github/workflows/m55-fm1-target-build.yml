@@ -15,6 +15,7 @@ on:
       - feature/m55-midi-state-sync-firmware-2026-12-20
       - fix/m55-16-preset-limit-2026-12-20
       - fix/m55-usb-host-audio-exclusive-route-2026-12-20
+      - fix/ac79-sdk-annotated-tag-fetch-2026-12-20
     paths:
       - "engine-c/**"
       - "firmware/app/**"
