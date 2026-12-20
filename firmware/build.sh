@@ -27,24 +27,19 @@ if [ "$IS_HOST" -eq 0 ]; then
   # is not the commit SHA. Pre-seed the exact commit before fm1-base's lock
   # checker runs; this keeps the upstream SHA verification and sparse checkout.
   SDK_DIR="$BASE_DIR/.toolchain/ac79-sdk"
-  SDK_URL="https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git"
-  SDK_TAG="AC79NN_SDK_V1.2.1_2023-12-13"
   SDK_SHA="d179b4484759423312073f5fbb232501aa491047"
   SDK_PATHS="cpu/wl82/tools/uboot.boot cpu/wl82/tools/cfg_tool.bin cpu/wl82/tools/cfg/eq_cfg_hw.bin"
   if [ ! -d "$SDK_DIR/.git" ] || [ "$(git -C "$SDK_DIR" rev-parse HEAD 2>/dev/null || true)" != "$SDK_SHA" ]; then
     rm -rf "$SDK_DIR"
     mkdir -p "$(dirname "$SDK_DIR")"
     git init "$SDK_DIR"
-    git -C "$SDK_DIR" remote add origin "$SDK_URL"
+    # Fetch the exact commit pinned in fm1-base's tools/toolchain.lock from
+    # the public mirror. Gitee's annotated-tag endpoint is intermittently
+    # unavailable in hosted CI; the commit SHA, tree and three SDK binary
+    # SHA-256 checks remain the integrity boundary.
+    git -C "$SDK_DIR" remote add origin https://github.com/msr002/fw-AC79_AIoT_SDK.git
     git -C "$SDK_DIR" config remote.origin.promisor true
     git -C "$SDK_DIR" config remote.origin.partialclonefilter blob:none
-    git -C "$SDK_DIR" fetch --depth 1 origin "refs/tags/$SDK_TAG:refs/tags/$SDK_TAG"
-    # Gitee can time out while serving the large commit pack in hosted CI.
-    # First fetch the official release tag above, then use a public mirror that
-    # contains the identical locked commit SHA/tree. Keep the blob filter so
-    # only the three sparse-checkout files are downloaded; build.py verifies
-    # their independent SHA-256 pins before packaging.
-    git -C "$SDK_DIR" remote set-url origin https://github.com/msr002/fw-AC79_AIoT_SDK.git
     git -C "$SDK_DIR" fetch --depth 1 --filter=blob:none origin "$SDK_SHA"
     git -C "$SDK_DIR" sparse-checkout set --no-cone $SDK_PATHS
     git -C "$SDK_DIR" checkout --detach "$SDK_SHA"
