@@ -33,8 +33,11 @@ assert.ok(L.syncAssembler instanceof Sync.SnapshotAssembler);
 function receive(message) {
   return input.onmidimessage({ data: new Uint8Array([message.status, message.cc, message.value]) });
 }
+L.learnTarget = 'test-learn-target';
 const snapshotEvents = Sync.encodeSnapshot(state, 100, 15).map(receive);
 assert.equal(snapshotEvents[snapshotEvents.length - 1].type, 'state-sync');
+assert.equal(L.learnTarget, 'test-learn-target', 'StateSync frames bypass MIDI-learn capture');
+L.learnTarget = null;
 assert.equal(L.stateSync.status, 'synced');
 assert.equal(L.stateSync.generation, 100);
 assert.ok(Math.abs(L.stateSync.state.cutoffHz - state.cutoffHz) < 200);
