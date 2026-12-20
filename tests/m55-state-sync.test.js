@@ -38,8 +38,11 @@ assert.equal(result.status, 'accepted');
 assert.equal(result.generation, 0x1234);
 close(result.state.cutoffHz, state.cutoffHz);
 
-const staleWire = S.encodeSnapshot(state, 0x1234, 15);
-staleWire.forEach((m,i)=>{ result = rx.push(m, 200+i); });
+const duplicateWire = S.encodeSnapshot(state, 0x1234, 15);
+duplicateWire.forEach((m,i)=>{ result = rx.push(m, 200+i); });
+assert.equal(result.status, 'duplicate');
+const staleWire = S.encodeSnapshot(state, 0x1233, 15);
+staleWire.forEach((m,i)=>{ result = rx.push(m, 400+i); });
 assert.equal(result.status, 'stale');
 
 const wrap = new S.SnapshotAssembler({channel:15,generation:0x3fff});
