@@ -541,11 +541,17 @@ static void test_patch_sanitization_preserves_ui_ranges(void) {
     assert(fabsf(e.current_patch.master_gain-1.5f)<0.0001f);
     assert(fabsf(e.current_patch.vca_base_gain-2.0f)<0.0001f);
     assert(fabsf(e.current_patch.lfo_rate_hz-0.01f)<0.0001f);
+    /* Verify the effective oscillator rate, not only patch readback. */
+    assert(fabsf(e.lfo_phase-(0.01f/48000.0f))<1.0e-8f);
     /* Also verify the upper end after a second queued patch snapshot. */
     p=e.current_patch;
     p.lfo_rate_hz=30.0f;
     assert(m55_engine_try_set_patch(&e,&p));
-    render(&e,1);
+    {
+        const float phase_before=e.lfo_phase;
+        render(&e,1);
+        assert(fabsf((e.lfo_phase-phase_before)-(30.0f/48000.0f))<1.0e-7f);
+    }
     assert(fabsf(e.current_patch.lfo_rate_hz-30.0f)<0.0001f);
     assert(fabsf(e.current_patch.lfo_pitch-2.0f)<0.0001f);
     assert(fabsf(e.current_patch.lfo_amp-2.0f)<0.0001f);
