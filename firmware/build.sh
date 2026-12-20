@@ -39,7 +39,10 @@ if [ "$IS_HOST" -eq 0 ]; then
     git -C "$SDK_DIR" config remote.origin.promisor true
     git -C "$SDK_DIR" config remote.origin.partialclonefilter blob:none
     git -C "$SDK_DIR" fetch --depth 1 origin "refs/tags/$SDK_TAG:refs/tags/$SDK_TAG"
-    git -C "$SDK_DIR" fetch --depth 1 origin "$SDK_SHA"
+    # Gitee can time out on the large commit pack in hosted CI. A public
+    # GitHub mirror contains this exact commit SHA and tree; fetch by SHA
+    # there, while retaining the official Gitee tag and downstream file hashes.
+    git -C "$SDK_DIR" fetch --depth 1 https://github.com/msr002/fw-AC79_AIoT_SDK.git "$SDK_SHA"
     git -C "$SDK_DIR" sparse-checkout set --no-cone $SDK_PATHS
     git -C "$SDK_DIR" checkout --detach "$SDK_SHA"
   fi
