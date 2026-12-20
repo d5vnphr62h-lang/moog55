@@ -20,6 +20,7 @@
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
   let applyingRemoteState = false;
+  let pendingStateSync = false;
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
 
@@ -46,10 +47,12 @@
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
     const sync = FM1LINK.state.stateSync;
-    if (!applyingRemoteState && FM1LINK.state.cfg.profile === 'remotefm1' &&
-        sync.generation != null && (sync.status === 'synced' || sync.status === 'acknowledged')) {
-      const generation = FM1LINK.nextStateGeneration();
-      if (generation != null) FM1LINK.sendStateSnapshot(stateForSync(), generation);
+    if (!applyingRemoteState && FM1LINK.state.cfg.profile === 'remotefm1' && sync.generation != null) {
+      if (sync.status === 'sending') pendingStateSync = true;
+      else if (sync.status === 'synced' || sync.status === 'acknowledged') {
+        const generation = FM1LINK.nextStateGeneration();
+        if (generation != null) FM1LINK.sendStateSnapshot(stateForSync(), generation);
+      }
     }
   }
   function loadPatch(i) {
@@ -427,8 +430,14 @@
   FM1LINK.state.onStateSync = (ev) => {
     if (!ev) return;
     if (ev.type === 'state-sync') {
-      applyRemoteState(ev.state);
+      if (pendingStateSync) {
+        pendingStateSync = false;
+        commit();
+      } else applyRemoteState(ev.state);
       flash('FM1 STATE SYNC · GEN ' + ev.generation, 1100);
+    } else if (ev.type === 'state-ack' && pendingStateSync) {
+      pendingStateSync = false;
+      commit();
     } else if (ev.type === 'state-generation') {
       flash('FM1 STATE CHANGED · GEN ' + ev.generation, 1100);
     }
