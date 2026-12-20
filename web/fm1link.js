@@ -300,10 +300,15 @@ const FM1LINK = (() => {
     if (!STATE_SYNC || L.cfg.profile !== 'remotefm1') return false;
     const current = L.stateSync.generation;
     if (current == null || !STATE_SYNC.isNewerGeneration(generation, current)) return false;
+    const values = STATE_SYNC.encodeParameters(state);
+    if (L.stateSync.state) {
+      const previous = STATE_SYNC.encodeParameters(L.stateSync.state);
+      if (values.every((value, index) => value === previous[index])) return true;
+    }
     const outputId = String(L.cfg.outputId || '');
     if (!outputId || !(L.outs || []).some(o => o.id === outputId && o.state !== 'disconnected')) return false;
     const messages = STATE_SYNC.encodeSnapshot(state, generation, 16);
-    L.stateSync = Object.assign({}, L.stateSync, { generation, status: 'sending', outputId });
+    L.stateSync = Object.assign({}, L.stateSync, { generation, state: STATE_SYNC.decodeParameters(values), status: 'sending', outputId });
     let sent = 0;
     for (const message of messages)
       sent += send(bytesFor('cc', 16, message.cc, message.value), false, outputId, true);
@@ -316,6 +321,10 @@ const FM1LINK = (() => {
     if (L.log.length > 14) L.log.shift();
     L.onChange();
     return true;
+  }
+
+  function nextStateGeneration() {
+    return STATE_SYNC && L.stateSync.generation != null ? STATE_SYNC.nextGeneration(L.stateSync.generation) : null;
   }
 
   function setProfile(profile) {
@@ -336,6 +345,6 @@ const FM1LINK = (() => {
   }
   function learn(target) { L.learnTarget = target == null ? null : canonicalTarget(target); L.onChange(); return target == null || !!L.learnTarget; }
   function clearLearned() { L.cfg.learned = []; save(); L.onChange(); }
-  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort, requestState, sendStateSnapshot, setProfile };
+  return { decode, handle, connect, refreshPorts, selectInput, selectOutput, state: L, save, BUTTONS, ENC_NAMES, DEFAULT_CFG, validEncoderOrder, learn, learnFrom, addLearned, clearLearned, send, noteOn, noteOff, cc, allNotesOff, sendKeyLed, bytesFor, escapeHTML, platformInfo, midiEnvironment, chooseDefaultPort, requestState, sendStateSnapshot, nextStateGeneration, setProfile };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
