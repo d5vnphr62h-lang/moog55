@@ -183,8 +183,8 @@ const M55 = (() => {
     p.name = String(s.name || 'PATCH').slice(0, 15);
     p.poly = !!s.poly;
     p.octave = Math.round(clampF(+s.octave, -4, 4, 0));
-    p.master = clampF(+s.master, 0, 1, 0);
-    p.lfoHz = clampF(+s.lfoHz, 0.05, 40, 4);
+    p.master = clampF(+s.master, 0, 2, 0);
+    p.lfoHz = clampF(+s.lfoHz, 0.01, 30, 4);
     p.noise = (s.noise === 0 || s.noise === 1) ? s.noise : NOISE.WHITE;
     p.attack = clampF(+s.attack, 0.0005, 10, 0.01);
     p.decay = clampF(+s.decay, 0.001, 10, 0.2);
@@ -197,11 +197,11 @@ const M55 = (() => {
     p.cutoff = clampF(+s.cutoff, 20, 18000, 1000);
     p.res = clampF(+s.res, 0, 0.96, 0);
     p.vcaExp = !!s.vcaExp;
-    p.vcaGain = clampF(+s.vcaGain, 0, 1, 0);
+    p.vcaGain = clampF(+s.vcaGain, 0, 2, 0);
     p.lfoWave = Math.round(clampF(+s.lfoWave, 0, 3, 0));   /* 0 sine 1 tri 2 saw 3 square */
-    p.lfoPitch = clampF(+s.lfoPitch, 0, 1, 0);              /* PMD: 1.0 = +-0.5 octave */
-    p.lfoAmp = clampF(+s.lfoAmp, 0, 1, 0);                  /* AMD: 1.0 = full tremolo */
-    p.glide = clampF(+s.glide, 0, 2, 0);                    /* portamento time in s (0 = off) */
+    p.lfoPitch = clampF(+s.lfoPitch, 0, 2, 0);              /* PMD: 1.0 = +-0.5 octave */
+    p.lfoAmp = clampF(+s.lfoAmp, 0, 2, 0);                  /* AMD: 1.0 = full tremolo */
+    p.glide = clampF(+s.glide, 0, 5, 0);                    /* portamento time in s (0 = off) */
     p.noiseMix = clampF(+s.noiseMix, 0, 2, 0);              /* noise level into the mixer */
     p.mix = [];
     p.wave = []; p.baseHz = []; p.fine = []; p.pw = []; p.fmIndex = [];
@@ -211,8 +211,8 @@ const M55 = (() => {
       p.baseHz[i] = clampF(s.baseHz && +s.baseHz[i], 1, 10000, 440);
       p.fine[i] = clampF(s.fine && +s.fine[i], -100, 100, 0);
       p.pw[i] = clampF(s.pw && +s.pw[i], 0.05, 0.95, 0.5);
-      p.fmIndex[i] = clampF(s.fmIndex && +s.fmIndex[i], 0, 1, 0);
-      p.mix[i] = clampF(s.mix && s.mix[i] !== undefined ? +s.mix[i] : 1, 0, 1, 1);
+      p.fmIndex[i] = clampF(s.fmIndex && +s.fmIndex[i], 0, 16, 0);
+      p.mix[i] = clampF(s.mix && s.mix[i] !== undefined ? +s.mix[i] : 1, 0, 2, 1);
     }
     p.cables = [];
     for (const c of (s.cables || []).slice(0, MAX_CABLES)) {
@@ -376,7 +376,7 @@ const M55 = (() => {
           }
           lfoMod += clampF(src, -1.25, 1.25, 0) * clampF(c.amount, -1, 1, 0) * 4;
         }
-        const lfoHz = clampF(p.lfoHz + lfoMod, 0.05, 40, 4);
+        const lfoHz = clampF(p.lfoHz + lfoMod, 0.01, 30, 4);
         this.lfoPhase = wrap(this.lfoPhase + lfoHz * dt);
         const lfo = lfoShape(this.lfoPhase, p.lfoWave);
         this.lfoPrev = lfo;
