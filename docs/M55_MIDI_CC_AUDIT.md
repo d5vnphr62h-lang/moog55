@@ -30,6 +30,12 @@ Firmware StateSync parameter mapping is CC40 cutoff, CC41 resonance, CC42 VCA ga
 - StateSync v1 intercepts channel-15 CC55–58 and, while a snapshot is active, CC40–54. The protocol handler runs before learned-control decoding so snapshot traffic cannot be captured as a learned knob.
 - No explicit CC60–122 consumer or emitter was found in the inspected firmware app or FM1LINK decoder.
 
+### Source files checked
+
+The source-level scan covered `firmware/app/app.c`, `firmware/app/app.h`, `firmware/app/fm1.toml`, `firmware/app/patch_state.h`, `web/fm1link.js`, `web/m55-state-sync.js`, `web/transport.js`, `web/model.js`, `web/ui.js` and `web/lcd.js`. No CC60–122 consumer/emitter was found in those paths. The DSP engine modules do not implement MIDI transport or CC dispatch.
+
+This still cannot prove external DAW templates, user-learned mappings or physical FM-1 firmware behavior are collision-free. The custom-profile gate and explicit channel scope remain mandatory.
+
 ## 3. Provisional v2 reservation
 
 CC60–122 are only **provisionally available** for chunk framing on the explicit RemoteFM1/M55 custom profile:
