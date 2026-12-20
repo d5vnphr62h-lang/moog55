@@ -153,6 +153,17 @@ wait 30
 expect vcf_cutoff 20
 expect midi_generation 100
 
+# Once the rejected transaction's fragment quarantine expires, legacy CC remains compatible.
+# A legacy parameter update advances the generation and emits a three-CC notification.
+wait 520
+out
+midi USB BF 28 40
+wait 30
+expect midi_generation 101
+expect_out USB BE 38 00
+expect_out USB BE 39 65
+expect_out USB BE 3A 02
+
 # Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
 key 7 down 100
 wait 40
