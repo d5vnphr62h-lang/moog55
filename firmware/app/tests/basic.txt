@@ -858,7 +858,7 @@ expect preset 15
 
 # USB host playback is exclusive: the FM-1 DSP must not double the host's audio.
 # The workflow provides a silent WAV fixture in the simulator output directory.
-usb_play out:host-silence.wav
+usb_play host-silence.wav
 wait 5
 peakreset
 key 7 down 100
