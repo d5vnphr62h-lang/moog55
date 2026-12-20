@@ -1321,8 +1321,9 @@ static void midi_release_source(uint8_t source)
 static void midi_release_source_range(uint8_t first_source, uint8_t count)
 {
     uint8_t i;
-    /* A transport loss invalidates any partially received state transaction. */
-    memset(midi_sync_rx, 0, sizeof midi_sync_rx);
+    /* A transport loss invalidates only that source's partial transaction. */
+    if (count == 16u && first_source < 64u)
+        memset(&midi_sync_rx[first_source >> 4], 0, sizeof midi_sync_rx[0]);
     for (i = 0; i < count; ++i)
         midi_release_source((uint8_t)(first_source + i));
 }
@@ -1445,6 +1446,13 @@ static uint8_t midi_state_quantize(float value, float minimum, float maximum)
     return (uint8_t)(normalized * 127.0f + 0.5f);
 }
 
+static void midi_state_send_ack(void)
+{
+    midi_state_send_cc(MIDI_SYNC_CC_GEN_MSB, (uint8_t)(midi_state_generation >> 7));
+    midi_state_send_cc(MIDI_SYNC_CC_GEN_LSB, (uint8_t)(midi_state_generation & 0x7Fu));
+    midi_state_send_cc(MIDI_SYNC_CC_COMMIT, 2u);
+}
+
 static void midi_state_send_snapshot(void)
 {
     uint8_t values[15];
@@ -1490,6 +1498,9 @@ static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
         if (value == 1u) {
             rx->active = 1u;
             rx->started_ms = now;
+        } else {
+            rx->discard_active = 1u;
+            rx->discard_until_ms = now + MIDI_SYNC_TIMEOUT_MS;
         }
         return;
     }
@@ -1531,6 +1542,7 @@ static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
         midi_sync_applying = 0u;
         midi_state_generation = generation;
         memset(rx, 0, sizeof *rx);
+        midi_state_send_ack();
         redraw = 1u;
     }
 }
