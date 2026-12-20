@@ -20,6 +20,7 @@
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
   let applyingRemoteState = false;
+  let applyingRemotePanelEvent = false;
   let pendingStateSync = false;
   const keyDown = new Map();                      /* pointerId|'kb:x'|'midi:n' -> {sent, phys} */
   const flash = (m, ms) => { S.msg = m; S.msgUntil = performance.now() + (ms || 1400); };
@@ -47,7 +48,7 @@
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
     const sync = FM1LINK.state.stateSync;
-    if (!applyingRemoteState && FM1LINK.state.cfg.profile === 'remotefm1' && sync.generation != null) {
+    if (!applyingRemoteState && !applyingRemotePanelEvent && FM1LINK.state.cfg.profile === 'remotefm1' && sync.generation != null) {
       if (sync.status === 'sending') pendingStateSync = true;
       else if (sync.status === 'synced' || sync.status === 'acknowledged') {
         const generation = FM1LINK.nextStateGeneration();
@@ -444,6 +445,8 @@
     drawMon();
   };
   FM1LINK.state.onEvent = (ev) => {
+    applyingRemotePanelEvent = true;
+    try {
     if (!ev) return;
     if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
     if (ev.type === 'btn') { if (!ev.on) return; if (ev.name === 'OCT-') setOct(-1); else if (ev.name === 'OCT+') setOct(1); else if (BTN_FN[ev.name]) pressFn(BTN_FN[ev.name]); return; }
@@ -457,6 +460,7 @@
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
+    } finally { applyingRemotePanelEvent = false; }
   };
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');
