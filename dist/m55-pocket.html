@@ -1493,25 +1493,32 @@ const M55 = (() => {
           }
           if (p.glide > 0) v.pitch += (v.note - v.pitch) * (1 - Math.exp(-dt * 4 / p.glide)); else v.pitch = v.note;
           const pm = lfo * p.lfoPitch * 0.5;
-          const cvs = [cv0 + pm, cv1 + pm, cv2 + pm], fms = [fm0, fm1, fm2], pws = [pw0, pw1, pw2];
-          let sum = 0;
-          const steps = [0, 0, 0];
-          for (let o = 0; o < 3; o++) {
-            let fr = noteToFreq(v.pitch + this.bend, p.octave, p.fine[o], cvs[o], p.baseHz[o]);
-            fr = clampF(fr + fms[o], 0.01, 0.45 * fs, 440);
-            steps[o] = fr / fs;
-          }
-          const masterWrap = [false, false, false];
-          for (let o = 0; o < 3; o++) {
-            if (o === 1 && syncVco2FromVco1 && masterWrap[0]) v.phase[1] = 0;
-            if (o === 2 && ((syncVco3FromVco1 && masterWrap[0]) || (syncVco3FromVco2 && masterWrap[1]))) v.phase[2] = 0;
-            const phaseBefore = v.phase[o], nextPhase = phaseBefore + steps[o];
-            masterWrap[o] = nextPhase >= 1;
-            const pulseWidth = clampF(p.pw[o] + pws[o], 0.05, 0.95, p.pw[o]);
-            const smp = oscillator(phaseBefore, steps[o], p.wave[o], pulseWidth);
-            v.prevOsc[o] = smp; v.phase[o] = wrap(nextPhase);
-          }
-          sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
+          /* Keep this per-sample oscillator path allocation-free: no temporary
+             arrays/iterators are created for phase steps or sync-wrap flags. */
+          const pitch = v.pitch + this.bend;
+          const step0 = clampF(noteToFreq(pitch, p.octave, p.fine[0], cv0 + pm, p.baseHz[0]) + fm0, 0.01, 0.45 * fs, 440) / fs;
+          const step1 = clampF(noteToFreq(pitch, p.octave, p.fine[1], cv1 + pm, p.baseHz[1]) + fm1, 0.01, 0.45 * fs, 440) / fs;
+          const step2 = clampF(noteToFreq(pitch, p.octave, p.fine[2], cv2 + pm, p.baseHz[2]) + fm2, 0.01, 0.45 * fs, 440) / fs;
+
+          const phase0 = v.phase[0], next0 = phase0 + step0, wrap0 = next0 >= 1;
+          const pulse0 = clampF(p.pw[0] + pw0, 0.05, 0.95, p.pw[0]);
+          v.prevOsc[0] = oscillator(phase0, step0, p.wave[0], pulse0);
+          v.phase[0] = wrap(next0);
+
+          const phase1 = syncVco2FromVco1 && wrap0 ? 0 : v.phase[1];
+          const next1 = phase1 + step1, wrap1 = next1 >= 1;
+          const pulse1 = clampF(p.pw[1] + pw1, 0.05, 0.95, p.pw[1]);
+          v.prevOsc[1] = oscillator(phase1, step1, p.wave[1], pulse1);
+          v.phase[1] = wrap(next1);
+
+          const syncVco3 = (syncVco3FromVco1 && wrap0) || (syncVco3FromVco2 && wrap1);
+          const phase2 = syncVco3 ? 0 : v.phase[2];
+          const next2 = phase2 + step2;
+          const pulse2 = clampF(p.pw[2] + pw2, 0.05, 0.95, p.pw[2]);
+          v.prevOsc[2] = oscillator(phase2, step2, p.wave[2], pulse2);
+          v.phase[2] = wrap(next2);
+
+          const sum = mixer984(v.prevOsc[0] * p.mix[0], v.prevOsc[1] * p.mix[1], v.prevOsc[2] * p.mix[2], noise * p.noiseMix) / 3;
           const cutoff = clampF(p.cutoff * Math.pow(2, clampF(cutMod, -8, 8, 0)), 20, 18000, 1000);
           const filtered = this.ladder(v, sum, cutoff, p.res);
           let gain = vca902(p.vcaGain, dual911 ? egB : env, v.vel, gainMod, p.vcaExp);
