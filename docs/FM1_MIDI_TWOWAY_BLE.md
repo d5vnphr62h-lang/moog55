@@ -183,7 +183,7 @@ The custom M55 firmware's initial incoming control map is intentionally separate
 | MIDI channel | Message | Meaning |
 |---|---|---|
 | 1–14 | Note On/Off | Musical note input, with per-transport/channel ownership |
-| 15 | Any | Reserved for outgoing M55 panel events; ignored on firmware input to block panel-message echo |
+| 15 | Incoming MIDI | Ignored by firmware to block panel-message echo; firmware → host uses this channel for panel feedback and StateSync responses |
 | 16 | CC40–54 | Legacy absolute M55 patch parameters and v1 snapshot payload |
 | 16 | CC55–59 | StateSync v1 BEGIN / generation / COMMIT / current-state request |
 | 15 | CC55–58 | Firmware → host StateSync v1 snapshot and generation ACK feedback |
@@ -195,7 +195,7 @@ Channel 16 CC40–54 map (7-bit value 0–127, normalized to 0–1). This range 
 | 40 | VCF cutoff | 20–18,000 Hz, quadratic response |
 | 41 | VCF resonance | 0–0.96, linear |
 | 42 | VCA base gain | 0–2, linear |
-| 43 | LFO rate | 0.05–30 Hz, quadratic response |
+| 43 | LFO rate | 0.01–30 Hz, quadratic response |
 | 44–46 | VCO 1–3 base frequency | 20–2,000 Hz, quadratic response |
 | 47 | Patch master gain | 0–1.5, linear |
 | 48–50 | VCO 1–3 pulse width | 0.05–0.95, linear |
