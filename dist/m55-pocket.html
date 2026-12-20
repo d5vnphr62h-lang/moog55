@@ -1660,7 +1660,7 @@ const M55MODEL = (() => {
     def(k + '.range', { label: 'RANGE', mod: m, kind: 'int', min: -2, max: 2, get: s => Math.round(Math.log2(s.patch.params.baseHz[n] / 440)), set: (s, v) => { s.patch.params.baseHz[n] = 440 * Math.pow(2, v); }, fmt: v => (v > 0 ? '+' : '') + v + ' OCT' });
     def(k + '.fine',  { label: 'FINE',  mod: m, min: -100, max: 100, step: 1, get: s => s.patch.params.fine[n], set: (s, v) => { s.patch.params.fine[n] = v; }, fmt: v => (v > 0 ? '+' : '') + Math.round(v) + 'c' });
     def(k + '.pw',    { label: 'PW',    mod: m, min: 0.05, max: 0.95, get: s => s.patch.params.pw[n], set: (s, v) => { s.patch.params.pw[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
-    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 8, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
+    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 8, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => fx(v, 2) });
     def(k + '.level', { label: 'LEVEL', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.mix[n], set: (s, v) => { s.patch.params.mix[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
   }
   def('noise.level', { label: 'NOISE', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.noiseMix, set: (s, v) => { s.patch.params.noiseMix = v; }, fmt: v => Math.round(v * 100) + '%' });
@@ -3513,7 +3513,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   window.M55START = startAudio;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) Promise.resolve().catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
 })();
