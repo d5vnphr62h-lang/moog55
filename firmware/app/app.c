@@ -7,6 +7,7 @@
 #include "user_patches.h"
 #include "touch.h"
 #include <string.h>
+#include <math.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
@@ -85,6 +86,26 @@ static uint8_t preset_index;
 static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
+
+/* StateSync v1 covers only the CC40-54 parameter subset. Keep one bounded
+ * transaction per physical input source so USB/BLE/TRS packets cannot mix. */
+typedef struct {
+    uint8_t active;
+    uint8_t generation_msb;
+    uint8_t generation_lsb;
+    uint8_t generation_mask;
+    uint16_t parameter_mask;
+    uint8_t values[15];
+    uint32_t started_ms;
+} midi_sync_rx_t;
+static midi_sync_rx_t midi_sync_rx[4];
+static uint16_t midi_state_generation;
+static uint8_t midi_sync_applying;
+
+static void midi_state_generation_advance(void)
+{
+    midi_state_generation = (uint16_t)((midi_state_generation + 1u) & 0x3FFFu);
+}
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
@@ -425,6 +446,7 @@ static void commit_ui_patch(const m55_patch_t *candidate)
     ui_patch = *candidate;
     if (preset_index == M55_INIT_PATCH_INDEX)
         base_patch = ui_patch;
+    midi_state_generation_advance();
     patch_pending = 1u;
     flush_patch_update();
 }
@@ -1209,6 +1231,7 @@ static void select_preset(int index, int initial)
         return;
     }
     preset_index = (uint8_t)index;
+    if (!initial) midi_state_generation_advance();
     ui_patch = p;
     ui_aux = aux;
     edit_page = PAGE_VCO1;
@@ -1296,6 +1319,8 @@ static void midi_release_source(uint8_t source)
 static void midi_release_source_range(uint8_t first_source, uint8_t count)
 {
     uint8_t i;
+    /* A transport loss invalidates any partially received state transaction. */
+    memset(midi_sync_rx, 0, sizeof midi_sync_rx);
     for (i = 0; i < count; ++i)
         midi_release_source((uint8_t)(first_source + i));
 }
@@ -1385,9 +1410,116 @@ static void midi_apply_control_cc(uint8_t cc, uint8_t value)
     default: return; /* Unknown or unsupported CCs are intentionally ignored. */
     }
     if (!changed) return;
+    if (!midi_sync_applying) midi_state_generation_advance();
     if (preset_index == M55_INIT_PATCH_INDEX) base_patch = ui_patch;
     patch_pending = 1u; /* one bounded patch snapshot per input frame */
     redraw = 1u;
+}
+
+#define MIDI_SYNC_CC_BEGIN 55u
+#define MIDI_SYNC_CC_GEN_MSB 56u
+#define MIDI_SYNC_CC_GEN_LSB 57u
+#define MIDI_SYNC_CC_COMMIT 58u
+#define MIDI_SYNC_CC_REQUEST 59u
+#define MIDI_SYNC_TIMEOUT_MS 500u
+
+static int midi_state_generation_is_newer(uint16_t candidate, uint16_t current)
+{
+    const uint16_t delta = (uint16_t)((candidate - current) & 0x3FFFu);
+    return delta > 0u && delta < 0x2000u;
+}
+
+static void midi_state_send_cc(uint8_t cc, uint8_t value)
+{
+    const uint32_t packet = 0x0Bu | (0xBEu << 8)
+        | ((uint32_t)cc << 16) | ((uint32_t)(value & 0x7Fu) << 24);
+    /* State feedback uses channel 15, distinct from channel-16 inbound CCs. */
+    plat_midi_send(packet, TO_USB | TO_BLE);
+}
+
+static uint8_t midi_state_quantize(float value, float minimum, float maximum)
+{
+    float normalized = fclamp((value - minimum) / (maximum - minimum), 0.0f, 1.0f);
+    return (uint8_t)(normalized * 127.0f + 0.5f);
+}
+
+static void midi_state_send_snapshot(void)
+{
+    uint8_t values[15];
+    uint8_t i;
+    values[0] = (uint8_t)(sqrtf(fclamp((ui_patch.vcf_cutoff_hz - 20.0f) / 17980.0f, 0.0f, 1.0f)) * 127.0f + 0.5f);
+    values[1] = midi_state_quantize(ui_patch.vcf_resonance, 0.0f, 0.96f);
+    values[2] = midi_state_quantize(ui_patch.vca_base_gain, 0.0f, 2.0f);
+    values[3] = (uint8_t)(sqrtf(fclamp((ui_patch.lfo_rate_hz - 0.01f) / 29.99f, 0.0f, 1.0f)) * 127.0f + 0.5f);
+    for (i = 0; i < 3u; ++i)
+        values[4u + i] = (uint8_t)(sqrtf(fclamp((ui_patch.vco_base_hz[i] - 20.0f) / 1980.0f, 0.0f, 1.0f)) * 127.0f + 0.5f);
+    values[7] = midi_state_quantize(ui_patch.master_gain, 0.0f, 1.5f);
+    for (i = 0; i < 3u; ++i)
+        values[8u + i] = midi_state_quantize(ui_patch.vco_pw[i], 0.05f, 0.95f);
+    values[11] = midi_state_quantize(ui_patch.noise_mix, 0.0f, 2.0f);
+    for (i = 0; i < 3u; ++i)
+        values[12u + i] = midi_state_quantize(ui_patch.mix[i], 0.0f, 2.0f);
+
+    midi_state_send_cc(MIDI_SYNC_CC_BEGIN, 1u);
+    midi_state_send_cc(MIDI_SYNC_CC_GEN_MSB, (uint8_t)(midi_state_generation >> 7));
+    midi_state_send_cc(MIDI_SYNC_CC_GEN_LSB, (uint8_t)(midi_state_generation & 0x7Fu));
+    for (i = 0; i < 15u; ++i)
+        midi_state_send_cc((uint8_t)(40u + i), values[i]);
+    midi_state_send_cc(MIDI_SYNC_CC_COMMIT, 1u);
+}
+
+static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
+{
+    midi_sync_rx_t *rx;
+    uint32_t now;
+    uint16_t generation;
+    uint8_t i;
+    if (slot >= 4u) return;
+    rx = &midi_sync_rx[slot];
+    now = plat_ms();
+    if (rx->active && (uint32_t)(now - rx->started_ms) > MIDI_SYNC_TIMEOUT_MS)
+        memset(rx, 0, sizeof *rx);
+
+    if (cc == MIDI_SYNC_CC_BEGIN) {
+        memset(rx, 0, sizeof *rx);
+        if (value == 1u) {
+            rx->active = 1u;
+            rx->started_ms = now;
+        }
+        return;
+    }
+    if (!rx->active) return;
+
+    if (cc == MIDI_SYNC_CC_GEN_MSB) {
+        rx->generation_msb = value;
+        rx->generation_mask |= 1u;
+    } else if (cc == MIDI_SYNC_CC_GEN_LSB) {
+        rx->generation_lsb = value;
+        rx->generation_mask |= 2u;
+    } else if (cc >= 40u && cc <= 54u) {
+        const uint8_t index = (uint8_t)(cc - 40u);
+        rx->values[index] = value;
+        rx->parameter_mask |= (uint16_t)(1u << index);
+    } else if (cc == MIDI_SYNC_CC_COMMIT) {
+        if (value != 1u || rx->generation_mask != 3u || rx->parameter_mask != 0x7FFFu) {
+            memset(rx, 0, sizeof *rx);
+            return;
+        }
+        generation = (uint16_t)(((uint16_t)rx->generation_msb << 7) | rx->generation_lsb);
+        if (!midi_state_generation_is_newer(generation, midi_state_generation)) {
+            memset(rx, 0, sizeof *rx);
+            /* A stale host snapshot is answered with the current authoritative state. */
+            midi_state_send_snapshot();
+            return;
+        }
+        midi_sync_applying = 1u;
+        for (i = 0; i < 15u; ++i)
+            midi_apply_control_cc((uint8_t)(40u + i), rx->values[i]);
+        midi_sync_applying = 0u;
+        midi_state_generation = generation;
+        memset(rx, 0, sizeof *rx);
+        redraw = 1u;
+    }
 }
 
 static void midi_input(void)
@@ -1415,7 +1547,15 @@ static void midi_input(void)
                      * still owned by another USB/BLE/TRS input. */
                     midi_release_source(source);
                 } else if (channel == 15u) {
-                    midi_apply_control_cc(data1, data2);
+                    const uint8_t sync_slot = (uint8_t)(base >> 4);
+                    if (data1 == MIDI_SYNC_CC_REQUEST && data2 == 1u)
+                        midi_state_send_snapshot();
+                    else if (data1 == MIDI_SYNC_CC_BEGIN ||
+                             (sync_slot < 4u && midi_sync_rx[sync_slot].active &&
+                              (data1 <= MIDI_SYNC_CC_COMMIT)))
+                        midi_state_sync_cc(sync_slot, data1, data2);
+                    else if (data1 >= 40u && data1 <= 54u)
+                        midi_apply_control_cc(data1, data2);
                 }
                 continue;
             }
@@ -1466,6 +1606,9 @@ static void change_octave(int delta)
 
 void app_init(void)
 {
+    midi_state_generation = 0u;
+    memset(midi_sync_rx, 0, sizeof midi_sync_rx);
+    midi_sync_applying = 0u;
     memset(note_owners, 0, sizeof note_owners);
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
@@ -1999,6 +2142,8 @@ int app_expect(const char *what, int *got)
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
         *got = preset_index;
+    else if (!strcmp(what, "midi_generation"))
+        *got = midi_state_generation;
     else if (!strcmp(what, "octave"))
         *got = octave_shift;
     else if (!strcmp(what, "owners"))
