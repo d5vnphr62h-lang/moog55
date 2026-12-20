@@ -13,7 +13,8 @@
  * Four independent A/B pairs occupy the checked 0x97000..0x9EFFF user-data window. */
 enum {
     OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE,
-    OBJ_USER_PATCH0, OBJ_USER_PATCH1, OBJ_USER_PATCH2, OBJ_USER_PATCH3,
+    OBJ_USER_PATCH0, OBJ_USER_PATCH1, OBJ_USER_PATCH2,
+    OBJ_USER_PATCH3, /* Reserved legacy storage; not exposed as a fourth user preset. */
     OBJ_NOBJ
 };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0x97000u, 0x99000u, 0x9B000u, 0x9D000u}
