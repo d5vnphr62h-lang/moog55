@@ -530,7 +530,7 @@ static void test_patch_sanitization_preserves_ui_ranges(void) {
     m55_patch_t p=e.current_patch;
     p.master_gain=1.5f;
     p.vca_base_gain=2.0f;
-    p.lfo_rate_hz=30.0f;
+    p.lfo_rate_hz=0.01f;
     p.lfo_pitch=2.0f;
     p.lfo_amp=2.0f;
     p.glide_s=5.0f;
@@ -540,6 +540,12 @@ static void test_patch_sanitization_preserves_ui_ranges(void) {
     render(&e,1);
     assert(fabsf(e.current_patch.master_gain-1.5f)<0.0001f);
     assert(fabsf(e.current_patch.vca_base_gain-2.0f)<0.0001f);
+    assert(fabsf(e.current_patch.lfo_rate_hz-0.01f)<0.0001f);
+    /* Also verify the upper end after a second queued patch snapshot. */
+    p=e.current_patch;
+    p.lfo_rate_hz=30.0f;
+    assert(m55_engine_try_set_patch(&e,&p));
+    render(&e,1);
     assert(fabsf(e.current_patch.lfo_rate_hz-30.0f)<0.0001f);
     assert(fabsf(e.current_patch.lfo_pitch-2.0f)<0.0001f);
     assert(fabsf(e.current_patch.lfo_amp-2.0f)<0.0001f);
