@@ -627,6 +627,8 @@ static void test_stereo_render_mono_mode_is_centered(void)
         assert(fabsf(left[i] - right[i]) < 1.0e-7f);
 }
 int main(void) {
+    test_panic_discards_pending_note_ons();
+    test_patch_sanitization_preserves_ui_ranges();
     test_native_dual_911_engine();
     test_pitch_and_validation();
     test_note_off_during_attack();
