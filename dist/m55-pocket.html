@@ -3313,6 +3313,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
         c.keyLedMirror = false;
         refreshHeldKeyLeds(null, c.keyLedChannel, false);
       }
+      if (next === 'stock') pendingStateSync = false;
       FM1LINK.setProfile(next); drawMon();
     };
     $('#mon-led').onclick = () => {
