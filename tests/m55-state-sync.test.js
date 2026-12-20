@@ -65,4 +65,9 @@ assert.equal(S.isNewerGeneration(0,0x3fff),true);
 assert.equal(S.isNewerGeneration(7,7),false);
 assert.equal(S.isNewerGeneration(0x2000,0),false);
 assert.equal(S.nextGeneration(0x3fff),0);
+
+const ack = new S.GenerationAckAssembler({channel:15});
+assert.equal(ack.push({status:0xBE,cc:56,value:0}).status,'staging');
+assert.equal(ack.push({status:0xBE,cc:57,value:100}).status,'staging');
+assert.deepEqual(ack.push({status:0xBE,cc:58,value:2}),{status:'acknowledged',generation:100});
 console.log('M55 StateSync v1 tests passed');
