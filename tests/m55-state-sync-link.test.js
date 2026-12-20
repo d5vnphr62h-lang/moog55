@@ -62,6 +62,13 @@ assert.equal(L.stateSync.status, 'synced', 'equal-generation response is accepte
 assert.equal(L.stateSync.generation, 102);
 assert.ok(Math.abs(L.stateSync.state.cutoffHz - changedState.cutoffHz) < 200);
 
+const beforeManualSync = sent.length;
+assert.equal(FM1LINK.requestState(true), true);
+assert.equal(sent.length, beforeManualSync + 1);
+assert.deepEqual(sent[beforeManualSync], [0xBF, Sync.CC_REQUEST, 1]);
+Sync.encodeSnapshot(changedState, 102, 15).forEach(receive);
+assert.equal(L.stateSync.status, 'synced');
+
 input.state = 'disconnected';
 FM1LINK.refreshPorts();
 assert.equal(L.stateSync.status, 'disconnected');
