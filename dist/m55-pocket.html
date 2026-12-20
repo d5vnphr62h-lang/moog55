@@ -719,8 +719,8 @@ const M55 = (() => {
     p.name = String(s.name || 'PATCH').slice(0, 15);
     p.poly = !!s.poly;
     p.octave = Math.round(clampF(+s.octave, -4, 4, 0));
-    p.master = clampF(+s.master, 0, 1, 0);
-    p.lfoHz = clampF(+s.lfoHz, 0.05, 40, 4);
+    p.master = clampF(+s.master, 0, 2, 0);
+    p.lfoHz = clampF(+s.lfoHz, 0.01, 30, 4);
     p.noise = (s.noise === 0 || s.noise === 1) ? s.noise : NOISE.WHITE;
     p.attack = clampF(+s.attack, 0.0005, 10, 0.01);
     p.decay = clampF(+s.decay, 0.001, 10, 0.2);
@@ -733,11 +733,11 @@ const M55 = (() => {
     p.cutoff = clampF(+s.cutoff, 20, 18000, 1000);
     p.res = clampF(+s.res, 0, 0.96, 0);
     p.vcaExp = !!s.vcaExp;
-    p.vcaGain = clampF(+s.vcaGain, 0, 1, 0);
+    p.vcaGain = clampF(+s.vcaGain, 0, 2, 0);
     p.lfoWave = Math.round(clampF(+s.lfoWave, 0, 3, 0));   /* 0 sine 1 tri 2 saw 3 square */
-    p.lfoPitch = clampF(+s.lfoPitch, 0, 1, 0);              /* PMD: 1.0 = +-0.5 octave */
-    p.lfoAmp = clampF(+s.lfoAmp, 0, 1, 0);                  /* AMD: 1.0 = full tremolo */
-    p.glide = clampF(+s.glide, 0, 2, 0);                    /* portamento time in s (0 = off) */
+    p.lfoPitch = clampF(+s.lfoPitch, 0, 2, 0);              /* PMD: 1.0 = +-0.5 octave */
+    p.lfoAmp = clampF(+s.lfoAmp, 0, 2, 0);                  /* AMD: 1.0 = full tremolo */
+    p.glide = clampF(+s.glide, 0, 5, 0);                    /* portamento time in s (0 = off) */
     p.noiseMix = clampF(+s.noiseMix, 0, 2, 0);              /* noise level into the mixer */
     p.mix = [];
     p.wave = []; p.baseHz = []; p.fine = []; p.pw = []; p.fmIndex = [];
@@ -747,8 +747,8 @@ const M55 = (() => {
       p.baseHz[i] = clampF(s.baseHz && +s.baseHz[i], 1, 10000, 440);
       p.fine[i] = clampF(s.fine && +s.fine[i], -100, 100, 0);
       p.pw[i] = clampF(s.pw && +s.pw[i], 0.05, 0.95, 0.5);
-      p.fmIndex[i] = clampF(s.fmIndex && +s.fmIndex[i], 0, 1, 0);
-      p.mix[i] = clampF(s.mix && s.mix[i] !== undefined ? +s.mix[i] : 1, 0, 1, 1);
+      p.fmIndex[i] = clampF(s.fmIndex && +s.fmIndex[i], 0, 16, 0);
+      p.mix[i] = clampF(s.mix && s.mix[i] !== undefined ? +s.mix[i] : 1, 0, 2, 1);
     }
     p.cables = [];
     for (const c of (s.cables || []).slice(0, MAX_CABLES)) {
@@ -912,7 +912,7 @@ const M55 = (() => {
           }
           lfoMod += clampF(src, -1.25, 1.25, 0) * clampF(c.amount, -1, 1, 0) * 4;
         }
-        const lfoHz = clampF(p.lfoHz + lfoMod, 0.05, 40, 4);
+        const lfoHz = clampF(p.lfoHz + lfoMod, 0.01, 30, 4);
         this.lfoPhase = wrap(this.lfoPhase + lfoHz * dt);
         const lfo = lfoShape(this.lfoPhase, p.lfoWave);
         this.lfoPrev = lfo;
@@ -1244,8 +1244,8 @@ const M55 = (() => {
     p.name = String(s.name || 'PATCH').slice(0, 15);
     p.poly = !!s.poly;
     p.octave = Math.round(clampF(+s.octave, -4, 4, 0));
-    p.master = clampF(+s.master, 0, 1, 0);
-    p.lfoHz = clampF(+s.lfoHz, 0.05, 40, 4);
+    p.master = clampF(+s.master, 0, 2, 0);
+    p.lfoHz = clampF(+s.lfoHz, 0.01, 30, 4);
     p.noise = (s.noise === 0 || s.noise === 1) ? s.noise : NOISE.WHITE;
     p.attack = clampF(+s.attack, 0.0005, 10, 0.01);
     p.decay = clampF(+s.decay, 0.001, 10, 0.2);
@@ -1258,11 +1258,11 @@ const M55 = (() => {
     p.cutoff = clampF(+s.cutoff, 20, 18000, 1000);
     p.res = clampF(+s.res, 0, 0.96, 0);
     p.vcaExp = !!s.vcaExp;
-    p.vcaGain = clampF(+s.vcaGain, 0, 1, 0);
+    p.vcaGain = clampF(+s.vcaGain, 0, 2, 0);
     p.lfoWave = Math.round(clampF(+s.lfoWave, 0, 3, 0));   /* 0 sine 1 tri 2 saw 3 square */
-    p.lfoPitch = clampF(+s.lfoPitch, 0, 1, 0);              /* PMD: 1.0 = +-0.5 octave */
-    p.lfoAmp = clampF(+s.lfoAmp, 0, 1, 0);                  /* AMD: 1.0 = full tremolo */
-    p.glide = clampF(+s.glide, 0, 2, 0);                    /* portamento time in s (0 = off) */
+    p.lfoPitch = clampF(+s.lfoPitch, 0, 2, 0);              /* PMD: 1.0 = +-0.5 octave */
+    p.lfoAmp = clampF(+s.lfoAmp, 0, 2, 0);                  /* AMD: 1.0 = full tremolo */
+    p.glide = clampF(+s.glide, 0, 5, 0);                    /* portamento time in s (0 = off) */
     p.noiseMix = clampF(+s.noiseMix, 0, 2, 0);              /* noise level into the mixer */
     p.mix = [];
     p.wave = []; p.baseHz = []; p.fine = []; p.pw = []; p.fmIndex = [];
@@ -1272,8 +1272,8 @@ const M55 = (() => {
       p.baseHz[i] = clampF(s.baseHz && +s.baseHz[i], 1, 10000, 440);
       p.fine[i] = clampF(s.fine && +s.fine[i], -100, 100, 0);
       p.pw[i] = clampF(s.pw && +s.pw[i], 0.05, 0.95, 0.5);
-      p.fmIndex[i] = clampF(s.fmIndex && +s.fmIndex[i], 0, 1, 0);
-      p.mix[i] = clampF(s.mix && s.mix[i] !== undefined ? +s.mix[i] : 1, 0, 1, 1);
+      p.fmIndex[i] = clampF(s.fmIndex && +s.fmIndex[i], 0, 16, 0);
+      p.mix[i] = clampF(s.mix && s.mix[i] !== undefined ? +s.mix[i] : 1, 0, 2, 1);
     }
     p.cables = [];
     for (const c of (s.cables || []).slice(0, MAX_CABLES)) {
@@ -1437,7 +1437,7 @@ const M55 = (() => {
           }
           lfoMod += clampF(src, -1.25, 1.25, 0) * clampF(c.amount, -1, 1, 0) * 4;
         }
-        const lfoHz = clampF(p.lfoHz + lfoMod, 0.05, 40, 4);
+        const lfoHz = clampF(p.lfoHz + lfoMod, 0.01, 30, 4);
         this.lfoPhase = wrap(this.lfoPhase + lfoHz * dt);
         const lfo = lfoShape(this.lfoPhase, p.lfoWave);
         this.lfoPrev = lfo;
@@ -1660,8 +1660,8 @@ const M55MODEL = (() => {
     def(k + '.range', { label: 'RANGE', mod: m, kind: 'int', min: -2, max: 2, get: s => Math.round(Math.log2(s.patch.params.baseHz[n] / 440)), set: (s, v) => { s.patch.params.baseHz[n] = 440 * Math.pow(2, v); }, fmt: v => (v > 0 ? '+' : '') + v + ' OCT' });
     def(k + '.fine',  { label: 'FINE',  mod: m, min: -100, max: 100, step: 1, get: s => s.patch.params.fine[n], set: (s, v) => { s.patch.params.fine[n] = v; }, fmt: v => (v > 0 ? '+' : '') + Math.round(v) + 'c' });
     def(k + '.pw',    { label: 'PW',    mod: m, min: 0.05, max: 0.95, get: s => s.patch.params.pw[n], set: (s, v) => { s.patch.params.pw[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
-    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 1, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
-    def(k + '.level', { label: 'LEVEL', mod: 'MIX', min: 0, max: 1, get: s => s.patch.params.mix[n], set: (s, v) => { s.patch.params.mix[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
+    def(k + '.fm',    { label: 'FM IN', mod: m, min: 0, max: 8, get: s => s.patch.params.fmIndex[n], set: (s, v) => { s.patch.params.fmIndex[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
+    def(k + '.level', { label: 'LEVEL', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.mix[n], set: (s, v) => { s.patch.params.mix[n] = v; }, fmt: v => Math.round(v * 100) + '%' });
   }
   def('noise.level', { label: 'NOISE', mod: 'MIX', min: 0, max: 2, get: s => s.patch.params.noiseMix, set: (s, v) => { s.patch.params.noiseMix = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('noise.color', { label: 'COLOR', mod: 'NOISE', kind: 'enum', labels: ['WHITE', 'PINK'], min: 0, max: 1, get: s => s.patch.params.noise, set: (s, v) => { s.patch.params.noise = v; } });
@@ -1669,7 +1669,7 @@ const M55MODEL = (() => {
   def('vcf.res',    { label: 'RES',    mod: 'VCF', min: 0, max: 0.96, get: s => s.patch.params.res, set: (s, v) => { s.patch.params.res = v; }, fmt: v => Math.round(v / 0.96 * 100) + '%' });
   def('vcf.env',    { label: 'EG>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'EG.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'EG.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
   def('vcf.lfo',    { label: 'LFO>VCF', mod: 'VCF', min: -1, max: 1, get: s => cableGet(s.patch, 'LFO.OUT', 'VCF.CV'), set: (s, v) => cableSet(s.patch, 'LFO.OUT', 'VCF.CV', v, 'CV'), fmt: signed });
-  def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 1, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('vca.gain',   { label: 'LEVEL',  mod: 'VCA', min: 0, max: 2, get: s => s.patch.params.vcaGain, set: (s, v) => { s.patch.params.vcaGain = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('vca.curve',  { label: 'CURVE',  mod: 'VCA', kind: 'enum', labels: ['LIN', 'EXP'], min: 0, max: 1, get: s => s.patch.params.vcaExp ? 1 : 0, set: (s, v) => { s.patch.params.vcaExp = !!v; } });
   const legacyEg = p => ({ delay: 0, attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release });
   const readEg = (s, which, field) => {
@@ -1697,14 +1697,14 @@ const M55MODEL = (() => {
     def(prefix + '.release', { label: 'RELEASE', mod, kind: 'log', min: 0.001, max: 10, get: s => readEg(s, which, 'release'), set: (s, v) => writeEg(s, which, 'release', v), fmt: secs });
   }
   def('lfo.wave', { label: 'WAVE',  mod: 'LFO', kind: 'enum', labels: ['SIN', 'TRI', 'SAW', 'SQR'], min: 0, max: 3, get: s => s.patch.params.lfoWave, set: (s, v) => { s.patch.params.lfoWave = v; } });
-  def('lfo.rate', { label: 'RATE',  mod: 'LFO', kind: 'log', min: 0.05, max: 40, get: s => s.patch.params.lfoHz, set: (s, v) => { s.patch.params.lfoHz = v; }, fmt: v => fx(v, v < 10 ? 2 : 1) + 'Hz' });
-  def('lfo.pmd',  { label: 'PMD>VCO', mod: 'LFO', min: 0, max: 1, get: s => s.patch.params.lfoPitch, set: (s, v) => { s.patch.params.lfoPitch = v; }, fmt: v => Math.round(v * 100) + '%' });
-  def('lfo.amd',  { label: 'AMD>VCA', mod: 'LFO', min: 0, max: 1, get: s => s.patch.params.lfoAmp,   set: (s, v) => { s.patch.params.lfoAmp = v; },   fmt: v => Math.round(v * 100) + '%' });
+  def('lfo.rate', { label: 'RATE',  mod: 'LFO', kind: 'log', min: 0.01, max: 30, get: s => s.patch.params.lfoHz, set: (s, v) => { s.patch.params.lfoHz = v; }, fmt: v => fx(v, v < 10 ? 2 : 1) + 'Hz' });
+  def('lfo.pmd',  { label: 'PMD>VCO', mod: 'LFO', min: 0, max: 2, get: s => s.patch.params.lfoPitch, set: (s, v) => { s.patch.params.lfoPitch = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('lfo.amd',  { label: 'AMD>VCA', mod: 'LFO', min: 0, max: 2, get: s => s.patch.params.lfoAmp,   set: (s, v) => { s.patch.params.lfoAmp = v; },   fmt: v => Math.round(v * 100) + '%' });
   P['vca.lfo'] = Object.assign({}, P['lfo.amd'], { key: 'vca.lfo', label: 'LFO>VCA', mod: 'VCA' });
-  def('kbd.glide', { label: 'GLIDE', mod: 'KBD', min: 0, max: 2, get: s => s.patch.params.glide, set: (s, v) => { s.patch.params.glide = v; }, fmt: v => v < 0.005 ? 'OFF' : secs(v) });
+  def('kbd.glide', { label: 'GLIDE', mod: 'KBD', min: 0, max: 5, get: s => s.patch.params.glide, set: (s, v) => { s.patch.params.glide = v; }, fmt: v => v < 0.005 ? 'OFF' : secs(v) });
   def('kbd.mode',  { label: 'MODE',  mod: 'KBD', kind: 'enum', labels: ['MONO', 'POLY'], min: 0, max: 1, get: s => s.patch.params.poly ? 1 : 0, set: (s, v) => { s.patch.params.poly = !!v; } });
   def('kbd.octave',{ label: 'OCTAVE', mod: 'KBD', kind: 'int', min: -3, max: 3, get: s => s.patch.params.octave, set: (s, v) => { s.patch.params.octave = v; }, fmt: v => (v > 0 ? '+' : '') + v });
-  def('out.master',{ label: 'LEVEL', mod: 'OUT', min: 0, max: 1, get: s => s.patch.params.master, set: (s, v) => { s.patch.params.master = v; }, fmt: v => Math.round(v * 100) + '%' });
+  def('out.master',{ label: 'LEVEL', mod: 'OUT', min: 0, max: 1.5, get: s => s.patch.params.master, set: (s, v) => { s.patch.params.master = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('fx.rev.mix',   { label: 'REV MIX', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.rev.mix, set: (s, v) => { s.patch.fx.rev.mix = v; }, fmt: v => Math.round(v * 100) + '%' });
   def('fx.rev.decay', { label: 'REV TIME', mod: 'FX', kind: 'log', min: 0.3, max: 6, get: s => s.patch.fx.rev.decay, set: (s, v) => { s.patch.fx.rev.decay = v; }, fmt: secs });
   def('fx.dly.mix',   { label: 'DLY MIX', mod: 'FX', min: 0, max: 1, get: s => s.patch.fx.dly.mix, set: (s, v) => { s.patch.fx.dly.mix = v; }, fmt: v => Math.round(v * 100) + '%' });
