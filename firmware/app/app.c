@@ -74,6 +74,11 @@ static uint8_t midi_ble_host_linked;
 static uint8_t midi_ble_device_ready;
 static uint8_t midi_ble_host_drop_pending;
 static uint8_t midi_ble_device_drop_pending;
+/* USB host playback is the exclusive audible source while the host's USB-audio
+ * OUT alternate setting is active. The audio ISR reads this main-loop snapshot. */
+static volatile uint8_t usb_host_audio_active;
+static uint8_t usb_host_audio_previous;
+static uint8_t usb_host_audio_seen;
 static uint32_t midi_ble_host_drop_ms;
 static uint32_t midi_ble_device_drop_ms;
 #define MIDI_BLE_RELEASE_DEBOUNCE_MS 100u
@@ -127,6 +132,21 @@ static void text_copy(char *dst, uint32_t cap, const char *src)
         ++i;
     }
     dst[i] = 0;
+}
+
+static void update_usb_host_audio_mode(void)
+{
+    plat_usb_audio_stats_t stats;
+    uint8_t active;
+    plat_usb_audio_stats(&stats);
+    active = (uint8_t)(stats.out_alt != 0u);
+    usb_host_audio_active = active;
+    if (!usb_host_audio_seen || active != usb_host_audio_previous) {
+        usb_host_audio_previous = active;
+        usb_host_audio_seen = 1u;
+        text_copy(status_line, sizeof status_line, active ? "USB HOST AUDIO" : "M55 AUDIO");
+        redraw = 1u;
+    }
 }
 
 static int owner_any(uint8_t note)
@@ -1681,7 +1701,7 @@ void app_init(void)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    const float gain = ((float)master_q12 / 4096.0f) * 8300000.0f;
+    const float gain = usb_host_audio_active ? 0.0f : ((float)master_q12 / 4096.0f) * 8300000.0f;
     uint32_t offset = 0;
     if (take_audio_panic())
         panic_audio_thread();
@@ -1751,6 +1771,7 @@ void app_input_only(void)
 
     touch_poll();
     midi_monitor_links();
+    update_usb_host_audio_mode();
     midi_input();
     keys = touch_keys();
     buttons = plat_buttons();
