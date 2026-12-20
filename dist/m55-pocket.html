@@ -2699,7 +2699,7 @@ const FM1LINK = (() => {
     if (STATE_SYNC && L.cfg.profile === 'remotefm1' && L.syncAssembler && d && d.length >= 3) {
       const status = d[0], command = status & 0xF0, channel = (status & 15) + 1;
       const ccNumber = d[1], value = d[2];
-      if (command === 0xB0 && channel === 15 && ccNumber >= 55 && ccNumber <= 58) {
+      if (command === 0xB0 && channel === 15 && ((ccNumber >= 55 && ccNumber <= 58) || (ccNumber >= 40 && ccNumber <= 54 && L.syncAssembler.startedAt !== null))) {
         const message = { status, cc: ccNumber, value };
         const snapshot = L.syncAssembler.push(message, Date.now());
         const ack = L.ackAssembler ? L.ackAssembler.push(message) : { status: 'ignored' };
