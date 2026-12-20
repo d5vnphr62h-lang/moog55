@@ -9,7 +9,7 @@ Legenda: 🔵 gelezen in bron · ❓ onbekend, vereist meting.
 |---|---|
 | Met de geteste opstelling komt er geen bruikbare MIDI van de FM-1 bij de webplayer, ook niet op Android Chrome | gemeld door de eigenaar, reproduceerbaar volgens hem |
 | De FM-1 is "alleen audio" als apparaat | **niet bewezen.** De test laat alleen zien dat de webplayer geen MIDI-poort van de FM-1 zag of ontving. Oorzaak onbekend ❓ |
-| Firmware- en verbindingsvariant van de test (V16 of RemoteFM1, USB of BLE) | ❓ **nog te noteren**; het bepaalt welke verklaring geldt |
+| Firmware van de test | **stock V16** (bevestigd door de eigenaar 2026-12-20, 10:05). Verbinding (USB of BLE) en Android-/Chrome-versie nog te noteren ❓ |
 
 ## Mogelijke oorzaken (hypothesen, ongetest)
 1. **FM-1 als USB-audio-apparaat zonder MIDI-interface** in de gebruikte USB-modus of firmware: Android ziet dan geen MIDI-poort. ❓
@@ -25,8 +25,11 @@ Noteer telkens: toestel, Android-versie, Chrome-versie, FM-1-firmware (V16 of Re
    - Nee in beide: de FM-1 stuurt in deze modus geen MIDI of heeft geen MIDI-interface (oorzaak 1 of 3).
 2. **Chrome zelf:** de pagina `https://webmidi-examples.glitch.me/` of de MIDI-lijst van de webplayer: lijst Chrome welke ingangen en uitgangen?
 3. **Desktop Chrome met USB-kabel** naar dezelfde FM-1: ziet Windows/Mac/Linux een MIDI-apparaat?
-4. **Daarna de andere firmware** (V16 ↔ RemoteFM1) met stap 1.
+4. De RemoteFM1-firmware blijft een aparte, latere test (de eigenaar draait nu V16).
 Met RemoteFM1-firmware is de MIDI-taal wel gedocumenteerd (toetsen kanaal 16, knoppen en encoders kanaal 15, SysEx); mislukt stap 1 daar, dan is het een verbindings- of modusprobleem, geen ontbrekende functie.
+
+## Stand 2026-12-20 10:05
+De eigenaar draait **V16**. Oorzaak 3 (V16 zendt geen encoder-/knop-MIDI) en oorzaak 1 (geen MIDI-interface in de gebruikte modus) zijn daarmee de eerste kandidaten, maar nog niet gemeten. Open: de MIDI-monitor-meting (stap 1) met verbindingstype genoteerd. Verder is er geen werk of besluit toegevoegd.
 
 ## Gevolgen voor het ontwerp (voorstel, geen besluit)
 - De webplayer is dan het instrument; de FM-1 is luidspreker (USB-audio). Dit werkt vandaag al en blijft de terugval.
