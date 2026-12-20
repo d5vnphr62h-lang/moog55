@@ -1,6 +1,6 @@
 // Negatieve tests tegen de ECHTE validatePatchV1_2 (PR #118). Geen nepvalidator.
-// Deel 1 pint gedrag vast dat nu al klopt. Deel 2 (todo) beschrijft gaten: ze mogen falen
-// zonder de run te breken; zodra een gat gedicht is, slaagt de test en kan `todo` weg.
+// Bestaand gedrag, vier aangescherpte validatorregels en twee expliciet gescheiden open punten.
+// Alleen de switchId-registrykoppeling blijft als todo staan; 921B volgt de aparte domeinbeslissing.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validatePatchV1_2, M55_V1_2_LIMITS } from "./m55_v1_2_schema.mjs";
@@ -47,7 +47,7 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
   }
 });
 
-// ---- Open registryvraag: switchId kan nog niet aan een schakelaar worden gekoppeld ----
+// ---- Vier validatorregels die in deze branch worden afgedwongen ----
 test("neg: prototype-sleutels als moduletype geven 'unknown module type'", () => {
   for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
     const res = validatePatchV1_2(base([{ id: "x", type }], []));
