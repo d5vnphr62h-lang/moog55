@@ -74,6 +74,7 @@ wait 20
 expect note -1
 
 # StateSync v1: accept one complete, newer 15-parameter snapshot atomically.
+out
 # Generation 100 follows the preceding legacy CC setup and sets CC40-54 to minimum values.
 midi USB BF 37 01
 midi USB BF 38 00
@@ -99,6 +100,9 @@ expect vcf_cutoff 20
 expect vca_gain_pct 0
 expect lfo_rate_centi_hz 1
 expect midi_generation 100
+expect_out USB BE 38 00
+expect_out USB BE 39 64
+expect_out USB BE 3A 02
 
 # A request returns a complete current-state snapshot on the separate channel-15 feedback lane.
 out
