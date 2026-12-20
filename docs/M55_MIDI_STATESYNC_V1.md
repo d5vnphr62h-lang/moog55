@@ -40,7 +40,7 @@ This version's codec exposes the wrap-safe comparison and transactional assembly
 4. Firmware responds with its current parameter snapshot on channel 15.
 5. The host accepts only a complete snapshot with a newer generation (or the first snapshot when generation is unknown).
 6. The host updates its parameter mirror from the accepted snapshot without echoing those values back as fresh control deltas.
-7. Host-originated edits use a newer generation and a complete transactional snapshot. Firmware rejects stale/equal generations. An accepted transaction becomes one patch-buffer update at a render boundary.
+7. Host-originated edits use a newer generation and a complete transactional snapshot. Firmware rejects stale/equal generations. An accepted transaction becomes one patch-buffer update at a render boundary, then the firmware returns a three-message generation ACK. A stale transaction receives the current full snapshot instead.
 
 Local panel edits remain authoritative on the firmware. A stale host snapshot must never overwrite a later panel edit. A rejected transaction should trigger a state request; no blind retry with an incremented generation is allowed.
 

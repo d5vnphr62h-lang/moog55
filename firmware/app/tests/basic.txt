@@ -73,6 +73,97 @@ midi USB 9E 3C 64
 wait 20
 expect note -1
 
+# StateSync v1: accept one complete, newer 15-parameter snapshot atomically.
+out
+# Generation 100 follows the preceding legacy CC setup and sets CC40-54 to minimum values.
+midi USB BF 37 01
+midi USB BF 38 00
+midi USB BF 39 64
+midi USB BF 28 00
+midi USB BF 29 00
+midi USB BF 2A 00
+midi USB BF 2B 00
+midi USB BF 2C 00
+midi USB BF 2D 00
+midi USB BF 2E 00
+midi USB BF 2F 00
+midi USB BF 30 00
+midi USB BF 31 00
+midi USB BF 32 00
+midi USB BF 33 00
+midi USB BF 34 00
+midi USB BF 35 00
+midi USB BF 36 00
+midi USB BF 3A 01
+wait 40
+expect vcf_cutoff 20
+expect vca_gain_pct 0
+expect lfo_rate_centi_hz 1
+expect midi_generation 100
+expect_out USB BE 38 00
+expect_out USB BE 39 64
+expect_out USB BE 3A 02
+
+# A request returns a complete current-state snapshot on the separate channel-15 feedback lane.
+out
+midi USB BF 3B 01
+wait 30
+expect_out USB BE 37 01
+expect_out USB BE 38 00
+expect_out USB BE 39 64
+expect_out USB BE 28 00
+expect_out USB BE 3A 01
+
+## A complete but stale generation 99 snapshot is rejected and answered with the current state.
+out
+midi USB BF 37 01
+midi USB BF 38 00
+midi USB BF 39 63
+midi USB BF 28 7F
+midi USB BF 29 7F
+midi USB BF 2A 7F
+midi USB BF 2B 7F
+midi USB BF 2C 7F
+midi USB BF 2D 7F
+midi USB BF 2E 7F
+midi USB BF 2F 7F
+midi USB BF 30 7F
+midi USB BF 31 7F
+midi USB BF 32 7F
+midi USB BF 33 7F
+midi USB BF 34 7F
+midi USB BF 35 7F
+midi USB BF 36 7F
+midi USB BF 3A 01
+wait 40
+expect vcf_cutoff 20
+expect midi_generation 100
+expect_out USB BE 28 00
+
+## Incomplete generation 101 snapshot must not apply even one staged parameter.
+out
+midi USB BF 37 01
+midi USB BF 38 00
+midi USB BF 39 65
+midi USB BF 28 7F
+midi USB BF 3A 01
+# Late parameter fragments from the rejected transaction must not fall through as legacy CCs.
+midi USB BF 28 7F
+wait 30
+expect vcf_cutoff 20
+expect midi_generation 100
+
+# Once the rejected transaction's fragment quarantine expires, legacy CC remains compatible.
+# A legacy parameter update advances the generation and emits a three-CC notification.
+wait 520
+out
+midi USB BF 28 40
+wait 30
+expect midi_generation 101
+expect_out USB BE 38 00
+expect_out USB BE 39 65
+expect_out USB BE 3A 02
+
 # Musical keys are unchanged: key 7 is MIDI note 60 on channel 1.
 key 7 down 100
 wait 40

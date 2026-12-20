@@ -38,8 +38,11 @@ assert.equal(result.status, 'accepted');
 assert.equal(result.generation, 0x1234);
 close(result.state.cutoffHz, state.cutoffHz);
 
-const staleWire = S.encodeSnapshot(state, 0x1234, 15);
-staleWire.forEach((m,i)=>{ result = rx.push(m, 200+i); });
+const duplicateWire = S.encodeSnapshot(state, 0x1234, 15);
+duplicateWire.forEach((m,i)=>{ result = rx.push(m, 200+i); });
+assert.equal(result.status, 'duplicate');
+const staleWire = S.encodeSnapshot(state, 0x1233, 15);
+staleWire.forEach((m,i)=>{ result = rx.push(m, 400+i); });
 assert.equal(result.status, 'stale');
 
 const wrap = new S.SnapshotAssembler({channel:15,generation:0x3fff});
@@ -65,4 +68,9 @@ assert.equal(S.isNewerGeneration(0,0x3fff),true);
 assert.equal(S.isNewerGeneration(7,7),false);
 assert.equal(S.isNewerGeneration(0x2000,0),false);
 assert.equal(S.nextGeneration(0x3fff),0);
+
+const ack = new S.GenerationAckAssembler({channel:15});
+assert.equal(ack.push({status:0xBE,cc:56,value:0}).status,'staging');
+assert.equal(ack.push({status:0xBE,cc:57,value:100}).status,'staging');
+assert.deepEqual(ack.push({status:0xBE,cc:58,value:2}),{status:'acknowledged',generation:100});
 console.log('M55 StateSync v1 tests passed');
