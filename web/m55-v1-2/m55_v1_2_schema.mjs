@@ -120,16 +120,69 @@ export const M55_V1_2_REGISTRY = Object.freeze({
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const issue = (errors, message) => errors.push(message);
 
-function containsNonFiniteNumber(value) {
-  if (typeof value === "number") return !Number.isFinite(value);
-  if (Array.isArray(value)) return value.some(containsNonFiniteNumber);
-  if (isRecord(value)) return Object.values(value).some(containsNonFiniteNumber);
-  return false;
+function assertStrictJsonData(value, path = "$", ancestors = new Set()) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError(`non-finite number at ${path}`);
+    return;
+  }
+  if (typeof value !== "object") {
+    throw new TypeError(`unsupported JSON value (${typeof value}) at ${path}`);
+  }
+  if (ancestors.has(value)) throw new TypeError(`circular reference at ${path}`);
+
+  const isArray = Array.isArray(value);
+  const prototype = Object.getPrototypeOf(value);
+  if (isArray) {
+    if (prototype !== Array.prototype) throw new TypeError(`non-plain array prototype at ${path}`);
+  } else if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError(`non-plain object prototype at ${path}`);
+  }
+
+  ancestors.add(value);
+  try {
+    const ownKeys = Reflect.ownKeys(value);
+    if (isArray) {
+      const expected = new Set(["length"]);
+      for (let i = 0; i < value.length; i++) {
+        const key = String(i);
+        expected.add(key);
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+          throw new TypeError(`sparse or accessor array slot at ${path}[${i}]`);
+        }
+        assertStrictJsonData(descriptor.value, `${path}[${i}]`, ancestors);
+      }
+      for (const key of ownKeys) {
+        if (typeof key === "symbol" || !expected.has(key)) {
+          throw new TypeError(`unsupported extra/symbol array property at ${path}`);
+        }
+      }
+    } else {
+      for (const key of ownKeys) {
+        if (typeof key === "symbol") throw new TypeError(`symbol key at ${path}`);
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+          throw new TypeError(`non-enumerable or accessor property at ${path}.${key}`);
+        }
+        assertStrictJsonData(descriptor.value, `${path}.${key}`, ancestors);
+      }
+    }
+  } finally {
+    ancestors.delete(value);
+  }
 }
 
 export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}) {
   const errors = [], warnings = [];
   if (!isRecord(patch)) return { ok: false, errors: ["patch must be an object"], warnings };
+  try {
+    assertStrictJsonData(patch);
+  } catch (error) {
+    issue(errors, `strict JSON-only violation: ${error instanceof Error ? error.message : "invalid JSON data"}`);
+    return { ok: false, errors, warnings };
+  }
+
   let serializedPatch;
   try {
     serializedPatch = JSON.stringify(patch);
