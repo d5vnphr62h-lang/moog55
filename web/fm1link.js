@@ -188,7 +188,7 @@ const FM1LINK = (() => {
     if (L.boundInput && L.boundInput.onmidimessage === L.boundHandler) L.boundInput.onmidimessage = null;
     L.boundInput = null; L.boundHandler = null;
     L.syncAssembler = null; L.ackAssembler = null;
-    L.stateSync = Object.assign({}, L.stateSync, { status: 'disconnected', inputId: '', outputId: '' });
+    L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'disconnected', inputId: '', outputId: '' });
     if (hadInput) L.onDisconnect();
   }
   function refreshPorts() {
@@ -213,7 +213,7 @@ const FM1LINK = (() => {
     const selectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');
     if (wasOutputConnected && !selectedOut) {
       L.onOutputDisconnect();
-      if (L.cfg.profile === 'remotefm1') L.stateSync.status = 'waiting-output';
+      if (L.cfg.profile === 'remotefm1') L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, status: 'waiting-output' });
     }
     if (!wasOutputConnected && selectedOut) {
       L.onOutputReconnect();
@@ -283,6 +283,8 @@ const FM1LINK = (() => {
       L.onChange();
       return false;
     }
+    if (L.stateSync.inputId !== inputId || L.stateSync.outputId !== outputId)
+      L.stateSync = Object.assign({}, L.stateSync, { generation: null, state: null, inputId, outputId });
     if (!force && L.stateSync.status === 'requesting' && L.stateSync.inputId === inputId && L.stateSync.outputId === outputId)
       return false;
     L.syncAssembler = new STATE_SYNC.SnapshotAssembler({ channel: 15, generation: L.stateSync.generation });
