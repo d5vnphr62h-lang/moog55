@@ -69,6 +69,21 @@ assert.equal(S.isNewerGeneration(7,7),false);
 assert.equal(S.isNewerGeneration(0x2000,0),false);
 assert.equal(S.nextGeneration(0x3fff),0);
 
+// Independent assemblers remain isolated when USB and BLE snapshots interleave.
+const usbRx = new S.SnapshotAssembler({channel:15});
+const bleRx = new S.SnapshotAssembler({channel:15});
+const usbWire = S.encodeSnapshot(state, 20, 15);
+const bleWire = S.encodeSnapshot(state, 21, 15);
+let usbResult, bleResult;
+for (let i = 0; i < usbWire.length; i++) {
+  usbResult = usbRx.push(usbWire[i], i * 2);
+  bleResult = bleRx.push(bleWire[i], i * 2 + 1);
+}
+assert.equal(usbResult.status, 'accepted');
+assert.equal(usbResult.generation, 20);
+assert.equal(bleResult.status, 'accepted');
+assert.equal(bleResult.generation, 21);
+
 const ack = new S.GenerationAckAssembler({channel:15});
 assert.equal(ack.push({status:0xBE,cc:56,value:0}).status,'staging');
 assert.equal(ack.push({status:0xBE,cc:57,value:100}).status,'staging');
