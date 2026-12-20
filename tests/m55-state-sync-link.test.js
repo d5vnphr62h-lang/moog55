@@ -28,10 +28,13 @@ FM1LINK.refreshPorts();
 assert.deepEqual(sent[0], [0xBF, Sync.CC_REQUEST, 1], 'binding the selected M55 input requests state on channel 16');
 assert.equal(L.stateSync.status, 'requesting');
 
+assert.equal(typeof input.onmidimessage, 'function');
+assert.ok(L.syncAssembler instanceof Sync.SnapshotAssembler);
 function receive(message) {
-  input.onmidimessage({ data: new Uint8Array([message.status, message.cc, message.value]) });
+  return input.onmidimessage({ data: new Uint8Array([message.status, message.cc, message.value]) });
 }
-Sync.encodeSnapshot(state, 100, 15).forEach(receive);
+const snapshotEvents = Sync.encodeSnapshot(state, 100, 15).map(receive);
+assert.equal(snapshotEvents[snapshotEvents.length - 1].type, 'state-sync');
 assert.equal(L.stateSync.status, 'synced');
 assert.equal(L.stateSync.generation, 100);
 assert.ok(Math.abs(L.stateSync.state.cutoffHz - state.cutoffHz) < 200);
