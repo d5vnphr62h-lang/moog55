@@ -14,6 +14,7 @@ on:
       - fix/p1-panic-and-patch-ranges-2026-12-20
       - feature/m55-midi-state-sync-firmware-2026-12-20
       - fix/m55-16-preset-limit-2026-12-20
+      - fix/m55-usb-host-audio-exclusive-route-2026-12-20
     paths:
       - "engine-c/**"
       - "firmware/app/**"
