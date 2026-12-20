@@ -126,4 +126,4 @@ jobs:
               w.writeframes(bytes(4 * 44100 * 5))
           PY
       - name: Run firmware integration tests
-        run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt "$RUNNER_TEMP"
+        run: firmware/app/build/host/m55pocket_host firmware/app/tests/usb_host_audio.txt "$RUNNER_TEMP"
