@@ -333,7 +333,7 @@
     collapseButton.textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN';
     collapseButton.setAttribute('aria-expanded', String(!mon.classList.contains('collapsed')));
     $('#mon-x').onclick = () => { releaseTestNote(); mon.style.display = 'none'; };
-    $('#mon-sync').onclick = () => { FM1LINK.requestState(); drawMon(); };
+    $('#mon-sync').onclick = () => { FM1LINK.requestState(true); drawMon(); };
     $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; $('#mon-collapse').setAttribute('aria-expanded', String(!mon.classList.contains('collapsed'))); };
     $('#mon-in').onchange = (e) => { FM1LINK.selectInput(e.target.value); drawMon(); };
     $('#mon-out').onchange = (e) => {
