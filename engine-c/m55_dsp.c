@@ -435,7 +435,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             else if (cable->src == M55_SRC_VCO3_OUT) source = e->voices[0].prev_osc_sample[2];
             lfo_mod += clamp_finite(source, -1.25f, 1.25f, 0.0f) * clamp_finite(cable->amount, -1.0f, 1.0f, 0.0f) * 4.0f;
         }
-        const float lfo_hz = clamp_finite(p->lfo_rate_hz + lfo_mod, 0.05f, 40.0f, 4.0f);
+        const float lfo_hz = clamp_finite(p->lfo_rate_hz + lfo_mod, 0.01f, 30.0f, 4.0f);
         e->lfo_phase = wrap_phase(e->lfo_phase + lfo_hz * dt);
         float lfo;
         switch (p->lfo_wave) {
