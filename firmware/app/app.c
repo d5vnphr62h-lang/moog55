@@ -7,7 +7,6 @@
 #include "user_patches.h"
 #include "touch.h"
 #include <string.h>
-#include <math.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
@@ -1453,16 +1452,32 @@ static void midi_state_send_ack(void)
     midi_state_send_cc(MIDI_SYNC_CC_COMMIT, 2u);
 }
 
+/* Bounded Newton square root for normalized 0..1 values. Avoids a libm/double
+ * dependency in the PI32v2 unity build while retaining enough precision for
+ * the 7-bit inverse parameter mapping. */
+static float midi_state_sqrt01(float x)
+{
+    float y;
+    uint8_t i;
+    x = fclamp(x, 0.0f, 1.0f);
+    if (x <= 0.0f) return 0.0f;
+    if (x >= 1.0f) return 1.0f;
+    y = x < 0.25f ? 0.25f : x;
+    for (i = 0; i < 8u; ++i)
+        y = 0.5f * (y + x / y);
+    return fclamp(y, 0.0f, 1.0f);
+}
+
 static void midi_state_send_snapshot(void)
 {
     uint8_t values[15];
     uint8_t i;
-    values[0] = (uint8_t)(sqrtf(fclamp((ui_patch.vcf_cutoff_hz - 20.0f) / 17980.0f, 0.0f, 1.0f)) * 127.0f + 0.5f);
+    values[0] = (uint8_t)(midi_state_sqrt01(fclamp((ui_patch.vcf_cutoff_hz - 20.0f) / 17980.0f, 0.0f, 1.0f)) * 127.0f + 0.5f);
     values[1] = midi_state_quantize(ui_patch.vcf_resonance, 0.0f, 0.96f);
     values[2] = midi_state_quantize(ui_patch.vca_base_gain, 0.0f, 2.0f);
-    values[3] = (uint8_t)(sqrtf(fclamp((ui_patch.lfo_rate_hz - 0.01f) / 29.99f, 0.0f, 1.0f)) * 127.0f + 0.5f);
+    values[3] = (uint8_t)(midi_state_sqrt01(fclamp((ui_patch.lfo_rate_hz - 0.01f) / 29.99f, 0.0f, 1.0f)) * 127.0f + 0.5f);
     for (i = 0; i < 3u; ++i)
-        values[4u + i] = (uint8_t)(sqrtf(fclamp((ui_patch.vco_base_hz[i] - 20.0f) / 1980.0f, 0.0f, 1.0f)) * 127.0f + 0.5f);
+        values[4u + i] = (uint8_t)(midi_state_sqrt01(fclamp((ui_patch.vco_base_hz[i] - 20.0f) / 1980.0f, 0.0f, 1.0f)) * 127.0f + 0.5f);
     values[7] = midi_state_quantize(ui_patch.master_gain, 0.0f, 1.5f);
     for (i = 0; i < 3u; ++i)
         values[8u + i] = midi_state_quantize(ui_patch.vco_pw[i], 0.05f, 0.95f);
