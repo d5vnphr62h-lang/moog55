@@ -102,10 +102,12 @@ typedef struct {
 static midi_sync_rx_t midi_sync_rx[4];
 static uint16_t midi_state_generation;
 static uint8_t midi_sync_applying;
+static uint8_t midi_state_generation_dirty;
 
 static void midi_state_generation_advance(void)
 {
     midi_state_generation = (uint16_t)((midi_state_generation + 1u) & 0x3FFFu);
+    midi_state_generation_dirty = 1u;
 }
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
@@ -1655,6 +1657,7 @@ void app_init(void)
     midi_state_generation = 0u;
     memset(midi_sync_rx, 0, sizeof midi_sync_rx);
     midi_sync_applying = 0u;
+    midi_state_generation_dirty = 0u;
     memset(note_owners, 0, sizeof note_owners);
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
@@ -1853,6 +1856,10 @@ void app_input_only(void)
     }
     flush_patch_update();
     flush_fx_update();
+    if (midi_state_generation_dirty) {
+        midi_state_generation_dirty = 0u;
+        midi_state_send_ack();
+    }
     seq_tick();
     arp_tick();
 
