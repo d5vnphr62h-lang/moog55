@@ -2144,8 +2144,6 @@ int app_expect(const char *what, int *got)
         *got = preset_index;
     else if (!strcmp(what, "midi_generation"))
         *got = midi_state_generation;
-    else if (!strcmp(what, "midi_generation"))
-        *got = midi_state_generation;
     else if (!strcmp(what, "octave"))
         *got = octave_shift;
     else if (!strcmp(what, "owners"))
