@@ -1524,6 +1524,11 @@ static void midi_state_sync_cc(uint8_t slot, uint8_t cc, uint8_t value)
     if (rx->discard_active) {
         if ((int32_t)(now - rx->discard_until_ms) < 0) return;
         rx->discard_active = 0u;
+        /* The first parameter CC after quarantine expiry resumes legacy mode. */
+        if (!rx->active && cc >= 40u && cc <= 54u) {
+            midi_apply_control_cc(cc, value);
+            return;
+        }
     }
     if (!rx->active) return;
 
