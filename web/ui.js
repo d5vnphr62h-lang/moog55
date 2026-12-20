@@ -367,6 +367,7 @@
         c.keyLedMirror = false;
         refreshHeldKeyLeds(null, c.keyLedChannel, false);
       }
+      if (next === 'stock') pendingStateSync = false;
       FM1LINK.setProfile(next); drawMon();
     };
     $('#mon-led').onclick = () => {
