@@ -48,6 +48,16 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
 });
 
 // ---- Vier validatorregels die in deze branch worden afgedwongen ----
+test("neg: JSON.stringify-fouten worden als validatiefout teruggegeven", () => {
+  const withBigInt = base([{ id: "e", type: "911_EG", params: { value: 1n } }], []);
+  const bigIntResult = validatePatchV1_2(withBigInt);
+  assert.equal(bigIntResult.ok, false); assert.ok(has(bigIntResult, "not JSON serializable"));
+
+  const circular = base([{ id: "e", type: "911_EG", params: {} }], []);
+  circular.meta = {}; circular.meta.self = circular.meta;
+  const circularResult = validatePatchV1_2(circular);
+  assert.equal(circularResult.ok, false); assert.ok(has(circularResult, "not JSON serializable"));
+});
 test("neg: prototype-sleutels als moduletype geven 'unknown module type'", () => {
   for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
     const res = validatePatchV1_2(base([{ id: "x", type }], []));
