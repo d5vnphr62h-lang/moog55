@@ -86,6 +86,21 @@ Use deterministic TLV or a fixed schema table; do not serialize native structs.
 - Unknown optional TLVs may be skipped; unknown required schema versions must reject the transaction.
 - C and JavaScript must share golden vectors for every domain and boundary value.
 
+## 4.1 Preliminary transfer and memory estimate
+
+Using the field inventory above and an illustrative 14-bit representation for continuous values gives an approximate payload budget:
+
+- DSP patch and six cable records: about 136 bytes.
+- Sequencer settings plus all 16 × 16 note/gate/accent steps: about 791 bytes.
+- Arpeggiator: about 8 bytes.
+- S960 configuration: about 69 bytes.
+- FX configuration: about 12 bytes.
+- **Estimated FullState payload: about 1,016 bytes**, excluding TLV/header overhead.
+
+At 52 payload bytes per chunk this is about 20 chunks. With seven header CCs, 52 payload CCs, one CRC CC and one frame-commit CC per chunk, the illustrative transfer is about 1,220 MIDI CC messages. At DIN MIDI's 31.25 kbit/s, a three-byte CC message occupies about 0.96 ms, so the theoretical wire time is roughly 1.2 seconds before BLE timestamp/packet overhead and scheduling gaps. This is an estimate, not a measured BLE or FM-1 transfer time.
+
+Four independent 1,016-byte source staging buffers would require about 4.1 KiB before metadata and alignment. The current target build has substantial reported RAM headroom, but this estimate must be replaced with actual `sizeof`, encoded-size and PI32v2 link-map measurements before implementation. Consider a single transaction owner lock if concurrent multi-source staging proves unnecessary; never allow cross-source chunk mixing.
+
 ## 5. Generation, ownership and recovery
 
 - Preserve the v1 modulo-14-bit freshness rule, but v2 should add a boot/session epoch so a device reboot cannot be mistaken for an old generation within an otherwise still-open MIDI port.
