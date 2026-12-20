@@ -36,8 +36,9 @@ assert.equal(L.stateSync.status, 'synced');
 assert.equal(L.stateSync.generation, 100);
 assert.ok(Math.abs(L.stateSync.state.cutoffHz - state.cutoffHz) < 200);
 
+const changedState = Object.assign({}, state, { cutoffHz: 9000 });
 const beforeSend = sent.length;
-assert.equal(FM1LINK.sendStateSnapshot(state, 101), true);
+assert.equal(FM1LINK.sendStateSnapshot(changedState, 101), true);
 assert.equal(sent.length - beforeSend, 19, 'host update is a complete transactional snapshot');
 assert.ok(sent.slice(beforeSend).every(m => m[0] === 0xBF), 'host snapshot uses channel 16');
 receive({ status: 0xBE, cc: 56, value: 0 });
@@ -53,9 +54,10 @@ receive({ status: 0xBE, cc: 58, value: 2 });
 assert.equal(L.stateSync.status, 'requesting', 'a newer firmware generation triggers a state request');
 assert.equal(L.stateSync.generation, 102);
 assert.deepEqual(sent[beforeRemoteChange], [0xBF, Sync.CC_REQUEST, 1]);
-Sync.encodeSnapshot(state, 102, 15).forEach(receive);
+Sync.encodeSnapshot(changedState, 102, 15).forEach(receive);
 assert.equal(L.stateSync.status, 'synced', 'equal-generation response is accepted as reconnect duplicate');
 assert.equal(L.stateSync.generation, 102);
+assert.ok(Math.abs(L.stateSync.state.cutoffHz - changedState.cutoffHz) < 200);
 
 input.state = 'disconnected';
 FM1LINK.refreshPorts();
