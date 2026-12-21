@@ -1,4 +1,5 @@
 const M=require('../web/m55-worklet.js'); const fs=require('fs');
+const BUILD_DIR=process.env.M55_TEST_BUILD_DIR || 'build';
 const {SRC,DST,SIG,WAVE,NOISE}=M;
 function run(sc){ const e=new M.Engine(48000); e.cal=true; const p=M.defaultPatch(); p.poly=false;
  if(sc==3) p.glide=0.1;
@@ -15,7 +16,7 @@ function run(sc){ const e=new M.Engine(48000); e.cal=true; const p=M.defaultPatc
  if(sc==3||sc==5){ e.noteOn(67,110); r(1500); e.setBend(2); r(3500); } else r(5000);
  e.noteOff(sc==4?60:(sc==6?55:67)); r(4000); return out; }
 let allok=true;
-for(const sc of [3,4,5,6]){ const c=fs.readFileSync(`build/c3_${sc}.txt`,'utf8').trim().split('\n').map(Number); const j=run(sc);
+for(const sc of [3,4,5,6]){ const c=fs.readFileSync(`${BUILD_DIR}/c3_${sc}.txt`,'utf8').trim().split('\n').map(Number); const j=run(sc);
  let maxd=0,sq=0,sig=0,first=-1; for(let i=0;i<c.length;i++){const d=Math.abs(c[i]-j[i]); if(d>maxd){maxd=d;} if(d>1e-3&&first<0)first=i; sq+=d*d; sig+=c[i]*c[i];}
  const rms=Math.sqrt(sq/c.length), srms=Math.sqrt(sig/c.length);
  console.log(`scenario ${sc}: n=${c.length} maxAbsDiff=${maxd.toExponential(2)} rmsDiff=${rms.toExponential(2)} signalRMS=${srms.toFixed(4)} firstDiff>1e-3 @ ${first}`);

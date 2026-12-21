@@ -72,7 +72,8 @@ export const M55_V1_2_REGISTRY = deepFreeze({
       out_pulse: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_VCO{n}_OUT", VCO3, "see out_saw") }),
       out_triangle: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_VCO{n}_OUT", VCO3, "see out_saw") }),
       in_pitch_cv: port("in", "CV", "integrated", { engineTarget: dst("M55_DST_VCO{n}_1V_OCT", VCO3) }),
-      in_fm_lin_ac: port("in", "CV", "integrated", { coupling: "LINEAR_AC", engineTarget: dst("M55_DST_VCO{n}_LIN_FM", VCO2, "VCO3 has no linear-FM destination in the engine") }),
+      // AC-coupled linear FM passes the alternating/audio-rate component and blocks DC offset.
+      in_fm_lin_ac: port("in", "AUDIO", "integrated", { coupling: "LINEAR_AC", engineTarget: dst("M55_DST_VCO{n}_LIN_FM", VCO2, "VCO3 has no linear-FM destination in the engine") }),
       in_fm_lin_dc: planned("in", "CV", { coupling: "LINEAR_DC" }),
       in_fm_exp: port("in", "CV", "integrated", { coupling: "EXPONENTIAL", engineTarget: dst("M55_DST_VCO{n}_1V_OCT", VCO3, "same engine destination as in_pitch_cv (1V/oct is already exponential)") }),
       in_sync: planned("in", "TRIGGER", { coupling: "SYNC_TRIGGER" }),
