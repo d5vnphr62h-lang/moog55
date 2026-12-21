@@ -31,3 +31,21 @@ test("candidate contract models both documented linear FM inputs as CV", () => {
   );
   assert.equal(vco.ports.in_fm_lin_dc.capability, "implemented");
 });
+
+test("candidate contract keeps exponential frequency control off the 921B panel", () => {
+  assert.equal(vco.ports.in_fm_exp, undefined);
+});
+
+test("candidate contract treats sync input as an oscillator waveform, not a generic trigger", () => {
+  assert.equal(vco.ports.in_sync.signal, "AUDIO");
+  assert.equal(vco.ports.in_sync.semantic, "PHASE_LOCK_REFERENCE");
+});
+
+test("candidate contract preserves the two documented 921A driver outputs", async () => {
+  const { M55_V1_2_REGISTRY: fullRegistry } = await import(pathToFileURL(schemaPath).href);
+  const driver = fullRegistry["921A_DRV"];
+  assert.deepEqual(
+    Object.keys(driver.ports).filter(name => name.startsWith("out_")).sort(),
+    ["out_master_cv", "out_pwm_cv"],
+  );
+});
