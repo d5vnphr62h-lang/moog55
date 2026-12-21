@@ -127,6 +127,13 @@ const issue = (errors, message) => errors.push(message);
 export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}) {
   const errors = [], warnings = [];
   if (!isRecord(patch)) return { ok: false, errors: ["patch must be an object"], warnings };
+  // Size limit in UTF-8 bytes of the JSON form; checked first so oversized input is not walked further.
+  let patchBytes;
+  try { patchBytes = new TextEncoder().encode(JSON.stringify(patch)).length; }
+  catch { return { ok: false, errors: ["patch is not JSON-serializable"], warnings }; }
+  if (patchBytes > M55_V1_2_LIMITS.maxPatchBytes) {
+    return { ok: false, errors: [`patch exceeds maxPatchBytes (${patchBytes} > ${M55_V1_2_LIMITS.maxPatchBytes})`], warnings };
+  }
   if (typeof patch.id !== "string" || !patch.id.trim()) issue(errors, "patch.id is required");
   if (typeof patch.name !== "string" || !patch.name.trim()) issue(errors, "patch.name is required");
   if (patch.schemaVersion !== 1) issue(errors, "unsupported schemaVersion (expected 1)");

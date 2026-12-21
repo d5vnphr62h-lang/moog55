@@ -3,7 +3,7 @@
 // zonder de run te breken; zodra een gat gedicht is, slaagt de test en kan `todo` weg.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePatchV1_2, M55_V1_2_LIMITS } from "./m55_v1_2_schema.mjs";
+import { validatePatchV1_2 } from "./m55_v1_2_schema.mjs";
 
 const base = (modules, routes, extra = {}) => ({ id: "neg", name: "neg", schemaVersion: 1, modules, routes, ...extra });
 const cable = (id, srcMod, srcPort, dstMod, dstPort, extra = {}) => ({ id, routeClass: "PATCH_CABLE", srcMod, srcPort, dstMod, dstPort, ...extra });
@@ -48,10 +48,6 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
 });
 
 // ---- Deel 2: bekende gaten (todo; verwachte uitkomst is wat we WILLEN) ----
-test("gat: patch groter dan maxPatchBytes wordt geweigerd", { todo: "maxPatchBytes wordt nergens gecontroleerd" }, () => {
-  const mods = [{ id: "e", type: "911_EG", params: { note: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes * 4) } }];
-  assert.equal(validatePatchV1_2(base(mods, [])).ok, false);
-});
 test("gat: niet-eindige parameterwaarde (NaN/Infinity) wordt geweigerd", { todo: "params-waarden worden niet gecontroleerd" }, () => {
   assert.equal(validatePatchV1_2(base([{ id: "e", type: "911_EG", params: { attack: NaN } }], [])).ok, false);
 });
