@@ -72,8 +72,8 @@ test("A2-5 pos: een patch uit alleen geïntegreerde onderdelen is strict-geldig"
   assert.equal(res.ok, true, res.errors.join("; "));
 });
 test("A2-5 neg: een planned poort blijft strict geweigerd (921B in_sync)", () => {
-  const p = { id: "s", name: "s", schemaVersion: 1, modules: [{ id: "k", type: "951_KBD" }, { id: "v", type: "921B_VCO" }],
-    routes: [{ id: "r1", routeClass: "PATCH_CABLE", srcMod: "k", srcPort: "out_trigger", dstMod: "v", dstPort: "in_sync", coupling: "SYNC_TRIGGER" }] };
+  const p = { id: "s", name: "s", schemaVersion: 1, modules: [{ id: "a", type: "921B_VCO" }, { id: "v", type: "921B_VCO" }],
+    routes: [{ id: "r1", routeClass: "PATCH_CABLE", srcMod: "a", srcPort: "out_saw", dstMod: "v", dstPort: "in_sync", coupling: "PHASE_LOCK_SYNC" }] };
   assert.equal(validatePatchV1_2(p).ok, true);
   assert.equal(validatePatchV1_2(p, undefined, { strictCapability: true }).ok, false);
 });
