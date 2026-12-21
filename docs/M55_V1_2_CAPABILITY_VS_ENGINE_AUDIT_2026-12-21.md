@@ -43,3 +43,10 @@ De registry-validator accepteert `attack: -5` en `decay: 1e9`; de engine zou ze 
 
 ## 6. Niet gedaan
 Geen hardware, geen CI, geen engine-run. #80/#81/#103 niet herlezen. Geen historische bronnen voor 921B-uitgangen of 984 geraadpleegd.
+
+## 7. Uitgevoerd na akkoord van de eigenaar (2026-12-21)
+Aanbevelingen 1 en 2 zijn doorgevoerd in `web/m55-v1-2/m55_v1_2_schema.mjs` (alleen daar; engine, firmware, fabriekspresets en `main` ongewijzigd):
+- `capability` heeft nu de waarden `integrated` / `isolated` / `planned` (`M55_CAPABILITIES`). `911_EG` is `isolated`. Strict-modus eist `integrated`; de foutmeldingen zijn ongewijzigd.
+- Elke poort heeft `engineTarget`: `{src}` of `{dst}` (met `instances` voor `{n}`), `{fixed}` voor wat de vaste keten impliciet doet, of `null`. 984-ingangen en de 921B-uitgangen dragen een `note` over de beperking.
+- Test `a2/a2_5_engine_target.test.mjs` (8/8, exit 0) leest `engine-c/m55_dsp.h` en controleert dat elke `src`/`dst`-naam bestaat in `m55_src_t`/`m55_dst_t`, dat de richting klopt en dat `integrated` een target heeft en `isolated`/`planned` `null`. Een bewust vervalste naam laat de test falen.
+Nog niet gedaan (aanbeveling 3 en 4): LFO/EG1/EXT als softwareuitbreidingen opnemen en een parameterschema. `engineTarget` controleert niet of een combinatie van kabels door `m55_cable_compatible` wordt geaccepteerd en er is nog geen compilatiestap naar `m55_patch_t`. Het label van `911_EG` hangt af van #80/#81 (niet herlezen).
