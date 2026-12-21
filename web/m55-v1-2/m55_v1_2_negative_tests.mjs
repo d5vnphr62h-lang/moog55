@@ -105,7 +105,7 @@ test("neg: coupling op een poort zonder coupling wordt geweigerd", () => {
   const res = validatePatchV1_2(base(
     [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
     [cable("r1", "e", "out_cv", "a", "in_cv_ctl", { coupling: "LINEAR_DC" })]));
-  assert.equal(res.ok, false); assert.ok(has(res, "coupling not supported by destination port"));
+  assert.equal(res.ok, false); assert.ok(has(res, "not supported by a.in_cv_ctl"));
 });
 test("gat: switchId moet een bestaande schakelaar zijn", { todo: "registry kent geen schakelaars; alleen truthy-check" }, () => {
   const res = validatePatchV1_2(base(
