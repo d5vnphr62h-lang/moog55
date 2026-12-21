@@ -3,7 +3,7 @@
 // Alleen de switchId-registrykoppeling blijft als todo staan; 921B volgt de aparte domeinbeslissing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePatchV1_2, M55_V1_2_LIMITS } from "./m55_v1_2_schema.mjs";
+import { validatePatchV1_2, M55_V1_2_LIMITS, M55_V1_2_REGISTRY } from "./m55_v1_2_schema.mjs";
 
 const base = (modules, routes, extra = {}) => ({ id: "neg", name: "neg", schemaVersion: 1, modules, routes, ...extra });
 const cable = (id, srcMod, srcPort, dstMod, dstPort, extra = {}) => ({ id, routeClass: "PATCH_CABLE", srcMod, srcPort, dstMod, dstPort, ...extra });
@@ -256,4 +256,28 @@ test("strict JSON-only: inherited Object.prototype.toJSON cannot alter canonical
     if (previous) Object.defineProperty(Object.prototype, "toJSON", previous);
     else delete Object.prototype.toJSON;
   }
+});
+
+
+test("strict JSON-only: inherited Array.prototype.toJSON cannot rewrite array data", () => {
+  const previous = Object.getOwnPropertyDescriptor(Array.prototype, "toJSON");
+  try {
+    Object.defineProperty(Array.prototype, "toJSON", {
+      configurable: true,
+      value() { return ["forged"]; },
+    });
+    const patch = base([], [], { meta: { values: ["actual"] } });
+    const result = validatePatchV1_2(patch);
+    assert.equal(result.ok, true, result.errors.join("; "));
+  } finally {
+    if (previous) Object.defineProperty(Array.prototype, "toJSON", previous);
+    else delete Array.prototype.toJSON;
+  }
+});
+
+test("registry is deeply frozen, including module definitions and nested port targets", () => {
+  assert.equal(Object.isFrozen(M55_V1_2_REGISTRY), true);
+  assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"]), true);
+  assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"].ports), true);
+  assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"].ports.out_saw.engineTarget.instances), true);
 });
