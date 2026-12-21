@@ -2,6 +2,7 @@
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
+const buildDir = process.env.M55_TEST_BUILD_DIR || path.join(__dirname, 'build');
 const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -43,7 +44,8 @@ t('each patch: every patch-cable and depth-cable on the screen changes the sound
       }
     }
   }
-  fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('\n') + '\n');
+  fs.mkdirSync(buildDir, { recursive: true });
+  fs.writeFileSync(path.join(buildDir, 'cable_effects.txt'), report.join('\n') + '\n');
 });
 t('vertical slice: one VCO/EG/VCF/VCA CV cable changes sound; removing it restores the baseline route', () => {
   const base = clone(patches[0]);

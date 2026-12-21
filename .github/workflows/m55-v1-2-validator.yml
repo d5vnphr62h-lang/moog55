@@ -1,0 +1,44 @@
+name: M55 v1.2 isolated validator tests
+
+on:
+  push:
+    branches:
+      - chatgpt/m55-v1-2-a2-strict-json-reconciled-2026-12-21
+    paths:
+      - "web/m55-v1-2/**"
+      - "engine-c/**"
+      - "tests/**"
+      - ".github/workflows/m55-v1-2-validator.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m55-v1-2-validator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validator-tests:
+    name: M55 v1.2 schema and A2 tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out isolated validator branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run v1.2 validator tests
+        run: |
+          node --test \
+            web/m55-v1-2/m55_v1_2_tests.mjs \
+            web/m55-v1-2/m55_v1_2_negative_tests.mjs \
+            web/m55-v1-2/a2/a2_1_prototype_keys.test.mjs \
+            web/m55-v1-2/a2/a2_2_patch_bytes.test.mjs \
+            web/m55-v1-2/a2/a2_3_nonfinite_params.test.mjs \
+            web/m55-v1-2/a2/a2_4_coupling.test.mjs \
+            web/m55-v1-2/a2/a2_5_engine_target.test.mjs
+
+      - name: Run full repository test runner
+        run: sh tests/run_all.sh
