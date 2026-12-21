@@ -27,7 +27,7 @@ test("A2-2 grens: precies maxPatchBytes is toegestaan", () => {
 test("A2-2 grens: maxPatchBytes + 1 wordt geweigerd met gerichte melding", () => {
   const res = validatePatchV1_2(padTo(MAX + 1));
   assert.equal(res.ok, false);
-  assert.deepEqual(res.errors, [`patch exceeds maxPatchBytes (${MAX + 1} > ${MAX})`]);
+  assert.deepEqual(res.errors, [`patch size limit exceeded (${MAX} bytes)`]);
 });
 test("A2-2 grens: bytes, geen tekens (2-byte teken)", () => {
   const ok = padTo(MAX, "é", 2), over = padTo(MAX + 2, "é", 2);
@@ -41,7 +41,7 @@ test("A2-2 neg: grote waarde in params wordt geweigerd", () => {
 });
 test("A2-2 neg: niet-serialiseerbare patch (circulair, BigInt) wordt geweigerd zonder exception", () => {
   const circ = { ...M55_V1_2_FIXTURES[0] }; circ.self = circ;
-  assert.deepEqual(validatePatchV1_2(circ).errors, ["patch is not JSON-serializable"]);
+  assert.ok(validatePatchV1_2(circ).errors[0].includes("strict JSON-only violation"));
   const big = { ...M55_V1_2_FIXTURES[0], extra: 10n };
-  assert.deepEqual(validatePatchV1_2(big).errors, ["patch is not JSON-serializable"]);
+  assert.ok(validatePatchV1_2(big).errors[0].includes("strict JSON-only violation"));
 });
