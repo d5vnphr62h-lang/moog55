@@ -39,9 +39,9 @@ echo "== 4. C++ header =="; printf '#include "m55_dsp.h"\nint main(){return 0;}\
 g++ -std=c++17 -I$D -fsyntax-only "$BUILD_DIR"/c.cpp 2>&1 | head -2 || true
 echo "== 5. JS engine vs C reference (parity) =="
 gcc -std=c11 -O1 -I$D parity_dump.c $D/m55_dsp.c -lm -o "$BUILD_DIR"/dump
-for s in 0 1 2; do ./"$BUILD_DIR"/dump $s > "$BUILD_DIR"/c_$s.txt; done; node parity.js
+for s in 0 1 2; do "$BUILD_DIR"/dump $s > "$BUILD_DIR"/c_$s.txt; done; node parity.js
 echo "== 6. JS engine behaviour tests =="; node engine.test.js
-echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_perf.c $D/m55_dsp.c -lm -o "$BUILD_DIR"/perf && ./"$BUILD_DIR"/perf
+echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_perf.c $D/m55_dsp.c -lm -o "$BUILD_DIR"/perf && "$BUILD_DIR"/perf
 echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
 (cd .. && node tools/build_patches.js) && node patches.test.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
@@ -60,11 +60,11 @@ E=../engine-c
 g++ -std=c++17 -I$E -fsyntax-only "$BUILD_DIR"/c.cpp && echo "C++17 header OK"
 gcc -std=c11 -O1 -I$E c_filter_stability.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o "$BUILD_DIR"/filt2 && echo "saturated combos (v2): $("$BUILD_DIR"/filt2 | grep -c SATURATED || true)"
 gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o "$BUILD_DIR"/dump2
-for m in 0 1; do for s in 0 1 2; do ./"$BUILD_DIR"/dump2 $s $m > "$BUILD_DIR"/c2_${m}_$s.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
-gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o "$BUILD_DIR"/perf2 && ./"$BUILD_DIR"/perf2
+for m in 0 1; do for s in 0 1 2; do "$BUILD_DIR"/dump2 $s $m > "$BUILD_DIR"/c2_${m}_$s.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
+gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o "$BUILD_DIR"/perf2 && "$BUILD_DIR"/perf2
 echo "== 12. C-engine v2 extra's (glide, bend, mix, noiseMix, LFO-vorm/vibrato/tremolo, EXT) vs JS =="
 gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o "$BUILD_DIR"/dump3
-for s in 3 4 5 6; do ./"$BUILD_DIR"/dump3 $s > "$BUILD_DIR"/c3_$s.txt; done; node parity_v3.js
+for s in 3 4 5 6; do "$BUILD_DIR"/dump3 $s > "$BUILD_DIR"/c3_$s.txt; done; node parity_v3.js
 
 
 echo "== 13. v1.2 registry ↔ native C cable-compatibility contract =="
