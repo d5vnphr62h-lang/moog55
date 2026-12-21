@@ -165,6 +165,9 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
   if (ancestors.has(value)) throw new TypeError(`circular reference at ${path}`);
 
   const array = Array.isArray(value);
+  if (array && value.length > M55_V1_2_LIMITS.maxPatchBytes) {
+    throw new TypeError(`array length exceeds maximum possible patch payload at ${path}`);
+  }
   const prototype = Object.getPrototypeOf(value);
   if (array ? prototype !== Array.prototype : (prototype !== Object.prototype && prototype !== null)) {
     throw new TypeError(`non-plain object prototype at ${path}`);
