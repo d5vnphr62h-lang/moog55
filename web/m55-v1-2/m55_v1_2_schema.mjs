@@ -182,6 +182,7 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     if (sp.signal !== dp.signal) { issue(errors, `signal mismatch on ${r.id}`); continue; }
     if (r.amount !== undefined && (!Number.isFinite(r.amount) || r.amount < -1 || r.amount > 1)) issue(errors, `amount out of range on ${r.id}`);
     if (r.coupling !== undefined && !M55_FM_COUPLINGS.includes(r.coupling)) issue(errors, `unknown coupling on ${r.id}`);
+    else if (r.coupling !== undefined && !dp.coupling) issue(errors, `coupling ${r.coupling} not supported by ${r.dstMod}.${r.dstPort} on ${r.id}`);
     if (dp.coupling && r.coupling !== dp.coupling) issue(errors, `coupling mismatch on ${r.id}: expected ${dp.coupling}`);
     if (strictCapability(opts) && (sp.capability !== "implemented" || dp.capability !== "implemented")) issue(errors, `port capability not implemented on ${r.id}`);
     if (strictCapability(opts) && src.def.capability !== "implemented") issue(errors, `source module not implemented on ${r.id}`);

@@ -48,12 +48,6 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
 });
 
 // ---- Deel 2: bekende gaten (todo; verwachte uitkomst is wat we WILLEN) ----
-test("gat: coupling op een poort zonder coupling wordt geweigerd", { todo: "alleen dp.coupling met waarde wordt vergeleken" }, () => {
-  const res = validatePatchV1_2(base(
-    [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
-    [cable("r1", "e", "out_cv", "a", "in_cv_ctl", { coupling: "LINEAR_DC" })]));
-  assert.equal(res.ok, false);
-});
 test("gat: switchId moet een bestaande schakelaar zijn", { todo: "registry kent geen schakelaars; alleen truthy-check" }, () => {
   const res = validatePatchV1_2(base(
     [{ id: "k", type: "951_KBD" }, { id: "e", type: "911_EG" }],
