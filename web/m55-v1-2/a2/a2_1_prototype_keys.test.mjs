@@ -14,12 +14,24 @@ test("A2-1 neg: prototype-namen als moduletype geven gerichte foutmelding (niet 
     assert.ok(!res.errors.some(e => e.includes("invalid UI tier")), `${type}: toevallige tier-fout`);
   }
 });
-test("A2-1 neg: type dat geen string is wordt geweigerd", () => {
-  for (const type of [undefined, null, 5, {}, ["921B_VCO"]]) {
+test("A2-1 neg: ontbrekend module type wordt geweigerd als geen string", () => {
+  const res = validatePatchV1_2(base([{ id: "x" }]));
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some(e => e.includes("module type must be a string")), res.errors.join("; "));
+});
+
+test("A2-1 neg: JSON-waarden die geen string zijn als module type worden geweigerd", () => {
+  for (const type of [null, 5, {}, ["921B_VCO"]]) {
     const res = validatePatchV1_2(base([{ id: "x", type }]));
     assert.equal(res.ok, false);
     assert.ok(res.errors.some(e => e.includes("module type must be a string")), JSON.stringify(type));
   }
+});
+
+test("A2-1 neg: expliciete undefined is afgewezen door Strict JSON-only", () => {
+  const res = validatePatchV1_2(base([{ id: "x", type: undefined }]));
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some(e => e.includes("strict JSON-only violation")), res.errors.join("; "));
 });
 test("A2-1 neg: prototype-namen als poortnaam worden geweigerd", () => {
   for (const port of ["constructor", "__proto__", "toString"]) {
