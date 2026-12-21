@@ -159,6 +159,10 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     if (strictCapability(opts) && def.capability !== "implemented") issue(errors, `module ${m.id} (${m.type}) is not implemented`);
     if (m.params !== undefined && (!isRecord(m.params) || Object.keys(m.params).length > M55_V1_2_LIMITS.maxParamsPerModule)) {
       issue(errors, `invalid/excessive params on ${m.id}`);
+    } else if (m.params !== undefined) {
+      for (const [key, value] of Object.entries(m.params)) {
+        if (typeof value === "number" && !Number.isFinite(value)) issue(errors, `non-finite param ${key} on ${m.id}`);
+      }
     }
     byId.set(m.id, { instance: m, def });
   }

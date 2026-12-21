@@ -48,9 +48,6 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
 });
 
 // ---- Deel 2: bekende gaten (todo; verwachte uitkomst is wat we WILLEN) ----
-test("gat: niet-eindige parameterwaarde (NaN/Infinity) wordt geweigerd", { todo: "params-waarden worden niet gecontroleerd" }, () => {
-  assert.equal(validatePatchV1_2(base([{ id: "e", type: "911_EG", params: { attack: NaN } }], [])).ok, false);
-});
 test("gat: coupling op een poort zonder coupling wordt geweigerd", { todo: "alleen dp.coupling met waarde wordt vergeleken" }, () => {
   const res = validatePatchV1_2(base(
     [{ id: "e", type: "911_EG" }, { id: "a", type: "902_VCA" }],
