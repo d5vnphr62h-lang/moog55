@@ -1,0 +1,29 @@
+name: M55 v1.2 921B audit tests
+
+on:
+  push:
+    branches:
+      - audit/921b-evidence-tests-2026-12-21
+    paths:
+      - "web/m55-v1-2/**"
+      - ".github/workflows/m55-921b-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run existing prototype and 921B baseline tests
+        run: >-
+          node --test
+          web/m55-v1-2/m55_v1_2_tests.mjs
+          web/m55-v1-2/m55_v1_2_921b_baseline.test.mjs
