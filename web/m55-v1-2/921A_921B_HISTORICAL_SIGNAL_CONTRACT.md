@@ -29,8 +29,8 @@ The brochure assigns four output pins (9, 11, 12, 16) and specifies the nominal 
 ### 921B frequency modulation
 
 The 921B's individual front-panel frequency-control inputs are:
-- DC MODULATE: linear frequency modulation; includes the DC component.
-- AC MODULATE: same modulation equation, but input is AC-coupled / attenuated below 5 Hz to remove DC offset.
+- DC MODULATE: linear frequency modulation; DC-coupled and preserves the DC component, supporting pitch offset as well as linear FM.
+- AC MODULATE: same linear modulation equation, but AC-coupled / attenuated below 5 Hz to remove DC offset, supporting vibrato/AC FM.
 
 The brochure gives the equation `F = Fo (1 + Vm)` for DC modulation and states that AC modulation uses the same equation except for the low-frequency blocking. The 1974 Synthesizer 15 brochure independently describes the 921B AC/DC-coupled frequency inputs as linear response.
 
@@ -38,13 +38,18 @@ Therefore both 921B modulation ports should be modeled as CV inputs with distinc
 
 ### 921A driver and exponential control
 
-The 921A provides master control for associated 921B oscillators and generates two internal control-voltage outputs: pitch and rectangular-wave duty cycle. These appear at rear connector fingers and are distributed to associated 921Bs through the wiring harness.
+The 921A provides master control for associated 921B oscillators and exposes two internal control-voltage bus outputs at the rear connector, distributed to associated 921Bs through the wiring harness:
 
-The brochure's overview mentions both exponential and linear voltage control at the combined 921A/921B system level. Its detailed panel description places the three exponential frequency-control jacks on the 921A and the individual linear AC/DC FM jacks on the 921B.
+- Frequency Control Output, pin 5: scale factor `-0.500 × input sum`, i.e. a driver-side scale of `-0.5 V/oct`.
+- Rectangular Width Output, pin 6: scale factor `-0.250 × input sum`.
 
-Therefore do not represent the system-level exponential frequency control as a third ordinary 921B front-panel FM input. Model exponential frequency control on the 921A/driver side, and preserve the internal driver-to-oscillator relationship as a distinct connection/contract.
+The 921A input/adders provide the pitch-control summing function (specified span ±6 octaves / ±12 semitones). In combination with the 921B oscillator system, this produces the system's 1 V/octave pitch response. The brochure's overview describes exponential and linear voltage control at the combined 921A/921B system level; this must not be restated as a separate `out_fm_exp_cv` output on the 921A. Describe it as the driver-side pitch bus and the system-level pitch response. Do not assign the exponential conversion to a fictional third driver output.
 
-The current prototype's `921A_DRV.out_fm_exp_cv` is not directly supported as a third 921A output by the detailed rear-connector pin assignment: the brochure explicitly identifies two driver outputs, pitch and rectangular width. The exponential controls are inputs to the 921A. This port needs redesign rather than merely renaming.
+The detailed panel description distinguishes the 921A's pitch-control inputs/adders from the 921B's individual linear AC/DC FM inputs. The 921B AC input is AC-coupled (DC offset removed; vibrato/AC FM use), while the DC input preserves the DC component (offset and linear FM use). Both are linear frequency modulation inputs; they differ in coupling, not signal type.
+
+Therefore do not represent system-level exponential frequency response as a third ordinary 921B front-panel FM input or as a third 921A output. Model the two 921A rear-connector buses as `pitch_cv` (pin 5) and `pwm_cv` (pin 6), and preserve the internal driver-to-oscillator relationship as a distinct connection/contract.
+
+The current prototype's `921A_DRV.out_fm_exp_cv` is not supported by the detailed rear-connector pin assignment and should be removed from the candidate contract. The exponential/1 V-octave statement belongs to the combined driver/oscillator architecture, not to an additional output port.
 
 ### 921B synchronization input
 
@@ -72,8 +77,8 @@ Current 921A:
 2. Keep all four waveform outputs AUDIO; map pulse to rectangular in user-facing documentation.
 3. Keep 921B AC and DC FM as separate CV inputs with LINEAR_AC and LINEAR_DC coupling.
 4. Remove or redesign the 921B exponential FM input; represent exponential frequency control on the 921A input side.
-5. Replace the generic TRIGGER classification for 921B sync with AUDIO plus explicit sync semantics, or a dedicated SYNC signal subtype if the whole validator adopts it.
-6. Model the 921A's two internal control outputs (pitch and rectangular width) separately from its external exponential frequency-control inputs.
+5. Replace the generic TRIGGER classification for 921B sync with AUDIO plus explicit sync semantics/capability (for example `sync_source` or `phase_lock_eligible`). Reject GATE/TRIGGER-to-SYNC routes; do not implicitly promote them. Keep STRONG/OFF/WEAK as synchronization metadata/parameter, not as cable types.
+6. Model exactly two 921A internal bus outputs: `pitch_cv` (rear pin 5, -0.5 V/oct driver-side scale) and `pwm_cv` (rear pin 6, -0.25 × input sum). Keep the 921A input/adders and the combined system's 1 V/oct response conceptually distinct from those two outputs.
 7. Do not equate historical hardware existence with software implementation readiness. Keep `capability` as a software maturity flag and document it independently.
 
 ## Explicit non-claims
@@ -82,3 +87,11 @@ Current 921A:
 - It does not decide the final names of internal ports.
 - It does not assert that every historical panel feature is implemented in the simulator.
 - It does not change the production registry or firmware.
+
+
+## Audit follow-up tests required before registry proposal
+
+- Negative: a GATE or TRIGGER source must not route to the 921B phase-lock SYNC input.
+- Negative: a 921B pitch-control input must reject a second simultaneous driver-bus source; one 921B must not be double-driven through the same single-source pitch input.
+- Positive/negative coupling checks: AC FM accepts only `LINEAR_AC`; DC FM accepts only `LINEAR_DC`; wrong coupling and multiple sources on either single-source FM input must fail.
+- CI remains pending/unverified until a concrete GitHub Actions run ID and its logs are inspected. No green status is implied by workflow-file presence.
