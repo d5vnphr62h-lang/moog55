@@ -39,7 +39,15 @@ const isolated = (dir, signal, extra = {}) => port(dir, signal, "isolated", extr
 
 const VCO3 = [1, 2, 3], VCO2 = [1, 2];
 
-export const M55_V1_2_REGISTRY = Object.freeze({
+const deepFreeze = value => {
+  if (value !== null && typeof value === "object") {
+    for (const key of Reflect.ownKeys(value)) deepFreeze(value[key]);
+    Object.freeze(value);
+  }
+  return value;
+};
+
+export const M55_V1_2_REGISTRY = deepFreeze({
   "951_KBD": {
     tier: 0, capability: "integrated", role: "external keyboard control interface",
     ports: {
@@ -146,6 +154,61 @@ export const M55_V1_2_REGISTRY = Object.freeze({
   },
 });
 
+// Strict JSON boundary: copy only own enumerable data properties into canonical data.
+function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError(`non-finite number at ${path}`);
+    return value;
+  }
+  if (typeof value !== "object") throw new TypeError(`unsupported JSON value (${typeof value}) at ${path}`);
+  if (ancestors.has(value)) throw new TypeError(`circular reference at ${path}`);
+
+  const array = Array.isArray(value);
+  const prototype = Object.getPrototypeOf(value);
+  if (array ? prototype !== Array.prototype : (prototype !== Object.prototype && prototype !== null)) {
+    throw new TypeError(`non-plain object prototype at ${path}`);
+  }
+
+  ancestors.add(value);
+  try {
+    const keys = Reflect.ownKeys(value);
+    if (array) {
+      const expected = new Set(["length"]);
+      const copy = [];
+      for (let i = 0; i < value.length; i++) {
+        const key = String(i);
+        expected.add(key);
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+          throw new TypeError(`sparse or accessor array slot at ${path}[${i}]`);
+        }
+        copy.push(copyStrictJsonData(descriptor.value, `${path}[${i}]`, ancestors));
+      }
+      for (const key of keys) {
+        if (typeof key === "symbol" || !expected.has(key)) {
+          throw new TypeError(`unsupported extra/symbol array property at ${path}`);
+        }
+      }
+      Object.defineProperty(copy, "toJSON", { value: undefined, enumerable: false });
+      return copy;
+    }
+
+    const copy = Object.create(null);
+    for (const key of keys) {
+      if (typeof key === "symbol") throw new TypeError(`symbol key at ${path}`);
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+        throw new TypeError(`non-enumerable or accessor property at ${path}.${key}`);
+      }
+      copy[key] = copyStrictJsonData(descriptor.value, `${path}.${key}`, ancestors);
+    }
+    return copy;
+  } finally {
+    ancestors.delete(value);
+  }
+}
+
 // Own-property lookup: registry/port names such as "constructor" or "__proto__" must never resolve via Object.prototype.
 const ownEntry = (table, key) =>
   table !== null && typeof table === "object" && typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key)
@@ -156,12 +219,22 @@ const issue = (errors, message) => errors.push(message);
 export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}) {
   const errors = [], warnings = [];
   if (!isRecord(patch)) return { ok: false, errors: ["patch must be an object"], warnings };
-  // Size limit in UTF-8 bytes of the JSON form; checked first so oversized input is not walked further.
-  let patchBytes;
-  try { patchBytes = new TextEncoder().encode(JSON.stringify(patch)).length; }
-  catch { return { ok: false, errors: ["patch is not JSON-serializable"], warnings }; }
+  // Canonicalize first: inherited fields and prototype toJSON hooks cannot affect validation or byte counting.
+  try { patch = copyStrictJsonData(patch); }
+  catch (error) {
+    issue(errors, `strict JSON-only violation: ${error instanceof Error ? error.message : "invalid JSON data"}`);
+    return { ok: false, errors, warnings };
+  }
+  let serializedPatch;
+  try { serializedPatch = JSON.stringify(patch); }
+  catch { issue(errors, "patch is not JSON serializable"); return { ok: false, errors, warnings }; }
+  if (typeof serializedPatch !== "string") {
+    issue(errors, "patch is not JSON serializable");
+    return { ok: false, errors, warnings };
+  }
+  const patchBytes = new TextEncoder().encode(serializedPatch).byteLength;
   if (patchBytes > M55_V1_2_LIMITS.maxPatchBytes) {
-    return { ok: false, errors: [`patch exceeds maxPatchBytes (${patchBytes} > ${M55_V1_2_LIMITS.maxPatchBytes})`], warnings };
+    issue(errors, `patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
   }
   if (typeof patch.id !== "string" || !patch.id.trim()) issue(errors, "patch.id is required");
   if (typeof patch.name !== "string" || !patch.name.trim()) issue(errors, "patch.name is required");
