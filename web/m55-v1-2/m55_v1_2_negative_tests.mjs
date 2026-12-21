@@ -218,13 +218,28 @@ test("strict JSON-only: geldige null-prototype objecten en dichte arrays blijven
 
 
 test("strict JSON-only: inherited fields cannot satisfy required own patch fields", () => {
-  const proto = { id: "inherited-id", name: "inherited-name", schemaVersion: 1, modules: [], routes: [] };
-  const patch = Object.create(proto);
-  const result = validatePatchV1_2(patch);
-  assert.equal(result.ok, false);
-  assert.ok(result.errors.some(e => e.includes("patch.id is required")));
-  assert.ok(result.errors.some(e => e.includes("patch.name is required")));
-  assert.ok(result.errors.some(e => e.includes("modules and routes must be arrays")));
+  const keys = ["id", "name", "schemaVersion", "modules", "routes"];
+  const previous = new Map(keys.map(key => [key, Object.getOwnPropertyDescriptor(Object.prototype, key)]));
+  try {
+    Object.defineProperties(Object.prototype, {
+      id: { configurable: true, value: "inherited-id" },
+      name: { configurable: true, value: "inherited-name" },
+      schemaVersion: { configurable: true, value: 1 },
+      modules: { configurable: true, value: [] },
+      routes: { configurable: true, value: [] },
+    });
+    const result = validatePatchV1_2({});
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some(e => e.includes("patch.id is required")));
+    assert.ok(result.errors.some(e => e.includes("patch.name is required")));
+    assert.ok(result.errors.some(e => e.includes("modules and routes must be arrays")));
+  } finally {
+    for (const key of keys) {
+      const descriptor = previous.get(key);
+      if (descriptor) Object.defineProperty(Object.prototype, key, descriptor);
+      else delete Object.prototype[key];
+    }
+  }
 });
 
 test("strict JSON-only: inherited Object.prototype.toJSON cannot alter canonical byte count", () => {
