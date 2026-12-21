@@ -6,14 +6,25 @@ Status: implementation proposal / simulator-only prototype. This folder is inten
 - `m55_v1_2_schema.mjs`: module registry, route contracts and validator.
 - `m55_v1_2_fixtures.mjs`: three original System 55-inspired reference fixtures.
 - `m55_v1_2_ui_240.mjs`: isolated 240×240 HOME/PATCH canvas renderer.
-- `m55_v1_2_tests.mjs`: Node.js built-in test suite.
+- `m55_v1_2_tests.mjs`: existing Node.js built-in prototype test suite.
+- `m55_v1_2_921b_baseline.test.mjs`: regression tests that pin the current 921B registry and validator behavior.
+- `m55_v1_2_921b_candidate.test.mjs`: target-contract tests for a proposed historical 921B correction.
+- `m55_v1_2_921b_patch_harness.mjs`: applies a supplied patch to a temporary schema copy and runs candidate tests without changing repository files.
 
 ## Run tests
 Requires Node.js with native ES module and `node:test` support:
 
 ```sh
-node --test web/m55-v1-2/m55_v1_2_tests.mjs
+node --test web/m55-v1-2/m55_v1_2_tests.mjs web/m55-v1-2/m55_v1_2_921b_baseline.test.mjs
 ```
+
+To validate a candidate 921B diff without applying it to the working tree, run:
+
+```sh
+node web/m55-v1-2/m55_v1_2_921b_patch_harness.mjs /path/to/921b.patch
+```
+
+The candidate test expects four AUDIO waveform outputs (sine, triangle, rectangular/pulse, sawtooth) and both documented linear-FM input modes. It intentionally does not decide the sync signal type or remove the exponential-FM port; those require a separate evidence-backed contract decision.
 
 ## Important boundaries
 - Does not import or modify the existing DSP engine.
