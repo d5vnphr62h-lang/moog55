@@ -14,7 +14,7 @@ guard_dsp_c() {
     dsp_status=$(git -C .. status --short -- dsp-c/)
     if [ -n "$dsp_status" ]; then
       echo "ERROR: dsp-c/ is not clean ($phase); refusing to continue/finish." >&2
-      printf '%s\\n' "$dsp_status" >&2
+      printf '%s\n' "$dsp_status" >&2
       return 1
     fi
   else
