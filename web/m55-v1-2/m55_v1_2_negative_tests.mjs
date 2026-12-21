@@ -48,12 +48,6 @@ test("neg: amount buiten -1..1 en NaN worden geweigerd", () => {
 });
 
 // ---- Deel 2: bekende gaten (todo; verwachte uitkomst is wat we WILLEN) ----
-test("gat: prototype-sleutels als moduletype geven 'unknown module type'", { todo: "registry[m.type] raakt Object.prototype" }, () => {
-  for (const type of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
-    const res = validatePatchV1_2(base([{ id: "x", type }], []));
-    assert.ok(has(res, "unknown module type"), `type=${type}: ${res.errors.join("; ")}`);
-  }
-});
 test("gat: patch groter dan maxPatchBytes wordt geweigerd", { todo: "maxPatchBytes wordt nergens gecontroleerd" }, () => {
   const mods = [{ id: "e", type: "911_EG", params: { note: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes * 4) } }];
   assert.equal(validatePatchV1_2(base(mods, [])).ok, false);

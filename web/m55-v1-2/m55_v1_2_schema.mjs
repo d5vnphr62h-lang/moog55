@@ -117,6 +117,10 @@ export const M55_V1_2_REGISTRY = Object.freeze({
   },
 });
 
+// Own-property lookup: registry/port names such as "constructor" or "__proto__" must never resolve via Object.prototype.
+const ownEntry = (table, key) =>
+  table !== null && typeof table === "object" && typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key)
+    ? table[key] : undefined;
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const issue = (errors, message) => errors.push(message);
 
@@ -139,8 +143,9 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     }
     if (ids.has(m.id)) { issue(errors, `duplicate module id: ${m.id}`); continue; }
     ids.add(m.id);
-    const def = registry[m.type];
-    if (!def) { issue(errors, `unknown module type: ${m.type}`); continue; }
+    if (typeof m.type !== "string") { issue(errors, `module type must be a string on ${m.id}`); continue; }
+    const def = ownEntry(registry, m.type);
+    if (!def) { issue(errors, `unknown module type: ${m.type} (not an own registry key)`); continue; }
     if (!Number.isInteger(def.tier) || def.tier < M55_V1_2_LIMITS.uiTierMin || def.tier > M55_V1_2_LIMITS.uiTierMax) {
       issue(errors, `invalid UI tier on ${m.id}`);
     }
@@ -159,7 +164,7 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     if (!M55_ROUTE_CLASSES.includes(r.routeClass)) { issue(errors, `invalid routeClass on ${r.id ?? "?"}`); continue; }
     const src = byId.get(r.srcMod), dst = byId.get(r.dstMod);
     if (!src || !dst) { issue(errors, `missing module for route ${r.id ?? "?"}`); continue; }
-    const sp = src.def.ports?.[r.srcPort], dp = dst.def.ports?.[r.dstPort];
+    const sp = ownEntry(src.def.ports, r.srcPort), dp = ownEntry(dst.def.ports, r.dstPort);
     if (!sp || sp.dir !== "out" || !dp || dp.dir !== "in") {
       issue(errors, `invalid port direction/reference: ${r.srcMod}.${r.srcPort} -> ${r.dstMod}.${r.dstPort}`); continue;
     }
@@ -183,7 +188,7 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
   const audioEdges = new Map(), cvEdges = [];
   for (const r of patch.routes) {
     if (!r || !byId.has(r.srcMod) || !byId.has(r.dstMod)) continue;
-    const signal = byId.get(r.srcMod).def.ports?.[r.srcPort]?.signal;
+    const signal = ownEntry(byId.get(r.srcMod).def.ports, r.srcPort)?.signal;
     if (signal === "AUDIO") {
       const edges = audioEdges.get(r.srcMod) ?? [];
       edges.push(r.dstMod); audioEdges.set(r.srcMod, edges);
