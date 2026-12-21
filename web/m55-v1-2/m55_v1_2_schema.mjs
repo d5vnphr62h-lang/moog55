@@ -18,102 +18,131 @@ export const M55_FM_COUPLINGS = Object.freeze([
   "LINEAR_AC", "LINEAR_DC", "EXPONENTIAL", "SYNC_TRIGGER",
 ]);
 
-const port = (dir, signal, capability = "implemented", extra = {}) =>
-  Object.freeze({ dir, signal, capability, ...extra });
+// Capability vocabulary (implementation status on engine-c/main, not historical verification):
+//   integrated = present in the render route (reachable via the fixed chain or an m55_patch_t cable)
+//   isolated   = code and unit tests exist, but the render route does not call it
+//   planned    = not implemented
+export const M55_CAPABILITIES = Object.freeze(["integrated", "isolated", "planned"]);
+
+// engineTarget: where a registry port lands in engine-c/m55_dsp.h, or null when there is no counterpart.
+//   { src, instances?, note? }  engine cable source   (m55_src_t), `{n}` expanded over `instances`
+//   { dst, instances?, note? }  engine cable destination (m55_dst_t)
+//   { fixed, note? }            implied by the fixed voice chain, no cable involved
+const src = (name, instances, note) => Object.freeze({ src: name, ...(instances ? { instances } : {}), ...(note ? { note } : {}) });
+const dst = (name, instances, note) => Object.freeze({ dst: name, ...(instances ? { instances } : {}), ...(note ? { note } : {}) });
+const fixed = (text, note) => Object.freeze({ fixed: text, ...(note ? { note } : {}) });
+
+const port = (dir, signal, capability = "integrated", extra = {}) =>
+  Object.freeze({ dir, signal, capability, engineTarget: null, ...extra });
+const planned = (dir, signal, extra = {}) => port(dir, signal, "planned", extra);
+const isolated = (dir, signal, extra = {}) => port(dir, signal, "isolated", extra);
+
+const VCO3 = [1, 2, 3], VCO2 = [1, 2];
 
 export const M55_V1_2_REGISTRY = Object.freeze({
   "951_KBD": {
-    tier: 0, capability: "implemented", role: "external keyboard control interface",
+    tier: 0, capability: "integrated", role: "external keyboard control interface",
     ports: {
-      out_pitch_cv: port("out", "CV"),
-      out_gate: port("out", "GATE"),
-      out_trigger: port("out", "TRIGGER"),
+      out_pitch_cv: port("out", "CV", "integrated", { engineTarget: fixed("voice pitch from note events (no cable source)") }),
+      out_gate: port("out", "GATE", "integrated", { engineTarget: fixed("note on/off events gate the voice envelope (no cable source)") }),
+      out_trigger: port("out", "TRIGGER", "integrated", { engineTarget: src("M55_SRC_TRIG1") }),
     },
   },
   "921A_DRV": {
     tier: 0, capability: "planned", role: "oscillator driver",
     driverFor: "921B_VCO",
     ports: {
-      out_master_cv: port("out", "CV", "planned"),
-      out_pwm_cv: port("out", "CV", "planned"),
-      out_fm_exp_cv: port("out", "CV", "planned", { coupling: "EXPONENTIAL" }),
+      out_master_cv: planned("out", "CV"),
+      out_pwm_cv: planned("out", "CV"),
+      out_fm_exp_cv: planned("out", "CV", { coupling: "EXPONENTIAL" }),
     },
   },
   "921B_VCO": {
-    tier: 0, capability: "implemented", role: "voltage controlled oscillator",
+    tier: 0, capability: "integrated", role: "voltage controlled oscillator",
     ports: {
-      out_saw: port("out", "AUDIO"),
-      out_pulse: port("out", "AUDIO"),
-      out_triangle: port("out", "AUDIO"),
-      in_pitch_cv: port("in", "CV"),
-      in_fm_lin_ac: port("in", "CV", "implemented", { coupling: "LINEAR_AC" }),
-      in_fm_lin_dc: port("in", "CV", "planned", { coupling: "LINEAR_DC" }),
-      in_fm_exp: port("in", "CV", "implemented", { coupling: "EXPONENTIAL" }),
-      in_sync: port("in", "TRIGGER", "planned", { coupling: "SYNC_TRIGGER" }),
-      in_pwm_cv: port("in", "CV", "planned"),
+      out_saw: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_VCO{n}_OUT", VCO3, "engine has one selected waveform per VCO (vco_wave), not three simultaneous outputs") }),
+      out_pulse: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_VCO{n}_OUT", VCO3, "see out_saw") }),
+      out_triangle: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_VCO{n}_OUT", VCO3, "see out_saw") }),
+      in_pitch_cv: port("in", "CV", "integrated", { engineTarget: dst("M55_DST_VCO{n}_1V_OCT", VCO3) }),
+      in_fm_lin_ac: port("in", "CV", "integrated", { coupling: "LINEAR_AC", engineTarget: dst("M55_DST_VCO{n}_LIN_FM", VCO2, "VCO3 has no linear-FM destination in the engine") }),
+      in_fm_lin_dc: planned("in", "CV", { coupling: "LINEAR_DC" }),
+      in_fm_exp: port("in", "CV", "integrated", { coupling: "EXPONENTIAL", engineTarget: dst("M55_DST_VCO{n}_1V_OCT", VCO3, "same engine destination as in_pitch_cv (1V/oct is already exponential)") }),
+      in_sync: planned("in", "TRIGGER", { coupling: "SYNC_TRIGGER" }),
+      in_pwm_cv: planned("in", "CV"),
     },
   },
   "903A_NOISE": {
-    tier: 0, capability: "implemented", role: "white and pink noise source",
-    ports: { out_white: port("out", "AUDIO"), out_pink: port("out", "AUDIO") },
+    tier: 0, capability: "integrated", role: "white and pink noise source",
+    ports: {
+      out_white: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_NOISE", null, "noise_mode selects white or pink, one at a time") }),
+      out_pink: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_NOISE", null, "noise_mode selects white or pink, one at a time") }),
+    },
   },
   "911_EG": {
-    tier: 0, capability: "implemented", role: "envelope generator",
+    tier: 0, capability: "isolated", role: "envelope generator",
+    note: "engine-c/modules/m55_911 has unit tests but the render route still uses the older envelope_step(); M55_SRC_EG1_OUT is that older envelope",
     ports: {
-      in_trigger: port("in", "TRIGGER"),
-      in_gate: port("in", "GATE"),
-      out_cv: port("out", "CV"),
+      in_trigger: isolated("in", "TRIGGER"),
+      in_gate: isolated("in", "GATE"),
+      out_cv: isolated("out", "CV"),
     },
   },
   "960_SEQ": {
     tier: 0, capability: "planned", role: "three-row analogue sequencer",
     ports: {
-      in_clock: port("in", "TRIGGER", "planned"),
-      out_cv_a: port("out", "CV", "planned"),
-      out_cv_b: port("out", "CV", "planned"),
-      out_cv_c: port("out", "CV", "planned"),
-      out_gate: port("out", "GATE", "planned"),
+      in_clock: planned("in", "TRIGGER"),
+      out_cv_a: planned("out", "CV"),
+      out_cv_b: planned("out", "CV"),
+      out_cv_c: planned("out", "CV"),
+      out_gate: planned("out", "GATE"),
     },
   },
   "984_MIXER": {
-    tier: 1, capability: "implemented", role: "four-input audio mixer",
+    tier: 1, capability: "integrated", role: "four-input audio mixer",
     aggregation: { inputSignal: "AUDIO", maxSourcesPerInput: 1, inputPorts: ["in_1", "in_2", "in_3", "in_4"] },
     ports: {
-      in_1: port("in", "AUDIO"), in_2: port("in", "AUDIO"),
-      in_3: port("in", "AUDIO"), in_4: port("in", "AUDIO"),
-      out_audio: port("out", "AUDIO"),
+      in_1: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 sum; engine wires VCO1-3 and noise in fixed order, levels via mix[] and noise_mix", "not freely patchable") }),
+      in_2: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 sum; engine wires VCO1-3 and noise in fixed order, levels via mix[] and noise_mix", "not freely patchable") }),
+      in_3: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 sum; engine wires VCO1-3 and noise in fixed order, levels via mix[] and noise_mix", "not freely patchable") }),
+      in_4: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 sum; engine wires VCO1-3 and noise in fixed order, levels via mix[] and noise_mix", "not freely patchable") }),
+      out_audio: port("out", "AUDIO", "integrated", { engineTarget: fixed("984 sum output feeds the 904A ladder filter") }),
     },
   },
   "904A_VCF": {
-    tier: 2, capability: "implemented", role: "low-pass voltage controlled filter",
+    tier: 2, capability: "integrated", role: "low-pass voltage controlled filter",
     ports: {
-      in_audio: port("in", "AUDIO"), in_cv_cutoff: port("in", "CV", "implemented", { coupling: "EXPONENTIAL" }),
-      out_audio: port("out", "AUDIO"),
+      in_audio: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 output feeds the ladder filter") }),
+      in_cv_cutoff: port("in", "CV", "integrated", { coupling: "EXPONENTIAL", engineTarget: dst("M55_DST_VCF_CUTOFF") }),
+      out_audio: port("out", "AUDIO", "integrated", { engineTarget: src("M55_SRC_VCF_OUT") }),
     },
   },
   "904B_HPF": {
     tier: 2, capability: "planned", role: "high-pass filter",
-    ports: { in_audio: port("in", "AUDIO", "planned"), out_audio: port("out", "AUDIO", "planned") },
+    ports: { in_audio: planned("in", "AUDIO"), out_audio: planned("out", "AUDIO") },
   },
   "902_VCA": {
-    tier: 3, capability: "implemented", role: "voltage controlled amplifier",
-    ports: { in_audio: port("in", "AUDIO"), in_cv_ctl: port("in", "CV"), out_audio: port("out", "AUDIO") },
+    tier: 3, capability: "integrated", role: "voltage controlled amplifier",
+    ports: {
+      in_audio: port("in", "AUDIO", "integrated", { engineTarget: fixed("904A output feeds the 902 gain stage") }),
+      in_cv_ctl: port("in", "CV", "integrated", { engineTarget: dst("M55_DST_VCA_GAIN") }),
+      out_audio: port("out", "AUDIO", "integrated", { engineTarget: fixed("902 output goes to the master gain") }),
+    },
   },
   "914_FBB": {
     tier: 2, capability: "planned", role: "fixed filter bank",
-    ports: { in_audio: port("in", "AUDIO", "planned"), out_audio: port("out", "AUDIO", "planned") },
+    ports: { in_audio: planned("in", "AUDIO"), out_audio: planned("out", "AUDIO") },
   },
   "911A_TDLY": {
     tier: 0, capability: "planned", role: "dual trigger delay",
-    ports: { in_trigger: port("in", "TRIGGER", "planned"), out_trigger: port("out", "TRIGGER", "planned") },
+    ports: { in_trigger: planned("in", "TRIGGER"), out_trigger: planned("out", "TRIGGER") },
   },
   "961_IF": { tier: 1, capability: "planned", role: "trigger interface", ports: {} },
   "962_SW": { tier: 1, capability: "planned", role: "sequential switch", ports: {} },
   "992_CV": { tier: 1, capability: "planned", role: "CV switch panel", ports: {} },
   "993_TRG": { tier: 1, capability: "planned", role: "trigger/envelope switch panel", ports: {} },
   "OUT_BUS": {
-    tier: 4, capability: "implemented", role: "audio output",
-    ports: { in_audio: port("in", "AUDIO") },
+    tier: 4, capability: "integrated", role: "audio output",
+    ports: { in_audio: port("in", "AUDIO", "integrated", { engineTarget: fixed("master_gain stage")}) },
   },
 });
 
@@ -156,7 +185,7 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     if (!Number.isInteger(def.tier) || def.tier < M55_V1_2_LIMITS.uiTierMin || def.tier > M55_V1_2_LIMITS.uiTierMax) {
       issue(errors, `invalid UI tier on ${m.id}`);
     }
-    if (strictCapability(opts) && def.capability !== "implemented") issue(errors, `module ${m.id} (${m.type}) is not implemented`);
+    if (strictCapability(opts) && def.capability !== "integrated") issue(errors, `module ${m.id} (${m.type}) is not implemented`);
     if (m.params !== undefined && (!isRecord(m.params) || Object.keys(m.params).length > M55_V1_2_LIMITS.maxParamsPerModule)) {
       issue(errors, `invalid/excessive params on ${m.id}`);
     } else if (m.params !== undefined) {
@@ -184,9 +213,9 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
     if (r.coupling !== undefined && !M55_FM_COUPLINGS.includes(r.coupling)) issue(errors, `unknown coupling on ${r.id}`);
     else if (r.coupling !== undefined && !dp.coupling) issue(errors, `coupling ${r.coupling} not supported by ${r.dstMod}.${r.dstPort} on ${r.id}`);
     if (dp.coupling && r.coupling !== dp.coupling) issue(errors, `coupling mismatch on ${r.id}: expected ${dp.coupling}`);
-    if (strictCapability(opts) && (sp.capability !== "implemented" || dp.capability !== "implemented")) issue(errors, `port capability not implemented on ${r.id}`);
-    if (strictCapability(opts) && src.def.capability !== "implemented") issue(errors, `source module not implemented on ${r.id}`);
-    if (strictCapability(opts) && dst.def.capability !== "implemented") issue(errors, `destination module not implemented on ${r.id}`);
+    if (strictCapability(opts) && (sp.capability !== "integrated" || dp.capability !== "integrated")) issue(errors, `port capability not implemented on ${r.id}`);
+    if (strictCapability(opts) && src.def.capability !== "integrated") issue(errors, `source module not implemented on ${r.id}`);
+    if (strictCapability(opts) && dst.def.capability !== "integrated") issue(errors, `destination module not implemented on ${r.id}`);
     if (sp.signal === "AUDIO" && r.srcMod === r.dstMod) issue(errors, `AUDIO self-loop forbidden on ${r.id}`);
     const destKey = `${r.dstMod}.${r.dstPort}`;
     destinationUse.set(destKey, (destinationUse.get(destKey) ?? 0) + 1);
