@@ -20,17 +20,17 @@ The same logical patch graph must drive:
 
 ### 2.1 Historical cabinet reference
 
-The eventual cabinet arrangement should approximate the original System 55 physical cabinet, using traceable photographs, manuals, brochures, and module inventory as evidence. Each placement carries provenance:
+The 1974 Synthesizer 55 brochure is now the baseline for the physical layout. The lettered panel positions and module complement are recorded in [SYSTEM55_HISTORICAL_INVENTORY_1974.md](SYSTEM55_HISTORICAL_INVENTORY_1974.md). The layout records 36 instruments plus blank panel I, the separate 951 keyboard cabinet and 930 power supply. This is a brochure-backed baseline, not a claim that every panel has an implemented DSP equivalent. Each placement carries provenance:
 - `verified`: directly supported by an identified primary source;
 - `inferred`: a cautious reconstruction from partial evidence;
 - `unverified`: plausible but not yet checked;
 - `unknown`: no defensible placement claim.
 
-Do not label the current software grid as the verified original cabinet layout. The present `web/model.js MODULES` coordinates are an existing functional LCD layout, not sufficient historical evidence. In particular, FM-1 additions and software abstractions (pattern sequencer, arpeggiator, generic FX/output, ADSR abstraction) must be visually distinguishable from original System 55 modules.
+Do not infer physical positions from `web/model.js MODULES`. The responsive Cabinet View now uses the lettered 1974 inventory separately from the functional signal graph. Physical panels without a runtime mapping remain informational and have no active jacks. FM-1 additions and software abstractions (pattern sequencer, arpeggiator, generic FX/output, mixer, ADSR abstraction and LFO abstraction) are shown in a separate software area.
 
 ### 2.2 Functional cabinet layout
 
-The UI may use a readable spatial arrangement where historical placement is not yet known. Such placements must remain marked as provisional and must not silently overwrite historical provenance. The layout must fit the 240×240 FM-1 display while allowing a larger responsive webplayer view.
+The 240×240 LCD uses a compressed approximation: physical filter/VCA/envelope modules on the top row, oscillator/noise/sequencer modules on the middle row, and software/FM-1 additions on a separate third row. The larger browser Cabinet View shows the full lettered 1974 layout. Neither view implies that every historical panel is implemented in DSP.
 
 ## 3. Module and port model
 
@@ -79,11 +79,13 @@ Feedback loops, multiple connections to a destination, summing behavior, attenua
 
 ## 6. Webplayer implementation phases
 
-### W1 — Cabinet view foundation
-- Define layout data separately from the signal graph.
-- Display modules as cabinet panels with visible port/jack affordances.
-- Distinguish original-module candidates from FM-1/software additions.
-- Retain 240×240 LCD compatibility and responsive browser layout.
+### W1 — Cabinet view foundation (initial implementation)
+- [x] Define physical layout data separately from the signal graph.
+- [x] Display the 1974 lettered module/panel positions in the browser Cabinet View.
+- [x] Keep panels without a DSP mapping visible but informational, with no active jacks.
+- [x] Display FM-1/software additions in a separate area.
+- [x] Provide a compact three-row cabinet approximation on the 240×240 LCD.
+- [ ] Verify the visual proportions and touch targets on actual FM-1/browser hardware.
 
 ### W2 — Interactive cable editing
 - Touch/pointer start-output / finish-input interaction.
@@ -101,7 +103,6 @@ Feedback loops, multiple connections to a destination, summing behavior, attenua
 - Implement logical actions (select module, select port, connect, cancel, remove) independently of physical control IDs.
 - Bind those actions to FM-1 SELECT / ALGORITHM / EDIT buttons or encoders only after the stock V16 behavior and mapping are documented and verified; do not assume their semantics.
 - Never repurpose the 27 piano keys; all remain musical Note On/Off input.
-- Do not repurpose any of the 27 physical piano keys.
 - Show a clear connection state on the LCD.
 - Support cancellation and RESYNC after reconnect.
 
@@ -133,13 +134,12 @@ A release candidate is not accepted until:
 
 ## 9. Current implementation observations (baseline)
 
-At the time this contract was written:
-- `web/model.js` already contains a module coordinate table, source/destination maps, signal types, cable helpers, `toEngine()`, and `connections()`.
-- `web/lcd.js` already draws a compact module diagram and renders the derived connections.
-- `web/ui.js` already supports cable-list navigation and some cable amount parameters.
-- Existing patch cables are primarily supplied by preset data. There is not yet a complete user-facing workflow to choose arbitrary declared output/input ports and add/remove connections from the browser cabinet.
-- Existing LCD coordinates are a functional layout and must not be presented as verified original System 55 cabinet positions.
-- Existing DSP and module contracts have differing levels of implementation and verification. The graph editor must not imply that every listed module/port is already implemented in the runtime.
+Current implementation observations:
+- `web/cabinet-layout.js` records the lettered physical layout from the 1974 brochure, separately from the runtime module registry.
+- `web/cabinet.js` renders the historical panels and exposes active jacks only for explicitly mapped engine modules. Software/FM-1 extensions are shown separately.
+- `web/lcd.js` places mapped modules in a compressed three-row cabinet approximation and draws the same validated runtime connections.
+- `web/model.js` continues to own signal types, port maps, cable helpers, `toEngine()`, and `connections()`; its functional coordinates are not used as historical evidence.
+- Existing DSP and module contracts have differing levels of implementation and verification. The graph editor must not imply that every physical panel or port is implemented in the runtime.
 
 ## 10. Safety and release boundaries
 
