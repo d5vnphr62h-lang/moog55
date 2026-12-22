@@ -44,3 +44,18 @@ test('removing a cable removes it from graph, LCD connections, and compiled engi
 });
 
 console.log(`\n${pass} cabinet patch tests passed`);
+
+const historicalLayout = require('../web/cabinet-layout.js');
+test('1974 System 55 physical layout preserves brochure positions and separates DSP mappings', () => {
+  assert.strictEqual(historicalLayout.length, 37); // 36 instruments plus the documented blank panel I
+  assert.strictEqual(historicalLayout.filter(m => !m.blank).length, 36);
+  assert.strictEqual(new Set(historicalLayout.map(m => m.slot)).size, historicalLayout.length);
+  const bySlot = Object.fromEntries(historicalLayout.map(m => [m.slot, m]));
+  assert.deepStrictEqual([bySlot.A.model, bySlot.B.model, bySlot.C.model, bySlot.D.model], ['914', '904B', '904A', '992']);
+  assert.deepStrictEqual([bySlot.S.engineId, bySlot.T.engineId, bySlot.U.engineId], ['VCO1', 'VCO2', 'VCO3']);
+  assert.strictEqual(bySlot.BB.model, '903A');
+  assert.strictEqual(bySlot.DD.model, '960');
+  assert.strictEqual(bySlot.I.blank, true);
+  assert.strictEqual(bySlot.W.engineId, null); // second 921B bank is visible, not falsely mapped to the three-voice engine
+  assert(!historicalLayout.some(m => ['907A', '923'].includes(m.model)));
+});
