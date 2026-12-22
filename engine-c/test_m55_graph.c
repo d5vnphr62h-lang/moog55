@@ -145,6 +145,7 @@ int main(void)
     m55_graph_workspace_t ws;
     m55_graph_plan_t plan;
     m55_graph_options_t options = { 0u };
+    const m55_graph_cable_t dummy_cable = { 1u, 2u, M55_GRAPH_AUDIO, 1u };
 
     for (i = 0u; i < FIXTURE_CASE_COUNT; ++i) {
         CHECK(run_fixture_case(&fixture_cases[i]) == 0, "shared JSON fixture case");
