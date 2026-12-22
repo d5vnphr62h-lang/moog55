@@ -2762,7 +2762,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
     const policyText = cap.policyAllowed === true ? 'allowed' : cap.policyAllowed === false ? 'blocked' : 'unknown';
     const capabilityText = browserName + ' · secure context: ' + (cap.secureContext ? 'yes' : 'no') + ' · Web MIDI: ' + (cap.hasWebMidi ? 'yes' : 'no') + ' · policy: ' + policyText;
-    mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button" aria-expanded="true">MIN</button> <button id="mon-x" type="button">×</button></div>' +
+    mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button" aria-controls="mon-content" aria-expanded="true">MIN</button> <button id="mon-x" type="button">×</button></div>' +
       '<div id="mon-content"><small class="midi-capability">' + FM1LINK.escapeHTML(capabilityText) + '</small><br>' +
       '<label>IN: <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
       '<label>OUT: <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
@@ -2894,7 +2894,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     try {
       const r = await FM1LINK.connect();
       mon.style.display = 'block';
-      mon.classList.remove('collapsed');
+      mon.classList.add('collapsed');
       if (!r.ok) {
         const message = r.reason === 'ios'
           ? 'iOS Safari en iOS Chrome bieden hier geen native Web MIDI. De virtuele toetsen en interne synthesizer blijven werken. Voor MIDI kun je MIDIWeb Browser proberen, mits die runtime Web MIDI aanbiedt.'
@@ -2912,10 +2912,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
                       ? 'MIDI kon niet worden geopend: ' + FM1LINK.escapeHTML(r.detail || r.errorName || 'onbekende fout')
                       : 'Deze browseromgeving biedt geen Web MIDI. Gebruik Chrome op Android of Chrome/Edge op desktop.';
         const cap = r.platform ? FM1LINK.escapeHTML(r.platform.browser + ' · secure context: ' + (r.secureContext ? 'yes' : 'no') + ' · Web MIDI API: ' + (r.hasWebMidi ? 'yes' : 'no')) : '';
-        mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button">MIN</button> <button id="mon-x" type="button">×</button></div><div id="mon-content"><small class="midi-capability">' + cap + '</small><p>' + message + '</p>' +
+        mon.innerHTML = '<div class="mon-head"><b>MIDI I/O · FM-1 LINK</b> <button id="mon-collapse" type="button" aria-controls="mon-content" aria-expanded="false">OPEN</button> <button id="mon-x" type="button">×</button></div><div id="mon-content"><small class="midi-capability">' + cap + '</small><p>' + message + '</p>' +
           (r.reason === 'ios' ? '<p><a href="https://apps.apple.com/gb/app/midiweb-browser/id6757226617" target="_blank" rel="noopener noreferrer">MIDIWeb Browser in de App Store</a> · <a href="https://midiweb.app" target="_blank" rel="noopener noreferrer">projectinfo</a></p>' : '') + '</div>';
         $('#mon-x').onclick = () => { mon.style.display = 'none'; };
-        $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; };
+        $('#mon-collapse').onclick = () => { mon.classList.toggle('collapsed'); $('#mon-collapse').textContent = mon.classList.contains('collapsed') ? 'OPEN' : 'MIN'; $('#mon-collapse').setAttribute('aria-expanded', String(!mon.classList.contains('collapsed'))); };
         flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'MIDI NIET BESCHIKBAAR', 3000);
         return;
       }
