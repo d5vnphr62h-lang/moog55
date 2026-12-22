@@ -88,7 +88,7 @@ bool m55_cable_compatible(uint8_t src, uint8_t dst, m55_sig_type_t type) {
                 src == M55_SRC_VCF_OUT || src == M55_SRC_TRIG1 || src == M55_SRC_EXT1 || src == M55_SRC_EXT2 || src == M55_SRC_VCO1_OUT ||
                 src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT;
             return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_VCO1_OUT || src == M55_SRC_VCO2_OUT || src == M55_SRC_VCO3_OUT || src == M55_SRC_VCF_OUT || src == M55_SRC_EXT1 || src == M55_SRC_EXT2) &&
-                   (dst == M55_DST_VCO1_1V_OCT || dst == M55_DST_VCO2_1V_OCT || dst == M55_DST_VCO3_1V_OCT || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
+                   (dst == M55_DST_VCO1_1V_OCT || dst == M55_DST_VCO2_1V_OCT || dst == M55_DST_VCO3_1V_OCT || dst == M55_DST_VCO1_PWM || dst == M55_DST_VCO2_PWM || dst == M55_DST_VCO3_PWM || dst == M55_DST_VCF_CUTOFF || dst == M55_DST_VCA_GAIN);
         case M55_SIG_GATE:
         case M55_SIG_TRIGGER:
             return (src == M55_SRC_LFO_OUT || src == M55_SRC_EG1_OUT || src == M55_SRC_TRIG1) &&
@@ -379,7 +379,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
             if (v->trig_samples_rem) --v->trig_samples_rem;
             if (v->env_stage == M55_ENV_IDLE && !v->gate) continue;
             ++active;
-            float cv[3] = {0.0f, 0.0f, 0.0f}, fm[3] = {0.0f, 0.0f, 0.0f};
+            float cv[3] = {0.0f, 0.0f, 0.0f}, fm[3] = {0.0f, 0.0f, 0.0f}, pwm[3] = {0.0f, 0.0f, 0.0f};
             float cutoff_mod = 0.0f, gain_mod = 0.0f;
             for (uint8_t c = 0; c < p->cable_count; ++c) {
                 const m55_cable_t *cable = &p->cables[c];
@@ -404,7 +404,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                     case M55_DST_VCO2_1V_OCT: cv[1] += value; break;
                     case M55_DST_VCO3_1V_OCT: cv[2] += value; break;
                     case M55_DST_VCO1_LIN_FM: fm[0] += value * p->vco_fm_index[0] * M55_LIN_FM_MAX_HZ; break;
-                    case M55_DST_VCO2_LIN_FM: fm[1] += value * p->vco_fm_index[1] * M55_LIN_FM_MAX_HZ; break;
+                    case M55_DST_VCO2_LIN_FM: fm[1] += value * p->vco_fm_index[1] * M55_LIN_FM_MAX_HZ; break;\n                    case M55_DST_VCO1_PWM: pwm[0] += value * 0.45f; break;\n                    case M55_DST_VCO2_PWM: pwm[1] += value * 0.45f; break;\n                    case M55_DST_VCO3_PWM: pwm[2] += value * 0.45f; break;
                     case M55_DST_VCF_CUTOFF: cutoff_mod += value * M55_VCF_MOD_OCTAVES; break;
                     case M55_DST_VCA_GAIN: gain_mod += value; break;
                     default: break;
@@ -418,7 +418,7 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 float frequency = m55_note_to_freq_1v_oct(v->pitch + e->bend, p->octave_shift, p->vco_fine_cents[osc_index], cv[osc_index] + pm, p->vco_base_hz[osc_index]);
                 frequency = clamp_finite(frequency + fm[osc_index], 0.01f, 0.45f * fs, 440.0f);
                 const float phase_step = frequency / fs;
-                const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], p->vco_pw[osc_index], e->calibrated);
+                const float pulse_width = clamp_finite(p->vco_pw[osc_index] + pwm[osc_index], 0.05f, 0.95f, p->vco_pw[osc_index]);\n                const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], pulse_width, e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
                 v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
                 /* 984 input is assembled from the oscillator taps below. */
