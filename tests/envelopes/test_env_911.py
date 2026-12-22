@@ -135,7 +135,8 @@ class TestEnv911(unittest.TestCase):
         for label, steps_before_off in (
             ("early_attack", 50),
             ("mid_attack", 250),
-            ("late_decay", 1200),
+            ("mid_decay", 1500),
+            ("sustain", 6000),
         ):
             with self.subTest(point=label):
                 env = Env911(
