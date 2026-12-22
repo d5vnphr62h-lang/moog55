@@ -26,3 +26,14 @@ The C engine's `m55_dst_t` enum originally stopped after `M55_DST_LFO_RATE`. Its
 ## Acceptance and limits
 
 The branch is not accepted until the strict C11 regression build and all C/JavaScript parity scenarios pass in GitHub Actions. This source-level parity does not prove the FM-1 target toolchain, CPU budget, audio behavior on the physical FM-1, or any stock firmware mapping. No firmware flash, stock firmware modification, or production integration is included.
+
+## CI result
+
+The exact branch checkout passed GitHub Actions host validation in run [#50948326545](https://github.com/d5vnphr62h-lang/moog55/actions/runs/50948326545):
+- strict C11 engine regression build passed;
+- C sanitizers passed;
+- C++17 public-header check passed;
+- C/JavaScript parity scenarios 3–7 passed;
+- the new LFO-to-VCO1 PWM scenario 7 reported max absolute difference `4.68e-3` and RMS difference `2.38e-4`, within the parity suite's `5e-3` absolute threshold.
+
+This is host-side C/JS validation only. It does not establish a successful FM-1 target build or physical hardware operation.
