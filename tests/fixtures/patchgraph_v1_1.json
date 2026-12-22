@@ -1,0 +1,563 @@
+{
+  "contract": "M55_PATCHGRAPH_V1_1",
+  "constants": {
+    "M55_MAX_CABLES": 12,
+    "signal": {
+      "AUDIO": 0,
+      "CV": 1,
+      "GATE": 2,
+      "TRIGGER": 3
+    },
+    "scope": {
+      "PER_VOICE": 0,
+      "GLOBAL": 1
+    },
+    "aggregation": {
+      "VOICE_SUM": "VOICE_SUM"
+    }
+  },
+  "registry": [
+    {
+      "id": 1,
+      "moduleId": 1,
+      "direction": "out",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 2,
+      "moduleId": 2,
+      "direction": "in",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 3,
+      "moduleId": 2,
+      "direction": "in",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 4,
+      "moduleId": 2,
+      "direction": "out",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 5,
+      "moduleId": 3,
+      "direction": "in",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 6,
+      "moduleId": 3,
+      "direction": "out",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 7,
+      "moduleId": 4,
+      "direction": "in",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 8,
+      "moduleId": 4,
+      "direction": "out",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 9,
+      "moduleId": 5,
+      "direction": "in",
+      "signalType": 0,
+      "scope": 1,
+      "aggregation": "VOICE_SUM",
+      "allowSumming": true,
+      "maxFanIn": 8
+    },
+    {
+      "id": 10,
+      "moduleId": 6,
+      "direction": "out",
+      "signalType": 1,
+      "scope": 1
+    },
+    {
+      "id": 11,
+      "moduleId": 1,
+      "direction": "in",
+      "signalType": 1,
+      "scope": 0
+    },
+    {
+      "id": 12,
+      "moduleId": 7,
+      "direction": "out",
+      "signalType": 1,
+      "scope": 0
+    },
+    {
+      "id": 13,
+      "moduleId": 8,
+      "direction": "in",
+      "signalType": 1,
+      "scope": 1
+    },
+    {
+      "id": 14,
+      "moduleId": 9,
+      "direction": "out",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 15,
+      "moduleId": 10,
+      "direction": "out",
+      "signalType": 0,
+      "scope": 0
+    },
+    {
+      "id": 16,
+      "moduleId": 2,
+      "direction": "in",
+      "signalType": 0,
+      "scope": 0,
+      "allowSumming": true,
+      "maxFanIn": 4
+    }
+  ],
+  "cases": [
+    {
+      "name": "fanin_reject_default_one",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 14,
+          "dst": 2,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_FANIN_LIMIT"
+      }
+    },
+    {
+      "name": "fanin_allow_explicit_summing",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 16,
+          "signalType": 0
+        },
+        {
+          "src": 14,
+          "dst": 16,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "fanout_three_destinations",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 1,
+          "dst": 3,
+          "signalType": 0
+        },
+        {
+          "src": 1,
+          "dst": 5,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "capacity_zero_empty",
+      "options": {
+        "maxCables": 0
+      },
+      "cables": [],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "capacity_zero_one_cable",
+      "options": {
+        "maxCables": 0
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_CAPACITY"
+      }
+    },
+    {
+      "name": "capacity_exact_two",
+      "options": {
+        "maxCables": 2
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 14,
+          "dst": 3,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "capacity_two_plus_one",
+      "options": {
+        "maxCables": 2
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 14,
+          "dst": 3,
+          "signalType": 0
+        },
+        {
+          "src": 15,
+          "dst": 5,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_CAPACITY"
+      }
+    },
+    {
+      "name": "disabled_and_zero_amount_keep_source_indices",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 14,
+          "dst": 16,
+          "signalType": 0,
+          "enabled": false
+        },
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0,
+          "amount": 0
+        },
+        {
+          "src": 14,
+          "dst": 3,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "edgeIndices": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "global_broadcast_to_voice",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 10,
+          "dst": 11,
+          "signalType": 1
+        }
+      ],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "voice_to_global_rejected",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 12,
+          "dst": 13,
+          "signalType": 1
+        }
+      ],
+      "expect": {
+        "error": "ERR_SCOPE_MISMATCH"
+      }
+    },
+    {
+      "name": "voice_to_voice_sum_allowed",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 9,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "parallel_edges_to_distinct_ports",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 1,
+          "dst": 3,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "name": "deterministic_permutation",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 4,
+          "dst": 5,
+          "signalType": 0
+        },
+        {
+          "src": 6,
+          "dst": 7,
+          "signalType": 0
+        }
+      ],
+      "permutedCables": [
+        {
+          "src": 6,
+          "dst": 7,
+          "signalType": 0
+        },
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 4,
+          "dst": 5,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "permutation": true
+      }
+    },
+    {
+      "name": "cycle_rejected",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 4,
+          "dst": 5,
+          "signalType": 0
+        },
+        {
+          "src": 6,
+          "dst": 7,
+          "signalType": 0
+        },
+        {
+          "src": 8,
+          "dst": 9,
+          "signalType": 0
+        },
+        {
+          "src": 6,
+          "dst": 3,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_CYCLE"
+      }
+    },
+    {
+      "name": "unknown_source",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 99,
+          "dst": 2,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_UNKNOWN_SOURCE"
+      }
+    },
+    {
+      "name": "unknown_destination",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 99,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_UNKNOWN_DESTINATION"
+      }
+    },
+    {
+      "name": "direction_rejected",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 2,
+          "dst": 5,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_DIRECTION"
+      }
+    },
+    {
+      "name": "signal_type_rejected",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 10,
+          "dst": 11,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_SIGNAL_TYPE"
+      }
+    },
+    {
+      "name": "duplicate_rejected",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        },
+        {
+          "src": 1,
+          "dst": 2,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_DUPLICATE_CABLE"
+      }
+    },
+    {
+      "name": "same_module_loop_rejected",
+      "options": {
+        "maxCables": 12
+      },
+      "cables": [
+        {
+          "src": 4,
+          "dst": 3,
+          "signalType": 0
+        }
+      ],
+      "expect": {
+        "error": "ERR_SELF_LOOP"
+      }
+    }
+  ]
+}
