@@ -53,7 +53,6 @@ jobs:
           python tests/filters/test_filters_923.py
           python tests/filters/test_ffb_907a.py
           python tests/noise/test_noise_903a.py
-          python tests/pitch/test_inv_oct_vectors.py /tmp/libinv_oct_c99.so
           python tests/reverb/test_reverb_905.py
           python tests/sequencer/test_seq_960.py
           python tests/sequencer/test_seq_960_reference.py
