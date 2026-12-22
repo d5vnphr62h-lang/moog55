@@ -117,18 +117,24 @@ class Seq960:
         row_c: float | None = None,
         mode: StageMode | None = None,
     ) -> None:
-        """Stelt CV-waarden en/of modus in voor één specifieke stap."""
+        """Stelt CV-waarden en/of modus atomisch in voor één specifieke stap."""
         _validate_stage(stage)
-        if row_a is not None:
-            self.row_a[stage] = _validate_cv(row_a)
-        if row_b is not None:
-            self.row_b[stage] = _validate_cv(row_b)
-        if row_c is not None:
-            self.row_c[stage] = _validate_cv(row_c)
+
+        # Eerst alle opgegeven velden valideren vóórdat de toestand wordt gewijzigd
+        new_a = _validate_cv(row_a) if row_a is not None else self.row_a[stage]
+        new_b = _validate_cv(row_b) if row_b is not None else self.row_b[stage]
+        new_c = _validate_cv(row_c) if row_c is not None else self.row_c[stage]
         if mode is not None:
             if not isinstance(mode, StageMode):
                 raise Seq960Error("invalid_mode", f"Onbekende StageMode: {mode!r}.")
-            self.modes[stage] = mode
+            new_mode = mode
+        else:
+            new_mode = self.modes[stage]
+
+        self.row_a[stage] = new_a
+        self.row_b[stage] = new_b
+        self.row_c[stage] = new_c
+        self.modes[stage] = new_mode
 
     def start(self) -> None:
         """Start de interne klokloop vanaf de huidige stap."""
