@@ -2,9 +2,10 @@
 Geïsoleerde referentie-implementatie van de 902 Voltage Controlled Amplifier.
 
 Contract: dsp/vca/vca_902_contract.md
-Dit is een numeriek referentiemodel naast de C-engine, zonder directe koppeling
-aan de productie-engine of module-adapters.
+Let op: Dit is een numeriek referentiemodel naast de C-engine,
+zonder directe koppeling aan de productie-engine of module-adapters.
 """
+
 from __future__ import annotations
 
 import math
@@ -13,7 +14,7 @@ from enum import Enum
 
 
 class Vca902Error(ValueError):
-    """Basisfout voor ongeldige parameters of invoer in Vca902."""
+    """Basisfout voor ongeldige parameters, invoer of overflow in `Vca902`."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -51,7 +52,9 @@ def _validate_positive(value: float, code: str, name: str) -> float:
 
 
 class Vca902:
-    """Referentiemodel voor de 902 VCA (lineair / exponentieel)."""
+    """
+    Referentiemodel voor de 902 Voltage Controlled Amplifier (lineair / exponentieel).
+    """
 
     def __init__(
         self,
@@ -78,17 +81,26 @@ class Vca902:
         self.mode = mode
 
     def compute_gain(self, control_cv: float) -> float:
-        """Berekent G(V_c), met begrenzing op [0, cv_max]."""
+        """Berekent de versterkingsfactor G(V_c) met begrenzing op [0, cv_max]."""
         cv = _validate_finite(control_cv, "invalid_input", "control_cv")
         eff = cv + self.initial_gain_offset
+        if not math.isfinite(eff):
+            raise Vca902Error(
+                "numeric_overflow",
+                "Effectieve stuurspanning (control_cv + initial_gain_offset) liep over.",
+            )
         if eff <= 0.0:
             return 0.0
         if eff >= self.cv_max:
             return 1.0
+
         norm = eff / self.cv_max
         if self.mode == Vca902Mode.LINEAR:
             return norm
-        return math.pow(10.0, (self.exp_dynamic_range_db / 20.0) * (norm - 1.0))
+        gain = math.pow(10.0, (self.exp_dynamic_range_db / 20.0) * (norm - 1.0))
+        if not math.isfinite(gain):
+            raise Vca902Error("numeric_overflow", "Exponentiële gain is niet eindig.")
+        return gain
 
     def process_sample(
         self,
@@ -96,9 +108,18 @@ class Vca902:
         signal_in_2: float = 0.0,
         control_cv: float = 0.0,
     ) -> Vca902Output:
-        """Verwerkt één differentiële audiosample."""
+        """Verwerkt één differentiële audiosample met expliciete overflowcontrole."""
         x1 = _validate_finite(signal_in_1, "invalid_input", "signal_in_1")
         x2 = _validate_finite(signal_in_2, "invalid_input", "signal_in_2")
+        diff = x1 - x2
+        if not math.isfinite(diff):
+            raise Vca902Error(
+                "numeric_overflow",
+                "Verschilsignaal (signal_in_1 - signal_in_2) liep over.",
+            )
         gain = self.compute_gain(control_cv)
-        y1 = gain * (x1 - x2)
-        return Vca902Output(out_1=y1, out_2=-y1, gain=gain)
+        y1 = gain * diff
+        y2 = -y1
+        if not math.isfinite(y1) or not math.isfinite(y2):
+            raise Vca902Error("numeric_overflow", "Uitgangssignaal liep over.")
+        return Vca902Output(out_1=y1, out_2=y2, gain=gain)
