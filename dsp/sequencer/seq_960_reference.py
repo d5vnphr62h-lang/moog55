@@ -152,7 +152,8 @@ class Seq960:
     def shift(self) -> bool:
         """
         Voert één `shift`-overgang uit volgens het contract.
-        Retourneert True als er een actieve stapovergang plaatsvond (trigger_pulse).
+        Retourneert True als er een actieve stapovergang plaatsvond (trigger_pulse),
+        inclusief bij het activeren van een STOP-stap.
         """
         candidate = (self.stage + 1) % NUM_STAGES
         skipped = 0
