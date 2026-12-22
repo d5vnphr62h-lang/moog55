@@ -20,3 +20,7 @@ test("921B sync is a planned phase-lock input fed by an oscillator waveform",()=
   const bad=validatePatchV1_2(base(mods,[cable("r1","k","out_trigger","vco2","in_sync",{coupling:"PHASE_LOCK_SYNC"})]));
   assert.equal(bad.ok,false);
 });
+
+test("984_MIXER is labelled as an internal software summing stage",()=>{
+  assert.match(M55_V1_2_REGISTRY["984_MIXER"].note,/internal software summing stage/);
+});

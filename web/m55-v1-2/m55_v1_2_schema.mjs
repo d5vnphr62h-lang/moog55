@@ -109,6 +109,7 @@ export const M55_V1_2_REGISTRY = deepFreeze({
   },
   "984_MIXER": {
     tier: 1, capability: "integrated", role: "four-input audio mixer",
+    note: "internal software summing stage; not verified as an original System 55 module",
     aggregation: { inputSignal: "AUDIO", maxSourcesPerInput: 1, inputPorts: ["in_1", "in_2", "in_3", "in_4"] },
     ports: {
       in_1: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 sum; engine wires VCO1-3 and noise in fixed order, levels via mix[] and noise_mix", "not freely patchable") }),
