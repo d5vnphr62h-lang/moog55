@@ -29,8 +29,7 @@ De SHA hieronder is de Git blob-SHA van het ongewijzigde JSON-bestand op de geno
 | 12 | TD SCHULZE SEQ | RECONSTRUCTION | 12 | 2 | 0 |
 | 13 | M55 INIT | INSPIRED | 9 | 1 | 0 |
 
-**Totaal:** 13 presets, 10? Wait, stored cable count is 16?  
-De aantallen per rij zijn leidend; het totaal wordt in CI opnieuw uit de bronbestanden berekend.
+**Totaal:** 13 presets, 16 opgeslagen kabels, waarvan 2 AUDIO-type oscillator-FM-kabels en 14 CV-kabels.
 
 ## 3. Kritieke bevinding: dit is nog geen vrij patchbare audioweg
 
