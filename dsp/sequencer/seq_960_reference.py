@@ -169,7 +169,7 @@ class Seq960:
         self.stage = candidate
         if self.modes[candidate] == StageMode.STOP:
             self.running = False
-            return False
+            return True
 
         return True
 
