@@ -13,7 +13,7 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 | 2 | `984_MIXER` markeren als interne softwarematige mixer | gedaan |
 | 3 | Strict-JSON-validator: begrensde controle vóór de volledige kopie, met tests | gedaan |
 | 4 | `tests/run_all.sh`: oorzaak zoeken van het niet eindigen | niet gereproduceerd, geen wijziging |
-| 5 | CI voor deze branch aanzetten; ontbrekende v1.2-testbestanden (engine-contract, C-compatibiliteitsmatrix) in de workflow | gepland |
+| 5 | CI voor deze branch aanzetten; ontbrekende v1.2-testbestanden (engine-contract, C-compatibiliteitsmatrix) in de workflow | gedaan |
 | 6 | Registry vergelijken met de System 55-module-inventaris (alleen rapport, geen codewijziging) | gepland |
 
 ## Logboek
@@ -26,8 +26,9 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 
 ## Voor wie overneemt
 - De 4 SATURATED-gevallen komen uit de bevroren `dsp-c/`; `engine-c/` (v2) geeft er 0.
-- Geen CI op deze branch: `m55-v1-2-validator.yml` draait alleen op de branch van PR #120. Alle resultaten hierboven zijn lokaal.
+- CI: sinds taak 5 draait `m55-v1-2-validator.yml` ook op deze branch (groen op 428c8c9).
 - Nog open uit de audit: aparte sine-uitgang / vier gelijktijdige 921B-golfuitgangen (vraagt enginewerk, buiten de grenzen), volledigheidscontrole van alle System 55-modules.
 - 10:11 Alle geplande taken afgehandeld. PR #126 blijft Draft, niet gemerged.
 - 10:11 Verduidelijking bij taak 1: van de bronnen heb ik alleen zoekfragmenten gelezen (System 55 functiebeschrijvingen, System 15-handleiding), de documenten en de Foundation-fiche zelf niet geopend.
 - 10:16 Nieuwe taken 5 en 6 gepland. GA DOEN taak 5.
+- 10:17 GEDAAN taak 5 (428c8c9): CI groen, https://github.com/d5vnphr62h-lang/moog55/actions/runs/51019984692 (incl. run_all.sh). GA DOEN taak 6.
