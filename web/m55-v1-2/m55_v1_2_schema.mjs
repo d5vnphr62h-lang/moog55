@@ -293,7 +293,10 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
   // Canonicalize first: inherited fields and prototype toJSON hooks cannot affect validation or byte counting.
   try { patch = copyStrictJsonData(patch); }
   catch (error) {
-    issue(errors, `strict JSON-only violation: ${error instanceof Error ? error.message : "invalid JSON data"}`);
+    const message = error instanceof Error ? error.message : "invalid JSON data";
+    issue(errors, message.startsWith("patch size limit exceeded")
+      ? message
+      : `strict JSON-only violation: ${message}`);
     return { ok: false, errors, warnings };
   }
   if (typeof patch.id !== "string" || !patch.id.trim()) issue(errors, "patch.id is required");
