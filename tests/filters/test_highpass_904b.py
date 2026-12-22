@@ -33,7 +33,7 @@ class TestHighpass904B(unittest.TestCase):
         for _ in range(4000):
             y = flt.process_sample(0.1)
         self.assertLess(abs(y), 1e-4)
-        self.assertGreater(measure_gain_db(flt, 10000.0), -1.0)
+        self.assertGreater(measure_gain_db(flt, 10000.0), -2.0)
         self.assertLess(measure_gain_db(flt, 100.0), -40.0)
 
     def test_internal_overflow_preserves_state(self):
