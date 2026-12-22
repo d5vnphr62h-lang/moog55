@@ -84,10 +84,9 @@
     const modules = Mo.MODULES;
     const grid = Object.entries(modules).map(([id, m]) => {
       const outs = outputs.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
-      if (!outs.length && !ins.length) return '';
-      return '<article class="cabinet-module" style="--col:'+(m.col+1)+';--row:'+(m.row+1)+'"><h3>'+esc(id)+'</h3><small>'+esc(m.type)+' · '+esc(m.name)+'</small><div class="cabinet-ports">'+
+      return '<article class="cabinet-module" style="--col:'+(m.col+1)+';--row:'+(m.row+1)+'"><h3>'+esc(id)+'</h3><small>'+esc(m.type)+' · '+esc(m.name)+'</small>'+(String(m.type).includes('*') ? '<em class="cabinet-origin">SOFTWARE / ABSTRACTION</em>' : '')+'<div class="cabinet-ports">'+
         '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
-        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div></article>';
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">Geen patchpoorten beschikbaar in huidige engine.</small>' : '') + '</article>';
     }).join('');
     body.innerHTML = grid;
     const existing = patch.cables.map((c, i) => '<li><span class="wire-chip" style="--wire:'+cableColor(c.type)+'"></span><span>'+esc(c.from)+' → '+esc(c.to)+' <small>'+esc(c.type)+' · '+Math.round(c.amount*100)+'%</small></span><button type="button" data-remove="'+i+'" aria-label="Verwijder kabel '+esc(c.from)+' naar '+esc(c.to)+'">×</button></li>').join('');
