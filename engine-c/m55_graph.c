@@ -107,23 +107,19 @@ m55_graph_error_t m55_graph_validate_and_plan(
     }
     if (options == NULL || options->max_cables > M55_MAX_CABLES)
         return M55_GRAPH_ERR_INVALID_OPTIONS;
-    if (plan == NULL || workspace == NULL || ports == NULL ||
-        (cable_count > 0u && cables == NULL)) return M55_GRAPH_ERR_NULL_POINTER;
-    if (options->max_cables > M55_MAX_CABLES || cable_count > options->max_cables)
-        return M55_GRAPH_ERR_CAPACITY;
+    if (plan == NULL || workspace == NULL || ports == NULL)
+        return M55_GRAPH_ERR_NULL_POINTER;
     if (port_count == 0u) return M55_GRAPH_ERR_INVALID_REGISTRY;
 
-    required_edges = cable_count;
     if (workspace->module_ids == NULL || workspace->module_order == NULL ||
         workspace->indegree == NULL || workspace->module_emitted == NULL ||
-        workspace->fan_in == NULL || (required_edges > 0u && workspace->edges == NULL))
+        workspace->fan_in == NULL)
         return M55_GRAPH_ERR_NULL_POINTER;
     if (workspace->module_ids_capacity < port_count ||
         workspace->module_order_capacity < port_count ||
         workspace->indegree_capacity < port_count ||
         workspace->module_emitted_capacity < port_count ||
-        workspace->fan_in_capacity < port_count ||
-        workspace->edge_capacity < required_edges)
+        workspace->fan_in_capacity < port_count)
         return M55_GRAPH_ERR_WORKSPACE_CAPACITY;
 
     for (i = 0u; i < port_count; ++i) {
@@ -147,6 +143,14 @@ m55_graph_error_t m55_graph_validate_and_plan(
         }
         workspace->fan_in[i] = 0u;
     }
+
+    if (cable_count > 0u && cables == NULL) return M55_GRAPH_ERR_INVALID_CABLE;
+    if (cable_count > options->max_cables) return M55_GRAPH_ERR_CAPACITY;
+    required_edges = cable_count;
+    if (required_edges > 0u && workspace->edges == NULL)
+        return M55_GRAPH_ERR_NULL_POINTER;
+    if (workspace->edge_capacity < required_edges)
+        return M55_GRAPH_ERR_WORKSPACE_CAPACITY;
 
     /* Capacity counts source-array slots, including disabled records. */
     for (i = 0u; i < cable_count; ++i) {
