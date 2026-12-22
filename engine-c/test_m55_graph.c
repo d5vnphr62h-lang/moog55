@@ -175,7 +175,22 @@ int main(void)
     options.max_cables = 0u;
     CHECK(m55_graph_validate_and_plan(fixture_ports,
         sizeof(fixture_ports) / sizeof(fixture_ports[0]), &dummy_cable, 1u,
-        &options, &ws, &plan) == M55_GRAPH_ERR_CAPACITY, "capacity checked before cable pointer");
+        &options, &ws, &plan) == M55_GRAPH_ERR_CAPACITY, "capacity boundary");
+
+    {
+        m55_graph_port_t duplicate_ports[2] = { fixture_ports[0], fixture_ports[0] };
+        m55_graph_port_t invalid_fan_in[2] = { fixture_ports[0], fixture_ports[1] };
+        m55_graph_port_t invalid_voice_sum = fixture_ports[8];
+        invalid_fan_in[1].max_fan_in = 2u;
+        invalid_fan_in[1].allow_summing = 0u;
+        invalid_voice_sum.scope = M55_GRAPH_PER_VOICE;
+        CHECK(m55_graph_validate_and_plan(duplicate_ports, 2u, NULL, 0u,
+            &options, &ws, &plan) == M55_GRAPH_ERR_INVALID_REGISTRY, "duplicate registry IDs");
+        CHECK(m55_graph_validate_and_plan(invalid_fan_in, 2u, NULL, 0u,
+            &options, &ws, &plan) == M55_GRAPH_ERR_INVALID_REGISTRY, "invalid fan-in registry");
+        CHECK(m55_graph_validate_and_plan(&invalid_voice_sum, 1u, NULL, 0u,
+            &options, &ws, &plan) == M55_GRAPH_ERR_INVALID_REGISTRY, "VOICE_SUM must be GLOBAL");
+    }
 
     puts("C11 patchgraph v1.1: shared fixtures and defensive API checks passed");
     printf("C11 graph cases: %lu\n", (unsigned long)passed);
