@@ -4,7 +4,8 @@ function run(sc){ const e=new M.Engine(48000); e.cal=true; const p=M.defaultPatc
  if(sc==3) p.glide=0.1;
  if(sc==4){ p.mix=[1,.5,.25]; p.noiseMix=.5; p.noise=NOISE.PINK; p.lfoWave=1; p.lfoHz=5; p.lfoPitch=.3; p.lfoAmp=.6; }
  if(sc==5){ p.cables=[{src:SRC.EXT1,dst:DST.VCF_CUT,type:SIG.CV,amount:.5,enabled:true},{src:SRC.EXT2,dst:DST.VCO2_1V,type:SIG.CV,amount:.2,enabled:true},{src:SRC.EXT1,dst:DST.LFO_RATE,type:SIG.CV,amount:.5,enabled:true}]; p.lfoWave=3; p.lfoAmp=.4; }
- if(sc==7){ p.wave=[WAVE.RECT,WAVE.TRIANGLE,WAVE.SINE]; p.pw=[.5,.5,.5]; p.mix=[1,0,0]; p.noiseMix=0; p.attack=.001; p.sustain=1; p.cutoff=18000; p.vcaGain=1; p.vcaExp=false; p.master=1; p.lfoWave=1; p.lfoHz=5; p.cables=[{src:SRC.LFO,dst:DST.VCO1_PWM,type:SIG.CV,amount:.8,enabled:true}]; }\n if(sc==6){ p.wave=[WAVE.SAW,WAVE.TRIANGLE,WAVE.SINE]; p.mix=[1,0,0]; p.noiseMix=0;
+ if(sc==7){ p.wave=[WAVE.RECT,WAVE.TRIANGLE,WAVE.SINE]; p.pw=[.5,.5,.5]; p.mix=[1,0,0]; p.noiseMix=0; p.attack=.001; p.sustain=1; p.cutoff=18000; p.vcaGain=1; p.vcaExp=false; p.master=1; p.lfoWave=1; p.lfoHz=5; p.cables=[{src:SRC.LFO,dst:DST.VCO1_PWM,type:SIG.CV,amount:.8,enabled:true}]; }
+ if(sc==6){ p.wave=[WAVE.SAW,WAVE.TRIANGLE,WAVE.SINE]; p.mix=[1,0,0]; p.noiseMix=0;
    p.attack=.005; p.decay=.01; p.sustain=1; p.release=.05; p.cutoff=300; p.res=.2;
    p.vcaGain=1; p.vcaExp=false; p.master=1; p.lfoPitch=0; p.lfoAmp=0;
    p.cables=[{src:SRC.EG1,dst:DST.VCF_CUT,type:SIG.CV,amount:.75,enabled:true}]; }
