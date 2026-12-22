@@ -404,7 +404,8 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                     case M55_DST_VCO2_1V_OCT: cv[1] += value; break;
                     case M55_DST_VCO3_1V_OCT: cv[2] += value; break;
                     case M55_DST_VCO1_LIN_FM: fm[0] += value * p->vco_fm_index[0] * M55_LIN_FM_MAX_HZ; break;
-                    case M55_DST_VCO2_LIN_FM: fm[1] += value * p->vco_fm_index[1] * M55_LIN_FM_MAX_HZ; break;\n                    case M55_DST_VCO1_PWM: pwm[0] += value * 0.45f; break;\n                    case M55_DST_VCO2_PWM: pwm[1] += value * 0.45f; break;\n                    case M55_DST_VCO3_PWM: pwm[2] += value * 0.45f; break;
+                    case M55_DST_VCO2_LIN_FM: fm[1] += value * p->vco_fm_index[1] * M55_LIN_FM_MAX_HZ; break;
+                    case M55_DST_VCO1_PWM: pwm[0] += value * 0.45f; break;\n                    case M55_DST_VCO2_PWM: pwm[1] += value * 0.45f; break;\n                    case M55_DST_VCO3_PWM: pwm[2] += value * 0.45f; break;
                     case M55_DST_VCF_CUTOFF: cutoff_mod += value * M55_VCF_MOD_OCTAVES; break;
                     case M55_DST_VCA_GAIN: gain_mod += value; break;
                     default: break;
