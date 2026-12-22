@@ -31,6 +31,8 @@ const FM1LINK = (() => {
   /* MIDI learn (for firmware whose controller messages are unknown, e.g. stock FM-1 v16): cfg.learned = [{ src:'cc'|'note', ch:1..16, num:0..127, name, mode:'abs'|'rel64'|'rel' }].
      name = an encoder name (select, algorithm, presets, k1..k4) or a button name (BUTTONS). A learned entry wins over the built-in RemoteFM1 map. */
   const ENC_NAMES = ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'];
+  // The FM-1's 27-note range is permanently musical input; MIDI Learn may never turn it into a button.
+  const isMusicalKeyNote = (note) => Number.isInteger(note) && note >= 53 && note <= 79;
   const escapeHTML = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
   const canonicalTarget = (v) => { const s = String(v == null ? '' : v).trim().toLowerCase(); return ENC_NAMES.find(x => x === s) || BUTTONS.find(x => x.toLowerCase() === s) || null; };
   const validEncoderOrder = (order) => Array.isArray(order) && order.length === 7 && new Set(order).size === 7 && order.every(x => ENC_NAMES.includes(x));
@@ -47,11 +49,13 @@ const FM1LINK = (() => {
   if (typeof L.cfg.inputChosen !== 'boolean') L.cfg.inputChosen = DEFAULT_CFG.inputChosen;
   if (typeof L.cfg.outputId !== 'string') L.cfg.outputId = '';
   if (!Array.isArray(L.cfg.learned)) L.cfg.learned = [];
-  L.cfg.learned = L.cfg.learned.filter(m => m && ['cc', 'note'].includes(m.src) && Number.isInteger(m.ch) && m.ch >= 1 && m.ch <= 16 && Number.isInteger(m.num) && m.num >= 0 && m.num <= 127 && canonicalTarget(m.name) && (m.mode == null || ['abs', 'rel', 'rel64'].includes(m.mode))).map(m => Object.assign({}, m, { name: canonicalTarget(m.name) }));
+  L.cfg.learned = L.cfg.learned.filter(m => m && ['cc', 'note'].includes(m.src) && Number.isInteger(m.ch) && m.ch >= 1 && m.ch <= 16 && Number.isInteger(m.num) && m.num >= 0 && m.num <= 127 && !(m.src === 'note' && isMusicalKeyNote(m.num)) && canonicalTarget(m.name) && (m.mode == null || ['abs', 'rel', 'rel64'].includes(m.mode))).map(m => Object.assign({}, m, { name: canonicalTarget(m.name) }));
   function matchLearned(cfg, cmd, ch, num) {
     const l = cfg && cfg.learned; if (!l || !l.length) return null;
     const src = cmd === 0xb0 ? 'cc' : (cmd === 0x90 || cmd === 0x80) ? 'note' : null; if (!src) return null;
-    return l.find(m => m.src === src && m.ch === ch && m.num === num) || null;
+    // Defend decode() even when callers pass a custom or stale persisted learned map.
+    if (src === 'note' && isMusicalKeyNote(num)) return null;
+    return l.find(m => m.src === src && m.ch === ch && m.num === num && !(m.src === 'note' && isMusicalKeyNote(m.num))) || null;
   }
   function applyLearned(m, cmd, b, state) {
     if (m.src === 'note') return { type: 'btn', name: m.name, on: cmd === 0x90 && b > 0, learned: true };
@@ -69,12 +73,12 @@ const FM1LINK = (() => {
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
     if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile === 'remotefm1' ? L.cfg.mode : L.cfg.learnMode };
-    if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
+    if (isBtn && cmd === 0x90 && d[2] > 0 && !isMusicalKeyNote(d[1])) return { src: 'note', ch, num: d[1], name: target };
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
   }
   function addLearned(cfg, m) {
-    if (!m || !['cc', 'note'].includes(m.src) || !Number.isInteger(m.ch) || m.ch < 1 || m.ch > 16 || !Number.isInteger(m.num) || m.num < 0 || m.num > 127 || !canonicalTarget(m.name) || (m.mode != null && !['abs', 'rel', 'rel64'].includes(m.mode))) return cfg.learned || [];
+    if (!m || !['cc', 'note'].includes(m.src) || !Number.isInteger(m.ch) || m.ch < 1 || m.ch > 16 || !Number.isInteger(m.num) || m.num < 0 || m.num > 127 || (m.src === 'note' && isMusicalKeyNote(m.num)) || !canonicalTarget(m.name) || (m.mode != null && !['abs', 'rel', 'rel64'].includes(m.mode))) return cfg.learned || [];
     m = Object.assign({}, m, { name: canonicalTarget(m.name) });
     cfg.learned = (cfg.learned || []).filter(x => !(x.src === m.src && x.ch === m.ch && x.num === m.num) && x.name !== m.name).concat([m]); return cfg.learned;
   }

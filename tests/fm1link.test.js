@@ -60,6 +60,20 @@ t('MIDI learn: cc -> encoder (abs), note -> button, learned entry wins over the 
   const k = cfg(); L.addLearned(k, { src: 'cc', ch: 16, num: 17, name: 'k2', mode: 'rel64' }); assert.strictEqual(L.decode([0xbf, 17, 66], k, {}).name, 'k2', 'learned wins on a channel that normally carries other messages');
   L.state.cfg.profile = 'remotefm1'; L.state.cfg.mode = 'rel64'; const learnedRel = L.learnFrom([0xb0, 75, 65], 'k3'); assert.strictEqual(learnedRel.mode, 'rel64', 'RemoteFM1 learn stores relative-64 mode'); L.state.cfg.profile = 'stock'; L.addLearned(k, learnedRel); assert.strictEqual(L.decode([0xb0, 75, 65], k, {}).delta, 1, 'learned relative-64 encoder preserves detent');
 });
+t('MIDI Learn cannot reassign any of the 27 musical key notes to buttons', () => {
+  const c = Object.assign({}, L.DEFAULT_CFG, { learned: [] });
+  for (let note = 53; note <= 79; note++) {
+    assert.strictEqual(L.learnFrom([0x90, note, 100], 'ARP'), null, `key note ${note} must not be learnable as a button`);
+    L.addLearned(c, { src: 'note', ch: 1, num: note, name: 'ARP' });
+    assert.strictEqual(c.learned.some(m => m.src === 'note' && m.num === note), false, `key note ${note} must not be persisted as a button`);
+    assert.deepStrictEqual(L.decode([0x90, note, 100], c, {}), { type: 'note', on: true, note, vel: 100, ch: 1 });
+  }
+  const malicious = Object.assign({}, c, { learned: [{ src: 'note', ch: 1, num: 60, name: 'ARP' }] });
+  assert.deepStrictEqual(L.decode([0x90, 60, 100], malicious, {}), { type: 'note', on: true, note: 60, vel: 100, ch: 1 }, 'decoder rejects stale or caller-supplied key remaps');
+  const remote = cfg();
+  remote.learned = [{ src: 'note', ch: 16, num: 60, name: 'ARP' }];
+  assert.deepStrictEqual(L.decode([0x9f, 60, 100], remote, {}), { type: 'key', on: true, note: 60, vel: 100, k: 7 }, 'RemoteFM1 key decoding remains musical even with a conflicting learned entry');
+});
 t('MIDI output: bytes, no crash without ports, fan-out to FM-1 ports only', () => {
   assert.deepStrictEqual(L.bytesFor('on', 1, 60, 100), [0x90, 60, 100]); assert.deepStrictEqual(L.bytesFor('cc', 16, 7, 127), [0xbf, 7, 127]); assert.deepStrictEqual(L.bytesFor('pc', 3, 5), [0xc2, 5]);
   L.state.outs = []; assert.strictEqual(L.send([0x90, 60, 100]), 0);
