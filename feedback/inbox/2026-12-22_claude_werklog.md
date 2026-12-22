@@ -27,3 +27,4 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 - Geen CI op deze branch: `m55-v1-2-validator.yml` draait alleen op de branch van PR #120. Alle resultaten hierboven zijn lokaal.
 - Nog open uit de audit: aparte sine-uitgang / vier gelijktijdige 921B-golfuitgangen (vraagt enginewerk, buiten de grenzen), volledigheidscontrole van alle System 55-modules.
 - 10:11 Alle geplande taken afgehandeld. PR #126 blijft Draft, niet gemerged.
+- 10:11 Verduidelijking bij taak 1: van de bronnen heb ik alleen zoekfragmenten gelezen (System 55 functiebeschrijvingen, System 15-handleiding), de documenten en de Foundation-fiche zelf niet geopend.
