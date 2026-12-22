@@ -165,7 +165,7 @@ const MAX_JSON_DEPTH = 32;
 
 function chargeBytes(budget, amount, path) {
   budget.bytes -= amount;
-  if (budget.bytes < 0) throw new TypeError(`patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes) at ${path}`);
+  if (budget.bytes < 0) throw new TypeError(`patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
 }
 
 function jsonStringByteLength(value, budget, path) {
