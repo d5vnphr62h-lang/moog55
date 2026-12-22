@@ -449,9 +449,9 @@
   background:#343a43; color:#f0f3f6; border:1px solid #59616c; border-radius:7px; padding:8px 12px; font-weight:700;
 }
 .cabinet-help { min-height:20px; color:#e7ad62; font-size:12px; }
-.cabinet-scroll { position:relative; flex:1; min-height:0; overflow:auto; padding:12px; border:1px solid #303741; border-radius:12px; background:#0b0e12; }
+.cabinet-scroll { position:relative; flex:1; min-height:0; overflow:auto; touch-action:pan-x pan-y; padding:12px; border:1px solid #303741; border-radius:12px; background:#0b0e12; }
 .cabinet-grid { position:relative; z-index:2; min-width:740px; min-height:510px; display:grid; grid-template-columns:repeat(5,minmax(125px,1fr)); grid-template-rows:repeat(4,minmax(105px,1fr)); gap:12px; }
-.cabinet-module { grid-column:calc(var(--col) + 1); grid-row:calc(var(--row) + 1); min-width:0; padding:9px; border:1px solid #59616c; border-radius:8px; background:linear-gradient(145deg,#303640,#171b21); box-shadow:inset 0 1px rgba(255,255,255,.1); }
+.cabinet-module { grid-column:var(--col); grid-row:var(--row); min-width:0; padding:9px; border:1px solid #59616c; border-radius:8px; background:linear-gradient(145deg,#303640,#171b21); box-shadow:inset 0 1px rgba(255,255,255,.1); }
 .cabinet-module h3 { margin:0; color:#fff; font:700 13px ui-monospace,monospace; }
 .cabinet-ports { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
 .cabinet-port-group { display:flex; flex-direction:column; gap:4px; }
@@ -459,7 +459,7 @@
 .cabinet-jack i { float:right; color:#aeb6c0; font-style:normal; font-size:8px; }
 .cabinet-jack.out { border-left:3px solid #e87d1e; }
 .cabinet-jack.in { border-left:3px solid #e5a93c; }
-.cabinet-jack:focus,.cabinet-jack:hover { outline:2px solid #ff9d3b; }
+.cabinet-jack:focus,.cabinet-jack:hover,.cabinet-jack.selected { outline:2px solid #ff9d3b; background:#392619; }
 .cabinet-wires { position:absolute; z-index:1; left:12px; top:12px; width:max(740px, calc(100% - 24px)); height:510px; pointer-events:none; overflow:visible; }
 .cabinet-cables { position:relative; z-index:3; border-top:1px solid #303741; padding-top:8px; }
 .cabinet-cables h3 { margin:0 0 6px; font-size:11px; letter-spacing:.1em; }
