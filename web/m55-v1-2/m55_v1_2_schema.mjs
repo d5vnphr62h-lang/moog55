@@ -15,7 +15,7 @@ export const M55_ROUTE_CLASSES = Object.freeze([
 ]);
 
 export const M55_FM_COUPLINGS = Object.freeze([
-  "LINEAR_AC", "LINEAR_DC", "EXPONENTIAL", "SYNC_TRIGGER",
+  "LINEAR_AC", "LINEAR_DC", "EXPONENTIAL", "PHASE_LOCK_SYNC",
 ]);
 
 // Capability vocabulary (implementation status on engine-c/main, not historical verification):
@@ -76,7 +76,8 @@ export const M55_V1_2_REGISTRY = deepFreeze({
       in_fm_lin_ac: port("in", "AUDIO", "integrated", { coupling: "LINEAR_AC", engineTarget: dst("M55_DST_VCO{n}_LIN_FM", VCO2, "VCO3 has no linear-FM destination in the engine") }),
       in_fm_lin_dc: planned("in", "CV", { coupling: "LINEAR_DC" }),
       in_fm_exp: port("in", "CV", "integrated", { coupling: "EXPONENTIAL", engineTarget: dst("M55_DST_VCO{n}_1V_OCT", VCO3, "same engine destination as in_pitch_cv (1V/oct is already exponential)") }),
-      in_sync: planned("in", "TRIGGER", { coupling: "SYNC_TRIGGER" }),
+      // Phase-lock sync takes another oscillator's waveform, not a trigger.
+      in_sync: planned("in", "AUDIO", { coupling: "PHASE_LOCK_SYNC" }),
       in_pwm_cv: planned("in", "CV"),
     },
   },
