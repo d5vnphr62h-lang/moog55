@@ -57,7 +57,7 @@ static void test_pitch_and_validation(void) {
     assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_1V_OCT, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO1_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO2_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
-    assert(m55_cable_compatible(M55_SRC_VCO3_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_VCO3_OUT, M55_DST_LFO_RATE, M55_SIG_CV));\n    assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_CV));\n    assert(m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO2_PWM, M55_SIG_CV));\n    assert(m55_cable_compatible(M55_SRC_EXT1, M55_DST_VCO3_PWM, M55_SIG_CV));\n    assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_PWM, M55_SIG_AUDIO));
     assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_1V_OCT, M55_SIG_AUDIO));
     m55_engine_t e;
     const float bad_rates[] = { NAN, INFINITY, -INFINITY, 0.0f, 1000.0f, 192001.0f, 500000.0f };
@@ -194,7 +194,32 @@ static void test_pwm_and_per_voice_filter_state(void) {
     render(&poly,512);
     bool different=false;
     for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf_s[i]-poly.voices[1].vcf_s[i])>1.0e-7f) different=true;
-    assert(different); /* each voice must retain an independent filter state */
+    assert(different); /* each voice must retain an independent filter state */\n
+    /* A real LFO -> PWM cable must modulate the oscillator pulse width. */
+    m55_engine_t pwm_base, pwm_mod;
+    m55_engine_init(&pwm_base, 48000.0f); m55_engine_init(&pwm_mod, 48000.0f);
+    m55_patch_t pb=pwm_base.current_patch, pm=pwm_mod.current_patch;
+    pb.poly_mode=false; pm.poly_mode=false;
+    pb.vco_wave[0]=M55_WAVE_RECT; pm.vco_wave[0]=M55_WAVE_RECT;
+    pb.vco_pw[0]=0.5f; pm.vco_pw[0]=0.5f;
+    pb.mix[0]=1.0f; pm.mix[0]=1.0f;
+    pb.mix[1]=pm.mix[1]=0.0f; pb.mix[2]=pm.mix[2]=0.0f;
+    pb.noise_mix=pm.noise_mix=0.0f;
+    pb.vcf_cutoff_hz=pm.vcf_cutoff_hz=18000.0f;
+    pb.vca_base_gain=pm.vca_base_gain=1.0f;
+    pb.vca_exponential=pm.vca_exponential=false;
+    pb.master_gain=pm.master_gain=1.0f;
+    pb.env_attack_s=pm.env_attack_s=0.001f; pb.env_sustain=pm.env_sustain=1.0f;
+    pb.lfo_rate_hz=pm.lfo_rate_hz=5.0f; pb.lfo_wave=pm.lfo_wave=1;
+    pm.cable_count=1;
+    pm.cables[0]=(m55_cable_t){.src=M55_SRC_LFO_OUT,.dst=M55_DST_VCO1_PWM,.sig_type=M55_SIG_CV,.amount=0.8f,.enabled=true};
+    assert(m55_engine_try_set_patch(&pwm_base,&pb)); assert(m55_engine_try_set_patch(&pwm_mod,&pm));
+    note_on(&pwm_base,60); note_on(&pwm_mod,60);
+    float pwm_a[2048],pwm_b[2048];
+    m55_engine_render_f32(&pwm_base,pwm_a,2048); m55_engine_render_f32(&pwm_mod,pwm_b,2048);
+    double pwm_diff=0.0; for(int i=0;i<2048;i++){double d=(double)pwm_a[i]-(double)pwm_b[i];pwm_diff+=d*d;}
+    assert(sqrt(pwm_diff/2048.0)>1.0e-5); /* the cable changes the actual rendered signal */
+
 }
 
 static void test_vcf_and_lin_fm_cable_effects(void) {
