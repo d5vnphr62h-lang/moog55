@@ -218,3 +218,25 @@ Aanvullend:
 - fysieke FM-1-go vereist een officiële targetbuild en targetmetingen.
 
 Dit zijn auditbevindingen en aanbevelingen. De genoemde productregels zijn nog geen eigenaar-goedgekeurde implementatiebesluiten. De echte DSP-rendergraph blijft buiten scope totdat de P0-contracten zijn vastgesteld.
+
+
+## 12. Owner-approved patchgraph contract v1.1 — 2026-12-23
+
+The owner-approved, normative validator/planner contract is now maintained in
+`docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`. It supersedes the earlier
+"not yet owner-approved" wording in the external-audit summary above for the
+following decisions:
+
+- per-destination `maxFanIn` / `allowSumming` with `ERR_FANIN_LIMIT`;
+- mandatory `maxCables`, frozen at `M55_MAX_CABLES = 12` per complete patch;
+- topology-only planned edges with original `cableIndex`; disabled edges omitted,
+  zero-amount edges retained;
+- explicit PER_VOICE/GLOBAL scope and registry-declared `VOICE_SUM`;
+- structured invalid-options handling;
+- numeric uint16 `moduleId` tie-breaking in Kahn's algorithm;
+- shared JSON fixtures for JavaScript and C11, with DSP integration tests kept separate.
+
+The implementation is in progress on this Draft PR branch. The JS validator,
+shared fixture suite and C11 planner are not yet claimed as passing until the
+corresponding local/CI test results are recorded. The planner remains separate
+from the actual DSP render path.
