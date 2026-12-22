@@ -5,6 +5,7 @@
  */
 #include "seq_960.h"
 
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 
@@ -184,9 +185,14 @@ m55_seq_960_status_t m55_seq_960_process_sample(
     }
 
     if (seq->running && seq->clock_rate_hz > 0.0) {
-        seq->phase += seq->clock_rate_hz / seq->sample_rate_hz;
-        if (seq->phase >= 1.0) {
-            seq->phase -= floor(seq->phase);
+        const double next_phase =
+            seq->phase + seq->clock_rate_hz / seq->sample_rate_hz;
+        /* Match the Python reference: compensate a <=4-ULP boundary miss. */
+        if (next_phase >= 1.0 ||
+            1.0 - next_phase <= 4.0 * DBL_EPSILON) {
+            seq->phase = next_phase >= 1.0
+                ? next_phase - floor(next_phase)
+                : 0.0;
             st = m55_seq_960_shift(seq, &trig);
             if (st != M55_SEQ_960_OK) {
                 return st;
@@ -194,6 +200,8 @@ m55_seq_960_status_t m55_seq_960_process_sample(
             if (trig) {
                 trigger_pulse = 1;
             }
+        } else {
+            seq->phase = next_phase;
         }
     }
 
