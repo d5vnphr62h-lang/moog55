@@ -219,8 +219,6 @@ m55_env_911_status_t m55_env_911_process_sample(
         }
         break;
 
-    default:
-        return M55_ENV_911_ERR_INVALID_TIME;
     }
 
     *out_y = env->output;
