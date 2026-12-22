@@ -195,3 +195,26 @@ Deze modules kunnen later als afzonderlijke uitbreidingen worden toegevoegd, met
 
 **2026-12-23 — Eigenaar kiest optie 2: volledig vrij patchen.**  
 De eerder voorgestelde genormaliseerde standaardverbindingen zijn afgewezen. De 13 beschermde fabriekspatches worden gecontroleerd omgezet naar expliciete audiokabels. Een patch zonder kabels krijgt geen verborgen standaardgeluidsweg.
+
+
+## 11. Externe technische audit — 2026-12-23
+
+De onafhankelijke Gemini-review is vastgelegd in
+`docs/audits/GEMINI_OPTION2_TECHNICAL_AUDIT_2026-12-23.md`.
+
+Het oordeel is GO voor de Optie 2-architectuur en verdere contractuitwerking, maar NO-GO voor DSP-vervanging en hardwareclaims. Vóór de echte renderer worden vier contracten expliciet bevroren:
+
+1. fan-in/summing per inputpoort;
+2. gain staging, headroom en clipping;
+3. per-voice versus global scope;
+4. kabelcapaciteit en de tel-/geheugenregels.
+
+Aanvullend:
+- module-level cycle detection is voor v1 een mogelijke conservatieve keuze, maar moet als beperking in het foutcontract staan;
+- parallelle kabels tussen dezelfde modules naar verschillende poorten zijn toegestaan en krijgen een expliciete regressietest;
+- C en JS gebruiken dezelfde numerieke module-ID tie-breaker;
+- C11-planning gebruikt caller-owned workspace en geen heap;
+- alle 13 fabriekspatches vereisen per-slot trace-/metricbewijs vóór migratieacceptatie;
+- fysieke FM-1-go vereist een officiële targetbuild en targetmetingen.
+
+Dit zijn auditbevindingen en aanbevelingen. De genoemde productregels zijn nog geen eigenaar-goedgekeurde implementatiebesluiten. De echte DSP-rendergraph blijft buiten scope totdat de P0-contracten zijn vastgesteld.
