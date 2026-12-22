@@ -1,6 +1,6 @@
 # Ontwerp: volledig vrij patchbare audioweg
 
-**Status:** eigenaar heeft gekozen voor volledig vrije patching; ontwerpbesluit vastgelegd, implementatie niet gestart  
+**Status:** eigenaar heeft gekozen voor volledig vrije patching; ontwerpbesluit vastgelegd; geïsoleerde JS graph-validator/prototype toegevoegd; daadwerkelijke DSP-audio-integratie nog niet gestart  
 **Datum:** 2026-12-23  
 **Basis:** `main` op `1d26a9d`  
 **Besluit:** geen genormaliseerde/verborgen standaardverbindingen. Alle audiowegen bestaan uitsluitend uit expliciete patchkabels.
@@ -183,7 +183,7 @@ Deze modules kunnen later als afzonderlijke uitbreidingen worden toegevoegd, met
 
 ## 9. Governance en stopcriteria
 
-- Dit document legt alleen het ontwerp en de werkwijze vast; er is nog geen enginecode gewijzigd.
+- De PR bevat inmiddels een geïsoleerde JS graph-validator/planner en tests; de DSP-engine en de daadwerkelijke audio-renderweg zijn nog niet gewijzigd.
 - Geen merge, geen wijziging aan `main`, geen firmwareflash en geen deployment.
 - PR #125, #128 en #129 blijven onaangeroerd.
 - De beschermde fabriekspatches blijven onaangeroerd totdat de migratie expliciet is gereviewd.
