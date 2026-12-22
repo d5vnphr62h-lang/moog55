@@ -3,11 +3,12 @@ Geïsoleerde unit-tests voor `dsp/envelopes/env_911_reference.py`.
 
 Onderzoekt expliciet:
   1. Parametervalidatie (NaN, +/-Infinity, negatieve tijden, sustain buiten [0, 1])
-  2. Nulfasetijden (T1=0, T2=0, T3=0) en grenswaarden (sustain=0.0, sustain=1.0)
-  3. Faseovergangstijden voor ATTACK (T1), DECAY (T2) en RELEASE (T3)
-  4. Retrigger tijdens ATTACK, DECAY en RELEASE (zonder sprong naar 0)
-  5. Gate-off vanaf verschillende uitgangsniveaus (meting van daadwerkelijke T3-duur)
-  6. Continuïteit van de uitgangssample per fase
+  2. Nulfasetijden (T1=0, T2=0, T3=0)
+  3. Sustain-grenswaarden (0.0 en 1.0)
+  4. Faseovergangstijden voor ATTACK (T1) en timing-audit van DECAY (T2) / RELEASE (T3)
+  5. Retrigger tijdens ATTACK, DECAY en RELEASE (zonder sprong naar 0)
+  6. Gate-off vanaf meerdere uitgangsniveaus (ATTACK, DECAY, SUSTAIN)
+  7. Continuïteit van de uitgangssample binnen elke actieve fase
 """
 
 from __future__ import annotations
@@ -67,6 +68,23 @@ class TestEnv911(unittest.TestCase):
         self.assertEqual(env.process_sample(), 0.0)
         self.assertEqual(env.stage, Env911Stage.IDLE)
 
+    def test_sustain_boundary_values(self) -> None:
+        sr = 48000.0
+        for level in (0.0, 1.0):
+            with self.subTest(sustain_level=level):
+                env = Env911(
+                    sample_rate_hz=sr,
+                    attack_time_s=0.0,
+                    decay_time_s=0.02,
+                    sustain_level=level,
+                    release_time_s=0.02,
+                )
+                env.gate_on()
+                env.process_sample()  # jump to 1.0 -> DECAY
+                n_sustain = _run_until_stage(env, Env911Stage.SUSTAIN, int(sr * 0.2))
+                self.assertGreater(n_sustain, 0)
+                self.assertAlmostEqual(env.output, level, places=12)
+
     def test_attack_timing_matches_t1(self) -> None:
         sr = 48000.0
         t1 = 0.010
@@ -83,10 +101,10 @@ class TestEnv911(unittest.TestCase):
         self.assertGreater(samples, 0)
         self.assertAlmostEqual(measured_s, t1, delta=0.001)
 
-    def test_decay_and_release_timing_documented(self) -> None:
+    def test_decay_and_release_timing_audit(self) -> None:
         """
-        Documenteert de auditbevinding: met één vaste target_ratio eindigen
-        DECAY en RELEASE bij kortere uitwijking (sustain=0.7) eerder dan T2/T3.
+        Audit van het huidige RC-gedrag: controleert alleen de bovengrens (<= T2/T3),
+        niet exacte timingconformiteit.
         """
         sr = 48000.0
         t2 = 0.100
@@ -111,6 +129,56 @@ class TestEnv911(unittest.TestCase):
         measured_t3 = release_samples / sr
         self.assertGreater(release_samples, 0)
         self.assertLessEqual(measured_t3, t3 + 1.0 / sr)
+
+    def test_gate_off_from_multiple_levels(self) -> None:
+        sr = 48000.0
+        for label, steps_before_off in (
+            ("early_attack", 50),
+            ("mid_attack", 250),
+            ("late_decay", 1200),
+        ):
+            with self.subTest(point=label):
+                env = Env911(
+                    sample_rate_hz=sr,
+                    attack_time_s=0.02,
+                    decay_time_s=0.05,
+                    sustain_level=0.4,
+                    release_time_s=0.08,
+                )
+                env.gate_on()
+                for _ in range(steps_before_off):
+                    env.process_sample()
+                start_level = env.output
+                self.assertGreater(start_level, 0.0)
+                env.gate_off()
+                self.assertEqual(env.stage, Env911Stage.RELEASE)
+                first_release = env.process_sample()
+                self.assertLessEqual(first_release, start_level)
+                n_idle = _run_until_stage(env, Env911Stage.IDLE, int(sr * 0.5))
+                self.assertGreater(n_idle, 0)
+                self.assertEqual(env.output, 0.0)
+
+    def test_continuity_per_phase(self) -> None:
+        sr = 48000.0
+        env = Env911(
+            sample_rate_hz=sr,
+            attack_time_s=0.02,
+            decay_time_s=0.05,
+            sustain_level=0.5,
+            release_time_s=0.08,
+        )
+        max_step = 0.05
+        env.gate_on()
+        prev = env.output
+        for _ in range(int(sr * 0.1)):
+            cur = env.process_sample()
+            self.assertLessEqual(abs(cur - prev), max_step)
+            prev = cur
+        env.gate_off()
+        for _ in range(int(sr * 0.2)):
+            cur = env.process_sample()
+            self.assertLessEqual(abs(cur - prev), max_step)
+            prev = cur
 
     def test_retrigger_during_attack_decay_release_is_continuous(self) -> None:
         sr = 48000.0
