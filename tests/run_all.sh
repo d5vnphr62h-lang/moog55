@@ -15,7 +15,7 @@ for s in 0 1 2; do ./build/dump $s > build/c_$s.txt; done; node parity.js
 echo "== 6. JS engine behaviour tests =="; node engine.test.js
 echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_perf.c $D/m55_dsp.c -lm -o build/perf && ./build/perf
 echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
-(cd .. && node tools/build_patches.js) && node patches.test.js
+(cd .. && node tools/build_patches.js) && node patches.test.js\necho "== 8b. deterministic dry-DSP fingerprints for all 13 protected factory patches =="; node preset_baseline.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
