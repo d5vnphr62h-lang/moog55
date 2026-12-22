@@ -13,6 +13,10 @@ int main(int argc,char**argv){ int sc=argv[1][0]-'0'; m55_engine_init(&e,48000);
    p.cables[0]=(m55_cable_t){M55_SRC_EXT1,M55_DST_VCF_CUTOFF,M55_SIG_CV,0.5f,true};
    p.cables[1]=(m55_cable_t){M55_SRC_EXT2,M55_DST_VCO2_1V_OCT,M55_SIG_CV,0.2f,true};
    p.cables[2]=(m55_cable_t){M55_SRC_EXT1,M55_DST_LFO_RATE,M55_SIG_CV,0.5f,true}; p.lfo_wave=3; p.lfo_amp=0.4f; }
+ if(sc==7){ p.mix[0]=1; p.mix[1]=0; p.mix[2]=0; p.noise_mix=0; p.vco_wave[0]=M55_WAVE_RECT; p.vco_pw[0]=0.5f;
+   p.env_attack_s=0.001f; p.env_sustain=1; p.vcf_cutoff_hz=18000; p.vca_base_gain=1; p.vca_exponential=false; p.master_gain=1;
+   p.lfo_wave=1; p.lfo_rate_hz=5; p.cable_count=1;
+   p.cables[0]=(m55_cable_t){M55_SRC_LFO_OUT,M55_DST_VCO1_PWM,M55_SIG_CV,0.8f,true}; }
  if(sc==6){ p.mix[0]=1; p.mix[1]=0; p.mix[2]=0; p.noise_mix=0; p.vco_wave[0]=M55_WAVE_SAW;
    p.env_attack_s=0.005f; p.env_decay_s=0.01f; p.env_sustain=1; p.env_release_s=0.05f;
    p.vcf_cutoff_hz=300; p.vcf_resonance=0.2f; p.vca_base_gain=1; p.vca_exponential=false; p.master_gain=1;
@@ -24,5 +28,5 @@ int main(int argc,char**argv){ int sc=argv[1][0]-'0'; m55_engine_init(&e,48000);
  on(first_note,100); out(3000);
  if(sc==3||sc==5){ on(67,110); out(1500); m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_BEND,.value=2.0f}); out(3500); }
  else out(5000);
- off(sc==4?60:(sc==6?55:67)); out(4000);
+ off((sc==4||sc==7)?60:(sc==6?55:67)); out(4000);
 }
