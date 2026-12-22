@@ -9,7 +9,7 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 ## Takenlijst
 | # | Taak | Status |
 |---|---|---|
-| 1 | 921B `in_sync`: semantiek toetsen aan bron en registry corrigeren, met regressietest | gepland |
+| 1 | 921B `in_sync`: semantiek toetsen aan bron en registry corrigeren, met regressietest | gedaan |
 | 2 | `984_MIXER` markeren als interne softwarematige mixer | gepland |
 | 3 | Strict-JSON-validator: begrensde controle vóór de volledige kopie, met tests | gepland |
 | 4 | `tests/run_all.sh`: oorzaak zoeken van het niet eindigen | gepland |
@@ -17,3 +17,4 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 ## Logboek
 - 10:08 Plan vastgelegd. GA DOEN taak 1: bron over 921B Sync openen, huidige registry en testen lezen.
 - 10:08 Bron taak 1 gevonden: System 55 functiebeschrijvingen en System 15-handleiding noemen phase lock op Synch in (golfvorm als referentie). GA DOEN: in_sync -> AUDIO / PHASE_LOCK_SYNC, blijft planned.
+- 10:08 GEDAAN taak 1 (9ff643d): in_sync = AUDIO/PHASE_LOCK_SYNC, planned; SYNC_TRIGGER vervangen; 83/83 node-testen lokaal. GA DOEN taak 2: 984_MIXER als interne softwaremixer markeren.
