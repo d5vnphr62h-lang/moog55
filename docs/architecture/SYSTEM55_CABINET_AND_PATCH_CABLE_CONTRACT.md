@@ -98,7 +98,7 @@ Feedback loops, multiple connections to a destination, summing behavior, attenua
 - Ensure SAVE/recall round-trips the graph.
 
 ### W4 — FM-1 control workflow
-- Use existing SELECT / ALGORITHM / EDIT controls and encoders for module, port, and cable selection.
+- Implement logical actions (select module, select port, connect, cancel, remove) independently of physical control IDs.\n- Bind those actions to FM-1 SELECT / ALGORITHM / EDIT buttons or encoders only after the stock V16 behavior and mapping are documented and verified; do not assume their semantics.\n- Never repurpose the 27 piano keys; all remain musical Note On/Off input.
 - Do not repurpose any of the 27 physical piano keys.
 - Show a clear connection state on the LCD.
 - Support cancellation and RESYNC after reconnect.
