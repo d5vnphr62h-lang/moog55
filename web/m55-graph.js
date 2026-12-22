@@ -47,7 +47,8 @@ function prepareRegistry(registry) {
         (p.aggregation !== undefined && p.direction !== 'in') ||
         (p.maxFanIn !== undefined && (!Number.isInteger(p.maxFanIn) || p.maxFanIn < 1 || p.maxFanIn > 255)) ||
         (p.allowSumming !== undefined && typeof p.allowSumming !== 'boolean') ||
-        (p.allowSumming === false && p.maxFanIn !== undefined && p.maxFanIn > 1) ||
+        ((p.allowSumming === undefined || p.allowSumming === false) && p.maxFanIn !== undefined && p.maxFanIn > 1) ||
+        (p.aggregation === AGGREGATION.VOICE_SUM && p.scope !== SCOPE.GLOBAL) ||
         byId.has(p.id)) {
       return fail(ERROR.INVALID_REGISTRY, -1, 'Port registry contains an invalid or duplicate entry');
     }
