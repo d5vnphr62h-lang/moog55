@@ -34,7 +34,7 @@ const LCD = (() => {
   }
   function route(c, g, lanes, slots, top) {
     const [dm, dp] = c.to.split('.'), [sm] = c.from.split('.');
-    const d = g(dm), s = srcPt(c, g), sc = s.col, dc = d.col;
+    const d = g(dm), s = srcPt(c, g), sc = g(sm).col, dc = d.col;
     const lane = (gap) => { lanes[gap] = (lanes[gap] || 0) + 1; return gap * 47 + 5 + 38 + 2 + ((lanes[gap] * 2) % 7); };
     if (dp === 'IN' && (dm === 'FX' || dm === 'OUT')) return [[s.x, s.y], [s.x, d.y]];
     if (dm === 'VCF' && dp === 'CV' && (sm === 'EG' || sm === 'LFO')) {
