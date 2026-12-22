@@ -6,12 +6,9 @@
 #include <stddef.h>
 #include "modules/m55_902.h"
 #include "modules/m55_984.h"
-#ifdef __cplusplus
-#include <atomic>
-typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
-#else
+
+#ifndef __cplusplus
 #include <stdatomic.h>
-typedef atomic_uint m55_atomic_uint;
 #endif
 
 #ifdef __cplusplus
@@ -53,14 +50,24 @@ typedef struct {
     m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate;
     uint32_t trig_samples_rem, age; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
 } m55_voice_t;
-typedef struct {
+
+/*
+ * The engine contains C11 atomic queue state. Its object layout is deliberately
+ * private to C translation units: C++ callers receive and pass an opaque handle
+ * created/owned by C. Do not allocate, copy, or inspect m55_engine_t in C++.
+ */
+#ifdef __cplusplus
+typedef struct m55_engine m55_engine_t;
+#else
+typedef struct m55_engine {
     float sample_rate; bool calibrated; /* v2: D5 filter calibration + D6 band-limited oscillators; false = v0.3.1 behaviour */
     m55_patch_t current_patch;
-    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; m55_atomic_uint patch_head, patch_tail;
-    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; atomic_uint patch_head, patch_tail;
+    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
     float bend, ext[2]; float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
 } m55_engine_t;
+#endif
 
 void m55_engine_init(m55_engine_t *eng, float sample_rate);
 /* Both queues are SPSC: exactly one producer and one audio-thread consumer. */
