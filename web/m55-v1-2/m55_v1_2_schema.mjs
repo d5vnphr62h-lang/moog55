@@ -158,7 +158,12 @@ export const M55_V1_2_REGISTRY = deepFreeze({
 });
 
 // Strict JSON boundary: copy only own enumerable data properties into canonical data.
-function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
+// A payload within maxPatchBytes needs at least one byte per value, so these bounds never reject a valid patch
+// on size grounds. They stop the copy early instead of after it.
+const MAX_JSON_DEPTH = 32;
+
+function copyStrictJsonData(value, path = "$", ancestors = new Set(), budget = { values: M55_V1_2_LIMITS.maxPatchBytes }) {
+  if (--budget.values < 0) throw new TypeError(`value count exceeds maximum possible patch payload at ${path}`);
   if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError(`non-finite number at ${path}`);
@@ -176,9 +181,14 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
     throw new TypeError(`non-plain object prototype at ${path}`);
   }
 
+  if (ancestors.size >= MAX_JSON_DEPTH) throw new TypeError(`nesting depth exceeds ${MAX_JSON_DEPTH} at ${path}`);
+
   ancestors.add(value);
   try {
     const keys = Reflect.ownKeys(value);
+    if (keys.length > budget.values + (array ? 1 : 0)) {
+      throw new TypeError(`value count exceeds maximum possible patch payload at ${path}`);
+    }
     if (array) {
       const expected = new Set(["length"]);
       const copy = [];
@@ -189,7 +199,7 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
         if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
           throw new TypeError(`sparse or accessor array slot at ${path}[${i}]`);
         }
-        copy.push(copyStrictJsonData(descriptor.value, `${path}[${i}]`, ancestors));
+        copy.push(copyStrictJsonData(descriptor.value, `${path}[${i}]`, ancestors, budget));
       }
       for (const key of keys) {
         if (typeof key === "symbol" || !expected.has(key)) {
@@ -207,7 +217,7 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
       if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
         throw new TypeError(`non-enumerable or accessor property at ${path}.${key}`);
       }
-      copy[key] = copyStrictJsonData(descriptor.value, `${path}.${key}`, ancestors);
+      copy[key] = copyStrictJsonData(descriptor.value, `${path}.${key}`, ancestors, budget);
     }
     return copy;
   } finally {

@@ -282,3 +282,28 @@ test("registry is deeply frozen, including module definitions and nested port ta
   assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"].ports), true);
   assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"].ports.out_saw.engineTarget.instances), true);
 });
+
+test("neg: te veel waarden wordt vóór de volledige kopie geweigerd", () => {
+  const wide = {};
+  for (let i = 0; i < 20000; i++) wide["k" + i] = 1;
+  let visited = false;
+  // accessor after the oversized object would be reported if the copy walked past it
+  const res = validatePatchV1_2({ wide, get later() { visited = true; return 1; } });
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0], /value count exceeds/);
+  assert.equal(visited, false);
+});
+
+test("neg: veel kleine objecten samen overschrijden het waardenbudget", () => {
+  const res = validatePatchV1_2({ a: Array.from({ length: 200 }, () => Array(100).fill(0)) });
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0], /value count exceeds/);
+});
+
+test("neg: te diepe nesting wordt geweigerd zonder stack overflow", () => {
+  let deep = 0;
+  for (let i = 0; i < 100000; i++) deep = [deep];
+  const res = validatePatchV1_2({ deep });
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0], /nesting depth exceeds/);
+});
