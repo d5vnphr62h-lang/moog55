@@ -294,10 +294,10 @@ test("neg: te veel waarden wordt vóór de volledige kopie geweigerd", () => {
   assert.equal(visited, false);
 });
 
-test("neg: veel kleine objecten samen overschrijden het waardenbudget", () => {
+test("neg: veel kleine objecten overschrijden het bytebudget tijdens preflight", () => {
   const res = validatePatchV1_2({ a: Array.from({ length: 200 }, () => Array(100).fill(0)) });
   assert.equal(res.ok, false);
-  assert.match(res.errors[0], /value count exceeds/);
+  assert.match(res.errors[0], /patch size limit exceeded/);
 });
 
 test("neg: te diepe nesting wordt geweigerd zonder stack overflow", () => {
