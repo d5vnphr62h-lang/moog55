@@ -26,7 +26,7 @@ const ports = data.registry.map(p =>
   '    { ' + [p.id, p.moduleId, direction[p.direction], p.signalType,
     p.scope === 0 ? 'M55_GRAPH_PER_VOICE' : 'M55_GRAPH_GLOBAL',
     p.aggregation ? aggregation[p.aggregation] : 'M55_GRAPH_AGGREGATION_NONE',
-    p.allowSumming ? 1 : 0, p.maxFanIn || 0].join(', ') + ' }'
+    p.allowSumming ? 1 : 0, p.maxFanIn === undefined ? 1 : p.maxFanIn].join(', ') + ' }'
 ).join(',\n');
 
 const declarations = [];
