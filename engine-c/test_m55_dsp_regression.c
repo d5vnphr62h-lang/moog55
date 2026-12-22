@@ -58,6 +58,10 @@ static void test_pitch_and_validation(void) {
     assert(m55_cable_compatible(M55_SRC_VCO1_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO2_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO3_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO2_PWM, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_EXT1, M55_DST_VCO3_PWM, M55_SIG_CV));
+    assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_PWM, M55_SIG_AUDIO));
     assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_1V_OCT, M55_SIG_AUDIO));
     m55_engine_t e;
     const float bad_rates[] = { NAN, INFINITY, -INFINITY, 0.0f, 1000.0f, 192001.0f, 500000.0f };
@@ -195,6 +199,101 @@ static void test_pwm_and_per_voice_filter_state(void) {
     bool different=false;
     for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf_s[i]-poly.voices[1].vcf_s[i])>1.0e-7f) different=true;
     assert(different); /* each voice must retain an independent filter state */
+
+    /* A real LFO -> PWM cable must modulate the oscillator pulse width. */
+    m55_engine_t pwm_base, pwm_mod;
+    m55_engine_init(&pwm_base, 48000.0f); m55_engine_init(&pwm_mod, 48000.0f);
+    m55_patch_t pb=pwm_base.current_patch, pm=pwm_mod.current_patch;
+    pb.poly_mode=false; pm.poly_mode=false;
+    pb.vco_wave[0]=M55_WAVE_RECT; pm.vco_wave[0]=M55_WAVE_RECT;
+    pb.vco_pw[0]=0.5f; pm.vco_pw[0]=0.5f;
+    pb.mix[0]=1.0f; pm.mix[0]=1.0f;
+    pb.mix[1]=pm.mix[1]=0.0f; pb.mix[2]=pm.mix[2]=0.0f;
+    pb.noise_mix=pm.noise_mix=0.0f;
+    pb.vcf_cutoff_hz=pm.vcf_cutoff_hz=18000.0f;
+    pb.vca_base_gain=pm.vca_base_gain=1.0f;
+    pb.vca_exponential=pm.vca_exponential=false;
+    pb.master_gain=pm.master_gain=1.0f;
+    pb.env_attack_s=pm.env_attack_s=0.001f; pb.env_sustain=pm.env_sustain=1.0f;
+    pb.lfo_rate_hz=pm.lfo_rate_hz=5.0f; pb.lfo_wave=pm.lfo_wave=1;
+    pm.cable_count=1;
+    pm.cables[0]=(m55_cable_t){.src=M55_SRC_LFO_OUT,.dst=M55_DST_VCO1_PWM,.sig_type=M55_SIG_CV,.amount=0.8f,.enabled=true};
+    assert(m55_engine_try_set_patch(&pwm_base,&pb)); assert(m55_engine_try_set_patch(&pwm_mod,&pm));
+    note_on(&pwm_base,60); note_on(&pwm_mod,60);
+    float pwm_a[2048],pwm_b[2048];
+    m55_engine_render_f32(&pwm_base,pwm_a,2048); m55_engine_render_f32(&pwm_mod,pwm_b,2048);
+    double pwm_diff=0.0; for(int i=0;i<2048;i++){double d=(double)pwm_a[i]-(double)pwm_b[i];pwm_diff+=d*d;}
+    assert(sqrt(pwm_diff/2048.0)>1.0e-5); /* the cable changes the actual rendered signal */
+
+}
+
+
+static void test_pwm_all_vco_destinations_and_limits(void) {
+    const m55_dst_t destinations[3] = {
+        M55_DST_VCO1_PWM, M55_DST_VCO2_PWM, M55_DST_VCO3_PWM
+    };
+    for (int osc = 0; osc < 3; ++osc) {
+        for (int polarity = -1; polarity <= 1; polarity += 2) {
+            m55_engine_t base, mod;
+            m55_engine_init(&base, 48000.0f);
+            m55_engine_init(&mod, 48000.0f);
+            m55_patch_t pb = base.current_patch, pm = mod.current_patch;
+            pb.poly_mode = pm.poly_mode = false;
+            pb.noise_mix = pm.noise_mix = 0.0f;
+            pb.env_attack_s = pm.env_attack_s = 0.001f;
+            pb.env_decay_s = pm.env_decay_s = 0.01f;
+            pb.env_sustain = pm.env_sustain = 1.0f;
+            pb.vcf_cutoff_hz = pm.vcf_cutoff_hz = 18000.0f;
+            pb.vca_base_gain = pm.vca_base_gain = 1.0f;
+            pb.vca_exponential = pm.vca_exponential = false;
+            pb.master_gain = pm.master_gain = 1.0f;
+            pb.lfo_wave = pm.lfo_wave = 1u;
+            pb.lfo_rate_hz = pm.lfo_rate_hz = 5.0f;
+            for (int i = 0; i < 3; ++i) {
+                pb.vco_wave[i] = pm.vco_wave[i] = M55_WAVE_RECT;
+                pb.vco_pw[i] = pm.vco_pw[i] = 0.5f;
+                pb.mix[i] = pm.mix[i] = (i == osc) ? 1.0f : 0.0f;
+            }
+            pm.cable_count = 1u;
+            pm.cables[0] = (m55_cable_t){
+                .src = M55_SRC_LFO_OUT, .dst = (uint8_t)destinations[osc],
+                .sig_type = M55_SIG_CV, .amount = 0.8f * (float)polarity,
+                .enabled = true
+            };
+            assert(m55_engine_try_set_patch(&base, &pb));
+            assert(m55_engine_try_set_patch(&mod, &pm));
+            render(&base, 1); render(&mod, 1);
+            note_on(&base, 60); note_on(&mod, 60);
+            float a[2048], b[2048];
+            m55_engine_render_f32(&base, a, 2048);
+            m55_engine_render_f32(&mod, b, 2048);
+            double diff = 0.0;
+            for (int i = 0; i < 2048; ++i) {
+                assert(isfinite(a[i]) && isfinite(b[i]));
+                const double d = (double)a[i] - (double)b[i];
+                diff += d * d;
+            }
+            assert(sqrt(diff / 2048.0) > 1.0e-5);
+        }
+    }
+
+    /* The patch sanitizer bounds cable amounts before they reach the render loop. */
+    m55_engine_t e;
+    m55_engine_init(&e, 48000.0f);
+    m55_patch_t p = e.current_patch;
+    p.cable_count = 1u;
+    p.cables[0] = (m55_cable_t){ M55_SRC_LFO_OUT, M55_DST_VCO1_PWM,
+        M55_SIG_CV, 2.0f, true };
+    assert(m55_engine_try_set_patch(&e, &p)); render(&e, 1);
+    assert(e.current_patch.cables[0].amount == 1.0f);
+    p = e.current_patch; p.cables[0].amount = -2.0f;
+    assert(m55_engine_try_set_patch(&e, &p)); render(&e, 1);
+    assert(e.current_patch.cables[0].amount == -1.0f);
+
+    assert(!m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_GATE));
+    assert(!m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_TRIGGER));
+    assert(!m55_cable_compatible(M55_SRC_LFO_OUT, (uint8_t)M55_DST_COUNT, M55_SIG_CV));
+    assert(!m55_cable_compatible(M55_SRC_LFO_OUT, UINT8_MAX, M55_SIG_CV));
 }
 
 static void test_vcf_and_lin_fm_cable_effects(void) {
@@ -290,6 +389,7 @@ int main(void) {
     test_lfo_feedback_and_patch_queues();
     test_lfo_vco_sources_and_voice_cable_effect();
     test_pwm_and_per_voice_filter_state();
+    test_pwm_all_vco_destinations_and_limits();
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
     test_event_queue_overflow();
