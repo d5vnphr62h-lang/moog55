@@ -174,7 +174,7 @@ int main(void)
 
     options.max_cables = 0u;
     CHECK(m55_graph_validate_and_plan(fixture_ports,
-        sizeof(fixture_ports) / sizeof(fixture_ports[0]), NULL, 1u,
+        sizeof(fixture_ports) / sizeof(fixture_ports[0]), &dummy_cable, 1u,
         &options, &ws, &plan) == M55_GRAPH_ERR_CAPACITY, "capacity checked before cable pointer");
 
     puts("C11 patchgraph v1.1: shared fixtures and defensive API checks passed");
