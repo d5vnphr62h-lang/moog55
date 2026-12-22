@@ -20,3 +20,4 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 - 10:08 GEDAAN taak 1 (9ff643d): in_sync = AUDIO/PHASE_LOCK_SYNC, planned; SYNC_TRIGGER vervangen; 83/83 node-testen lokaal. GA DOEN taak 2: 984_MIXER als interne softwaremixer markeren.
 - 10:08 GEDAAN taak 2 (9485d79): note op 984_MIXER plus test. Type-ID niet hernoemd. GA DOEN taak 3: begrenzing (aantal waarden, diepte) tijdens het kopieren in copyStrictJsonData, met negatieve tests.
 - 10:09 GEDAAN taak 3 (53738da): budget 16384 waarden, max diepte 32; 87/87 testen. 1M sleutels 1581 -> 535 ms (rest is Reflect.ownKeys zelf). GA DOEN taak 4: run_all.sh met tijdslimiet draaien en zoeken waar Node blijft hangen.
+- 10:11 Taak 4: GEEN CODE GEWIJZIGD. run_all.sh eindigde hier normaal (exit 0, 49 s, Node v22.24.0); patches.test.js 3x los gedraaid. Het hangen is niet gereproduceerd. De atomic_uint-fout in stap 4 komt uit de bevroren dsp-c/ referentie en wordt bewust doorgelaten met || true.
