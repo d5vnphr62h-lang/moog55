@@ -68,7 +68,7 @@ function validateAndPlan(registry, cables, options) {
   if (options === null || typeof options !== 'object' || Array.isArray(options) ||
       !Number.isInteger(options.maxCables) || options.maxCables < 0 ||
       options.maxCables > M55_MAX_CABLES) {
-    return fail(ERROR.INVALID_OPTIONS, -1, 'options.maxCables must be an integer in [0, M55_MAX_CABLES]');
+    return fail(ERROR.INVALID_OPTIONS);
   }
   const prepared = prepareRegistry(registry);
   if (!prepared.ok) return prepared;
