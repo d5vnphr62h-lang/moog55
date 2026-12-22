@@ -195,7 +195,7 @@ function jsonStringByteLength(value, budget, path) {
     } else {
       bytes += 3;
     }
-    if (bytes > budget.bytes) throw new TypeError(`patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes) at ${path}`);
+    if (bytes > budget.bytes) throw new TypeError(`patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
   }
   chargeBytes(budget, bytes, path);
 }
