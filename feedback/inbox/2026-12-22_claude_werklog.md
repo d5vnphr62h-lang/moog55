@@ -12,7 +12,7 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 | 1 | 921B `in_sync`: semantiek toetsen aan bron en registry corrigeren, met regressietest | gedaan |
 | 2 | `984_MIXER` markeren als interne softwarematige mixer | gedaan |
 | 3 | Strict-JSON-validator: begrensde controle vóór de volledige kopie, met tests | gedaan |
-| 4 | `tests/run_all.sh`: oorzaak zoeken van het niet eindigen | gepland |
+| 4 | `tests/run_all.sh`: oorzaak zoeken van het niet eindigen | niet gereproduceerd, geen wijziging |
 
 ## Logboek
 - 10:08 Plan vastgelegd. GA DOEN taak 1: bron over 921B Sync openen, huidige registry en testen lezen.
@@ -21,3 +21,9 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 - 10:08 GEDAAN taak 2 (9485d79): note op 984_MIXER plus test. Type-ID niet hernoemd. GA DOEN taak 3: begrenzing (aantal waarden, diepte) tijdens het kopieren in copyStrictJsonData, met negatieve tests.
 - 10:09 GEDAAN taak 3 (53738da): budget 16384 waarden, max diepte 32; 87/87 testen. 1M sleutels 1581 -> 535 ms (rest is Reflect.ownKeys zelf). GA DOEN taak 4: run_all.sh met tijdslimiet draaien en zoeken waar Node blijft hangen.
 - 10:11 Taak 4: GEEN CODE GEWIJZIGD. run_all.sh eindigde hier normaal (exit 0, 49 s, Node v22.24.0); patches.test.js 3x los gedraaid. Het hangen is niet gereproduceerd. De atomic_uint-fout in stap 4 komt uit de bevroren dsp-c/ referentie en wordt bewust doorgelaten met || true.
+
+## Voor wie overneemt
+- De 4 SATURATED-gevallen komen uit de bevroren `dsp-c/`; `engine-c/` (v2) geeft er 0.
+- Geen CI op deze branch: `m55-v1-2-validator.yml` draait alleen op de branch van PR #120. Alle resultaten hierboven zijn lokaal.
+- Nog open uit de audit: aparte sine-uitgang / vier gelijktijdige 921B-golfuitgangen (vraagt enginewerk, buiten de grenzen), volledigheidscontrole van alle System 55-modules.
+- 10:11 Alle geplande taken afgehandeld. PR #126 blijft Draft, niet gemerged.
