@@ -81,6 +81,7 @@ jobs:
             dsp/envelopes/env_follower_912.c \
             dsp/filters/coupler_904c.c \
             dsp/filters/filters_923.c \
+            dsp/filters/ffb_907a.c \
             dsp/noise/noise_903a.c \
             dsp/reverb/reverb_905.c -lm -o /tmp/m55_isolated_c11
           /tmp/m55_isolated_c11
