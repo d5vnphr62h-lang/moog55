@@ -16,3 +16,4 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 
 ## Logboek
 - 10:08 Plan vastgelegd. GA DOEN taak 1: bron over 921B Sync openen, huidige registry en testen lezen.
+- 10:08 Bron taak 1 gevonden: System 55 functiebeschrijvingen en System 15-handleiding noemen phase lock op Synch in (golfvorm als referentie). GA DOEN: in_sync -> AUDIO / PHASE_LOCK_SYNC, blijft planned.
