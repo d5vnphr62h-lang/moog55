@@ -421,7 +421,8 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
                 float frequency = m55_note_to_freq_1v_oct(v->pitch + e->bend, p->octave_shift, p->vco_fine_cents[osc_index], cv[osc_index] + pm, p->vco_base_hz[osc_index]);
                 frequency = clamp_finite(frequency + fm[osc_index], 0.01f, 0.45f * fs, 440.0f);
                 const float phase_step = frequency / fs;
-                const float pulse_width = clamp_finite(p->vco_pw[osc_index] + pwm[osc_index], 0.05f, 0.95f, p->vco_pw[osc_index]);\n                const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], pulse_width, e->calibrated);
+                const float pulse_width = clamp_finite(p->vco_pw[osc_index] + pwm[osc_index], 0.05f, 0.95f, p->vco_pw[osc_index]);
+                const float sample = oscillator(v->phase[osc_index], phase_step, p->vco_wave[osc_index], pulse_width, e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
                 v->phase[osc_index] = wrap_phase(v->phase[osc_index] + phase_step);
                 /* 984 input is assembled from the oscillator taps below. */
