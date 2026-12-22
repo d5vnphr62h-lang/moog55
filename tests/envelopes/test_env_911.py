@@ -7,7 +7,7 @@ Onderzoekt expliciet:
   3. Sustain-grenswaarden (0.0 en 1.0)
   4. Faseovergangstijden voor ATTACK (T1) en timing-audit van DECAY (T2) / RELEASE (T3)
   5. Retrigger tijdens ATTACK, DECAY en RELEASE (zonder sprong naar 0)
-  6. Gate-off vanaf meerdere uitgangsniveaus (ATTACK, DECAY, SUSTAIN)
+  6. Gate-off vanaf meerdere uitgangsniveaus (early_attack, mid_attack, mid_decay, sustain)
   7. Continuïteit van de uitgangssample binnen elke actieve fase
 """
 
@@ -132,11 +132,11 @@ class TestEnv911(unittest.TestCase):
 
     def test_gate_off_from_multiple_levels(self) -> None:
         sr = 48000.0
-        for label, steps_before_off in (
-            ("early_attack", 50),
-            ("mid_attack", 250),
-            ("mid_decay", 1500),
-            ("sustain", 6000),
+        for label, steps_before_off, expected_stage in (
+            ("early_attack", 50, Env911Stage.ATTACK),
+            ("mid_attack", 250, Env911Stage.ATTACK),
+            ("mid_decay", 1500, Env911Stage.DECAY),
+            ("sustain", 6000, Env911Stage.SUSTAIN),
         ):
             with self.subTest(point=label):
                 env = Env911(
@@ -149,6 +149,7 @@ class TestEnv911(unittest.TestCase):
                 env.gate_on()
                 for _ in range(steps_before_off):
                     env.process_sample()
+                self.assertEqual(env.stage, expected_stage)
                 start_level = env.output
                 self.assertGreater(start_level, 0.0)
                 env.gate_off()
