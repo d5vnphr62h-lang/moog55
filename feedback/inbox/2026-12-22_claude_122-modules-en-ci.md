@@ -17,3 +17,6 @@ De vier modules slagen op een echte checkout. Ze zaten nog niet in de CI; dat wo
 
 ## Status
 Draft, `not_released`, `allowed_in_production: false`. Niet mergen.
+
+## Aanvulling: CI (bevinding 3 opgelost)
+🟢 Commit `93584a5ec126a412c74a1df711f86844a7dbf318` voegt de vier modules toe aan `m55-isolated-module-validation.yml`. Jobs `python-tests` en `c99-and-c11` zijn geslaagd: https://github.com/d5vnphr62h-lang/moog55/actions/runs/51017890160
