@@ -34,13 +34,12 @@ jobs:
           python-version: "3.12"
       - name: Run isolated Python tests
         run: |
-          python -m unittest -v \
-            tests.envelopes.test_env_follower_912 \
-            tests.filters.test_coupler_904c \
-            tests.filters.test_filters_923 \
-            tests.filters.test_ffb_907a \
-            tests.noise.test_noise_903a \
-            tests.reverb.test_reverb_905
+          python tests/envelopes/test_env_follower_912.py
+          python tests/filters/test_coupler_904c.py
+          python tests/filters/test_filters_923.py
+          python tests/filters/test_ffb_907a.py
+          python tests/noise/test_noise_903a.py
+          python tests/reverb/test_reverb_905.py
 
   c99-and-c11:
     runs-on: ubuntu-latest
