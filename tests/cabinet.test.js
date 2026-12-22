@@ -31,7 +31,7 @@ test('candidate cable validates, compiles, and is represented in the connection 
 });
 
 test('incompatible signal-domain pair is rejected by the engine', () => {
-  assert.strictEqual(M.cableCompatible(Mo.SRC_MAP['VCO1.OUT'], Mo.DST_MAP['LFO.RATE'], Mo.TYPE_MAP.CV), false);
+  assert.strictEqual(M.cableCompatible(Mo.SRC_MAP['VCO1.OUT'], Mo.DST_MAP['LFO.RATE'], Mo.TYPE_MAP.GATE), false);
   assert.strictEqual(M.cableCompatible(Mo.SRC_MAP['VCO1.OUT'], Mo.DST_MAP['LFO.RATE'], Mo.TYPE_MAP.AUDIO), false);
 });
 
