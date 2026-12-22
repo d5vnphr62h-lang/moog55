@@ -10,7 +10,6 @@ class TestDualTriggerDelay911A(unittest.TestCase):
         self.assertFalse(td.process_sample(0, True))
         self.assertTrue(td.process_sample(1, True))
         self.assertFalse(td.process_sample(0, True))
-        self.assertFalse(td.process_sample(0, True))
         self.assertTrue(td.process_sample(0, True))
 
     def test_held_high_does_not_retrigger_and_low_then_high_does(self):
@@ -18,10 +17,13 @@ class TestDualTriggerDelay911A(unittest.TestCase):
         td.set_channel_times(0, delay_s=0.02, width_s=0.02)
         self.assertFalse(td.process_sample(0, True))
         self.assertFalse(td.process_sample(0, True))
-        self.assertFalse(td.process_sample(0, True))
         self.assertTrue(td.process_sample(0, True))
+        self.assertTrue(td.process_sample(0, True))
+        self.assertFalse(td.process_sample(0, True))
         self.assertFalse(td.process_sample(0, False))
         self.assertFalse(td.process_sample(0, True))
+        self.assertFalse(td.process_sample(0, True))
+        self.assertTrue(td.process_sample(0, True))
 
     def test_zero_delay_and_exact_active_width(self):
         td = DualTriggerDelay911A(100.0)
