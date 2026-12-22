@@ -1,0 +1,144 @@
+name: M55 isolated module validation
+
+on:
+  push:
+    branches:
+      - chatgpt/m55-v1-2-general-architecture-on-10fe223
+    paths:
+      - "dsp/envelopes/env_911.*"
+      - "dsp/envelopes/env_911_reference.py"
+      - "dsp/envelopes/env_follower_912.*"
+      - "dsp/filters/coupler_904c.*"
+      - "dsp/filters/filters_923.*"
+      - "dsp/filters/ffb_907a.*"
+      - "dsp/noise/noise_903a.*"
+      - "dsp/pitch/inv_oct.*"
+      - "dsp/pitch/inv_oct_vectors.json"
+      - "dsp/reverb/reverb_905.*"
+      - "dsp/sequencer/seq_960.*"
+      - "tests/envelopes/test_env_911.py"
+      - "tests/envelopes/compare_env_911_parity.py"
+      - "tests/envelopes/test_env_follower_912.py"
+      - "tests/filters/test_coupler_904c.py"
+      - "tests/filters/test_filters_923.py"
+      - "tests/filters/test_ffb_907a.py"
+      - "tests/noise/test_noise_903a.py"
+      - "tests/pitch/test_inv_oct_vectors.py"
+      - "tests/reverb/test_reverb_905.py"
+      - "tests/sequencer/test_seq_960.py"
+      - "tests/sequencer/test_seq_960_reference.py"
+      - "tests/sequencer/compare_seq_960_parity.py"
+      - "tests/c/test_isolated_912_904c_923_907a_903a_905.c"
+      - "dsp/envelopes/trig_delay_911a.*"
+      - "dsp/filters/highpass_904b.*"
+      - "dsp/sequencer/interface_961.*"
+      - "dsp/sequencer/switch_962.*"
+      - "tests/envelopes/test_trig_delay_911a.py"
+      - "tests/filters/test_highpass_904b.py"
+      - "tests/sequencer/test_interface_961.py"
+      - "tests/sequencer/test_switch_962.py"
+      - "tests/c/test_isolated_911a_904b_961_962.c"
+      - ".github/workflows/m55-isolated-module-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated Python tests
+        env:
+          PYTHONPATH: .
+        run: |
+          python tests/envelopes/test_env_911.py
+          python tests/envelopes/test_env_follower_912.py
+          python tests/filters/test_coupler_904c.py
+          python tests/filters/test_filters_923.py
+          python tests/filters/test_ffb_907a.py
+          python tests/noise/test_noise_903a.py
+          python tests/reverb/test_reverb_905.py
+          python tests/sequencer/test_seq_960.py
+          python tests/sequencer/test_seq_960_reference.py
+          python tests/envelopes/test_trig_delay_911a.py
+          python tests/filters/test_highpass_904b.py
+          python tests/sequencer/test_interface_961.py
+          python tests/sequencer/test_switch_962.py
+
+  c99-and-c11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run strict C99 isolated-module harness
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            -Idsp/envelopes -Idsp/filters -Idsp/noise -Idsp/reverb \
+            tests/c/test_isolated_912_904c_923_907a_903a_905.c \
+            dsp/envelopes/env_follower_912.c \
+            dsp/filters/coupler_904c.c \
+            dsp/filters/filters_923.c \
+            dsp/filters/ffb_907a.c \
+            dsp/noise/noise_903a.c \
+            dsp/reverb/reverb_905.c -lm -o /tmp/m55_isolated_c99
+          /tmp/m55_isolated_c99
+      - name: Compile and run strict C11 isolated-module harness
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Idsp/envelopes -Idsp/filters -Idsp/noise -Idsp/reverb \
+            tests/c/test_isolated_912_904c_923_907a_903a_905.c \
+            dsp/envelopes/env_follower_912.c \
+            dsp/filters/coupler_904c.c \
+            dsp/filters/filters_923.c \
+            dsp/filters/ffb_907a.c \
+            dsp/noise/noise_903a.c \
+            dsp/reverb/reverb_905.c -lm -o /tmp/m55_isolated_c11
+          /tmp/m55_isolated_c11
+      - name: Compile and run strict C99 harness for 911A, 904B, 961 and 962
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            tests/c/test_isolated_911a_904b_961_962.c \
+            dsp/envelopes/trig_delay_911a.c \
+            dsp/filters/highpass_904b.c \
+            dsp/sequencer/interface_961.c \
+            dsp/sequencer/switch_962.c -lm -o /tmp/m55_isolated_b_c99
+          /tmp/m55_isolated_b_c99
+      - name: Compile and run strict C11 harness for 911A, 904B, 961 and 962
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            tests/c/test_isolated_911a_904b_961_962.c \
+            dsp/envelopes/trig_delay_911a.c \
+            dsp/filters/highpass_904b.c \
+            dsp/sequencer/interface_961.c \
+            dsp/sequencer/switch_962.c -lm -o /tmp/m55_isolated_b_c11
+          /tmp/m55_isolated_b_c11
+      - name: Build C99 parity libraries and run 911, 960 and inv_oct checks
+        env:
+          PYTHONPATH: .
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            -Idsp/envelopes dsp/envelopes/env_911.c -lm -o /tmp/libenv911_c99.so
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            -Idsp/sequencer dsp/sequencer/seq_960.c -lm -o /tmp/libseq960_c99.so
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            -Idsp/pitch dsp/pitch/inv_oct.c -lm -o /tmp/libinv_oct_c99.so
+          python tests/envelopes/compare_env_911_parity.py /tmp/libenv911_c99.so
+          python tests/sequencer/compare_seq_960_parity.py /tmp/libseq960_c99.so
+          python tests/pitch/test_inv_oct_vectors.py /tmp/libinv_oct_c99.so
+      - name: Build C11 parity libraries and rerun 911, 960 and inv_oct checks
+        env:
+          PYTHONPATH: .
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            -Idsp/envelopes dsp/envelopes/env_911.c -lm -o /tmp/libenv911_c11.so
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            -Idsp/sequencer dsp/sequencer/seq_960.c -lm -o /tmp/libseq960_c11.so
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -shared -fPIC \
+            -Idsp/pitch dsp/pitch/inv_oct.c -lm -o /tmp/libinv_oct_c11.so
+          python tests/envelopes/compare_env_911_parity.py /tmp/libenv911_c11.so
+          python tests/sequencer/compare_seq_960_parity.py /tmp/libseq960_c11.so
+          python tests/pitch/test_inv_oct_vectors.py /tmp/libinv_oct_c11.so
