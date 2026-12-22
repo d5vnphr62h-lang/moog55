@@ -80,6 +80,19 @@ test('disabled cable consumes source-array capacity but not fan-in or topology',
   assert.strictEqual(c.cables[result.edges[0].cableIndex].amount, 0);
 });
 
+test('rejects duplicate port IDs and invalid fan-in registry combinations', () => {
+  const duplicate = [fixture.registry[0], fixture.registry[0]];
+  assert.strictEqual(G.validateAndPlan(duplicate, [], { maxCables: 0 }).error, E.INVALID_REGISTRY);
+  const invalidFanIn = fixture.registry.map(p => ({ ...p }));
+  const target = invalidFanIn.find(p => p.id === 2);
+  target.maxFanIn = 2;
+  assert.strictEqual(G.validateAndPlan(invalidFanIn, [], { maxCables: 0 }).error, E.INVALID_REGISTRY);
+  const invalidVoiceSum = fixture.registry.map(p => ({ ...p }));
+  const out = invalidVoiceSum.find(p => p.id === 9);
+  out.scope = G.SCOPE.PER_VOICE;
+  assert.strictEqual(G.validateAndPlan(invalidVoiceSum, [], { maxCables: 0 }).error, E.INVALID_REGISTRY);
+});
+
 test('planned edges contain only topology fields and original cable indices', () => {
   const c = fixture.cases.find(x => x.name === 'disabled_and_zero_amount_keep_source_indices');
   const result = runCase(c);
