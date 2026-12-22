@@ -11,7 +11,7 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 |---|---|---|
 | 1 | 921B `in_sync`: semantiek toetsen aan bron en registry corrigeren, met regressietest | gedaan |
 | 2 | `984_MIXER` markeren als interne softwarematige mixer | gedaan |
-| 3 | Strict-JSON-validator: begrensde controle vóór de volledige kopie, met tests | gepland |
+| 3 | Strict-JSON-validator: begrensde controle vóór de volledige kopie, met tests | gedaan |
 | 4 | `tests/run_all.sh`: oorzaak zoeken van het niet eindigen | gepland |
 
 ## Logboek
@@ -19,3 +19,4 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 - 10:08 Bron taak 1 gevonden: System 55 functiebeschrijvingen en System 15-handleiding noemen phase lock op Synch in (golfvorm als referentie). GA DOEN: in_sync -> AUDIO / PHASE_LOCK_SYNC, blijft planned.
 - 10:08 GEDAAN taak 1 (9ff643d): in_sync = AUDIO/PHASE_LOCK_SYNC, planned; SYNC_TRIGGER vervangen; 83/83 node-testen lokaal. GA DOEN taak 2: 984_MIXER als interne softwaremixer markeren.
 - 10:08 GEDAAN taak 2 (9485d79): note op 984_MIXER plus test. Type-ID niet hernoemd. GA DOEN taak 3: begrenzing (aantal waarden, diepte) tijdens het kopieren in copyStrictJsonData, met negatieve tests.
+- 10:09 GEDAAN taak 3 (53738da): budget 16384 waarden, max diepte 32; 87/87 testen. 1M sleutels 1581 -> 535 ms (rest is Reflect.ownKeys zelf). GA DOEN taak 4: run_all.sh met tijdslimiet draaien en zoeken waar Node blijft hangen.
