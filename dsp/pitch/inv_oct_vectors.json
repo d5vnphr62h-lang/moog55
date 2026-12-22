@@ -68,74 +68,83 @@
       "id": "neg_inf_frequency",
       "f_hz": "-Infinity",
       "expected_error": "invalid_numeric"
-    }
-  ],
-  "invalid_scale_vectors": [
+    },
     {
       "id": "zero_scale",
+      "f_hz": 440,
       "volts_per_octave": 0,
       "expected_error": "invalid_scale"
     },
     {
       "id": "negative_scale",
+      "f_hz": 440,
       "volts_per_octave": -1,
       "expected_error": "invalid_scale"
     },
     {
       "id": "nan_scale",
+      "f_hz": 440,
       "volts_per_octave": "NaN",
       "expected_error": "invalid_scale"
     },
     {
       "id": "pos_inf_scale",
+      "f_hz": 440,
       "volts_per_octave": "Infinity",
       "expected_error": "invalid_scale"
     },
     {
       "id": "neg_inf_scale",
+      "f_hz": 440,
       "volts_per_octave": "-Infinity",
       "expected_error": "invalid_scale"
-    }
-  ],
-  "invalid_reference_vectors": [
+    },
     {
-      "id": "zero_reference_frequency",
+      "id": "zero_f_ref",
+      "f_hz": 440,
       "f_ref_hz": 0,
       "expected_error": "invalid_reference"
     },
     {
-      "id": "negative_reference_frequency",
+      "id": "negative_f_ref",
+      "f_hz": 440,
       "f_ref_hz": -440,
       "expected_error": "invalid_reference"
     },
     {
-      "id": "nan_reference_frequency",
+      "id": "nan_f_ref",
+      "f_hz": 440,
       "f_ref_hz": "NaN",
       "expected_error": "invalid_reference"
     },
     {
-      "id": "pos_inf_reference_frequency",
+      "id": "pos_inf_f_ref",
+      "f_hz": 440,
       "f_ref_hz": "Infinity",
       "expected_error": "invalid_reference"
     },
     {
-      "id": "nan_reference_voltage",
+      "id": "neg_inf_f_ref",
+      "f_hz": 440,
+      "f_ref_hz": "-Infinity",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "nan_v_ref",
+      "f_hz": 440,
       "v_ref_v": "NaN",
       "expected_error": "invalid_reference"
     },
     {
-      "id": "pos_inf_reference_voltage",
+      "id": "pos_inf_v_ref",
+      "f_hz": 440,
       "v_ref_v": "Infinity",
       "expected_error": "invalid_reference"
     },
     {
-      "id": "neg_inf_reference_voltage",
+      "id": "neg_inf_v_ref",
+      "f_hz": 440,
       "v_ref_v": "-Infinity",
-      "expected_error": "invalid_reference"
-    },
-    {
-      "id": "neg_inf_reference_frequency",
-      "f_ref_hz": "-Infinity",
       "expected_error": "invalid_reference"
     }
   ]
