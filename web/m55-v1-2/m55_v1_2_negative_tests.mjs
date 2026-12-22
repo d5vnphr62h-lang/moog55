@@ -282,3 +282,58 @@ test("registry is deeply frozen, including module definitions and nested port ta
   assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"].ports), true);
   assert.equal(Object.isFrozen(M55_V1_2_REGISTRY["921B_VCO"].ports.out_saw.engineTarget.instances), true);
 });
+
+test("neg: te veel waarden wordt vóór de volledige kopie geweigerd", () => {
+  const wide = {};
+  for (let i = 0; i < 20000; i++) wide["k" + i] = 1;
+  let visited = false;
+  // accessor after the oversized object would be reported if the copy walked past it
+  const res = validatePatchV1_2({ wide, get later() { visited = true; return 1; } });
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0], /value count exceeds/);
+  assert.equal(visited, false);
+});
+
+test("neg: veel kleine objecten overschrijden het bytebudget tijdens preflight", () => {
+  const res = validatePatchV1_2({ a: Array.from({ length: 200 }, () => Array(100).fill(0)) });
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0], /patch size limit exceeded/);
+});
+
+test("neg: te diepe nesting wordt geweigerd zonder stack overflow", () => {
+  let deep = 0;
+  for (let i = 0; i < 100000; i++) deep = [deep];
+  const res = validatePatchV1_2({ deep });
+  assert.equal(res.ok, false);
+  assert.match(res.errors[0], /nesting depth exceeds/);
+});
+
+test("strict JSON byte preflight: oversized string aborts before later getters are inspected", () => {
+  let laterVisited = false;
+  const patch = {};
+  Object.defineProperty(patch, "huge", { enumerable: true, value: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes + 1) });
+  Object.defineProperty(patch, "later", {
+    enumerable: true,
+    get() { laterVisited = true; return true; },
+  });
+  const result = validatePatchV1_2(patch);
+  assert.equal(result.ok, false);
+  assert.match(result.errors[0], /patch size limit exceeded/);
+  assert.equal(laterVisited, false);
+});
+
+test("strict JSON byte preflight: Unicode, escaped controls, and lone surrogates match JSON UTF-8 size", () => {
+  const values = ["é", "漢字", "🎹", "\\n\\t\\r\\b\\f", "\\uD800", "\\uDC00", "\\uD83D\\uDE00"];
+  for (const value of values) {
+    const patch = base([], [], { meta: { value } });
+    const serializedBytes = new TextEncoder().encode(JSON.stringify(patch)).byteLength;
+    const exact = { ...patch, meta: { value: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes - serializedBytes) + value } };
+    const exactBytes = new TextEncoder().encode(JSON.stringify(exact)).byteLength;
+    assert.equal(exactBytes, M55_V1_2_LIMITS.maxPatchBytes);
+    assert.equal(validatePatchV1_2(exact).ok, true, value);
+    exact.meta.value += "x";
+    const tooLarge = validatePatchV1_2(exact);
+    assert.equal(tooLarge.ok, false, value);
+    assert.match(tooLarge.errors[0], /patch size limit exceeded/);
+  }
+});
