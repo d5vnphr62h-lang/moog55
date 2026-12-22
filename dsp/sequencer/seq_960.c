@@ -152,7 +152,7 @@ m55_seq_960_status_t m55_seq_960_shift(m55_seq_960_t *seq, int *out_trigger) {
     seq->stage = candidate;
     if (seq->modes[candidate] == M55_SEQ_960_MODE_STOP) {
         seq->running = 0;
-        *out_trigger = 0;
+        *out_trigger = 1;
         return M55_SEQ_960_OK;
     }
 
