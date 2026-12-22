@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-#define M55_MAX_CABLES 12u
+#define M55_MAX_CABLES 12
 
 typedef enum {
     M55_GRAPH_AUDIO = 0,
@@ -59,7 +59,7 @@ typedef struct {
     uint8_t scope;
     uint8_t aggregation;
     uint8_t allow_summing;
-    uint8_t max_fan_in; /* 0 means the contract default: 1. */
+    uint8_t max_fan_in; /* Canonical registry value; 1 when unspecified. */
 } m55_graph_port_t;
 
 typedef struct {
