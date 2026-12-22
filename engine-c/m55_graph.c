@@ -133,7 +133,7 @@ m55_graph_error_t m55_graph_validate_and_plan(
             p->signal_type > M55_GRAPH_TRIGGER ||
             p->scope > M55_GRAPH_GLOBAL ||
             p->aggregation > M55_GRAPH_AGGREGATION_VOICE_SUM ||
-            p->allow_summing > 1u ||
+            p->allow_summing > 1u || p->max_fan_in == 0u ||
             (p->max_fan_in > 1u && p->allow_summing == 0u) ||
             (p->aggregation != M55_GRAPH_AGGREGATION_NONE && p->direction != M55_GRAPH_PORT_IN) ||
             (p->aggregation == M55_GRAPH_AGGREGATION_VOICE_SUM && p->scope != M55_GRAPH_GLOBAL))
@@ -189,7 +189,7 @@ m55_graph_error_t m55_graph_validate_and_plan(
         }
 
         next_fan_in = (uint16_t)(workspace->fan_in[dst_index] + 1u);
-        max_fan_in = dst->max_fan_in == 0u ? 1u : dst->max_fan_in;
+        max_fan_in = dst->max_fan_in;
         if ((dst->allow_summing == 0u && next_fan_in > 1u) || next_fan_in > max_fan_in)
             return fail_at(plan, M55_GRAPH_ERR_FANIN_LIMIT, i);
         workspace->fan_in[dst_index] = next_fan_in;
