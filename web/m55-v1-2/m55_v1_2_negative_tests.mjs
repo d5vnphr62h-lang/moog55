@@ -307,3 +307,33 @@ test("neg: te diepe nesting wordt geweigerd zonder stack overflow", () => {
   assert.equal(res.ok, false);
   assert.match(res.errors[0], /nesting depth exceeds/);
 });
+
+test("strict JSON byte preflight: oversized string aborts before later getters are inspected", () => {
+  let laterVisited = false;
+  const patch = {};
+  Object.defineProperty(patch, "huge", { enumerable: true, value: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes + 1) });
+  Object.defineProperty(patch, "later", {
+    enumerable: true,
+    get() { laterVisited = true; return true; },
+  });
+  const result = validatePatchV1_2(patch);
+  assert.equal(result.ok, false);
+  assert.match(result.errors[0], /patch size limit exceeded/);
+  assert.equal(laterVisited, false);
+});
+
+test("strict JSON byte preflight: Unicode, escaped controls, and lone surrogates match JSON UTF-8 size", () => {
+  const values = ["é", "漢字", "🎹", "\\n\\t\\r\\b\\f", "\\uD800", "\\uDC00", "\\uD83D\\uDE00"];
+  for (const value of values) {
+    const patch = base([], [], { meta: { value } });
+    const serializedBytes = new TextEncoder().encode(JSON.stringify(patch)).byteLength;
+    const exact = { ...patch, meta: { value: "x".repeat(M55_V1_2_LIMITS.maxPatchBytes - serializedBytes) + value } };
+    const exactBytes = new TextEncoder().encode(JSON.stringify(exact)).byteLength;
+    assert.equal(exactBytes, M55_V1_2_LIMITS.maxPatchBytes);
+    assert.equal(validatePatchV1_2(exact).ok, true, value);
+    exact.meta.value += "x";
+    const tooLarge = validatePatchV1_2(exact);
+    assert.equal(tooLarge.ok, false, value);
+    assert.match(tooLarge.errors[0], /patch size limit exceeded/);
+  }
+});
