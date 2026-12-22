@@ -169,6 +169,15 @@ class TestSeq960(unittest.TestCase):
         self.assertEqual(seq.row_a[0], 1.5)
         self.assertTrue(seq.running)
 
+        # A later invalid field must not leave an earlier valid field committed.
+        with self.assertRaises(Seq960Error) as ctx:
+            seq.set_stage_values(0, row_a=9.0, row_b=math.inf, row_c=8.0)
+        self.assertEqual(ctx.exception.code, "invalid_cv_value")
+        self.assertEqual(seq.row_a[0], 1.5)
+        self.assertEqual(seq.row_b[0], -0.5)
+        self.assertEqual(seq.row_c[0], 2.0)
+        self.assertEqual(seq.modes[0], StageMode.NORMAL)
+
 
 if __name__ == "__main__":
     unittest.main()
