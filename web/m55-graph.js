@@ -45,7 +45,7 @@ function prepareRegistry(registry) {
         (p.scope !== SCOPE.PER_VOICE && p.scope !== SCOPE.GLOBAL) ||
         (p.aggregation !== undefined && p.aggregation !== AGGREGATION.VOICE_SUM) ||
         (p.aggregation !== undefined && p.direction !== 'in') ||
-        (p.maxFanIn !== undefined && (!Number.isInteger(p.maxFanIn) || p.maxFanIn < 1)) ||
+        (p.maxFanIn !== undefined && (!Number.isInteger(p.maxFanIn) || p.maxFanIn < 1 || p.maxFanIn > 255)) ||
         (p.allowSumming !== undefined && typeof p.allowSumming !== 'boolean') ||
         (p.allowSumming === false && p.maxFanIn !== undefined && p.maxFanIn > 1) ||
         byId.has(p.id)) {
@@ -87,7 +87,8 @@ function validateAndPlan(registry, cables, options) {
 
   for (let i = 0; i < cables.length; i++) {
     const c = cables[i];
-    if (!c || !Number.isInteger(c.src) || !Number.isInteger(c.dst) ||
+    if (!c || !Number.isInteger(c.src) || c.src < 0 || c.src > 0xffff ||
+        !Number.isInteger(c.dst) || c.dst < 0 || c.dst > 0xffff ||
         !Number.isInteger(c.signalType) || c.signalType < SIGNAL.AUDIO || c.signalType > SIGNAL.TRIGGER ||
         (c.enabled !== undefined && typeof c.enabled !== 'boolean')) {
       return fail(ERROR.INVALID_CABLE, i, 'Cable fields are invalid');
