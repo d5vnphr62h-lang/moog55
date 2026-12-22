@@ -36,6 +36,10 @@ en genereren zij maximaal één interne shift-gebeurtenis op dat sample, mits \(
 
 Ook wanneer \(f_{clock}>f_s\), wordt per sample maximaal één interne shift uitgevoerd. Een grotere fase-increment leidt dus niet tot meerdere shifts binnen hetzelfde sample.
 
+### Numerieke grens voor de fase-accumulator
+
+De software-referenties gebruiken IEEE-754 double precision. Herhaalde optelling kan een theoretisch exacte grens net onder 1.0 laten eindigen (bijvoorbeeld 0.9999999999999999 voor 10 Hz bij 100 Hz sample rate). Om een sample-late trigger door uitsluitend afrondingsfout te voorkomen, mag een implementatie een waarde binnen vier ULP van 1.0 als grensoverschrijding behandelen. Bij zo'n grenscorrectie wordt de fase op 0.0 gezet; bij een echte overschrijding blijft modulo-1 gedrag gelden. Dit is een numerieke softwarecorrectie, geen historische hardwareclaim.
+
 ## 2. Overgangsregels bij `shift`
 
 Gegeven de huidige actieve stap \(s\):
