@@ -1,0 +1,72 @@
+name: M55 isolated module validation
+
+on:
+  push:
+    branches:
+      - chatgpt/m55-v1-2-general-architecture-on-10fe223
+    paths:
+      - "dsp/envelopes/env_follower_912.*"
+      - "dsp/filters/coupler_904c.*"
+      - "dsp/filters/filters_923.*"
+      - "dsp/filters/ffb_907a.*"
+      - "dsp/noise/noise_903a.*"
+      - "dsp/reverb/reverb_905.*"
+      - "tests/envelopes/test_env_follower_912.py"
+      - "tests/filters/test_coupler_904c.py"
+      - "tests/filters/test_filters_923.py"
+      - "tests/filters/test_ffb_907a.py"
+      - "tests/noise/test_noise_903a.py"
+      - "tests/reverb/test_reverb_905.py"
+      - "tests/c/test_isolated_912_904c_923_907a_903a_905.c"
+      - ".github/workflows/m55-isolated-module-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated Python tests
+        run: |
+          python -m unittest -v \
+            tests.envelopes.test_env_follower_912 \
+            tests.filters.test_coupler_904c \
+            tests.filters.test_filters_923 \
+            tests.filters.test_ffb_907a \
+            tests.noise.test_noise_903a \
+            tests.reverb.test_reverb_905
+
+  c99-and-c11:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run strict C99 harness
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            -Idsp/envelopes -Idsp/filters -Idsp/noise -Idsp/reverb \
+            tests/c/test_isolated_912_904c_923_907a_903a_905.c \
+            dsp/envelopes/env_follower_912.c \
+            dsp/filters/coupler_904c.c \
+            dsp/filters/filters_923.c \
+            dsp/filters/ffb_907a.c \
+            dsp/noise/noise_903a.c \
+            dsp/reverb/reverb_905.c -lm -o /tmp/m55_isolated_c99
+          /tmp/m55_isolated_c99
+      - name: Compile and run strict C11 harness
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -Idsp/envelopes -Idsp/filters -Idsp/noise -Idsp/reverb \
+            tests/c/test_isolated_912_904c_923_907a_903a_905.c \
+            dsp/envelopes/env_follower_912.c \
+            dsp/filters/coupler_904c.c \
+            dsp/filters/filters_923.c \
+            dsp/filters/ffb_907a.c \
+            dsp/noise/noise_903a.c \
+            dsp/reverb/reverb_905.c -lm -o /tmp/m55_isolated_c11
+          /tmp/m55_isolated_c11
