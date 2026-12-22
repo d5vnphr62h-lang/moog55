@@ -28,7 +28,7 @@
     panel.id = 'cabinet-panel';
     panel.hidden = true;
     panel.setAttribute('aria-label', 'System 55 virtuele patchkast');
-    panel.innerHTML = '<header class="cabinet-head"><div><strong>SYSTEM 55 · CABINET PATCH</strong><small>Functionele plaatsing · historische posities nog te verifiëren</small></div><button id="cabinet-close" type="button" aria-label="Sluiten">SLUIT</button></header><div class="cabinet-help" id="cabinet-status" aria-live="polite"></div><div class="cabinet-scroll"><div class="cabinet-grid" id="cabinet-grid"></div><svg class="cabinet-wires" id="cabinet-wires" aria-hidden="true"></svg></div><footer class="cabinet-foot"><span>Audio · CV · Gate · Trigger</span><button id="cabinet-cancel" type="button">ANNULEREN</button></footer>';
+    panel.innerHTML = '<header class="cabinet-head"><div><strong>SYSTEM 55 · CABINET PATCH</strong><small>1974 brochurelayout · fysieke posities en DSP-mapping gescheiden</small></div><button id="cabinet-close" type="button" aria-label="Sluiten">SLUIT</button></header><div class="cabinet-help" id="cabinet-status" aria-live="polite"></div><div class="cabinet-scroll"><div class="cabinet-grid" id="cabinet-grid"></div><svg class="cabinet-wires" id="cabinet-wires" aria-hidden="true"></svg></div><footer class="cabinet-foot"><span>Audio · CV · Gate · Trigger</span><button id="cabinet-cancel" type="button">ANNULEREN</button></footer>';
     document.body.appendChild(panel);
     body = $('#cabinet-grid', panel); svg = $('#cabinet-wires', panel);
     btn.addEventListener('click', () => { panel.hidden = false; render(); });
@@ -81,14 +81,34 @@
   function render() {
     const patch = active(); if (!patch) return;
     renderStatus();
-    const modules = Mo.MODULES;
-    const grid = Object.entries(modules).map(([id, m]) => {
-      const outs = outputs.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
-      return '<article class="cabinet-module" style="--col:'+(m.col+1)+';--row:'+(m.row+1)+'"><h3>'+esc(id)+'</h3><small>'+esc(m.type)+' · '+esc(m.name)+'</small>'+(String(m.type).includes('*') ? '<em class="cabinet-origin">SOFTWARE / ABSTRACTION</em>' : '')+'<div class="cabinet-ports">'+
+    const physical = window.M55_SYSTEM55_1974_LAYOUT || [];
+    const mappedIds = new Set(physical.map(m => m.engineId).filter(Boolean));
+    const grid = physical.map(m => {
+      const id = m.engineId;
+      const outs = id ? outputs.filter(p => p.module === id) : [];
+      const ins = id ? inputs.filter(p => p.module === id) : [];
+      const cls = m.blank ? 'cabinet-blank' : id ? 'cabinet-mapped' : 'cabinet-unmapped';
+      const note = m.engineNote ? '<small class="cabinet-engine-note">'+esc(m.engineNote)+'</small>' : '';
+      const engine = id ? '<em class="cabinet-engine">DSP · '+esc(id)+'</em>' : '<em class="cabinet-no-engine">INFO ONLY · NO DSP ROUTE</em>';
+      return '<article class="cabinet-module '+cls+'" style="--col:'+m.col+';--row:'+m.row+';--span:'+(m.span||1)+'"><h3><span>'+esc(m.slot)+'</span> '+esc(m.model)+'</h3><small>'+esc(m.name)+'</small>'+engine+note+'<div class="cabinet-ports">'+
         '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
-        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">Geen patchpoorten beschikbaar in huidige engine.</small>' : '') + '</article>';
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">'+(m.blank ? 'LEEG' : id ? 'Geen actieve poorten' : 'Nog niet in DSP gemodelleerd')+'</small>' : '') + '</article>';
     }).join('');
     body.innerHTML = grid;
+    const softwareIds = Object.keys(Mo.MODULES).filter(id => !mappedIds.has(id) && ['KBD','SEQ','ARP','MIX','FX','OUT'].includes(id));
+    const software = softwareIds.map(id => {
+      const m = Mo.MODULES[id], outs = outputs.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
+      return '<article class="cabinet-software-module"><h4>'+esc(id)+' · '+esc(m.type)+'</h4><small>'+esc(m.name)+'</small><em>SOFTWARE / FM-1</em><div class="cabinet-ports">'+
+        '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div></article>';
+    }).join('');
+    let softwarePanel = $('#cabinet-software', panel);
+    if (!softwarePanel) {
+      softwarePanel = document.createElement('section');
+      softwarePanel.id = 'cabinet-software'; softwarePanel.className = 'cabinet-software';
+      panel.querySelector('.cabinet-scroll').appendChild(softwarePanel);
+    }
+    softwarePanel.innerHTML = '<h3>SOFTWARE / FM-1 EXTENSIONS · NOT PART OF THE 1974 CABINET INVENTORY</h3><div class="cabinet-software-grid">'+software+'</div>';
     const existing = patch.cables.map((c, i) => '<li><span class="wire-chip" style="--wire:'+cableColor(c.type)+'"></span><span>'+esc(c.from)+' → '+esc(c.to)+' <small>'+esc(c.type)+' · '+Math.round(c.amount*100)+'%</small></span><button type="button" data-remove="'+i+'" aria-label="Verwijder kabel '+esc(c.from)+' naar '+esc(c.to)+'">×</button></li>').join('');
     let list = $('#cabinet-cables', panel);
     if (!list) { list = document.createElement('aside'); list.id='cabinet-cables'; list.className='cabinet-cables'; panel.querySelector('.cabinet-scroll').appendChild(list); }
