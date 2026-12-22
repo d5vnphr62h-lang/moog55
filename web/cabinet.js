@@ -64,7 +64,7 @@
     if (newErrors.length) { status = 'Verbinding geweigerd: ' + newErrors.join(' · '); pending = null; render(); return; }
     window.M55APP.S.patch = candidate;
     window.M55APP.commit();
-    pending = null; status = 'Verbonden: ' + from + ' → ' + to + ' (' + type + '). De enginepatch is bijgewerkt.';
+    pending = null; status = 'Verbonden: ' + from + ' → ' + to + ' (' + type + '). ' + (A.ready ? 'De actieve engine is bijgewerkt.' : 'De engine ontvangt deze patch bij audio-start.');
     render();
   }
   function removeCable(index) {
@@ -85,8 +85,8 @@
     const grid = Object.entries(modules).map(([id, m]) => {
       const outs = outputs.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
       if (!outs.length && !ins.length) return '';
-      return '<article class="cabinet-module" style="--col:'+m.col+';--row:'+m.row+'"><h3>'+esc(id)+'</h3><small>'+esc(m.type)+' · '+esc(m.name)+'</small><div class="cabinet-ports">'+
-        '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
+      return '<article class="cabinet-module" style="--col:'+(m.col+1)+';--row:'+(m.row+1)+'"><h3>'+esc(id)+'</h3><small>'+esc(m.type)+' · '+esc(m.name)+'</small><div class="cabinet-ports">'+
+        '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
         '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div></article>';
     }).join('');
     body.innerHTML = grid;
