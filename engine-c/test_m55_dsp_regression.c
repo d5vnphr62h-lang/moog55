@@ -58,7 +58,10 @@ static void test_pitch_and_validation(void) {
     assert(m55_cable_compatible(M55_SRC_VCO1_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO2_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
     assert(m55_cable_compatible(M55_SRC_VCO3_OUT, M55_DST_LFO_RATE, M55_SIG_CV));
-    assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_CV));\n    assert(m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO2_PWM, M55_SIG_CV));\n    assert(m55_cable_compatible(M55_SRC_EXT1, M55_DST_VCO3_PWM, M55_SIG_CV));\n    assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_PWM, M55_SIG_AUDIO));
+    assert(m55_cable_compatible(M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_EG1_OUT, M55_DST_VCO2_PWM, M55_SIG_CV));
+    assert(m55_cable_compatible(M55_SRC_EXT1, M55_DST_VCO3_PWM, M55_SIG_CV));
+    assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_PWM, M55_SIG_AUDIO));
     assert(!m55_cable_compatible(M55_SRC_NOISE, M55_DST_VCO1_1V_OCT, M55_SIG_AUDIO));
     m55_engine_t e;
     const float bad_rates[] = { NAN, INFINITY, -INFINITY, 0.0f, 1000.0f, 192001.0f, 500000.0f };
