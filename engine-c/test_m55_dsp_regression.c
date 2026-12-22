@@ -198,7 +198,8 @@ static void test_pwm_and_per_voice_filter_state(void) {
     render(&poly,512);
     bool different=false;
     for(int i=0;i<4;i++) if(fabsf(poly.voices[0].vcf_s[i]-poly.voices[1].vcf_s[i])>1.0e-7f) different=true;
-    assert(different); /* each voice must retain an independent filter state */\n
+    assert(different); /* each voice must retain an independent filter state */
+
     /* A real LFO -> PWM cable must modulate the oscillator pulse width. */
     m55_engine_t pwm_base, pwm_mod;
     m55_engine_init(&pwm_base, 48000.0f); m55_engine_init(&pwm_mod, 48000.0f);
