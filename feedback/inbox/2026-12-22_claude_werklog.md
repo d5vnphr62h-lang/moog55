@@ -13,6 +13,8 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 | 2 | `984_MIXER` markeren als interne softwarematige mixer | gedaan |
 | 3 | Strict-JSON-validator: begrensde controle vóór de volledige kopie, met tests | gedaan |
 | 4 | `tests/run_all.sh`: oorzaak zoeken van het niet eindigen | niet gereproduceerd, geen wijziging |
+| 5 | CI voor deze branch aanzetten; ontbrekende v1.2-testbestanden (engine-contract, C-compatibiliteitsmatrix) in de workflow | gepland |
+| 6 | Registry vergelijken met de System 55-module-inventaris (alleen rapport, geen codewijziging) | gepland |
 
 ## Logboek
 - 10:08 Plan vastgelegd. GA DOEN taak 1: bron over 921B Sync openen, huidige registry en testen lezen.
@@ -28,3 +30,4 @@ Niet aan: `main`, firmware, DSP, fabriekspresets, licenties, productie-integrati
 - Nog open uit de audit: aparte sine-uitgang / vier gelijktijdige 921B-golfuitgangen (vraagt enginewerk, buiten de grenzen), volledigheidscontrole van alle System 55-modules.
 - 10:11 Alle geplande taken afgehandeld. PR #126 blijft Draft, niet gemerged.
 - 10:11 Verduidelijking bij taak 1: van de bronnen heb ik alleen zoekfragmenten gelezen (System 55 functiebeschrijvingen, System 15-handleiding), de documenten en de Foundation-fiche zelf niet geopend.
+- 10:16 Nieuwe taken 5 en 6 gepland. GA DOEN taak 5.
