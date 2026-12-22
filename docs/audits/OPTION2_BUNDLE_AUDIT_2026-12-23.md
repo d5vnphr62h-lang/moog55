@@ -202,3 +202,26 @@ De baseline-documentatie zei dat renderfingerprints nog op de CI-run wachtten. D
 ## 8. Governance en scope
 
 Deze audit is documentatie en broncode-inspectie/testuitvoering op de bestaande Draft-branch. Geen enginecode, factory preset, `main`, PR #125/#128/#129, licentie of hardware is gewijzigd. PR #134 blijft Draft en unmerged. `dsp-c/` blijft bevroren als v0.3.1-referentie.
+
+
+## 9. Owner decision and implementation follow-up — contract v1.1
+
+On 2026-12-23 the owner approved the normative contract in
+`docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`. This closes the architectural
+decision gaps G-01 through G-07. It does not retroactively change the findings
+about the earlier prototype revision.
+
+| Finding | Owner-approved resolution |
+|---|---|
+| G-01 fan-in | Per-input `maxFanIn` (default 1) and `allowSumming` (default false); reject with `ERR_FANIN_LIMIT`. |
+| G-02 capacity | Mandatory integer `maxCables` in 0..12; fixed `M55_MAX_CABLES = 12`, per patch across all voices. |
+| G-03 metadata | Topology-only edge with original `cableIndex`; disabled omitted, zero amount/gain retained. |
+| G-04 scope | Explicit PER_VOICE/GLOBAL scope; PER_VOICE→GLOBAL only at a registry-declared VOICE_SUM input. |
+| G-05 options | Invalid/null/undefined JS options return `ERR_INVALID_OPTIONS`; C NULL options map to the same error. |
+| G-06 ordering | Numeric uint16 `moduleId` min-selection in Kahn's algorithm; no string comparator. |
+| G-07 tests | Shared JSON fixture source for JS and C11; empty-output and bypass are separate DSP integration gates. |
+
+Implementation work is on this Draft PR branch. The current patchgraph code and
+tests must be evaluated against the exact PR head and CI run before any PASS
+claim. The DSP integration tests, actual render graph, factory-preset migration,
+and hardware validation remain out of scope for this validator implementation.
