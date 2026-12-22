@@ -182,10 +182,19 @@ class Seq960:
             trigger_pulse = self.shift() or trigger_pulse
 
         if self.running and self.clock_rate_hz > 0.0:
-            self._phase += self.clock_rate_hz / self.sample_rate_hz
-            if self._phase >= 1.0:
-                self._phase -= math.floor(self._phase)
+            next_phase = self._phase + self.clock_rate_hz / self.sample_rate_hz
+            # A mathematically integral cycle can round to 0.9999999999999999
+            # after repeated binary floating-point additions. Treat only a
+            # four-ULP boundary miss as the intended crossing.
+            if next_phase >= 1.0 or 1.0 - next_phase <= 4.0 * math.ulp(1.0):
+                self._phase = (
+                    next_phase - math.floor(next_phase)
+                    if next_phase >= 1.0
+                    else 0.0
+                )
                 trigger_pulse = self.shift() or trigger_pulse
+            else:
+                self._phase = next_phase
 
         s = self.stage
         return Seq960Output(
