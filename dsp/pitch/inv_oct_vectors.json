@@ -3,7 +3,7 @@
   "provenance": {
     "status": "inferred",
     "source": null,
-    "note": "Softwaretestreferentie (440 Hz bij 0 V, 1.0 V/oct). Geen historische fabriekskalibratie."
+    "note": "Softwaretestreferentie (440 Hz bij 0 V, 1.0 V/oct). Geen historische fabriekskalibratie. Strings 'NaN', 'Infinity' en '-Infinity' zijn bewuste sentinelwaarden die door de testharness naar IEEE-754 moeten worden omgezet."
   },
   "default_parameters": {
     "f_ref_hz": 440,
@@ -131,6 +131,11 @@
     {
       "id": "neg_inf_reference_voltage",
       "v_ref_v": "-Infinity",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "neg_inf_reference_frequency",
+      "f_ref_hz": "-Infinity",
       "expected_error": "invalid_reference"
     }
   ]
