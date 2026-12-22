@@ -14,7 +14,7 @@ gcc -std=c11 -O1 -I$D parity_dump.c $D/m55_dsp.c -lm -o build/dump
 for s in 0 1 2; do ./build/dump $s > build/c_$s.txt; done; node parity.js
 echo "== 6. JS engine behaviour tests =="; node engine.test.js
 echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_perf.c $D/m55_dsp.c -lm -o build/perf && ./build/perf
-echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
+node --check ../web/cabinet.js\necho "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid ="
 (cd .. && node tools/build_patches.js) && node cabinet.test.js && node patches.test.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node fm1link.test.js
