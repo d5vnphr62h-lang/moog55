@@ -1,7 +1,7 @@
 /* Interactive cabinet patching preview. Uses the same M55MODEL patch graph that feeds the LCD and DSP. */
 'use strict';
 (() => {
-  const Mo = window.M55MODEL;
+  const Mo = M55MODEL;
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const typeNames = Object.keys(Mo.TYPE_MAP);
@@ -17,7 +17,7 @@
 
   function compatible(from, to) {
     const src = Mo.SRC_MAP[from], dst = Mo.DST_MAP[to];
-    return typeNames.filter(t => window.M55.cableCompatible(src, dst, Mo.TYPE_MAP[t]));
+    return typeNames.filter(t => M55.cableCompatible(src, dst, Mo.TYPE_MAP[t]));
   }
   function cableColor(type) { return ({AUDIO:'#e87d1e',CV:'#e5a93c',GATE:'#c7b8a1',TRIGGER:'#b87324'})[type] || '#aaa'; }
 
