@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle web/ into ONE html file (dist/m55-pocket.html). The AudioWorklet source is loaded through a Blob URL
+"""Bundle web/ into ONE html file (dist/m55-pocket.html), including the sourced 1974 cabinet layout. The AudioWorklet source is loaded through a Blob URL
 (data-URL fallback for file://). No service worker / manifest in this build; use web/ for the installable PWA."""
 import base64, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent; w = root / 'web'
