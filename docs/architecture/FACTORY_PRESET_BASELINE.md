@@ -2,7 +2,7 @@
 
 **Baselinebron:** `main` op commit `1d26a9df839d86fc3f7d576098d504b62ca99c76`  
 **Inventarisdatum:** 2026-12-23  
-**Status:** broninventaris vastgelegd; deterministische renderfingerprints wachten op de CI-run  
+**Status:** broninventaris vastgelegd; CI-renderfingerprints gegenereerd in artifact `m55-protected-preset-baseline` op host validation run `51197764376` (PR-head `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`); artifact-inhoud nog niet als golden baseline goedgekeurd of gepind  
 **Bescherming:** alle 13 slots blijven behouden en onveranderlijk tijdens analyse en migratie.
 
 ## 1. Besluit over de bibliotheek
@@ -72,7 +72,7 @@ Dat is de nulmeting die de nieuwe architectuur moet veranderen. De migratie zal 
 - De fingerprint is de droge engine-uitvoer vóór de afzonderlijke FX/outputketen. FX-instellingen worden wel in het rapport opgenomen.
 - Dit is een software-referentie, geen opname van een fysieke FM-1.
 
-Na de eerste geslaagde CI-run moeten de renderhashes en bronhashes worden beoordeeld en als goedgekeurde baseline worden vastgelegd. Een hash alleen is geen bewijs van subjectieve klankgelijkheid; voor de migratie vergelijken we ook sampletraces/metrics en luisteren we waar mogelijk naar de referentie.
+De eerste geslaagde CI-run heeft het artifact gegenereerd. De renderhashes en bronhashes moeten nog worden beoordeeld en expliciet als goedgekeurde golden baseline worden vastgelegd; tot die review is het artifact alleen een reproduceerbare momentopname. Een hash alleen is geen bewijs van subjectieve klankgelijkheid; voor de migratie vergelijken we ook sampletraces/metrics en luisteren we waar mogelijk naar de referentie.
 
 ## 6. Acceptatie en bescherming
 
