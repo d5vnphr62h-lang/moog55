@@ -10,6 +10,7 @@ class TestInterface961(unittest.TestCase):
         self.assertTrue(iface.v_to_s(2.0))
         self.assertEqual(iface.s_to_v(False), 0.0)
         self.assertEqual(iface.s_to_v(True), 5.0)
+        self.assertEqual(iface.s_to_v(42), 5.0)
 
     def test_invalid_configuration_and_input(self):
         with self.assertRaises(Interface961Error) as ctx:
