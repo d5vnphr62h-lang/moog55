@@ -29,6 +29,15 @@ on:
       - "tests/sequencer/test_seq_960_reference.py"
       - "tests/sequencer/compare_seq_960_parity.py"
       - "tests/c/test_isolated_912_904c_923_907a_903a_905.c"
+      - "dsp/envelopes/trig_delay_911a.*"
+      - "dsp/filters/highpass_904b.*"
+      - "dsp/sequencer/interface_961.*"
+      - "dsp/sequencer/switch_962.*"
+      - "tests/envelopes/test_trig_delay_911a.py"
+      - "tests/filters/test_highpass_904b.py"
+      - "tests/sequencer/test_interface_961.py"
+      - "tests/sequencer/test_switch_962.py"
+      - "tests/c/test_isolated_911a_904b_961_962.c"
       - ".github/workflows/m55-isolated-module-validation.yml"
   workflow_dispatch:
 
@@ -56,6 +65,10 @@ jobs:
           python tests/reverb/test_reverb_905.py
           python tests/sequencer/test_seq_960.py
           python tests/sequencer/test_seq_960_reference.py
+          python tests/envelopes/test_trig_delay_911a.py
+          python tests/filters/test_highpass_904b.py
+          python tests/sequencer/test_interface_961.py
+          python tests/sequencer/test_switch_962.py
 
   c99-and-c11:
     runs-on: ubuntu-latest
@@ -85,6 +98,24 @@ jobs:
             dsp/noise/noise_903a.c \
             dsp/reverb/reverb_905.c -lm -o /tmp/m55_isolated_c11
           /tmp/m55_isolated_c11
+      - name: Compile and run strict C99 harness for 911A, 904B, 961 and 962
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            tests/c/test_isolated_911a_904b_961_962.c \
+            dsp/envelopes/trig_delay_911a.c \
+            dsp/filters/highpass_904b.c \
+            dsp/sequencer/interface_961.c \
+            dsp/sequencer/switch_962.c -lm -o /tmp/m55_isolated_b_c99
+          /tmp/m55_isolated_b_c99
+      - name: Compile and run strict C11 harness for 911A, 904B, 961 and 962
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            tests/c/test_isolated_911a_904b_961_962.c \
+            dsp/envelopes/trig_delay_911a.c \
+            dsp/filters/highpass_904b.c \
+            dsp/sequencer/interface_961.c \
+            dsp/sequencer/switch_962.c -lm -o /tmp/m55_isolated_b_c11
+          /tmp/m55_isolated_b_c11
       - name: Build C99 parity libraries and run 911, 960 and inv_oct checks
         env:
           PYTHONPATH: .
