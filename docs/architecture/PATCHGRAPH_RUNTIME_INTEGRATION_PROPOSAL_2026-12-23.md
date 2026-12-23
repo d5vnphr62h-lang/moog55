@@ -172,6 +172,39 @@ Create candidate migrated fixtures outside `patches/`:
 
 Only after all 13 candidates pass and the owner separately approves the migration may protected factory files and their manifest be changed in a dedicated reviewed PR.
 
+### 7.1 Factory cable-capacity preflight (source-derived, not migration)
+
+A read-only calculation against the 13 current factory JSON files at PR #134 head
+`deef27ec3fc5073fa06ea9880ba38ed4bd137453` counted the existing saved modulation
+cables plus the audio links currently synthesized by `web/model.js:connections()`.
+For the proposed first renderer, FX is excluded and the final VCA.OUT → OUT.IN
+link is direct. The candidate totals would therefore be:
+
+| Slot | Factory patch | Existing cables | Proposed explicit audio cables | Candidate total |
+|---:|---|---:|---:|---:|
+| 1 | Lucky Man | 0 | 6 | 6 |
+| 2 | Tomita Choir | 1 | 5 | 6 |
+| 3 | Franken Swoosh | 1 | 5 | 6 |
+| 4 | Pop Corn | 1 | 4 | 5 |
+| 5 | Alien Drone | 2 | 7 | 9 |
+| 6 | Mono Glide | 1 | 5 | 6 |
+| 7 | Modular FX | 3 | 6 | 9 |
+| 8 | Engine in G | 0 | 6 | 6 |
+| 9 | Lead Seq | 1 | 5 | 6 |
+| 10 | Epic Brass | 1 | 6 | 7 |
+| 11 | Karn Evil 9 Seq | 2 | 5 | 7 |
+| 12 | TD Schulze Seq | 2 | 6 | 8 |
+| 13 | M55 Init | 1 | 6 | 7 |
+
+The maximum candidate total is 9/12 (slots 5 and 7), so the current 12-record
+limit appears sufficient for this *specific factory migration shape*. This is
+not proof that 12 cables are sufficient for arbitrary user patches. It is also
+not a migration test: no candidate patch files were created or changed.
+
+The current data includes `noiseMix=1.2` in slot 3. This is another reason to
+keep `noiseMix` as a mixer-channel attenuator rather than clamping it into the
+existing cable `amount` range of -1..1.
+
 ## 8. Required production gates
 
 1. **Empty graph:** active notes + zero AUDIO cables to OUT → every sample exactly `0.0f`.
