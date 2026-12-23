@@ -155,3 +155,14 @@ Date: 2026-12-23
 ## Remaining firmware port gate
 
 The native firmware currently has 12 factory presets plus four persistent user slots and a separate INIT working buffer. Candidate presets 14 and 15 are now available in the web catalog only. Native firmware inclusion requires a deliberate user-slot seeding/default policy and a dedicated parity/acceptance pass; do not silently repurpose persistent user slots or alter the protected factory bank. The requested HPF, independent EG2, and reverb feedback controls remain unsupported in the current native patch model and must remain explicitly documented as approximations.
+
+
+## Native firmware seed implementation
+
+- Empty persistent USER slot 1 now receives the I FEEL LOVE native fallback; empty USER slot 2 receives CHARIOTS FIRE. A valid existing schema-1/schema-2 saved user record is loaded first and is never replaced by the seed.
+- The seed is RAM-only until the user explicitly invokes SAVE. The existing A/B persistence object and schema remain unchanged. USER 3/4 retain their existing INIT-template behavior.
+- The FM-1 display shows the candidate name only while the slot is using its unsaved seed; saved user slots retain their generic USER labels. No automatic flash write or migration is performed.
+- Native seed mapping covers the currently supported three VCOs, oscillator frequencies/detune/pulse width, pink noise level for Chariots, single amp ADSR, LPF cutoff/resonance, and reverb wet mix. Target mono policy remains in force.
+- HPF, independent EG2, and reverb feedback are not falsely represented as implemented. I Feel Love's sequencer metadata remains a rest-only template because the exact source bassline was not specified. Chariots is live-keyboard oriented; its fallback pattern gates are cleared.
+- Added host acceptance assertions for both fallback presets and retained user-slot save/load checks. Host validation is running on this feature branch; final pass/fail is pending.
+- No factory patch, persistent user object, license, main branch, or hardware state was modified.
