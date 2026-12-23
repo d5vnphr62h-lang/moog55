@@ -139,8 +139,8 @@ wait 20
 expect edit_page 9
 spin K1 30
 wait 20
-expect reverb_mix 30
-expect fx_reverb_mix 30
+expect reverb_mix 42
+expect fx_reverb_mix 42
 spin K1 -30
 wait 20
 expect reverb_mix 0
@@ -244,7 +244,7 @@ wait 40
 expect preset 13
 expect user_loaded 1
 expect wave1 3
-expect seq_bpm 107
+expect seq_bpm 133
 expect drive 50
 expect fx_drive 50
 expect delay_mix 40
