@@ -20,7 +20,7 @@ const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x))
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
 t('15 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 15);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('every patch is audible, finite and within [-1,1]', () => {
