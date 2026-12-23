@@ -2,6 +2,8 @@ name: M55 FM-1 host validation
 
 on:
   push:
+    branches:
+      - feature/i-feel-love-chariots-preset-port
     paths:
       - "engine-c/**"
       - "firmware/**"
