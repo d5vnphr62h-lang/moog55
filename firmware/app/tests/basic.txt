@@ -153,6 +153,35 @@ tap EDIT
 wait 30
 expect edit_mode 0
 
+# Empty USER 1/2 expose the two candidate presets; persisted user data takes precedence.
+turn PRESET 13
+wait 40
+expect preset 13
+expect wave1 2
+expect base_hz1 220
+expect fine2 6
+expect noise_mix 0
+expect attack_ms 4
+expect cutoff 280
+expect res 42
+expect seq_bpm 126
+expect reverb_mix 12
+turn PRESET 1
+wait 40
+expect preset 14
+expect wave1 2
+expect base_hz1 440
+expect fine2 11
+expect noise_mix 2
+expect attack_ms 140
+expect cutoff 420
+expect res 25
+expect seq_bpm 126
+expect reverb_mix 42
+turn PRESET -1
+wait 40
+expect preset 13
+
 # Four persistent user slots follow the twelve factory patches and INIT.
 # Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
 turn PRESET 13
@@ -171,7 +200,7 @@ tap SEL
 wait 20
 turn K1 7
 wait 30
-expect seq_bpm 107
+expect seq_bpm 133
 tap SAVE
 wait 80
 expect user_saved 1
