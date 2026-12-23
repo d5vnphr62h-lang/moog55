@@ -61,3 +61,39 @@ A test-only evaluator could simulate the desired bypass, but that would test the
 - No changes to `main`, factory preset files, `dsp-c/`, PR #125, #128 or #129.
 - No merge, firmware flash or hardware deployment.
 - No DSP implementation was changed as part of this gate audit.
+
+
+## 7. Follow-up validation after owner approval — 2026-12-23
+
+The owner approved the five runtime design defaults in the companion
+`PATCHGRAPH_RUNTIME_INTEGRATION_PROPOSAL_2026-12-23.md`:
+
+1. `mix[]` and `noiseMix` remain channel attenuators, effective only when the
+   corresponding explicit MIX input cable exists.
+2. Retain the existing 984 `sum / 3` gain factor for the first parity release.
+3. Preserve existing CV/GATE/TRIGGER and legacy modulation semantics.
+4. Exclude FX from the first graph renderer until C and JS both execute an
+   equivalent FX module.
+5. Freeze new module/port IDs append-only after the typed endpoint registry is
+   reviewed.
+
+### Host CI evidence on the approved design proposal
+
+- Commit: `8aa24f8b8d47ba9bd81c113f2cb5749359eccce7`
+- Host validation run: `51354481180` — completed SUCCESS.
+- Build run: `51354481151` — completed SUCCESS.
+- Deploy job: skipped as expected for this pull-request event.
+- This CI run validates the existing host suite and design/documentation state;
+  it does **not** validate a production PatchGraph audio renderer.
+
+### Runtime gate status remains unchanged
+
+- Empty audio graph exact silence: **FAIL** against the current production C/JS
+  fixed-path renderers; this is the implementation defect the next code change
+  must remove.
+- Explicit VCO1 → VCA → OUT bypass: **BLOCKED** because the production renderer
+  still does not consume the PatchGraph plan.
+- No production renderer code has yet been changed by this follow-up validation.
+- Do not interpret the successful host CI run above as a pass for either runtime
+  gate. These gates must be rerun against the production render entry points
+  after implementation.
