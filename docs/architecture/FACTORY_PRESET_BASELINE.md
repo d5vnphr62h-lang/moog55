@@ -89,7 +89,7 @@ De eerste geslaagde CI-run heeft het artifact gegenereerd. De renderhashes en br
 De bronidentiteiten uit sectie 4 zijn vastgelegd in `tests/reference/factory_preset_source_sha1.json`. De test `tests/factory_preset_integrity.test.js` controleert:
 
 - exact dezelfde 13 JSON-bestandsnamen; toevoeging, verwijdering of hernoeming faalt;
-- de Git blob-SHA-1 van de exacte ruwe bestandsbytes, berekend volgens Git's `blob <length>\\0<content>`-formaat;
+- de Git blob-SHA-1 van de exacte ruwe bestandsbytes, berekend volgens Git's `blob <length>\0<content>`-formaat;
 - per bestand de verwachte `id`, `index` (slotnummer) en `name`.
 
 De test draait als stap 8a in `tests/run_all.sh`, vóór de renderfingerprinttest. De bronmanifestreferentie is vastgepind op baselinecommit `1d26a9df839d86fc3f7d576098d504b62ca99c76`; de test werkt die manifestgegevens nooit automatisch bij.
