@@ -138,3 +138,20 @@ The web model also confirms:
 - Candidate structural checks: PASS for both files.
 - Existing `patches/01-lucky-man.json` blob SHA remains `3dd1e1ada47c1fb8f388411f96636279381df538` (unchanged).
 - No firmware build, generator run, browser playback test, C/JS audio-parity test, or physical-device test has been performed in this environment. The candidates are data drafts only.
+
+
+## Implementation update — web catalog inclusion
+
+Date: 2026-12-23
+
+- Assigned catalog indices 14 (I FEEL LOVE) and 15 (CHARIOTS FIRE); existing indices 1–13 were left unchanged.
+- Updated `tools/build_patches.js` to include sorted JSON files from both `patches/` and `patches/candidates/`.
+- Updated `tests/patches.test.js` to load both directories and require 15 unique, schema-valid presets.
+- Regenerated `web/patches.js` with 15 presets and extended `docs/PATCH_LIBRARY.md` with both candidate entries.
+- The two candidate JSON files remain under `patches/candidates/`; they are not included in the 12-slot native factory generator, which intentionally reads only the numbered root-level factory bank.
+- No factory preset, firmware source, generated firmware C table, user-slot persistence code, main branch, or hardware state was changed.
+- Static JSON/catalog assembly checks passed. The Node audio regression suite, browser playback, native firmware host tests, target build, and physical-device tests have not yet been run on this branch.
+
+## Remaining firmware port gate
+
+The native firmware currently has 12 factory presets plus four persistent user slots and a separate INIT working buffer. Candidate presets 14 and 15 are now available in the web catalog only. Native firmware inclusion requires a deliberate user-slot seeding/default policy and a dedicated parity/acceptance pass; do not silently repurpose persistent user slots or alter the protected factory bank. The requested HPF, independent EG2, and reverb feedback controls remain unsupported in the current native patch model and must remain explicitly documented as approximations.
