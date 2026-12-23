@@ -67,6 +67,8 @@ System 55 reconstruction of a synth-agnostic 1976 description
 | ARP.CV | VCO1.CV | CV | ctl |  |
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+| LFO.OUT | VCO1.CV | CV | depth | +2% |
+| LFO.OUT | VCO2.CV | CV | depth | +2% |
 | LFO.OUT | VCF.CV | CV | patch | +12% |
 
 ## 03 FRANKEN SWOOSH — HISTORICAL
@@ -161,6 +163,9 @@ Own design under a documented sound name
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+| LFO.OUT | VCO1.CV | CV | depth | +4% |
+| LFO.OUT | VCO2.CV | CV | depth | +4% |
+| LFO.OUT | VCO3.CV | CV | depth | +4% |
 | LFO.OUT | VCF.CV | CV | patch | +50% |
 | VCO2.OUT | VCO1.FM | AUDIO | patch | +30% |
 
@@ -194,6 +199,8 @@ Own design under a documented sound name
 | ARP.CV | VCO1.CV | CV | ctl |  |
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+| LFO.OUT | VCO1.CV | CV | depth | +3% |
+| LFO.OUT | VCO2.CV | CV | depth | +3% |
 | EG.OUT | VCF.CV | CV | patch | +50% |
 
 ## 07 MODULAR FX — INSPIRED
@@ -265,6 +272,7 @@ Own design under a documented sound name
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+| LFO.OUT | VCA.CV | CV | depth | +85% |
 
 ## 09 LEAD SEQ — INSPIRED
 
@@ -439,41 +447,6 @@ Neutral starting patch
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +45% |
 
-## 14 I FEEL LOVE — INSPIRED
-
-Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
-
-**Speelgedrag:** Eight-step 16th-note pattern template at 126 BPM. Notes are intentionally left as rests until the bassline note sequence is specified.
-
-**Bron:** —
-
-**Staat in de bron:** VCO1 saw one octave down; VCO2 pulse PW 0.35 and +0.06 semitones; VCO3 saw and -0.05 semitones; Noise off; LPF 280 Hz; amp ADSR 0.004/0.14/0/0.08 s; Reverb mix 0.12; requested reverb feedback 0.45; Requested HPF 60 Hz and independent filter EG2 0.002/0.16/0.05/0.09 s
-
-**Reconstructiekeuzes:** No HPF or independent second envelope exists in the current web/native patch schema; those features are not emulated; Reverb decay is left at schema baseline 2.0 s and is not a conversion of feedback 0.45; Pattern length/rate/tempo are set to 8 steps, 1/16, 126 BPM; step notes/gates are left as rests because the exact bassline was not supplied
-
-| van | naar | type | soort | diepte |
-|---|---|---|---|---|
-| VCO1.OUT | MIX.IN | AUDIO | normal | +100% |
-| VCO2.OUT | MIX.IN | AUDIO | normal | +100% |
-| VCO3.OUT | MIX.IN | AUDIO | normal | +100% |
-| MIX.OUT | VCF.IN | AUDIO | normal | +100% |
-| VCF.OUT | VCA.IN | AUDIO | normal | +100% |
-| EG.OUT | VCA.CV | CV | normal | +80% |
-| VCA.OUT | FX.IN | AUDIO | normal | +100% |
-| FX.OUT | OUT.IN | AUDIO | normal | +100% |
-| KBD.CV | VCO1.CV | CV | ctl |  |
-| KBD.CV | VCO2.CV | CV | ctl |  |
-| KBD.CV | VCO3.CV | CV | ctl |  |
-| KBD.GATE | EG.GATE | GATE | ctl |  |
-| SEQ.CV | VCO1.CV | CV | ctl |  |
-| SEQ.CV | VCO2.CV | CV | ctl |  |
-| SEQ.CV | VCO3.CV | CV | ctl |  |
-| SEQ.TRIG | EG.GATE | TRIGGER | ctl |  |
-| ARP.CV | VCO1.CV | CV | ctl |  |
-| ARP.CV | VCO2.CV | CV | ctl |  |
-| ARP.CV | VCO3.CV | CV | ctl |  |
-| ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
-
 ## 15 CHARIOTS FIRE — INSPIRED
 
 Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
@@ -492,6 +465,41 @@ Owner-supplied System 55-inspired parameter brief; native/web approximation cand
 | VCO2.OUT | MIX.IN | AUDIO | normal | +100% |
 | VCO3.OUT | MIX.IN | AUDIO | normal | +100% |
 | NOISE.OUT | MIX.IN | AUDIO | normal | +2% |
+| MIX.OUT | VCF.IN | AUDIO | normal | +100% |
+| VCF.OUT | VCA.IN | AUDIO | normal | +100% |
+| EG.OUT | VCA.CV | CV | normal | +80% |
+| VCA.OUT | FX.IN | AUDIO | normal | +100% |
+| FX.OUT | OUT.IN | AUDIO | normal | +100% |
+| KBD.CV | VCO1.CV | CV | ctl |  |
+| KBD.CV | VCO2.CV | CV | ctl |  |
+| KBD.CV | VCO3.CV | CV | ctl |  |
+| KBD.GATE | EG.GATE | GATE | ctl |  |
+| SEQ.CV | VCO1.CV | CV | ctl |  |
+| SEQ.CV | VCO2.CV | CV | ctl |  |
+| SEQ.CV | VCO3.CV | CV | ctl |  |
+| SEQ.TRIG | EG.GATE | TRIGGER | ctl |  |
+| ARP.CV | VCO1.CV | CV | ctl |  |
+| ARP.CV | VCO2.CV | CV | ctl |  |
+| ARP.CV | VCO3.CV | CV | ctl |  |
+| ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+
+## 14 I FEEL LOVE — INSPIRED
+
+Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
+
+**Speelgedrag:** Eight-step 16th-note pattern template at 126 BPM. Notes are intentionally left as rests until the bassline note sequence is specified.
+
+**Bron:** —
+
+**Staat in de bron:** VCO1 saw one octave down; VCO2 pulse PW 0.35 and +0.06 semitones; VCO3 saw and -0.05 semitones; Noise off; LPF 280 Hz; amp ADSR 0.004/0.14/0/0.08 s; Reverb mix 0.12; requested reverb feedback 0.45; Requested HPF 60 Hz and independent filter EG2 0.002/0.16/0.05/0.09 s
+
+**Reconstructiekeuzes:** No HPF or independent second envelope exists in the current web/native patch schema; those features are not emulated; Reverb decay is left at schema baseline 2.0 s and is not a conversion of feedback 0.45; Pattern length/rate/tempo are set to 8 steps, 1/16, 126 BPM; step notes/gates are left as rests because the exact bassline was not supplied
+
+| van | naar | type | soort | diepte |
+|---|---|---|---|---|
+| VCO1.OUT | MIX.IN | AUDIO | normal | +100% |
+| VCO2.OUT | MIX.IN | AUDIO | normal | +100% |
+| VCO3.OUT | MIX.IN | AUDIO | normal | +100% |
 | MIX.OUT | VCF.IN | AUDIO | normal | +100% |
 | VCF.OUT | VCA.IN | AUDIO | normal | +100% |
 | EG.OUT | VCA.CV | CV | normal | +80% |
