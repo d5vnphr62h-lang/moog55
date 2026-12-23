@@ -7,7 +7,7 @@ echo "== 2. C filter stability sweep (SATURATED lines are defects) =="
 gcc -std=c11 -O1 -I$D c_filter_stability.c $D/m55_dsp.c -lm -o build/filt && ./build/filt | grep -c SATURATED || true
 echo "== 3. C voice stealing (voice0 must keep note 50 after fix) =="
 gcc -std=c11 -I$D c_voice_steal.c $D/m55_dsp.c -lm -o build/steal && ./build/steal | sed -n '1p;8p'
-echo "== 4. C++ header =="; printf '#include "m55_dsp.h"\\nint main(){return 0;}\\n' > build/c.cpp
+echo "== 4. C++ header =="; printf '#include "m55_dsp.h"\nint main(){return 0;}\n' > build/c.cpp
 g++ -std=c++17 -I$D -fsyntax-only build/c.cpp 2>&1 | head -2 || true
 echo "== 5. JS engine vs C reference (parity) =="
 gcc -std=c11 -O1 -I$D parity_dump.c $D/m55_dsp.c -lm -o build/dump
@@ -25,7 +25,7 @@ node fm1link.test.js
 node fm1link.integration.test.js
 node fm1link.autoselect.test.js
 echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
-if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tools/build_standalone.py && python3 tests/ui_smoke.py web tests/build/shots | tr -d '\\n '; echo); else echo "playwright ontbreekt: overgeslagen"; fi
+if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tools/build_standalone.py && python3 tests/ui_smoke.py web tests/build/shots | tr -d '\n '; echo); else echo "playwright ontbreekt: overgeslagen"; fi
 echo "== 11. C-engine v2 (engine-c): regressie, sanitizers, C++17-header, parity met calibratie uit en aan =="
 E=../engine-c
 (cd "$E"; trap 'rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan test_m55_902_984 test_m55_911 test_m55_911_asan_ubsan test_m55_graph' EXIT; ./build_and_test.sh; ./run_sanitizers.sh >/dev/null; echo "sanitizers OK")
