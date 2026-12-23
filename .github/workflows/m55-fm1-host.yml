@@ -33,6 +33,7 @@ jobs:
         run: |
           node tools/build_patches.js
           node tests/patches.test.js
+          python3 tools/build_standalone.py
       - name: Upload generated web patch catalog
         if: always()
         uses: actions/upload-artifact@v4
@@ -41,5 +42,6 @@ jobs:
           path: |
             web/patches.js
             docs/PATCH_LIBRARY.md
+            dist/m55-pocket.html
           if-no-files-found: error
           retention-days: 7
