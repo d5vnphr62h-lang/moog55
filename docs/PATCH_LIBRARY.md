@@ -1,6 +1,6 @@
 # Patchbibliotheek (gegenereerd)
 
-> Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
+> Gegenereerd door `tools/build_patches.js` uit `patches/*.json` en `patches/candidates/*.json`. Niet met de hand bewerken.
 > Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
 ## 01 LUCKY MAN — HISTORICAL
@@ -67,8 +67,6 @@ System 55 reconstruction of a synth-agnostic 1976 description
 | ARP.CV | VCO1.CV | CV | ctl |  |
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
-| LFO.OUT | VCO1.CV | CV | depth | +2% |
-| LFO.OUT | VCO2.CV | CV | depth | +2% |
 | LFO.OUT | VCF.CV | CV | patch | +12% |
 
 ## 03 FRANKEN SWOOSH — HISTORICAL
@@ -163,9 +161,6 @@ Own design under a documented sound name
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
-| LFO.OUT | VCO1.CV | CV | depth | +4% |
-| LFO.OUT | VCO2.CV | CV | depth | +4% |
-| LFO.OUT | VCO3.CV | CV | depth | +4% |
 | LFO.OUT | VCF.CV | CV | patch | +50% |
 | VCO2.OUT | VCO1.FM | AUDIO | patch | +30% |
 
@@ -199,8 +194,6 @@ Own design under a documented sound name
 | ARP.CV | VCO1.CV | CV | ctl |  |
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
-| LFO.OUT | VCO1.CV | CV | depth | +3% |
-| LFO.OUT | VCO2.CV | CV | depth | +3% |
 | EG.OUT | VCF.CV | CV | patch | +50% |
 
 ## 07 MODULAR FX — INSPIRED
@@ -272,7 +265,6 @@ Own design under a documented sound name
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
-| LFO.OUT | VCA.CV | CV | depth | +85% |
 
 ## 09 LEAD SEQ — INSPIRED
 
@@ -447,9 +439,6 @@ Neutral starting patch
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +45% |
 
-
-Soorten: `patch` = kabel in de engine-patchlijst; `depth` = ingebouwde modulatiediepte (PMD/AMD); `normal` = vaste interne verbinding; `ctl` = toetsen/sequencer/arp → noteOn/gate.
-
 ## 14 I FEEL LOVE — INSPIRED
 
 Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
@@ -520,3 +509,6 @@ Owner-supplied System 55-inspired parameter brief; native/web approximation cand
 | ARP.CV | VCO2.CV | CV | ctl |  |
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+
+
+Soorten: `patch` = kabel in de engine-patchlijst; `depth` = ingebouwde modulatiediepte (PMD/AMD); `normal` = vaste interne verbinding; `ctl` = toetsen/sequencer/arp → noteOn/gate.
