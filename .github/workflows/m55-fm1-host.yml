@@ -29,3 +29,17 @@ jobs:
         run: sh firmware/build.sh --host
       - name: Run M55 firmware acceptance script
         run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
+      - name: Regenerate and test the web patch catalog
+        run: |
+          node tools/build_patches.js
+          node tests/patches.test.js
+      - name: Upload generated web patch catalog
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55-web-patch-catalog
+          path: |
+            web/patches.js
+            docs/PATCH_LIBRARY.md
+          if-no-files-found: error
+          retention-days: 7
