@@ -104,3 +104,37 @@ The web transport computes 1/16 step duration from BPM as `60 / BPM × 0.25`. At
 - No firmware flashed.
 - No PR merged and no main-branch change.
 - This document is a compatibility preflight, not a claim that the presets are already installed or playable.
+
+
+## Candidate JSON files created on this branch
+
+Two non-factory candidate definitions have now been added:
+
+- `patches/candidates/i-feel-love.json`
+- `patches/candidates/chariots-of-fire.json`
+
+Both parse as JSON and pass a structural check for the expected three-oscillator, 16-pattern, and 960 metadata shapes. Their requested oscillator, pitch, ADSR, filter, noise and reverb-wet values are present.
+
+Important boundaries:
+- The files are deliberately under `patches/candidates/`, not in the numbered factory bank.
+- The current generator only reads the twelve numbered root-level factory files, so these candidates are not automatically compiled into `factory_patches.c` and are not yet selectable in either player.
+- I Feel Love has an eight-step 1/16, 126 BPM pattern template, but all note gates are rests. No bassline notes were invented.
+- Chariots of Fire is marked for live keyboard play; its pattern transport is not enabled.
+- Both candidates retain the schema baseline reverb decay of 2.0 s solely because the current schema requires a decay value. This is not a conversion of the requested feedback values and remains a known approximation gap.
+
+## Webplayer implementation check
+
+Inspection of `web/model.js` confirms that the current webplayer exposes one ADSR set (`attack`, `decay`, `sustain`, `release`) and one EG source (`EG.OUT`). It does not expose a second independent filter ADSR. The AudioWorklet uses the same single-envelope patch model. Therefore the independent EG2 limitation applies to both current webplayer and native firmware, not just firmware.
+
+The web model also confirms:
+- pulse width is represented by `params.pw[i]`;
+- pink noise is selected by `params.noise=1`, with level controlled separately by `params.noiseMix`;
+- resonance is exposed as `params.res` (UI range 0–0.96);
+- reverb exposes `fx.rev.mix` and `fx.rev.decay`, not a feedback control.
+
+## Verification performed
+
+- Candidate JSON parse: PASS for both files.
+- Candidate structural checks: PASS for both files.
+- Existing `patches/01-lucky-man.json` blob SHA remains `3dd1e1ada47c1fb8f388411f96636279381df538` (unchanged).
+- No firmware build, generator run, browser playback test, C/JS audio-parity test, or physical-device test has been performed in this environment. The candidates are data drafts only.
