@@ -84,3 +84,30 @@ Moog documentation records host-side C/JS tests and contract tests in several tr
 ## Governance
 
 Documentation only. No PR merged, firmware built/flashed, license changed, or production code modified.
+
+
+## New hardware evidence: STRANGER SYNTH USB-audio capability (2026-12-23)
+
+A separate FM-1 firmware project, STRANGER SYNTH, declares `usb-audio-in` and `usb-audio-out` in its published `firmware.json`. Its README describes the FM-1 USB port as a host connection for a second FM-1 running SIX MACHINES or a USB-MIDI controller. This is relevant as a platform capability lead, but it does not establish that Moog55's selected firmware base or host adapter supports USB audio.
+
+A user additionally observed iPhone WhatsApp voice-message audio being reproduced through the FM-1 while STRANGER SYNTH was installed and the phone was connected. The transport was not recorded, so this observation cannot yet be attributed to USB Audio Class, Bluetooth A2DP, BLE-MIDI, or a specific firmware audio route.
+
+### Moog55 assessment
+
+- Treat USB audio input/output as a potential FM-1 platform capability to investigate, not as a current Moog55 feature or acceptance claim.
+- Keep USB audio, Bluetooth media audio (A2DP), BLE-MIDI, and USB-MIDI as separate protocols and capability flags.
+- The observation may be relevant to a future external-audio input/module or host integration path, but only if the selected M-VAVE SDK/firmware base exposes a supported audio endpoint and its callback contract.
+- Do not transplant STRANGER SYNTH implementation details or infer that its features are present in Felucca, fm1-base, the M-VAVE SDK, or Moog55.
+- Before any architectural commitment, verify USB role/host-vs-device behavior, audio class descriptors, sample format/rate/channels, buffer size, callback ownership, and whether the audio stream can coexist with MIDI.
+
+### Verification required before feature planning
+
+1. Identify exact firmware image/version and FM-1 hardware revision used for the observation.
+2. Reproduce the iPhone media-audio route with USB-C only, then with Bluetooth only.
+3. Verify BLE-MIDI independently from Bluetooth media audio.
+4. Inspect the selected Moog55 target SDK for an exposed USB-audio endpoint and document the exact callback/block contract.
+5. Build and benchmark only after the SDK path is established; do not infer target feasibility from host tests or STRANGER SYNTH's manifest.
+
+Sources:
+- STRANGER SYNTH manifest: https://github.com/swtdr34mz-afk/STRANGER_SYNTH/blob/main/firmware.json
+- STRANGER SYNTH project README: https://github.com/swtdr34mz-afk/STRANGER_SYNTH
