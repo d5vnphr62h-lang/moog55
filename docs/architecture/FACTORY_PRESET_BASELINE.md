@@ -83,3 +83,15 @@ De eerste geslaagde CI-run heeft het artifact gegenereerd. De renderhashes en br
 5. Nieuwe schema-/migratiefixtures worden apart opgeslagen; geen in-place wijziging.
 6. Oude en gemigreerde renders worden later met identieke engine, eventreeks en sample rate vergeleken.
 7. Geen merge, geen wijziging aan `main`, geen firmwareflash/deployment zonder expliciete toestemming.
+
+## 7. Automatische bronintegriteitscontrole
+
+De bronidentiteiten uit sectie 4 zijn vastgelegd in `tests/reference/factory_preset_source_sha1.json`. De test `tests/factory_preset_integrity.test.js` controleert:
+
+- exact dezelfde 13 JSON-bestandsnamen; toevoeging, verwijdering of hernoeming faalt;
+- de Git blob-SHA-1 van de exacte ruwe bestandsbytes, berekend volgens Git's `blob <length>\\0<content>`-formaat;
+- per bestand de verwachte `id`, `index` (slotnummer) en `name`.
+
+De test draait als stap 8a in `tests/run_all.sh`, vóór de renderfingerprinttest. De bronmanifestreferentie is vastgepind op baselinecommit `1d26a9df839d86fc3f7d576098d504b62ca99c76`; de test werkt die manifestgegevens nooit automatisch bij.
+
+Een bedoelde wijziging aan een fabriekspreset moet dus eerst expliciet worden beoordeeld. Alleen na afzonderlijke toestemming mag de bronmanifestreferentie worden aangepast. Deze controle staat los van de SHA-256-renderfingerprints: bronidentiteit en hoorbare engine-uitvoer zijn twee verschillende regressiecontracten.
