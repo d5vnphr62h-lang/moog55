@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - firmware/first-flashable-mvp-plan-2026-12-18
+      - feature/i-feel-love-chariots-preset-port
     paths:
       - "engine-c/**"
       - "firmware/app/**"
