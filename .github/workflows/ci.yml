@@ -2,7 +2,7 @@ name: M55 host validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/i-feel-love-chariots-preset-port]
   pull_request:
     branches: [main]
 
