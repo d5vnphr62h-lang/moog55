@@ -46,6 +46,7 @@ static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t user_save_ok;
 static uint8_t user_load_ok;
+static uint8_t candidate_default_active;
 static uint8_t seq_ui_mode;
 static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
@@ -77,7 +78,7 @@ static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
     "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G",
     "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ",
-    "M55 INIT", "I FEEL LOVE", "CHARIOTS FIRE", "USER 3", "USER 4"
+    "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
@@ -889,6 +890,7 @@ static int candidate_user_seed(uint8_t slot, m55_patch_t *p, m55_patch_aux_t *au
 static void select_preset(int index, int initial)
 {
     int user_empty = 0;
+    candidate_default_active = 0u;
     if (!initial) { seq_stop(); if (arp_enabled) arp_stop(); }
     m55_patch_t p;
     m55_patch_aux_t aux;
@@ -909,12 +911,13 @@ static void select_preset(int index, int initial)
             aux = saved.aux;
         } else if (candidate_user_seed(slot, &p, &aux)) {
             user_empty = 2;
+            candidate_default_active = 1u;
         } else {
             p = base_patch;
             aux = base_aux;
             user_empty = 1;
         }
-        text_copy(p.name, sizeof p.name, PRESET_NAMES[index]);
+        if (!candidate_default_active) text_copy(p.name, sizeof p.name, PRESET_NAMES[index]);
     }
     /* The first PI32v2 firmware build remains mono until worst-case target
      * render timing has been measured and the owner accepts a polyphony budget. */
@@ -1476,7 +1479,7 @@ static void draw(void)
     if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
     cv_text(8, 8, &FONT_B, "M55 POCKET", C_WHITE);
-    cv_text(8, 40, &FONT_B, PRESET_NAMES[preset_index], C_HI);
+    cv_text(8, 40, &FONT_B, candidate_default_active ? ui_patch.name : PRESET_NAMES[preset_index], C_HI);
     cv_text(8, 68, &FONT_XS, status_line, C_GRAY);
     cv_text(8, 92, &FONT_B, PAGE_NAMES[edit_page], C_HI);
     cv_text(164, 94, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
