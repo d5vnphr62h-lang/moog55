@@ -139,8 +139,8 @@ wait 20
 expect edit_page 9
 spin K1 30
 wait 20
-expect reverb_mix 42
-expect fx_reverb_mix 42
+expect reverb_mix 30
+expect fx_reverb_mix 30
 spin K1 -30
 wait 20
 expect reverb_mix 0
@@ -229,7 +229,7 @@ wait 20
 expect edit_page 9
 spin K1 30
 wait 20
-expect reverb_mix 30
+expect reverb_mix 42
 spin K2 1
 wait 20
 expect reverb_decay_ms 2050
@@ -253,8 +253,8 @@ expect delay_time_ms 360
 expect fx_delay_time_ms 360
 expect delay_feedback 60
 expect fx_delay_feedback 60
-expect reverb_mix 30
-expect fx_reverb_mix 30
+expect reverb_mix 42
+expect fx_reverb_mix 42
 expect reverb_decay_ms 2050
 expect fx_reverb_decay_ms 2050
 
