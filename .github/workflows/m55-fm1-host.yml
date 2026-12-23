@@ -32,6 +32,7 @@ jobs:
       - name: Regenerate and test the web patch catalog
         run: |
           node tools/build_patches.js
+          mkdir -p tests/build
           node tests/patches.test.js
           python3 tools/build_standalone.py
       - name: Upload generated web patch catalog
