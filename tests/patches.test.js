@@ -2,7 +2,9 @@
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
-const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+const candidateDir = path.join(dir, 'candidates');
+const readPatches = (d) => fs.readdirSync(d).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')));
+const patches = [...readPatches(dir), ...readPatches(candidateDir)];
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function render(patch, secs = 3.0) {
@@ -17,8 +19,8 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('13 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+t('15 patches, unique ids, all validate', () => {
+  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('every patch is audible, finite and within [-1,1]', () => {
