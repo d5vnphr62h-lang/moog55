@@ -77,7 +77,7 @@ static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
     "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G",
     "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ",
-    "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4"
+    "M55 INIT", "I FEEL LOVE", "CHARIOTS FIRE", "USER 3", "USER 4"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
@@ -825,6 +825,67 @@ static void arp_input(void)
     redraw = 1u;
 }
 
+/* Candidate presets 14/15 are native fallback defaults for empty USER 1/2.
+ * A valid persisted user record always takes precedence. These defaults are not
+ * written to flash until the owner explicitly presses SAVE. */
+static int candidate_user_seed(uint8_t slot, m55_patch_t *p, m55_patch_aux_t *aux)
+{
+    if (!p || !aux || slot > 1u) return 0;
+    *p = base_patch;
+    *aux = base_aux;
+    p->poly_mode = false; /* target remains mono pending PI32v2 timing evidence */
+    p->master_gain = 0.75f;
+    p->vca_exponential = false;
+    p->vca_base_gain = 0.8f;
+    p->glide_s = 0.0f;
+    p->lfo_rate_hz = 4.0f;
+    p->lfo_wave = 0u;
+    p->lfo_pitch = 0.0f;
+    p->lfo_amp = 0.0f;
+    p->vco_fm_index[0] = p->vco_fm_index[1] = p->vco_fm_index[2] = 0.0f;
+    p->mix[0] = p->mix[1] = p->mix[2] = 1.0f;
+    p->noise_mix = slot == 1u ? 0.02f : 0.0f;
+    p->noise_mode = slot == 1u ? M55_NOISE_PINK : M55_NOISE_WHITE;
+    p->vcf_cutoff_hz = slot == 1u ? 420.0f : 280.0f;
+    p->vcf_resonance = slot == 1u ? 0.25f : 0.42f;
+    p->env_attack_s = slot == 1u ? 0.14f : 0.004f;
+    p->env_decay_s = slot == 1u ? 0.45f : 0.14f;
+    p->env_sustain = slot == 1u ? 0.85f : 0.0f;
+    p->env_release_s = slot == 1u ? 0.75f : 0.08f;
+    if (slot == 0u) {
+        text_copy(p->name, sizeof p->name, "I FEEL LOVE");
+        p->vco_wave[0] = M55_WAVE_SAW; p->vco_wave[1] = M55_WAVE_RECT; p->vco_wave[2] = M55_WAVE_SAW;
+        p->vco_base_hz[0] = 220.0f; p->vco_base_hz[1] = 440.0f; p->vco_base_hz[2] = 440.0f;
+        p->vco_fine_cents[0] = 0.0f; p->vco_fine_cents[1] = 6.0f; p->vco_fine_cents[2] = -5.0f;
+        p->vco_pw[0] = 0.5f; p->vco_pw[1] = 0.35f; p->vco_pw[2] = 0.5f;
+        aux->seq.kind = M55_SEQ_PATTERN;
+        aux->seq.bpm = 126u; aux->seq.rate = M55_RATE_1_16;
+        aux->seq.gate_percent = 60u; aux->seq.swing_percent = 50u;
+        aux->s960.clock = 8.4f; /* metadata only; native 960 remains unported */
+        aux->fx.reverb_mix = 0.12f;
+        /* Reverb feedback, HPF and independent EG2 are not represented natively. */
+    } else {
+        text_copy(p->name, sizeof p->name, "CHARIOTS FIRE");
+        p->vco_wave[0] = M55_WAVE_SAW; p->vco_wave[1] = M55_WAVE_SAW; p->vco_wave[2] = M55_WAVE_RECT;
+        p->vco_base_hz[0] = 440.0f; p->vco_base_hz[1] = 440.0f; p->vco_base_hz[2] = 220.0f;
+        p->vco_fine_cents[0] = 0.0f; p->vco_fine_cents[1] = 11.0f; p->vco_fine_cents[2] = -7.0f;
+        p->vco_pw[0] = 0.5f; p->vco_pw[1] = 0.5f; p->vco_pw[2] = 0.5f;
+        aux->seq.kind = M55_SEQ_PATTERN;
+        aux->seq.bpm = 126u; aux->seq.rate = M55_RATE_1_16;
+        aux->seq.gate_percent = 60u; aux->seq.swing_percent = 50u;
+        /* Live keyboard performance: clear INIT's pattern gates in the seed. */
+        {
+            uint32_t pat, step;
+            for (pat = 0; pat < M55_SEQ_PATTERN_COUNT; ++pat)
+                for (step = 0; step < M55_SEQ_STEP_COUNT; ++step)
+                    aux->seq.patterns[pat].steps[step].gate = 0u;
+        }
+        aux->fx.reverb_mix = 0.42f;
+        /* Reverb feedback, HPF and independent EG2 are not represented natively. */
+    }
+    return 1;
+}
+
 static void select_preset(int index, int initial)
 {
     int user_empty = 0;
@@ -846,6 +907,8 @@ static void select_preset(int index, int initial)
         if (user_load_ok) {
             p = saved.dsp;
             aux = saved.aux;
+        } else if (candidate_user_seed(slot, &p, &aux)) {
+            user_empty = 2;
         } else {
             p = base_patch;
             aux = base_aux;
@@ -874,7 +937,9 @@ static void select_preset(int index, int initial)
         base_patch = p;
         base_aux = aux;
     }
-    if (user_empty)
+    if (user_empty == 2)
+        text_copy(status_line, sizeof status_line, "CANDIDATE DEFAULT");
+    else if (user_empty)
         text_copy(status_line, sizeof status_line, "USER EMPTY - EDIT/SAVE");
     else
         text_copy(status_line, sizeof status_line, PRESET_NAMES[preset_index]);
