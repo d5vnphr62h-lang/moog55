@@ -240,3 +240,15 @@ The implementation is in progress on this Draft PR branch. The JS validator,
 shared fixture suite and C11 planner are not yet claimed as passing until the
 corresponding local/CI test results are recorded. The planner remains separate
 from the actual DSP render path.
+
+
+## 13. Production PatchGraph runtime integration proposal — 2026-12-23
+
+The next implementation layer is specified in
+`docs/architecture/PATCHGRAPH_RUNTIME_INTEGRATION_PROPOSAL_2026-12-23.md`.
+This is a proposal only: it records the current fixed-path source findings, typed
+endpoint adapter, per-voice/global scope, control-thread graph compilation,
+immutable plan ownership, explicit mixer-channel semantics, factory migration
+strategy and required production render gates. Its R-01 through R-05 choices
+remain proposals pending owner approval. No production DSP source or factory
+preset was changed by this documentation step.
