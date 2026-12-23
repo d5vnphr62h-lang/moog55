@@ -1528,6 +1528,18 @@ int app_expect(const char *what, int *got)
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
         *got = (int)ui_patch.vco_wave[0];
+    else if (!strcmp(what, "base_hz1"))
+        *got = (int)(ui_patch.vco_base_hz[0] + 0.5f);
+    else if (!strcmp(what, "fine2"))
+        *got = (int)(ui_patch.vco_fine_cents[1] + (ui_patch.vco_fine_cents[1] >= 0.0f ? 0.5f : -0.5f));
+    else if (!strcmp(what, "noise_mix"))
+        *got = (int)(ui_patch.noise_mix * 100.0f + 0.5f);
+    else if (!strcmp(what, "attack_ms"))
+        *got = (int)(ui_patch.env_attack_s * 1000.0f + 0.5f);
+    else if (!strcmp(what, "cutoff"))
+        *got = (int)(ui_patch.vcf_cutoff_hz + 0.5f);
+    else if (!strcmp(what, "res"))
+        *got = (int)(ui_patch.vcf_resonance * 100.0f + 0.5f);
     else if (!strcmp(what, "drive"))
         *got = (int)(ui_aux.fx.drive * 100.0f + 0.5f);
     else if (!strcmp(what, "fx_drive"))
