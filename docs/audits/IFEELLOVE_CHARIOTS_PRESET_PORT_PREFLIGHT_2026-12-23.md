@@ -175,5 +175,5 @@ The native firmware currently has 12 factory presets plus four persistent user s
 - Native FM-1 target package: PASS. Development package identity `FM-1_1200`; package size 616,895 bytes; SHA-256 `2d1bd8da4ca41eb48d879c003c22c14816ee36b73975b2182c12e5864fa9cf24`. Build artifact ID: `17712816550`.
 - Linker size report: image 173,308 bytes; RAM code 3,752 / 32,768 bytes; RAM .data+.bss 40,076 / 98,304 bytes; pool 225,804 / 344,064 bytes.
 - Generated `web/patches.js`, `docs/PATCH_LIBRARY.md`, and `dist/m55-pocket.html` are now regenerated from the 15-preset source and committed on this feature branch.
-- The complete `tests/run_all.sh` repository-wide suite has not yet passed on the final generated-output commit; the prior CI attempt stopped at the expected stale standalone bundle check, before running that suite. Re-run full CI after the generated standalone commit.
+- Complete repository-wide CI: PASS on the generated-output branch. The standalone bundle rebuild matched the committed `dist/m55-pocket.html`, and `tests/run_all.sh` completed successfully.
 - This is a development package only. No firmware was flashed, and no physical FM-1 validation has been performed.
