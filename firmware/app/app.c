@@ -874,15 +874,22 @@ static int candidate_user_seed(uint8_t slot, m55_patch_t *p, m55_patch_aux_t *au
         aux->seq.kind = M55_SEQ_PATTERN;
         aux->seq.bpm = 126u; aux->seq.rate = M55_RATE_1_16;
         aux->seq.gate_percent = 60u; aux->seq.swing_percent = 50u;
-        /* Live keyboard performance: clear INIT's pattern gates in the seed. */
-        {
-            uint32_t pat, step;
-            for (pat = 0; pat < M55_SEQ_PATTERN_COUNT; ++pat)
-                for (step = 0; step < M55_SEQ_STEP_COUNT; ++step)
-                    aux->seq.patterns[pat].steps[step].gate = 0u;
-        }
         aux->fx.reverb_mix = 0.42f;
         /* Reverb feedback, HPF and independent EG2 are not represented natively. */
+    }
+    /* Both candidates intentionally carry rest-only pattern templates. Keep
+     * the 8-step first pattern and 16-step remaining patterns from their JSON
+     * definitions; INIT's own step gates must not leak into either candidate. */
+    {
+        uint32_t pat, step;
+        for (pat = 0; pat < M55_SEQ_PATTERN_COUNT; ++pat) {
+            aux->seq.patterns[pat].length = (uint8_t)(pat == 0u ? 8u : 16u);
+            for (step = 0; step < M55_SEQ_STEP_COUNT; ++step) {
+                aux->seq.patterns[pat].steps[step].note = 60u;
+                aux->seq.patterns[pat].steps[step].gate = 0u;
+                aux->seq.patterns[pat].steps[step].accent = 0u;
+            }
+        }
     }
     return 1;
 }
