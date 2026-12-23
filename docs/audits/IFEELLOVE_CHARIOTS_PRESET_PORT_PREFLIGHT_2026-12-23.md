@@ -166,3 +166,14 @@ The native firmware currently has 12 factory presets plus four persistent user s
 - HPF, independent EG2, and reverb feedback are not falsely represented as implemented. I Feel Love's sequencer metadata remains a rest-only template because the exact source bassline was not specified. Chariots is live-keyboard oriented; its fallback pattern gates are cleared.
 - Added host acceptance assertions for both fallback presets and retained user-slot save/load checks. Host validation is running on this feature branch; final pass/fail is pending.
 - No factory patch, persistent user object, license, main branch, or hardware state was modified.
+
+
+## Validation checkpoint
+
+- Native FM-1 host acceptance: PASS on the feature branch. This includes selecting both unsaved candidate defaults, checking oscillator/filter/envelope/noise/reverb parameters, confirming both sequencer templates are rest-only, and retaining the existing user-slot SAVE/LOAD regression.
+- Web patch catalog regression: PASS. Generator reports 15 patches; all 15 validate, render audible finite output, and pass cable/depth behavior checks.
+- Native FM-1 target package: PASS. Development package identity `FM-1_1200`; package size 616,895 bytes; SHA-256 `2d1bd8da4ca41eb48d879c003c22c14816ee36b73975b2182c12e5864fa9cf24`. Build artifact ID: `17712816550`.
+- Linker size report: image 173,308 bytes; RAM code 3,752 / 32,768 bytes; RAM .data+.bss 40,076 / 98,304 bytes; pool 225,804 / 344,064 bytes.
+- Generated `web/patches.js`, `docs/PATCH_LIBRARY.md`, and `dist/m55-pocket.html` are now regenerated from the 15-preset source and committed on this feature branch.
+- The complete `tests/run_all.sh` repository-wide suite has not yet passed on the final generated-output commit; the prior CI attempt stopped at the expected stale standalone bundle check, before running that suite. Re-run full CI after the generated standalone commit.
+- This is a development package only. No firmware was flashed, and no physical FM-1 validation has been performed.
