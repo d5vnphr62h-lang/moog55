@@ -17,6 +17,7 @@ echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_p
 echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
 (cd .. && node tools/build_patches.js) && node patches.test.js
 echo "== 8b. deterministic dry-DSP fingerprints for all 13 protected factory patches =="; node preset_baseline.js
+node preset_reference.test.js
 echo "== 8c. typed patch graph validation and deterministic planning =="; node graph.test.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node fm1link.test.js
