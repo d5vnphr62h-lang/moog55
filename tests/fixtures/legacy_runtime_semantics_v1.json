@@ -462,7 +462,136 @@
   },
   "multi_route_cases": [
     {
-      "id": "two_legacy_routes_accumulate_additively_in_input_order",
+      "id": "cv_octaves_multiple_routes_accumulate",
+      "cables": [
+        {
+          "src": "LFO.OUT",
+          "dst": "VCO1.1V/OCT",
+          "signal_type": "CV",
+          "amount": 0.5,
+          "enabled": true
+        },
+        {
+          "src": "EG1.OUT",
+          "dst": "VCO1.1V/OCT",
+          "signal_type": "CV",
+          "amount": -0.25,
+          "enabled": true
+        }
+      ],
+      "source_samples": [
+        0.4,
+        0.6
+      ],
+      "fm_index": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "expected": {
+        "active_count": 2,
+        "applied_count": 2,
+        "original_cable_indices": [
+          0,
+          1
+        ],
+        "accumulator": {
+          "cv_octaves": [
+            0.05,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "linear_fm_multiple_routes_accumulate",
+      "cables": [
+        {
+          "src": "VCO1.OUT",
+          "dst": "VCO1.LIN.FM",
+          "signal_type": "AUDIO",
+          "amount": 0.5,
+          "enabled": true
+        },
+        {
+          "src": "VCO2.OUT",
+          "dst": "VCO1.LIN.FM",
+          "signal_type": "AUDIO",
+          "amount": -0.5,
+          "enabled": true
+        }
+      ],
+      "source_samples": [
+        0.5,
+        0.25
+      ],
+      "fm_index": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "expected": {
+        "active_count": 2,
+        "applied_count": 2,
+        "original_cable_indices": [
+          0,
+          1
+        ],
+        "accumulator": {
+          "fm_hz": [
+            15,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "pwm_multiple_routes_accumulate",
+      "cables": [
+        {
+          "src": "LFO.OUT",
+          "dst": "VCO1.PWM",
+          "signal_type": "CV",
+          "amount": 0.5,
+          "enabled": true
+        },
+        {
+          "src": "EG1.OUT",
+          "dst": "VCO1.PWM",
+          "signal_type": "CV",
+          "amount": -0.25,
+          "enabled": true
+        }
+      ],
+      "source_samples": [
+        0.4,
+        0.6
+      ],
+      "fm_index": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "expected": {
+        "active_count": 2,
+        "applied_count": 2,
+        "original_cable_indices": [
+          0,
+          1
+        ],
+        "accumulator": {
+          "pwm_delta": [
+            0.0225,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "vcf_cutoff_multiple_routes_accumulate",
       "cables": [
         {
           "src": "EG1.OUT",
@@ -484,9 +613,9 @@
         0.6
       ],
       "fm_index": [
-        0.25,
-        0.25,
-        0.25
+        0.5,
+        0.5,
+        0.5
       ],
       "expected": {
         "active_count": 2,
@@ -495,7 +624,87 @@
           0,
           1
         ],
-        "cutoff_mod_octaves": -0.8
+        "accumulator": {
+          "cutoff_mod_octaves": -0.8
+        }
+      }
+    },
+    {
+      "id": "vca_gain_multiple_routes_accumulate",
+      "cables": [
+        {
+          "src": "LFO.OUT",
+          "dst": "VCA.GAIN",
+          "signal_type": "CV",
+          "amount": 0.5,
+          "enabled": true
+        },
+        {
+          "src": "EG1.OUT",
+          "dst": "VCA.GAIN",
+          "signal_type": "CV",
+          "amount": -0.25,
+          "enabled": true
+        }
+      ],
+      "source_samples": [
+        0.4,
+        0.6
+      ],
+      "fm_index": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "expected": {
+        "active_count": 2,
+        "applied_count": 2,
+        "original_cable_indices": [
+          0,
+          1
+        ],
+        "accumulator": {
+          "gain_mod": 0.05
+        }
+      }
+    },
+    {
+      "id": "lfo_rate_multiple_routes_accumulate_after_per_route_source_clamp",
+      "cables": [
+        {
+          "src": "LFO.OUT",
+          "dst": "LFO.RATE",
+          "signal_type": "CV",
+          "amount": 0.5,
+          "enabled": true
+        },
+        {
+          "src": "EG1.OUT",
+          "dst": "LFO.RATE",
+          "signal_type": "CV",
+          "amount": -0.25,
+          "enabled": true
+        }
+      ],
+      "source_samples": [
+        1.5,
+        -1.5
+      ],
+      "fm_index": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "expected": {
+        "active_count": 2,
+        "applied_count": 2,
+        "original_cable_indices": [
+          0,
+          1
+        ],
+        "accumulator": {
+          "lfo_rate_mod_hz": 3.75
+        }
       }
     }
   ]
