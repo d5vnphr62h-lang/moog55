@@ -126,7 +126,7 @@ with sync_playwright() as p:
     }""")
     pg.locator('#cabinet-close').click()
     res['cabinet_restores_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'block'")
-    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route'] or res['cabinet_horizontal_scroll']['max'] <= 0 or res['cabinet_horizontal_scroll']['actual'] <= 0 or not res['cabinet_last_panel_visible']:
+    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route'] or res['cabinet_horizontal_scroll']['max'] <= 0 or res['cabinet_horizontal_scroll']['actual'] <= 0 or res['cabinet_horizontal_scroll']['top'] != 0 or res['cabinet_horizontal_scroll']['visiblePanelCount'] <= 0 or not res['cabinet_horizontal_scroll']['rightmostPanelVisible'] or not res['cabinet_rightmost_panel_visible']:
         raise RuntimeError('System 55 cabinet browser interaction contract failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('cabinet_')}))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
