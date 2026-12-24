@@ -105,11 +105,6 @@ bool m55_legacy_adapter_build_plan(const m55_patch_t *patch,
 }
 
 
-static int oscillator_index_for_destination(uint8_t dst, uint8_t first) {
-    if (dst < first || dst > (uint8_t)(first + 2u)) return -1;
-    return (int)(dst - first);
-}
-
 static float clamp_route_source_for_lfo_rate(float source) {
     if (!isfinite(source)) return 0.0f;
     if (source < -1.25f) return -1.25f;
