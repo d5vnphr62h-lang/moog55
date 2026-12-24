@@ -36,7 +36,8 @@ The existing runtime does not use a single universal source tap. Sampling depend
 | Legacy source | Runtime value | Effective scope / timing |
 |---|---|---|
 | VCO1/2/3.OUT | Previous oscillator sample for the current voice | PER_VOICE; one-sample delayed tap, read before the current oscillator update |
-| LFO.OUT | Current LFO sample for the current output frame | GLOBAL; broadcast into each active voice's modulation calculation |
+| LFO.OUT → per-voice destination | Current LFO sample for the current output frame | GLOBAL; broadcast into each active voice's modulation calculation |
+| LFO.OUT → LFO.RATE | Previous-frame LFO sample stored in `lfo_prev_sample` / `this.lfoPrev` before the current LFO phase update | GLOBAL; one-frame feedback tap |
 | EG1.OUT → per-voice destination | Current voice envelope value returned by `envelope_step()` | PER_VOICE; current frame, after envelope update |
 | EG1.OUT → LFO.RATE | Voice 0 `env_level` read before the per-voice envelope update | GLOBAL legacy tap; pre-update voice-0 value |
 | NOISE.OUT | One `noise_sample()` / `this.noise()` value generated before the voice loop | GLOBAL; same frame sample reused by every active voice |
@@ -46,7 +47,7 @@ The existing runtime does not use a single universal source tap. Sampling depend
 | TRIG1 → LFO.RATE | Voice 0 trigger countdown state before the voice loop | GLOBAL legacy tap |
 | EXT1 / EXT2 | Engine-wide external value | GLOBAL; same value available to all voices |
 
-The distinction between the per-voice EG tap and the LFO.RATE EG tap is material: the latter is sampled before the current frame's per-voice envelope update. Similarly, the LFO.RATE route uses voice 0 for voice-derived sources; it is not a sum or average across voices.
+The distinction between per-voice taps and LFO.RATE taps is material: EG1 → LFO.RATE is sampled from voice 0 before the current frame's envelope update; VCO/VCF/TRIG voice-derived sources use voice 0 for LFO.RATE; and LFO.OUT → LFO.RATE uses the previous-frame LFO sample. These are not sums or averages across voices.
 
 The one-frame delayed VCO and VCF taps are part of the existing behavior. An adapter must not silently replace them with same-frame graph outputs.
 
@@ -127,7 +128,7 @@ The current 443-case test proves compatibility classification parity, not runtim
 - GATE/TRIGGER declared types following the same numeric accumulator path as other accepted types.
 - First-six cable bound and enabled/compatible filtering.
 
-The runtime adapter should not be declared complete from classification parity alone. A first source-derived expected-value fixture is now present at [legacy_runtime_semantics_v1.json](../../tests/fixtures/legacy_runtime_semantics_v1.json). It covers LFO.RATE voice-0 pre-update sampling, per-voice envelope sampling, previous-oscillator FM, LFO-to-PWM scaling, numeric GATE/TRIGGER behavior, shared per-frame NOISE, external CV scaling and future original-index preservation. It is a design fixture and is not yet consumed by executable tests. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
+The runtime adapter should not be declared complete from classification parity alone. A first source-derived expected-value fixture is now present at [legacy_runtime_semantics_v1.json](../../tests/fixtures/legacy_runtime_semantics_v1.json). It covers LFO.RATE voice-0 pre-update EG sampling and previous-frame LFO feedback, per-voice envelope sampling, previous-oscillator FM, LFO-to-PWM scaling, numeric GATE/TRIGGER behavior, shared per-frame NOISE, external CV scaling and future original-index preservation. It is a design fixture and is not yet consumed by executable tests. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
 
 ## 9. Disposition
 
