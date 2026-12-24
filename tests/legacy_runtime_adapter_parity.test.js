@@ -151,6 +151,44 @@ const compile = spawnSync(process.env.CC || 'cc', [
 ], { encoding: 'utf8' });
 assert.strictEqual(compile.status, 0, 'C adapter probe compile failed:\n' + compile.stderr);
 
+const accumulatorExe = path.join(temp, 'legacy_runtime_accumulate_c_probe');
+const accumulatorCompile = spawnSync(process.env.CC || 'cc', [
+  '-std=c11', '-O2', '-Wall', '-Wextra', '-Wpedantic', '-Werror',
+  '-I', path.join(root, 'engine-c'),
+  path.join(root, 'tests', 'legacy_runtime_accumulate_c_probe.c'),
+  path.join(root, 'engine-c', 'm55_legacy_adapter.c'),
+  path.join(root, 'engine-c', 'm55_dsp.c'),
+  path.join(root, 'engine-c', 'modules', 'm55_984.c'),
+  path.join(root, 'engine-c', 'modules', 'm55_902.c'),
+  '-lm', '-o', accumulatorExe
+], { encoding: 'utf8' });
+assert.strictEqual(accumulatorCompile.status, 0, 'C accumulator probe compile failed:\n' + accumulatorCompile.stderr);
+
+function runAccumulatorC(c) {
+  const cable = numericCable(c.cable);
+  const x = c.context;
+  const fm = x.vco1_fm_index === undefined ? [0.25, 0.25, 0.25] : [x.vco1_fm_index, 0.25, 0.25];
+  const input = [
+    cable.src, cable.dst, cable.type, cable.amount, cable.enabled ? 1 : 0,
+    sourceSampleFor(c), fm[0], fm[1], fm[2]
+  ].join(' ') + '\n';
+  const r = spawnSync(accumulatorExe, [], { input, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, 'C accumulator probe failed: ' + r.stderr);
+  const values = r.stdout.trim().split(/\s+/).map(Number);
+  assert.strictEqual(values.length, 13, 'C accumulator output field count');
+  return {
+    ok: values[0] === 1,
+    accumulator: {
+      cv_octaves: values.slice(1, 4).map(Math.fround),
+      fm_hz: values.slice(4, 7).map(Math.fround),
+      pwm_delta: values.slice(7, 10).map(Math.fround),
+      cutoff_mod_octaves: Math.fround(values[10]),
+      gain_mod: Math.fround(values[11]),
+      lfo_rate_mod_hz: Math.fround(values[12])
+    }
+  };
+}
+
 const classificationFixture = JSON.parse(fs.readFileSync(
   path.join(__dirname, 'fixtures', 'legacy_adapter_v1.json'), 'utf8'));
 const classificationCases = [
