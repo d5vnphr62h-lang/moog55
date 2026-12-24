@@ -54,6 +54,20 @@ function close(actual, expected, label) {
   assert.ok(Math.abs(actual - expected) <= 2e-7 * Math.max(1, Math.abs(expected)),
     label + ': expected ' + expected + ', got ' + actual);
 }
+function sourceSampleFor(c) {
+  const x = c.context;
+  switch (c.id) {
+    case 'lfo_rate_uses_voice0_pre_update_eg': return x.voice0_env_level_before_envelope_step;
+    case 'lfo_rate_uses_previous_frame_lfo_sample': return x.lfo_previous_frame_sample;
+    case 'per_voice_eg_to_vcf_cutoff': return x.voice_env_level_after_envelope_step;
+    case 'vco_previous_sample_to_linear_fm': return x.voice_prev_oscillator_sample;
+    case 'lfo_to_pwm': return x.current_lfo_sample;
+    case 'trigger_declared_gate_is_numeric_vca_modulation': return x.voice_trigger_sample;
+    case 'global_noise_sample_is_shared_across_voices': return x.one_noise_sample_for_frame;
+    case 'external_cv_to_one_volt_per_octave': return x.ext1_value;
+    default: throw new Error('No source sample for ' + c.id);
+  }
+}
 function verifyExpectedValue(c) {
   const x = c.context, e = c.expected;
   let actual;
@@ -177,6 +191,19 @@ for (const c of fixture.cases) {
   assert.strictEqual(jsPlan.records[0].destination_transform, c.expected.destination_transform, c.id + ' destination transform');
   assert.strictEqual(jsPlan.records[0].status, 'ACTIVE', c.id + ' status');
   verifyExpectedValue(c);
+  const fmIndex = c.context.vco1_fm_index === undefined
+    ? [0.25, 0.25, 0.25] : [c.context.vco1_fm_index, 0.25, 0.25];
+  const jsAccumulator = A.createLegacyAccumulator();
+  assert.strictEqual(A.accumulateLegacyRoute(jsPlan.records[0], sourceSampleFor(c), fmIndex, jsAccumulator),
+    true, c.id + ' JS accumulation accepted');
+  const cAccumulation = runAccumulatorC(c);
+  assert.strictEqual(cAccumulation.ok, true, c.id + ' C accumulation accepted');
+  assert.deepStrictEqual(cAccumulation.accumulator, jsAccumulator, c.id + ' C/JS accumulator parity');
+  for (const [key, expected] of Object.entries(c.expected.accumulator)) {
+    if (Array.isArray(expected)) {
+      expected.forEach((v, i) => close(jsAccumulator[key][i], v, c.id + '.accumulator.' + key + '[' + i + ']'));
+    } else close(jsAccumulator[key], expected, c.id + '.accumulator.' + key);
+  }
 }
 
 const identityCables = fixture.identity_case.input_cables.map(numericCable);
@@ -201,5 +228,6 @@ fs.rmSync(temp, { recursive: true, force: true });
 console.log('legacy runtime adapter: 443/443 exhaustive C/JS route classification and metadata checks passed');
 console.log('legacy runtime adapter: 8/8 source-tap and destination-transform C/JS metadata cases passed');
 console.log('legacy runtime adapter: 8/8 source-derived numeric expected-value cases passed');
+console.log('legacy runtime adapter: 8/8 C/JS destination accumulator scaling cases passed');
 console.log('legacy runtime adapter: original indices and stable order preserved across disabled/incompatible records');
 console.log('legacy runtime adapter: C/JS twelve-cable input bound parity passed');
