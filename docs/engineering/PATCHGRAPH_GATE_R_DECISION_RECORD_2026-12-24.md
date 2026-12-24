@@ -1,7 +1,7 @@
 # PatchGraph Gate R — decision and source audit
 
 **Date:** 2026-12-24  
-**Status:** source audit completed; R-01–R-04 confirmed; R-05 freeze explicitly withheld  
+**Status:** source audit completed; R-01–R-04 confirmed; R-05 endpoint/adapter audit completed with blocking findings; numeric freeze withheld  
 **Implementation branch:** `feature/patchgraph-runtime-implementation-2026-12-24`  
 **Implementation baseline:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Design reference inspected:** PR #134 branch `claude/design-patchable-audio-path-2026-12-23`
@@ -92,7 +92,7 @@ The proposed module sequence (VCO1, VCO2, VCO3, NOISE, MIX, VCF, EG, LFO, VCA, F
 4. The registry must define stable identities and adapter coverage for every currently legal legacy tuple, not just the first main-audio endpoints.
 5. The proposed numeric module list must be reconciled with the actual model/module inventory and the v1.1 canonical module ordering before any persisted IDs are published.
 
-**R-05 disposition:** do not freeze module IDs or port IDs now. This is a deliberate no-freeze decision, not permission to assign provisional numbers in code. The semantic inventory can proceed as a review artifact, but numeric identities remain blocked until the complete canonical C/JS registry and adapter fixtures are reviewed and explicitly approved.
+**R-05 disposition:** do not freeze module IDs or port IDs now. The follow-up audit is recorded in [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md](PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md). It identifies the OUT.IN VOICE_SUM/fan-in inconsistency and the absence of a complete adapter matrix. The source-backed legacy tuple set is classified as legacy-only (111 legal tuples); the actual C/JS adapter fixture and parity tests remain to be implemented. Numeric identities remain blocked.
 
 ## 6. Activation and ownership contract — confirmed constraints
 
@@ -117,7 +117,7 @@ This section defines constraints only; it does not implement the activation path
 **Renderer and AudioWorklet:** not started and not authorized by this record.  
 **Gate R overall:** not ready for implementation sign-off because R-05 still requires a canonical typed registry proposal and explicit owner approval.
 
-The next permissible Gate R task is to prepare the canonical semantic registry and legacy adapter matrix without assigning final numeric IDs. After that, present the R-05 approval package. No renderer or AudioWorklet work is implied by completion of that package.
+The next permissible Gate R task is to correct the registry semantics and add a dedicated shared adapter fixture plus C/JS parity tests for the 111 legal legacy tuples. Then re-review the complete registry and submit R-05 for explicit owner approval. No renderer or AudioWorklet work is implied by completion of that package.
 
 ## 8. Governance
 
