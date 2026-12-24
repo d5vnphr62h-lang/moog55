@@ -25,7 +25,7 @@
         "base_lfo_rate_hz": 4
       },
       "expected": {
-        "source_tap": "GLOBAL_VOICE0_PRE_UPDATE",
+        "source_tap": "GLOBAL_VOICE0_PRE_UPDATE_ENVELOPE",
         "source_sample": 0.2,
         "contribution_hz": 0.4,
         "final_lfo_rate_hz": 4.4,
