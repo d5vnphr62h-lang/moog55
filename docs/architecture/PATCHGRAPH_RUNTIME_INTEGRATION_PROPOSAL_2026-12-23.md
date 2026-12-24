@@ -318,8 +318,11 @@ physical hardware test, firmware flash or deployment is claimed.
 
 ### 11.4 Next authorized engineering sequence
 
-1. Review and freeze the typed endpoint registry, including numeric module IDs,
-   unique typed port IDs, scope, fan-in, aggregation and legacy cable adapters.
+1. Review the proposal in
+   `docs/architecture/PATCHGRAPH_ENDPOINT_REGISTRY_REVIEW_2026-12-24.md`.
+   Approve the semantic endpoint inventory and legacy/audio-bus separation
+   before freezing numeric module IDs, unique typed port IDs, scope, fan-in,
+   aggregation and legacy cable adapters.
 2. Resolve the exact C-engine integration base without modifying PRs #125,
    #128 or #129.
 3. Add a separate control-thread compile/validation path that rejects invalid
