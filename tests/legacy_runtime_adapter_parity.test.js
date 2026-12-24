@@ -266,8 +266,14 @@ for (const batch of fixture.multi_route_cases || []) {
   assert.deepStrictEqual(cAccumulation.accumulator, jsAccumulator, batch.id + ' C/JS additive accumulation parity');
   assert.deepStrictEqual(jsPlan.records.map(x => x.original_cable_index),
     batch.expected.original_cable_indices, batch.id + ' stable original route order');
-  close(jsAccumulator.cutoff_mod_octaves, batch.expected.cutoff_mod_octaves,
-    batch.id + ' additive cutoff modulation');
+  for (const [key, expected] of Object.entries(batch.expected.accumulator || {})) {
+    if (Array.isArray(expected)) {
+      expected.forEach((v, i) => close(jsAccumulator[key][i], v,
+        batch.id + ' additive accumulator ' + key + '[' + i + ']'));
+    } else {
+      close(jsAccumulator[key], expected, batch.id + ' additive accumulator ' + key);
+    }
+  }
 }
 
 const identityCables = fixture.identity_case.input_cables.map(numericCable);
