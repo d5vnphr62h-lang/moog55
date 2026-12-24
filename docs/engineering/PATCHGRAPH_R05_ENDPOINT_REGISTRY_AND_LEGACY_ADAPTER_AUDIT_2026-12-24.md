@@ -227,3 +227,14 @@ The follow-up source check resolves the key ambiguity in R05-01. Production C an
 The production graph endpoint must therefore be GLOBAL/AUDIO/VOICE_SUM with **one graph cable maximum**: `maxFanIn=1`, `allowSumming=false`. The `VOICE_SUM` operation is power-normalized across active voice instances; it is not graph-level multi-cable summing. The generic PR #134 v1.1 fixture's `allowSumming=true`, `maxFanIn=8` entry is a generic fan-in example and must not be copied as the Moog55 OUT.IN production contract.
 
 A new contract test validates one-edge acceptance, second-edge FANIN_LIMIT rejection, distinction from the generic fixture, and matching C/JS source expressions. This does not implement or test a future graph renderer. R-05 remains blocked pending the full canonical endpoint registry and owner approval.
+
+
+## 11. MIX / NOISE / first-slice semantic validation (2026-12-24)
+
+The follow-up source audit now resolves the target contract for R05-02 and R05-04. Each of MIX.IN1–IN4 has one cable maximum (`maxFanIn=1`, `allowSumming=false`); multiple distinct 984 channels may be connected and are summed by the 984, retaining the existing `sum / 3` normalization. Attenuation belongs to its own input and does not create a connection. An unconnected input is target-contract zero, but this is not claimed as current legacy renderer behavior because the legacy engine still feeds all four 984 arguments from patch parameters.
+
+C and JS source both generate one noise sample per output frame before the per-voice loop and reuse it for each voice's MIX.IN4 processing. Therefore NOISE.OUT is GLOBAL and the intended GLOBAL → PER_VOICE connection is a broadcast, not eight graph edges or eight independent noise generators. The future graph validator must explicitly support/test that scope direction; existing source evidence does not establish that the generic v1.1 validator currently does.
+
+The first executable main-audio graph inventory is VCO1, VCO2, VCO3, NOISE, MIX, VCF, VCA and OUT. KBD, SEQ, S960, ARP, LFO, EG and FX remain outside this first graph slice; legacy modulation/control aliases stay in their own namespace. FX remains excluded.
+
+See [MIX, NOISE scope and first-slice validation](PATCHGRAPH_MIX_NOISE_SCOPE_AND_FIRST_SLICE_VALIDATION_2026-12-24.md). A source/contract regression test was added to host CI. R-05 remains blocked pending canonical registry consolidation, validator broadcast-rule validation and owner approval.
