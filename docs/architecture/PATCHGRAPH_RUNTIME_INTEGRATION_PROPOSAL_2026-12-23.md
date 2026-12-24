@@ -1,7 +1,7 @@
 # PatchGraph runtime integration — implementation contract proposal
 
 **Date:** 2026-12-23  
-**Status:** implementation proposal only; not yet owner-approved  
+**Status:** runtime-defaults R-01 through R-04 owner-approved; typed endpoint registry and R-05 review pending; production renderer not implemented  
 **Parent:** PR #134, Draft, unmerged  
 **Base inspected:** `main` = `1d26a9df839d86fc3f7d576098d504b62ca99c76`  
 **PR #134 inspected head:** `deef27ec3fc5073fa06ea9880ba38ed4bd137453`  
@@ -233,7 +233,7 @@ Tests 1–3 must execute against the actual public production render entry point
 | R-04 | Is FX excluded until both C and JS have a real FX DSP module? | Yes | Prevents a UI-only or C/JS-divergent graph node |
 | R-05 | Are proposed module IDs 1–15 and the typed endpoint registry frozen append-only? | Freeze only after registry review | Prevents persisted graph identity drift |
 
-No code should silently decide these points. The defaults above are implementation recommendations, not owner approvals.
+Owner decision recorded 2026-12-23: R-01 through R-04 are approved with the defaults in this table. R-05 is only partially decided: new IDs must be append-only, but the numeric module IDs and typed endpoint registry are not frozen until their complete C/JS registry is reviewed. No implementation may silently choose those IDs.
 
 ## 10. Governance and current status
 
@@ -244,3 +244,96 @@ No code should silently decide these points. The defaults above are implementati
 - PR #134 remains Draft and unmerged.
 - The existing host-integrated PR #129 PASS is a separate baseline and is not evidence that this graph renderer is implemented.
 - Tests 9 and 10 remain FAIL/BLOCKED until they pass against the production render entry points.
+
+
+## 11. Pre-implementation status review — 2026-12-24
+
+This section supersedes stale status wording above where it conflicts with the
+owner decisions recorded on 2026-12-23. It does not approve any additional
+product behavior.
+
+### 11.1 Confirmed source state
+
+- `engine-c/m55_graph.c` and `web/m55-graph.js` implement the validator/planner
+  contract v1.1; C uses caller-owned workspace and no heap allocation.
+- Shared fixtures are sourced from `tests/fixtures/patchgraph_v1_1.json`;
+  `engine-c/build_and_test.sh` generates the C fixture header from that JSON.
+- The planner is not consumed by either production renderer.
+- `engine-c/m55_dsp.c:m55_engine_render_f32()` still calls the 984 mixer,
+  divides its sum by 3, then runs the ladder filter and 902 gain stage for each
+  active voice without consulting explicit AUDIO graph edges.
+- `web/m55-worklet.js` retains the equivalent fixed mixer/filter/VCA route.
+- `web/model.js:connections()` still synthesizes MIX/VCF/VCA/OUT audio links
+  from `mix[]`, `noiseMix`, and fixed links; these are not the saved patch cable
+  array and cannot be treated as the graph's source of truth.
+- `m55_engine_try_set_patch()` currently calls `sanitize_patch()` before
+  queueing. That sanitizer truncates cable_count above 12 and removes disabled
+  or incompatible cables. The new graph activation path must validate the
+  original cable array and fail closed before this legacy sanitization can
+  silently discard graph data.
+- Legacy C source and destination enums are separate 8-bit namespaces; the
+  graph contract uses globally unique uint16 port IDs. A typed adapter must map
+  the complete tuple (legacy source, legacy destination, signal type) rather
+  than reusing either raw enum as a graph port ID.
+- The current C main-engine branch does not yet include the PWM destination
+  additions present in PR #125. This is a dependency for preserving existing
+  JS/C modulation parity, not permission to modify PR #125.
+
+### 11.2 Current branch and dependency status
+
+At this review:
+
+| PR | State | Role |
+|---|---|---|
+| #125 | Draft / open / unmerged | C/JS PWM cable parity |
+| #128 | Draft / open / unmerged | engine-c DSP readiness gates |
+| #129 | Draft / open / unmerged | integration branch for #125 + #128 |
+| #134 | Draft / open / unmerged | Option 2 design, validator and fixtures |
+
+PR #129 head is `b3e14778434032dc74e7657f7f670bc6166ebb93`.
+PR #134 head is `7dd4c2a3965692552d3cd989855b8cedba76107e`, based on
+`main` at `1d26a9df839d86fc3f7d576098d504b62ca99c76`.
+
+The two heads have diverged (53 commits ahead / 10 behind when comparing
+PR #129 head to PR #134 head). Therefore the runtime implementation must not
+silently assume that PR #134 already contains the integrated #125/#128 engine
+baseline. Resolve the intended dependency/base strategy before changing
+production renderer files. PRs #125, #128 and #129 remain untouched.
+
+### 11.3 Latest CI evidence and its limit
+
+On PR #134 head `7dd4c2a3965692552d3cd989855b8cedba76107e`:
+
+- Host validation run `51361641022`: SUCCESS.
+- GitHub Pages build run `51361640832`: SUCCESS; deploy was skipped for the
+  pull-request event.
+- The host job rebuilt and verified the standalone player and ran
+  `tests/run_all.sh` successfully.
+
+These results validate the current host suite and bundle consistency. They do
+not pass the production DSP gates: empty audio graph exact silence remains
+unimplemented, and VCO1 → VCA → OUT bypass remains blocked because no
+production renderer consumes the PatchGraph plan. No FM-1 target build,
+physical hardware test, firmware flash or deployment is claimed.
+
+### 11.4 Next authorized engineering sequence
+
+1. Review and freeze the typed endpoint registry, including numeric module IDs,
+   unique typed port IDs, scope, fan-in, aggregation and legacy cable adapters.
+2. Resolve the exact C-engine integration base without modifying PRs #125,
+   #128 or #129.
+3. Add a separate control-thread compile/validation path that rejects invalid
+   graphs before legacy patch sanitization; preserve the bounded SPSC ownership
+   model and measure the memory cost of compiled plans.
+4. Implement the C production audio graph against the approved registry.
+5. Implement the matching JS AudioWorklet graph and patch-model connection view.
+6. Run the production-entry-point gates: empty graph = exact silence,
+   disconnected intermediate = exact silence, VCO1 → VCA → OUT bypass,
+   Noise broadcast, normal MIX → VCF → VCA route, patch-change safety,
+   capacity boundary, and C/JS trace parity.
+7. Only after those gates pass, prepare separate factory migration fixtures.
+   Do not edit the 13 protected factory JSON files or their source manifest in
+   this phase.
+
+No merge, main-branch change, factory-preset edit, license change, firmware
+flash or deployment is part of this sequence.
