@@ -31,7 +31,27 @@
         "final_lfo_rate_hz": 4.4,
         "source_scope": "GLOBAL",
         "evaluation_scope": "GLOBAL",
-        "destination_transform": "LFO_RATE_HZ"
+        "destination_transform": "LFO_RATE_HZ",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 0,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0.4
+        }
       }
     },
     {
@@ -54,7 +74,27 @@
         "final_cutoff_hz": 2297.39670999407,
         "source_scope": "PER_VOICE",
         "evaluation_scope": "PER_VOICE",
-        "destination_transform": "VCF_CUTOFF_OCTAVES"
+        "destination_transform": "VCF_CUTOFF_OCTAVES",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 1.2,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0
+        }
       }
     },
     {
@@ -79,7 +119,27 @@
         "frequency_before_final_clamp_hz": 428,
         "source_scope": "PER_VOICE",
         "evaluation_scope": "PER_VOICE",
-        "destination_transform": "LIN_FM_HZ"
+        "destination_transform": "LIN_FM_HZ",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            -12,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 0,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0
+        }
       }
     },
     {
@@ -103,7 +163,27 @@
         "pulse_width_before_clamp": 0.6125,
         "source_scope": "GLOBAL",
         "evaluation_scope": "PER_VOICE",
-        "destination_transform": "PWM_DELTA"
+        "destination_transform": "PWM_DELTA",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0.1125,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 0,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0
+        }
       }
     },
     {
@@ -130,7 +210,27 @@
         "final_gain": 0.3025,
         "source_scope": "PER_VOICE",
         "evaluation_scope": "PER_VOICE",
-        "destination_transform": "VCA_GAIN_ADD"
+        "destination_transform": "VCA_GAIN_ADD",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 0,
+          "gain_mod": 0.25,
+          "lfo_rate_mod_hz": 0
+        }
       }
     },
     {
@@ -163,7 +263,27 @@
         ],
         "source_scope": "GLOBAL",
         "evaluation_scope": "PER_VOICE",
-        "destination_transform": "VCF_CUTOFF_OCTAVES"
+        "destination_transform": "VCF_CUTOFF_OCTAVES",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": -0.6,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0
+        }
       }
     },
     {
@@ -187,7 +307,27 @@
         "frequency_before_other_pitch_terms_hz": 383.042247850297,
         "source_scope": "GLOBAL",
         "evaluation_scope": "PER_VOICE",
-        "destination_transform": "CV_OCTAVES"
+        "destination_transform": "CV_OCTAVES",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            -0.2,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 0,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0
+        }
       }
     },
     {
@@ -210,7 +350,27 @@
         "final_lfo_rate_hz": 4.5,
         "source_scope": "GLOBAL",
         "evaluation_scope": "GLOBAL",
-        "destination_transform": "LFO_RATE_HZ"
+        "destination_transform": "LFO_RATE_HZ",
+        "accumulator": {
+          "cv_octaves": [
+            0,
+            0,
+            0
+          ],
+          "fm_hz": [
+            0,
+            0,
+            0
+          ],
+          "pwm_delta": [
+            0,
+            0,
+            0
+          ],
+          "cutoff_mod_octaves": 0,
+          "gain_mod": 0,
+          "lfo_rate_mod_hz": 0.5
+        }
       }
     }
   ],
