@@ -28,7 +28,10 @@
         "source_tap": "GLOBAL_VOICE0_PRE_UPDATE",
         "source_sample": 0.2,
         "contribution_hz": 0.4,
-        "final_lfo_rate_hz": 4.4
+        "final_lfo_rate_hz": 4.4,
+        "source_scope": "GLOBAL",
+        "evaluation_scope": "GLOBAL",
+        "destination_transform": "LFO_RATE_HZ"
       }
     },
     {
@@ -48,7 +51,10 @@
         "source_tap": "PER_VOICE_CURRENT_ENVELOPE",
         "source_sample": 0.75,
         "destination_modulation_octaves": 1.2,
-        "final_cutoff_hz": 2297.39670999407
+        "final_cutoff_hz": 2297.39670999407,
+        "source_scope": "PER_VOICE",
+        "evaluation_scope": "PER_VOICE",
+        "destination_transform": "VCF_CUTOFF_OCTAVES"
       }
     },
     {
@@ -70,7 +76,10 @@
         "source_tap": "PER_VOICE_PREVIOUS_OSCILLATOR_SAMPLE",
         "source_sample": -0.5,
         "frequency_contribution_hz": -12,
-        "frequency_before_final_clamp_hz": 428
+        "frequency_before_final_clamp_hz": 428,
+        "source_scope": "PER_VOICE",
+        "evaluation_scope": "PER_VOICE",
+        "destination_transform": "LIN_FM_HZ"
       }
     },
     {
@@ -91,7 +100,10 @@
         "source_tap": "GLOBAL_CURRENT_FRAME_LFO",
         "source_sample": 0.5,
         "pulse_width_contribution": 0.1125,
-        "pulse_width_before_clamp": 0.6125
+        "pulse_width_before_clamp": 0.6125,
+        "source_scope": "GLOBAL",
+        "evaluation_scope": "PER_VOICE",
+        "destination_transform": "PWM_DELTA"
       }
     },
     {
@@ -115,7 +127,10 @@
         "source_sample": 1,
         "gain_modulation": 0.25,
         "gain_before_exponential": 0.55,
-        "final_gain": 0.3025
+        "final_gain": 0.3025,
+        "source_scope": "PER_VOICE",
+        "evaluation_scope": "PER_VOICE",
+        "destination_transform": "VCA_GAIN_ADD"
       }
     },
     {
@@ -145,7 +160,10 @@
           659.753955386447,
           659.753955386447,
           659.753955386447
-        ]
+        ],
+        "source_scope": "GLOBAL",
+        "evaluation_scope": "PER_VOICE",
+        "destination_transform": "VCF_CUTOFF_OCTAVES"
       }
     },
     {
@@ -166,7 +184,10 @@
         "source_sample": 0.4,
         "cv_octaves": -0.2,
         "frequency_ratio": 0.870550563296124,
-        "frequency_before_other_pitch_terms_hz": 383.042247850297
+        "frequency_before_other_pitch_terms_hz": 383.042247850297,
+        "source_scope": "GLOBAL",
+        "evaluation_scope": "PER_VOICE",
+        "destination_transform": "CV_OCTAVES"
       }
     },
     {
@@ -186,7 +207,10 @@
         "source_tap": "GLOBAL_PREVIOUS_FRAME_LFO",
         "source_sample": 0.25,
         "contribution_hz": 0.5,
-        "final_lfo_rate_hz": 4.5
+        "final_lfo_rate_hz": 4.5,
+        "source_scope": "GLOBAL",
+        "evaluation_scope": "GLOBAL",
+        "destination_transform": "LFO_RATE_HZ"
       }
     }
   ],
