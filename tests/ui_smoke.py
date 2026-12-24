@@ -87,9 +87,21 @@ with sync_playwright() as p:
     res['cabinet_added_route'] = pg.evaluate("M55APP.S.patch.cables.some(c=>c.from==='EG.OUT'&&c.to==='VCF.CV')")
     pg.locator('[data-remove="0"]').click()
     res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
+    res['cabinet_horizontal_scroll'] = pg.evaluate("""() => {
+        const el = document.querySelector('#cabinet-panel .cabinet-scroll');
+        el.scrollLeft = el.scrollWidth;
+        return {max: el.scrollWidth - el.clientWidth, actual: el.scrollLeft};
+    }""")
+    pg.wait_for_timeout(100)
+    pg.screenshot(path=out / '25-cabinet-right.png')
+    res['cabinet_last_panel_visible'] = pg.evaluate("""() => {
+        const sc = document.querySelector('#cabinet-panel .cabinet-scroll').getBoundingClientRect();
+        const last = document.querySelector('#cabinet-grid .cabinet-module:last-child').getBoundingClientRect();
+        return last.right <= sc.right + 1 && last.left >= sc.left - 1;
+    }""")
     pg.locator('#cabinet-close').click()
     res['cabinet_restores_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'block'")
-    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route']:
+    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route'] or res['cabinet_horizontal_scroll']['max'] <= 0 or res['cabinet_horizontal_scroll']['actual'] <= 0 or not res['cabinet_last_panel_visible']:
         raise RuntimeError('System 55 cabinet browser interaction contract failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('cabinet_')}))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
