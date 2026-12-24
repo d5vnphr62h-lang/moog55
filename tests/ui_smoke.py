@@ -85,6 +85,12 @@ with sync_playwright() as p:
     pg.locator('[data-jack="EG.OUT"][data-direction="out"]').click()
     pg.locator('[data-jack="VCF.CV"][data-direction="in"]').click()
     res['cabinet_added_route'] = pg.evaluate("M55APP.S.patch.cables.some(c=>c.from==='EG.OUT'&&c.to==='VCF.CV')")
+    pg.locator('[data-select-cable="0"]').click()
+    res['cabinet_cable_inspected'] = 'Geselecteerde kabel' in pg.locator('#cabinet-status').inner_text()
+    pg.locator('[data-adjust-cable="0"][data-delta="0.05"]').click()
+    res['cabinet_amount_increased'] = pg.evaluate("Math.abs(M55APP.S.patch.cables[0].amount-0.55)<1e-9")
+    pg.locator('[data-adjust-cable="0"][data-delta="-0.05"]').click()
+    res['cabinet_amount_restored'] = pg.evaluate("Math.abs(M55APP.S.patch.cables[0].amount-0.5)<1e-9")
     pg.locator('[data-remove="0"]').click()
     res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
     res['cabinet_horizontal_scroll'] = pg.evaluate("""() => {
