@@ -6,7 +6,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const typeNames = Object.keys(Mo.TYPE_MAP);
   let pending = null, status = 'Kies een uitgang om een patchkabel te starten.';
-  let panel, svg, body;
+  let panel, svg, body, restoreMidiMonitor = false;
 
   function active() { return window.M55APP && window.M55APP.S && window.M55APP.S.patch; }
   function jackList(map, direction) {
@@ -31,13 +31,25 @@
     panel.innerHTML = '<header class="cabinet-head"><div><strong>SYSTEM 55 · CABINET PATCH</strong><small>1974 brochurelayout · fysieke posities en DSP-mapping gescheiden</small></div><button id="cabinet-close" type="button" aria-label="Sluiten">SLUIT</button></header><div class="cabinet-help" id="cabinet-status" aria-live="polite"></div><div class="cabinet-scroll"><div class="cabinet-grid" id="cabinet-grid"></div><svg class="cabinet-wires" id="cabinet-wires" aria-hidden="true"></svg></div><footer class="cabinet-foot"><span>Audio · CV · Gate · Trigger</span><button id="cabinet-cancel" type="button">ANNULEREN</button></footer>';
     document.body.appendChild(panel);
     body = $('#cabinet-grid', panel); svg = $('#cabinet-wires', panel);
-    btn.addEventListener('click', () => { panel.hidden = false; render(); });
+    btn.addEventListener('click', open);
     $('#cabinet-close', panel).addEventListener('click', close);
     $('#cabinet-cancel', panel).addEventListener('click', () => { pending = null; status = 'Kabelselectie geannuleerd.'; render(); });
     panel.addEventListener('click', onPanelClick);
     window.addEventListener('resize', drawWires);
   }
-  function close() { panel.hidden = true; pending = null; }
+  function open() {
+    const mon = $('#mon');
+    restoreMidiMonitor = !!mon && window.getComputedStyle(mon).display !== 'none';
+    if (restoreMidiMonitor) mon.style.display = 'none';
+    panel.hidden = false;
+    render();
+  }
+  function close() {
+    panel.hidden = true; pending = null;
+    const mon = $('#mon');
+    if (mon && restoreMidiMonitor) mon.style.display = 'block';
+    restoreMidiMonitor = false;
+  }
   function onPanelClick(ev) {
     const jack = ev.target.closest('[data-jack]');
     const remove = ev.target.closest('[data-remove]');
