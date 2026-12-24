@@ -245,3 +245,8 @@ See [MIX, NOISE scope and first-slice validation](PATCHGRAPH_MIX_NOISE_SCOPE_AND
 The separate PR #134 v1.1 contract explicitly allows GLOBAL → PER_VOICE as read-only broadcast. Its C and JS validators enforce the reverse-direction restriction (PER_VOICE → GLOBAL requires destination VOICE_SUM), and the shared fixture contains a GLOBAL → PER_VOICE example. That fixture case is CV, not AUDIO. The generic scope policy is therefore present and exercised in the design branch, while an AUDIO-specific NOISE.OUT → MIX.IN4 fixture case remains a follow-up item for validator integration.
 
 The Gate R implementation branch does not contain the generic graph validator, so no validator code was copied or integrated. The MIX/NOISE source audit and contract remain separate from future validator integration.
+
+
+## 13. Consolidated semantic registry candidate
+
+The full first-slice semantic endpoint table is consolidated in [PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md](PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md): 8 modules and 14 endpoints, with direction, signal type, scope, fan-in, aggregation and runtime behavior. Numeric IDs remain deliberately unassigned. This is a review candidate only, not owner approval.
