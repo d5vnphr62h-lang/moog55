@@ -9,6 +9,7 @@ const A = require('../web/m55-legacy-adapter.js');
 
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'legacy_runtime_semantics_v1.json'), 'utf8'));
 assert.strictEqual(fixture.schema, 'm55.legacy-runtime-semantics-fixture.v1');
+assert.strictEqual(fixture.global_invariants.max_input_cables, M.MAX_CABLES, 'C/JS cable capacity contract');
 
 const SRC = {
   'VCO1.OUT': M.SRC.VCO1, 'VCO2.OUT': M.SRC.VCO2, 'VCO3.OUT': M.SRC.VCO3,
@@ -112,6 +113,7 @@ function verifyExpectedValue(c) {
     default: throw new Error('No expected-value evaluator for ' + c.id);
   }
   for (const [key, expected] of Object.entries(e)) {
+    if (['source_tap', 'source_scope', 'evaluation_scope', 'destination_transform'].includes(key)) continue;
     if (typeof expected === 'number') close(actual[key], expected, c.id + '.' + key);
     else if (Array.isArray(expected)) {
       assert.strictEqual(actual[key].length, expected.length, c.id + '.' + key + ' length');
