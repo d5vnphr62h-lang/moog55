@@ -218,3 +218,12 @@ The shared fixture now contains 111 legal tuples and 332 negative tuples: all 32
 GitHub Actions host validation on PR #139, commit `0267f3be0d164acf240da6a77f5dc490507ce4f7`, run #51477471406, completed successfully. Results from the run log: 443/443 C expected-result checks passed; 443/443 JS expected-result checks passed; 443/443 C/JS parity checks passed. All 111 legal routes remain classified as legacy modulation/control routes; zero are promoted to main-audio graph edges.
 
 This closes the adapter classification/parity test gap. It does not by itself resolve the OUT.IN VOICE_SUM/fan-in inconsistency or complete the canonical endpoint registry. R-05 therefore remains blocked from numeric ID freeze and requires the remaining semantic corrections and explicit owner approval.
+
+
+## 10. OUT.IN semantic validation addendum (2026-12-24)
+
+The follow-up source check resolves the key ambiguity in R05-01. Production C and JS do not perform an unscaled voice sum: they include each voice unless it is both IDLE and ungated, sum the included post-VCA voice samples, divide by `sqrt(active_voice_count)` (or return zero when no voices are active), then apply master gain and clamp. Release-tail voices remain included. The exact contract is recorded in [PATCHGRAPH_OUT_IN_SEMANTIC_VALIDATION_2026-12-24.md](PATCHGRAPH_OUT_IN_SEMANTIC_VALIDATION_2026-12-24.md).
+
+The production graph endpoint must therefore be GLOBAL/AUDIO/VOICE_SUM with **one graph cable maximum**: `maxFanIn=1`, `allowSumming=false`. The `VOICE_SUM` operation is power-normalized across active voice instances; it is not graph-level multi-cable summing. The generic PR #134 v1.1 fixture's `allowSumming=true`, `maxFanIn=8` entry is a generic fan-in example and must not be copied as the Moog55 OUT.IN production contract.
+
+A new contract test validates one-edge acceptance, second-edge FANIN_LIMIT rejection, distinction from the generic fixture, and matching C/JS source expressions. This does not implement or test a future graph renderer. R-05 remains blocked pending the full canonical endpoint registry and owner approval.
