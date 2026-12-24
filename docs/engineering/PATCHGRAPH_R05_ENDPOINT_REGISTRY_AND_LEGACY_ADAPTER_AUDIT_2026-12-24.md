@@ -250,3 +250,17 @@ The Gate R implementation branch does not contain the generic graph validator, s
 ## 13. Consolidated semantic registry candidate
 
 The full first-slice semantic endpoint table is consolidated in [PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md](PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md): 8 modules and 14 endpoints, with direction, signal type, scope, fan-in, aggregation and runtime behavior. Numeric IDs remain deliberately unassigned. This is a review candidate only, not owner approval.
+
+
+## 14. Runtime sidecar implementation and current-head validation (2026-12-24)
+
+Sections 1–13 above record the earlier audit and classification-only state at the time those findings were written. They are retained as audit history. The implementation status has since advanced:
+
+- `engine-c/m55_legacy_adapter.h/.c` and `web/m55-legacy-adapter.js` now implement a bounded sidecar route-plan mapper and destination accumulator.
+- The mapper preserves original cable indices, source/destination/signal enums, enabled state, Float32-sanitized amount and stable accepted-route order; it classifies disabled, incompatible and active records and assigns symbolic source-tap, source/evaluation-scope and destination-transform metadata.
+- The accumulator applies the source-derived scaling for CV octaves, linear FM Hz, PWM delta, VCF cutoff octaves, VCA gain addition and LFO-rate Hz. It accepts a caller-supplied source sample; it does not fetch live engine taps, apply final destination clamps, render audio or run in the audio callback.
+- The 12-record input bound is retained. The 111 legal legacy tuples remain in the legacy modulation/control namespace; none is promoted to a main-audio graph edge.
+
+Exact current PR #139 head `efb5a3a8a96dc940a6fd2ad3075b0a0c9215cb40` passed host validation in run [#51530821707](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530821707). Step 16 passed 443/443 exhaustive C/JS route classification and metadata checks, 8/8 source-tap/transform metadata cases, 8/8 source-derived numeric references, 8/8 C/JS scaling cases, additive multi-route accumulation, stable order, original-index preservation and the 12-cable bound. Pages build/artifact run [#51530821741](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530821741) succeeded; deployment was skipped.
+
+**Current disposition:** bounded sidecar metadata and accumulation are implemented and host-tested. Live source-tap retrieval, end-to-end runtime trace parity, final destination clamps, validator integration and production renderer integration are not implemented. R-05 remains blocked pending explicit owner approval of the semantic endpoint registry. Numeric module/port IDs remain unassigned. This addendum supersedes any earlier status in this document that says the adapter implementation or runtime scaling tests do not yet exist.
