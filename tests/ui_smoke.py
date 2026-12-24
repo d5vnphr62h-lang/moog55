@@ -64,10 +64,13 @@ with sync_playwright() as p:
     pg.evaluate("M55LINK.handle(new Uint8Array([0x9f, 60, 100]))"); pg.wait_for_timeout(300)
     res['hw_key_held'] = pg.evaluate("M55APP.S.held.length")
     pg.evaluate("M55LINK.handle(new Uint8Array([0x8f, 60, 0]))")
-    pg.evaluate("M55LINK.handle(new Uint8Array([0x9e, 5, 127]))"); res['hw_button_mode'] = pg.evaluate("M55APP.S.mode")
-    pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 40]))"); before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
-    pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
+    pg.evaluate("M55LINK.state.cfg.profile='remotefm1';M55LINK.state.cfg.mode='rel64';M55LINK.handle(new Uint8Array([0x9e, 5, 127]))")
+    res['hw_button_mode'] = pg.evaluate("M55APP.S.mode")
+    before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
+    pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 65]));M55LINK.handle(new Uint8Array([0xbf, 20, 65]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
+    if res['hw_button_mode'] != 'LFO' or not res['hw_encoder_changed']:
+        raise RuntimeError('RemoteFM1 button/encoder smoke test failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('hw_')}))
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
     # System 55 cabinet: exercise real DOM rendering and patch add/remove path.
