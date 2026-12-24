@@ -1,7 +1,7 @@
 # PatchGraph production runtime implementation
 
 **Date:** 2026-12-24  
-**Status:** Gate R source audit completed; R-05 numeric ID freeze withheld pending canonical registry and owner approval  
+**Status:** R-05 source audit completed; registry corrections and C/JS adapter fixture remain blocking; numeric ID freeze withheld  
 **Base:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`
 
@@ -43,7 +43,8 @@ The graph validator/planner from PR #134 is not assumed to be present in this ba
 
 **Source audit completed:** R-01 through R-04 confirmed against PR #129 source; R-05 reviewed and numeric ID freeze explicitly withheld.
 
-Decision record: [PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md](PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md).
+Decision record: [PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md](PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md).  
+R-05 audit: [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md](PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md).
 
 - R-01: `mix[]` and `noiseMix` are attenuators on explicitly connected mixer inputs only; they do not create cables. This is the approved target contract, not current renderer behavior.
 - R-02: retain the existing 984 `sum / 3` factor for the first parity baseline.
@@ -51,7 +52,7 @@ Decision record: [PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md](PATCHGRAPH_GA
 - R-04: exclude FX from the first executable graph.
 - R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry and legacy adapter matrix still require review and explicit owner approval.
 
-**Remaining Gate R work:** prepare the canonical semantic registry and full legacy adapter matrix without assigning final numeric IDs. Explicitly resolve typed aliases, direction, signal semantics, scope, fan-in, aggregation, global-to-per-voice broadcast, and the legacy voice-0 LFO.RATE tap. Then present the R-05 approval package.
+**Remaining Gate R work:** correct the OUT.IN VOICE_SUM/fan-in definition; distinguish first-slice graph modules from broader UI modules; add a shared fixture for all 111 legal legacy tuples and negative cases; verify C/JS classification parity against the PR #129 compatibility behavior; then re-review and present R-05 for owner approval. Numeric IDs remain unassigned.
 
 **Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Until then, Gate R is not signed off and no implementation phase starts.
 
