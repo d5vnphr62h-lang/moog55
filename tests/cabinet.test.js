@@ -66,7 +66,7 @@ test('web entrypoint loads cabinet layout before cabinet runtime and PWA precach
   const layoutAt = index.indexOf('cabinet-layout.js');
   const runtimeAt = index.indexOf('cabinet.js');
   assert(layoutAt >= 0 && runtimeAt > layoutAt, 'cabinet layout must load before cabinet runtime');
-  const files = sw.match(/const FILES = \\[([^\\]]+)\\]/);
-  assert(files && files[1].includes("'cabinet-layout.js'"), 'PWA must precache cabinet-layout.js');
-  assert(files[1].includes("'cabinet.js'"), 'PWA must precache cabinet.js');
+  const files = sw.split('\\n').find(line => line.startsWith('const FILES = ['));
+  assert(files && files.includes("'cabinet-layout.js'"), 'PWA must precache cabinet-layout.js');
+  assert(files && files.includes("'cabinet.js'"), 'PWA must precache cabinet.js');
 });
