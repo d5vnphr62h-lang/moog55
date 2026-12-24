@@ -141,6 +141,9 @@ for (const c of fixture.cases) {
   assert.deepStrictEqual(cPlan, jsPlan, c.id + ' C/JS adapter metadata parity');
   assert.strictEqual(jsPlan.active_count, 1, c.id + ' should be an active legacy route');
   assert.strictEqual(jsPlan.records[0].source_tap, c.expected.source_tap, c.id + ' source tap');
+  assert.strictEqual(jsPlan.records[0].source_scope, c.expected.source_scope, c.id + ' source scope');
+  assert.strictEqual(jsPlan.records[0].evaluation_scope, c.expected.evaluation_scope, c.id + ' evaluation scope');
+  assert.strictEqual(jsPlan.records[0].destination_transform, c.expected.destination_transform, c.id + ' destination transform');
   assert.strictEqual(jsPlan.records[0].status, 'ACTIVE', c.id + ' status');
   verifyExpectedValue(c);
 }
