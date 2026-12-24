@@ -1,7 +1,7 @@
 # PatchGraph legacy runtime translation audit
 
 **Date:** 2026-12-24  
-**Status:** Source audit / design input only; no runtime adapter implementation  
+**Status:** Source audit complete; bounded C/JS sidecar metadata and destination accumulation implemented and host-tested; source-tap execution and renderer integration not implemented  
 **Repository:** `d5vnphr62h-lang/moog55`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`  
 **Baseline:** PR #129 integration source carried by this branch
@@ -170,3 +170,18 @@ Current-head host validation run [#51530635441](https://github.com/d5vnphr62h-la
 This remains host-side helper validation, not physical target validation or production renderer acceptance. The sidecar is not wired into the render callback and does not change current audio behavior.
 
 R-05 remains blocked by registry owner approval and later validator/renderer gates. No graph renderer, validator integration, AudioWorklet changes, firmware work or numeric ID freeze is authorized by this increment.
+
+
+## 11. Current-head CI confirmation (2026-12-24)
+
+The complete host workflow passed again on the exact current PR #139 head `efb5a3a8a96dc940a6fd2ad3075b0a0c9215cb40`, GitHub Actions run [#51530821707](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530821707). The job completed successfully, including the full repository host suite and the Step 16 legacy sidecar checks:
+- 443/443 exhaustive C/JS route classification and metadata checks;
+- 8/8 source-tap and destination-transform metadata cases;
+- 8/8 source-derived numeric reference cases;
+- 8/8 C/JS destination accumulator scaling cases;
+- additive multi-route accumulation and stable input order;
+- original-index preservation and 12-cable bound parity.
+
+The Pages workflow [#51530821741](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530821741) completed with a successful build/artifact job and a skipped deploy job. No deployment occurred.
+
+This confirms the bounded sidecar only. Source taps are metadata and are not retrieved/executed by the sidecar; final destination clamps and renderer integration remain out of scope. R-05 remains blocked pending owner approval of the semantic registry and the separately gated validator/source-tap integration work.
