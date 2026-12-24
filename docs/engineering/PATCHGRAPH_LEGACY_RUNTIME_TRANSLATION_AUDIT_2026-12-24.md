@@ -185,3 +185,29 @@ The complete host workflow passed again on the exact current PR #139 head `efb5a
 The Pages workflow [#51530821741](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530821741) completed with a successful build/artifact job and a skipped deploy job. No deployment occurred.
 
 This confirms the bounded sidecar only. Source taps are metadata and are not retrieved/executed by the sidecar; final destination clamps and renderer integration remain out of scope. R-05 remains blocked pending owner approval of the semantic registry and the separately gated validator/source-tap integration work.
+
+
+## 15. Source-tap mapping cross-check (2026-12-24)
+
+The exact current C renderer in `engine-c/m55_dsp.c:m55_engine_render_f32()` was re-read against `source_tap_for()` in the sidecar. The following mapping is source-backed:
+
+| Sidecar tap | Current renderer read point | Timing / scope |
+|---|---|---|
+| PER_VOICE_PREVIOUS_OSCILLATOR_SAMPLE | `v->prev_osc_sample[0..2]` | Per voice, previous oscillator sample before the current oscillator update |
+| GLOBAL_CURRENT_FRAME_LFO | `lfo` | Global, after current frame LFO calculation |
+| PER_VOICE_CURRENT_ENVELOPE | `env` | Per voice, result of `envelope_step()` for this frame |
+| GLOBAL_VOICE0_PRE_UPDATE_ENVELOPE | `e->voices[0].env_level` captured as `eg0` | Voice 0, before this frame's envelope step |
+| GLOBAL_SHARED_CURRENT_FRAME_NOISE | `noise` | One generated sample per output frame, shared across voices |
+| PER_VOICE_PREVIOUS_VCF_SAMPLE | `v->vcf_out_prev` | Per voice, previous filter output before current filter update |
+| GLOBAL_VOICE0_PREVIOUS_VCF_SAMPLE | `e->voices[0].vcf_out_prev` | Voice 0 previous filter output, used by global LFO-rate modulation |
+| PER_VOICE_TRIGGER_0_OR_1 | `trigger` | Per voice, snapshot of `trig_samples_rem != 0` before decrement |
+| GLOBAL_VOICE0_TRIGGER_BEFORE_DECREMENT | `e->voices[0].trig_samples_rem ? 1 : 0` | Voice 0 trigger state before the per-voice decrement |
+| GLOBAL_EXTERNAL_INPUT | `e->ext[0]` / `e->ext[1]` | Global external CV state for EXT1/EXT2 |
+| GLOBAL_PREVIOUS_FRAME_LFO | `e->lfo_prev_sample` | Previous frame's LFO sample, read before current LFO update |
+| GLOBAL_VOICE0_PREVIOUS_OSCILLATOR_SAMPLE | `e->voices[0].prev_osc_sample[0..2]` | Voice 0 previous oscillator sample, used by global LFO-rate modulation |
+
+**Audit result:** the sidecar's symbolic tap and scope metadata matches the current renderer's read locations and frame timing for the reviewed source/destination families. This is a static source cross-check, not an executable source-tap retrieval test. The sidecar still receives a caller-supplied scalar source sample; it does not fetch any of these live values.
+
+The existing fixture `tests/fixtures/legacy_runtime_semantics_v1.json` is consumed by `tests/legacy_runtime_adapter_parity.test.js`. Its status and purpose fields had become stale and have now been corrected to describe the implemented, host-tested sidecar identity and scaling cases. This correction does not change the renderer or runtime behavior.
+
+**Remaining technical gap:** add a separately scoped end-to-end tap resolver/trace test only after explicit authorization to connect the sidecar to renderer state. Until then, no source-tap execution or production integration is claimed.
