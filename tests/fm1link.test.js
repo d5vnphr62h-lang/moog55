@@ -181,4 +181,5 @@ t('MIDI decoder and Learn reject malformed status, length and high-bit data byte
   }
   assert.strictEqual(L.decode([0xc0, 12], c, {}).type, 'other', 'valid two-byte Program Change remains a valid unhandled channel message');
 });
-\nconsole.log(`\n${pass} tests passed`);
+
+console.log(`\n${pass} tests passed`);
