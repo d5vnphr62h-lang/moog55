@@ -52,7 +52,7 @@ R-05 audit: [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-2
 - R-04: exclude FX from the first executable graph.
 - R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry still requires correction and explicit owner approval; the legacy compatibility matrix now has executable shared-fixture coverage.
 
-**Remaining Gate R work:** correct the OUT.IN VOICE_SUM/fan-in definition; distinguish first-slice graph modules from broader UI modules; then re-review the complete registry and present R-05 for explicit owner approval. The shared fixture now covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. GitHub Actions run #51477234008 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. Numeric IDs remain unassigned.
+**Remaining Gate R work:** correct the OUT.IN VOICE_SUM/fan-in definition; distinguish first-slice graph modules from broader UI modules; then re-review the complete registry and present R-05 for explicit owner approval. The shared fixture now covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. GitHub Actions run #51477471406 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. Numeric IDs remain unassigned.
 
 **Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Until then, Gate R is not signed off and no implementation phase starts.
 
@@ -82,4 +82,4 @@ Host validation is not FM-1 target validation. A target package build is not phy
 
 ## 6.1 Legacy adapter classification test result
 
-The C probe and JS test runner consume the same `tests/fixtures/legacy_adapter_v1.json`. The fixture covers 111 legal routes, 329 invalid combinations within the valid enum Cartesian product and three invalid enum boundary cases. Host CI run #51477234008 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. This is classification parity only; runtime adapter translation/scaling and PatchGraph endpoint registry approval remain separate gates.
+The C probe and JS test runner consume the same `tests/fixtures/legacy_adapter_v1.json`. The fixture covers 111 legal routes, 329 invalid combinations within the valid enum Cartesian product and three invalid enum boundary cases. Host CI run #51477471406 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. This is classification parity only; runtime adapter translation/scaling and PatchGraph endpoint registry approval remain separate gates.
