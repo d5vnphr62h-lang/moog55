@@ -70,9 +70,9 @@ function buildLegacyRoutePlan(cables) {
   const records = input.map((cable, index) => {
     const record = {
       original_cable_index: index,
-      src: cable && Number.isInteger(cable.src) ? cable.src : 0,
-      dst: cable && Number.isInteger(cable.dst) ? cable.dst : 0,
-      sig_type: cable && Number.isInteger(cable.type) ? cable.type : M.SIG.AUDIO,
+      src: cable && Number.isInteger(cable.src) ? cable.src : 255,
+      dst: cable && Number.isInteger(cable.dst) ? cable.dst : 255,
+      sig_type: cable && Number.isInteger(cable.type) ? cable.type : 255,
       amount: sanitizeAmount(cable && cable.amount),
       enabled: !!(cable && cable.enabled),
       status: STATUS.DISABLED,
