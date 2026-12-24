@@ -1,0 +1,1197 @@
+{
+  "schema": "m55.legacy-adapter-fixture.v1",
+  "baseline": {
+    "repository": "d5vnphr62h-lang/moog55",
+    "branch": "audit/m55-pr125-pr128-integration",
+    "commit": "b3e14778434032dc74e7657f7f670bc6166ebb93",
+    "source": "engine-c/m55_dsp.c:m55_cable_compatible"
+  },
+  "purpose": "Shared source-of-truth test vectors for legacy modulation/control compatibility. These tuples are not PatchGraph main-audio edges.",
+  "invariants": {
+    "legal_tuple_count": 111,
+    "negative_tuple_count": 8,
+    "disposition": "LEGACY_MOD_CONTROL_ROUTE",
+    "preserve": [
+      "src",
+      "dst",
+      "signal_type",
+      "amount",
+      "enabled",
+      "original_cable_index",
+      "source_sampling_and_scope",
+      "destination_scaling_and_accumulation"
+    ],
+    "main_audio_graph_edge": false,
+    "note": "Legacy AUDIO includes audio-rate modulation; it is not the main audio bus."
+  },
+  "legal_tuples": [
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 1,
+      "dst_name": "VCO1.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 3,
+      "dst_name": "VCO2.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 1,
+      "dst_name": "VCO1.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 3,
+      "dst_name": "VCO2.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 1,
+      "dst_name": "VCO1.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 3,
+      "dst_name": "VCO2.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 5,
+      "src_name": "NOISE.OUT",
+      "dst": 1,
+      "dst_name": "VCO1.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 5,
+      "src_name": "NOISE.OUT",
+      "dst": 3,
+      "dst_name": "VCO2.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 5,
+      "src_name": "NOISE.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 5,
+      "src_name": "NOISE.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 1,
+      "dst_name": "VCO1.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 3,
+      "dst_name": "VCO2.LIN.FM",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 0,
+      "signal_type_name": "AUDIO",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "AUDIO_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_GLOBAL_LFO_RATE"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 0,
+      "src_name": "VCO1.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 1,
+      "src_name": "VCO2.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 2,
+      "src_name": "VCO3.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 6,
+      "src_name": "VCF.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 8,
+      "src_name": "EXT1",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 0,
+      "dst_name": "VCO1.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 2,
+      "dst_name": "VCO2.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 4,
+      "dst_name": "VCO3.1V/OCT",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 8,
+      "dst_name": "VCO1.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 9,
+      "dst_name": "VCO2.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 10,
+      "dst_name": "VCO3.PWM",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 9,
+      "src_name": "EXT2",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 1,
+      "signal_type_name": "CV",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "CV_MODULATION"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 2,
+      "signal_type_name": "GATE",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "GATE_CONTROL"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 3,
+      "src_name": "LFO.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 4,
+      "src_name": "EG1.OUT",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 5,
+      "dst_name": "VCF.CUTOFF",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 6,
+      "dst_name": "VCA.GAIN",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    },
+    {
+      "src": 7,
+      "src_name": "TRIG1",
+      "dst": 7,
+      "dst_name": "LFO.RATE",
+      "signal_type": 3,
+      "signal_type_name": "TRIGGER",
+      "expected": "LEGACY_MOD_CONTROL_ROUTE",
+      "rule": "TRIGGER_CONTROL"
+    }
+  ],
+  "negative_tuples": [
+    {
+      "src": 7,
+      "dst": 5,
+      "signal_type": 0,
+      "expected": "REJECT",
+      "reason": "AUDIO_TRIG1_TO_VCF_CUTOFF"
+    },
+    {
+      "src": 5,
+      "dst": 0,
+      "signal_type": 1,
+      "expected": "REJECT",
+      "reason": "CV_NOISE_TO_VCO1_PITCH"
+    },
+    {
+      "src": 8,
+      "dst": 6,
+      "signal_type": 2,
+      "expected": "REJECT",
+      "reason": "GATE_EXT1_TO_VCA_GAIN"
+    },
+    {
+      "src": 0,
+      "dst": 5,
+      "signal_type": 3,
+      "expected": "REJECT",
+      "reason": "TRIGGER_VCO1_TO_VCF_CUTOFF"
+    },
+    {
+      "src": 10,
+      "dst": 5,
+      "signal_type": 1,
+      "expected": "REJECT",
+      "reason": "INVALID_SOURCE_ID"
+    },
+    {
+      "src": 0,
+      "dst": 11,
+      "signal_type": 1,
+      "expected": "REJECT",
+      "reason": "INVALID_DESTINATION_ID"
+    },
+    {
+      "src": 0,
+      "dst": 5,
+      "signal_type": 4,
+      "expected": "REJECT",
+      "reason": "INVALID_SIGNAL_TYPE"
+    },
+    {
+      "src": 0,
+      "dst": 7,
+      "signal_type": 0,
+      "expected": "REJECT",
+      "reason": "AUDIO_VCO1_TO_LFO_RATE"
+    }
+  ]
+}
