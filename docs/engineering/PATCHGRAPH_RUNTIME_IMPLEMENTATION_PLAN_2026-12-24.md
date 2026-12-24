@@ -135,7 +135,7 @@ The source audit is now represented by a bounded, metadata-only sidecar:
 
 The shared runtime semantics fixture now contains eight source-tap/value cases, including destination accumulator expectations, plus an original-index identity case. Step 16 of `tests/run_all.sh` compiles strict C11 probes and verifies C/JS sidecar parity across the full 443-case compatibility matrix and all eight representative accumulation cases.
 
-Current-head host validation: [run #51530404711](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530404711), commit `98f4c65b25e96fb6772ef6ee198fa982bf213329`, **SUCCESS**. Logged results: 443/443 exhaustive C/JS route classification and metadata checks; 8/8 source-tap/transform cases; 8/8 source-derived numeric expected-value cases; 8/8 C/JS destination accumulator scaling cases; additive multi-route accumulation in stable input order; original cable indices and stable order; 12-cable bound parity.
+Current-head host validation: [run #51530635441](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530635441), commit `d122b7c4afefacdaf278d8a5c7aa622b790a529f`, **SUCCESS**. Logged results: 443/443 exhaustive C/JS route classification and metadata checks; 8/8 source-tap/transform cases; 8/8 source-derived numeric expected-value cases; 8/8 C/JS destination accumulator scaling cases; additive multi-route accumulation in stable input order; original cable indices and stable order; 12-cable bound parity.
 
 The Pages workflow [run #51529908977](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51529908977) completed successfully for build/artifact preparation; deploy was skipped. No deployment occurred.
 
