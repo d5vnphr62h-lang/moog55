@@ -135,6 +135,34 @@ const compile = spawnSync(process.env.CC || 'cc', [
 ], { encoding: 'utf8' });
 assert.strictEqual(compile.status, 0, 'C adapter probe compile failed:\n' + compile.stderr);
 
+const classificationFixture = JSON.parse(fs.readFileSync(
+  path.join(__dirname, 'fixtures', 'legacy_adapter_v1.json'), 'utf8'));
+const classificationCases = [
+  ...classificationFixture.legal_tuples.map(x => ({ ...x, active: true })),
+  ...classificationFixture.negative_tuples.map(x => ({ ...x, active: false }))
+];
+let classificationActive = 0, classificationRejected = 0;
+for (let offset = 0; offset < classificationCases.length; offset += M.MAX_CABLES) {
+  const batch = classificationCases.slice(offset, offset + M.MAX_CABLES).map(x => ({
+    src: x.src, dst: x.dst, type: x.signal_type, amount: 0.25, enabled: true
+  }));
+  const cPlan = runC(exe, batch);
+  const jsPlan = A.buildLegacyRoutePlan(batch);
+  assert.deepStrictEqual(cPlan, jsPlan, 'exhaustive legacy route C/JS metadata parity at ' + offset);
+  batch.forEach((c, i) => {
+    const expectedActive = classificationCases[offset + i].active;
+    assert.strictEqual(jsPlan.records[i].status, expectedActive ? 'ACTIVE' : 'INCOMPATIBLE',
+      'legacy route classification at case ' + (offset + i));
+    if (expectedActive) {
+      assert.notStrictEqual(jsPlan.records[i].source_tap, 'NONE', 'legal route has a source tap');
+      assert.notStrictEqual(jsPlan.records[i].destination_transform, 'NONE', 'legal route has a destination transform');
+      classificationActive++;
+    } else classificationRejected++;
+  });
+}
+assert.strictEqual(classificationActive, 111);
+assert.strictEqual(classificationRejected, 332);
+
 for (const c of fixture.cases) {
   const cable = numericCable(c.cable);
   const jsPlan = A.buildLegacyRoutePlan([cable]);
@@ -168,6 +196,7 @@ assert.strictEqual(overLimitJs.record_count, M.MAX_CABLES, 'twelve-cable input b
 assert.strictEqual(overLimitJs.active_count, M.MAX_CABLES);
 
 fs.rmSync(temp, { recursive: true, force: true });
+console.log('legacy runtime adapter: 443/443 exhaustive C/JS route classification and metadata checks passed');
 console.log('legacy runtime adapter: 8/8 source-tap and destination-transform C/JS metadata cases passed');
 console.log('legacy runtime adapter: 8/8 source-derived numeric expected-value cases passed');
 console.log('legacy runtime adapter: original indices and stable order preserved across disabled/incompatible records');
