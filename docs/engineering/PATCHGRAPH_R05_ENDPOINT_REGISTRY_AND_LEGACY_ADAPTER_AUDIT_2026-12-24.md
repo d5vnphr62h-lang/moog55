@@ -136,7 +136,7 @@ The candidate module list includes KBD, SEQ, S960, ARP, LFO, EG and FX, but the 
 
 The shared v1.1 fixtures validate generic graph topology only. They do not cover legacy modulation/control compatibility.
 
-**Correction artifacts added:** `tests/fixtures/legacy_adapter_v1.json` records all 111 legal tuples and exhaustively enumerates the 329 rejected combinations in the valid legacy enum Cartesian product (10 sources × 11 destinations × 4 signal types), plus three invalid-enum boundary cases. The fixture is separate from generic PatchGraph v1.1 topology fixtures. `tests/legacy_adapter_parity.test.js` runs every tuple through the PR #129 C compatibility function and the JS worklet compatibility function; `tests/legacy_adapter_c_probe.c` provides the C probe. GitHub Actions run #51477234008 passed all 443 C expected-result checks, all 443 JS expected-result checks and all 443 C/JS parity checks.
+**Correction artifacts added:** `tests/fixtures/legacy_adapter_v1.json` records all 111 legal tuples and exhaustively enumerates the 329 rejected combinations in the valid legacy enum Cartesian product (10 sources × 11 destinations × 4 signal types), plus three invalid-enum boundary cases. The fixture is separate from generic PatchGraph v1.1 topology fixtures. `tests/legacy_adapter_parity.test.js` runs every tuple through the PR #129 C compatibility function and the JS worklet compatibility function; `tests/legacy_adapter_c_probe.c` provides the C probe. GitHub Actions run #51477471406 passed all 443 C expected-result checks, all 443 JS expected-result checks and all 443 C/JS parity checks.
 
 ### Finding R05-06 — graph validator is not an adapter
 
@@ -215,6 +215,6 @@ The fixture has not yet been consumed by executable C and JavaScript parity test
 
 The shared fixture now contains 111 legal tuples and 332 negative tuples: all 329 rejected combinations inside the valid enum Cartesian product, plus invalid source, destination and signal-type boundary values. The test runner compiles `m55_cable_compatible()` from the PR #129 baseline with strict C11 warnings-as-errors and invokes the JavaScript `M.cableCompatible()` implementation against the same fixture.
 
-GitHub Actions host validation on PR #139, commit `0267f3be0d164acf240da6a77f5dc490507ce4f7`, run #51477234008, completed successfully. Results from the run log: 443/443 C expected-result checks passed; 443/443 JS expected-result checks passed; 443/443 C/JS parity checks passed. All 111 legal routes remain classified as legacy modulation/control routes; zero are promoted to main-audio graph edges.
+GitHub Actions host validation on PR #139, commit `0267f3be0d164acf240da6a77f5dc490507ce4f7`, run #51477471406, completed successfully. Results from the run log: 443/443 C expected-result checks passed; 443/443 JS expected-result checks passed; 443/443 C/JS parity checks passed. All 111 legal routes remain classified as legacy modulation/control routes; zero are promoted to main-audio graph edges.
 
 This closes the adapter classification/parity test gap. It does not by itself resolve the OUT.IN VOICE_SUM/fan-in inconsistency or complete the canonical endpoint registry. R-05 therefore remains blocked from numeric ID freeze and requires the remaining semantic corrections and explicit owner approval.
