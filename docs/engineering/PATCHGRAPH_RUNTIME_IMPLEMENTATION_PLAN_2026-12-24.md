@@ -83,3 +83,10 @@ Host validation is not FM-1 target validation. A target package build is not phy
 ## 6.1 Legacy adapter classification test result
 
 The C probe and JS test runner consume the same `tests/fixtures/legacy_adapter_v1.json`. The fixture covers 111 legal routes, 329 invalid combinations within the valid enum Cartesian product and three invalid enum boundary cases. Host CI run #51477471406 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. This is classification parity only; runtime adapter translation/scaling and PatchGraph endpoint registry approval remain separate gates.
+
+
+## OUT.IN semantic validation update (2026-12-24)
+
+OUT.IN semantics are source-validated and now explicit: a single GLOBAL AUDIO graph input, `maxFanIn=1`, `allowSumming=false`, with `VOICE_SUM` defined as the existing C/JS power-normalized reduction across active voice instances (sum post-VCA voice samples divided by square root of active voice count; zero when none; master gain and clamp applied afterward). Release-tail voices count as active.
+
+The generic v1.1 fixture's `allowSumming=true`, `maxFanIn=8` represents graph-level multi-edge summing and is not a valid production OUT.IN definition. The new `tests/patchgraph_out_semantics_contract.test.js` validates the one-edge/two-edge graph fan-in behavior and C/JS source expression parity. This is contract validation only; it does not implement a graph renderer. R-05 remains blocked pending the complete canonical registry and explicit owner approval.
