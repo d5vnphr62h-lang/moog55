@@ -1,7 +1,7 @@
 # PatchGraph production runtime implementation
 
 **Date:** 2026-12-24  
-**Status:** R-05 source audit completed; registry corrections and C/JS adapter fixture remain blocking; numeric ID freeze withheld  
+**Status:** R-05 source audit completed; exhaustive legacy adapter fixture and C/JS classification parity pass; registry semantics remain blocking; numeric ID freeze withheld  
 **Base:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`
 
@@ -50,9 +50,9 @@ R-05 audit: [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-2
 - R-02: retain the existing 984 `sum / 3` factor for the first parity baseline.
 - R-03: preserve existing CV/GATE/TRIGGER and FM/PWM/cutoff/gain modulation semantics; keep them distinct from main-audio bus edges. PR #129 C source includes PWM destinations and handling; an older PR #134 note to the contrary is stale for this baseline.
 - R-04: exclude FX from the first executable graph.
-- R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry and legacy adapter matrix still require review and explicit owner approval.
+- R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry still requires correction and explicit owner approval; the legacy compatibility matrix now has executable shared-fixture coverage.
 
-**Remaining Gate R work:** correct the OUT.IN VOICE_SUM/fan-in definition; distinguish first-slice graph modules from broader UI modules; add a shared fixture for all 111 legal legacy tuples and negative cases; verify C/JS classification parity against the PR #129 compatibility behavior; then re-review and present R-05 for owner approval. Numeric IDs remain unassigned.
+**Remaining Gate R work:** correct the OUT.IN VOICE_SUM/fan-in definition; distinguish first-slice graph modules from broader UI modules; then re-review the complete registry and present R-05 for explicit owner approval. The shared fixture now covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. GitHub Actions run #51477234008 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. Numeric IDs remain unassigned.
 
 **Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Until then, Gate R is not signed off and no implementation phase starts.
 
@@ -78,3 +78,8 @@ Every reported result must identify:
 - any skipped or non-gating checks.
 
 Host validation is not FM-1 target validation. A target package build is not physical hardware validation.
+
+
+## 6.1 Legacy adapter classification test result
+
+The C probe and JS test runner consume the same `tests/fixtures/legacy_adapter_v1.json`. The fixture covers 111 legal routes, 329 invalid combinations within the valid enum Cartesian product and three invalid enum boundary cases. Host CI run #51477234008 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. This is classification parity only; runtime adapter translation/scaling and PatchGraph endpoint registry approval remain separate gates.
