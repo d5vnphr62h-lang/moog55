@@ -240,6 +240,8 @@
     "destination_scaling_must_be_preserved": true,
     "accepted_route_order_must_be_stable": true,
     "original_cable_index_must_be_preserved_by_future_adapter": true,
-    "no_renderer_implementation_authorized": true
+    "no_renderer_implementation_authorized": true,
+    "max_input_cables": 12,
+    "cable_index_range": "0..11"
   }
 }
