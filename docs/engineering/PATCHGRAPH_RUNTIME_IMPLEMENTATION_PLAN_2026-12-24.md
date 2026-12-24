@@ -90,3 +90,12 @@ The C probe and JS test runner consume the same `tests/fixtures/legacy_adapter_v
 OUT.IN semantics are source-validated and now explicit: a single GLOBAL AUDIO graph input, `maxFanIn=1`, `allowSumming=false`, with `VOICE_SUM` defined as the existing C/JS power-normalized reduction across active voice instances (sum post-VCA voice samples divided by square root of active voice count; zero when none; master gain and clamp applied afterward). Release-tail voices count as active.
 
 The generic v1.1 fixture's `allowSumming=true`, `maxFanIn=8` represents graph-level multi-edge summing and is not a valid production OUT.IN definition. The new `tests/patchgraph_out_semantics_contract.test.js` validates the one-edge/two-edge graph fan-in behavior and C/JS source expression parity. This is contract validation only; it does not implement a graph renderer. R-05 remains blocked pending the complete canonical registry and explicit owner approval.
+
+
+## MIX / NOISE and inventory update (2026-12-24)
+
+MIX semantics are now specified: MIX.IN1–IN4 each accept one graph edge maximum, no graph-level summing on an individual input, and the 984 sums across distinct channels with the existing divide-by-three normalization. C/JS source confirms one noise sample per output frame is reused across voice instances. NOISE.OUT GLOBAL → MIX.IN4 PER_VOICE is therefore a broadcast edge. The future validator must explicitly validate this scope direction; current generic validator support is not established by this Gate R source audit.
+
+The first executable audio slice is VCO1–3, NOISE, MIX, VCF, VCA and OUT. KBD, SEQ, S960, ARP, LFO, EG and FX are outside that first graph slice; FX remains excluded. See [MIX/NOISE semantic validation](PATCHGRAPH_MIX_NOISE_SCOPE_AND_FIRST_SLICE_VALIDATION_2026-12-24.md).
+
+Host test step 15 now checks source-level C/JS mixer and shared-noise semantics plus the first-slice inventory. This remains contract validation, not a renderer test. R-05 remains blocked until the canonical registry is consolidated and the GLOBAL → PER_VOICE validator rule is explicitly checked.
