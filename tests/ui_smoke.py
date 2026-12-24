@@ -77,6 +77,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('btn-cabinet').click()")
     pg.wait_for_timeout(200)
     res['cabinet_visible'] = pg.evaluate("!document.getElementById('cabinet-panel').hidden")
+    res['cabinet_hides_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'none'")
     res['cabinet_physical_modules'] = pg.locator('#cabinet-grid .cabinet-module').count()
     res['cabinet_software_modules'] = pg.locator('#cabinet-software .cabinet-software-module').count()
     pg.screenshot(path=out / '24-cabinet.png')
@@ -87,7 +88,8 @@ with sync_playwright() as p:
     pg.locator('[data-remove="0"]').click()
     res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
     pg.locator('#cabinet-close').click()
-    if not res['cabinet_visible'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route']:
+    res['cabinet_restores_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'block'")
+    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route']:
         raise RuntimeError('System 55 cabinet browser interaction contract failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('cabinet_')}))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
