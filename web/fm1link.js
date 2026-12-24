@@ -48,9 +48,22 @@ const FM1LINK = (() => {
   if (typeof L.cfg.outputId !== 'string') L.cfg.outputId = '';
   if (!Array.isArray(L.cfg.learned)) L.cfg.learned = [];
   L.cfg.learned = L.cfg.learned.filter(m => m && ['cc', 'note'].includes(m.src) && Number.isInteger(m.ch) && m.ch >= 1 && m.ch <= 16 && Number.isInteger(m.num) && m.num >= 0 && m.num <= 127 && canonicalTarget(m.name) && (m.mode == null || ['abs', 'rel', 'rel64'].includes(m.mode))).map(m => Object.assign({}, m, { name: canonicalTarget(m.name) }));
+  function validChannelMessage(d) {
+    const bytesLike = Array.isArray(d) || (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(d));
+    if (!bytesLike || !Number.isInteger(d.length) || !Number.isInteger(d[0]) || d[0] < 0x80 || d[0] > 0xef) return false;
+    const cmd = d[0] & 0xf0;
+    const expected = cmd === 0xc0 || cmd === 0xd0 ? 2 : 3;
+    if (d.length !== expected) return false;
+    for (let i = 1; i < d.length; i++) {
+      if (!Number.isInteger(d[i]) || d[i] < 0 || d[i] > 0x7f) return false;
+    }
+    return true;
+  }
   function matchLearned(cfg, cmd, ch, num) {
     const l = cfg && cfg.learned; if (!l || !l.length) return null;
     const src = cmd === 0xb0 ? 'cc' : (cmd === 0x90 || cmd === 0x80) ? 'note' : null; if (!src) return null;
+    /* RemoteFM1's 27-key musical keyboard is never a learned button. */
+    if (cfg.profile === 'remotefm1' && src === 'note' && ch === 16 && num >= 53 && num <= 79) return null;
     return l.find(m => m.src === src && m.ch === ch && m.num === num) || null;
   }
   function applyLearned(m, cmd, b, state) {
@@ -63,13 +76,16 @@ const FM1LINK = (() => {
   }
   /* what to store for the next incoming message while learning `target`; null = not learnable (e.g. note off, system, clock) */
   function learnFrom(d, target) {
-    const bytesLike = Array.isArray(d) || (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(d));
-    if (!target || !bytesLike || d.length < 3 || !Number.isInteger(d[0]) || !Number.isInteger(d[1]) || !Number.isInteger(d[2]) || d[1] < 0 || d[1] > 127 || d[2] < 0 || d[2] > 127) return null;
+    if (!target || !validChannelMessage(d) || d.length !== 3) return null;
     const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1;
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
     if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile === 'remotefm1' ? L.cfg.mode : L.cfg.learnMode };
-    if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
+    if (isBtn && cmd === 0x90 && d[2] > 0) {
+      /* Do not let MIDI Learn turn a RemoteFM1 piano key into a panel button. */
+      if (L.cfg.profile === 'remotefm1' && ch === 16 && d[1] >= 53 && d[1] <= 79) return null;
+      return { src: 'note', ch, num: d[1], name: target };
+    }
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
   }
@@ -82,6 +98,7 @@ const FM1LINK = (() => {
   /* pure decoder: bytes -> event | null (testable in Node) */
   function decode(d, cfg, state) {
     cfg = cfg || L.cfg; state = state || L.last;
+    if (!validChannelMessage(d)) return { type: 'unknown', why: 'malformed MIDI message' };
     const st = d[0], cmd = st & 0xf0, ch = (st & 15) + 1, a = d[1], b = d[2];
     const lm = matchLearned(cfg, cmd, ch, a); if (lm) return applyLearned(lm, cmd, b, state);
     const remote = cfg.profile === 'remotefm1';
