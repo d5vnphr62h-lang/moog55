@@ -1,7 +1,7 @@
 # PatchGraph production runtime implementation
 
 **Date:** 2026-12-24  
-**Status:** R-05 semantic source audit and legacy runtime-translation audit completed; host validation green on current head; registry owner approval and runtime adapter implementation remain open; numeric ID freeze withheld  
+**Status:** R-05 semantic and legacy runtime source audits complete; bounded C/JS legacy sidecar metadata and destination accumulation implemented and host-tested; registry owner approval and source-tap/renderer integration remain open; numeric ID freeze withheld  
 **Base:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`
 
@@ -122,3 +122,21 @@ A key finding is that the current C and JS sanitizers preserve accepted cable or
 The current render loops also use different source sampling for different destinations: voice-0 pre-update taps for LFO.RATE; per-voice previous-sample taps for VCO/VCF; current per-voice envelope values for normal destinations; and one current-frame global NOISE value broadcast to voices. An adapter must preserve these distinctions and the existing destination scale factors. GATE/TRIGGER cable types are not executed as discrete events: after compatibility filtering they follow the same numeric source-times-amount accumulation path as other accepted types.
 
 **Disposition:** source audit complete; no runtime translation or renderer code changed. The 443-case fixture remains classification parity only. Next implementation-safe step is to specify a bounded sidecar legacy-route record and source-derived expected-value fixtures, preserving original cable indices without changing the existing render callback or promoting legacy routes to main-audio graph edges.
+
+
+## Bounded legacy sidecar and destination accumulation (2026-12-24)
+
+The source audit is now represented by a bounded, metadata-only sidecar:
+- C API: `engine-c/m55_legacy_adapter.h/.c`
+- JS host parity implementation: `web/m55-legacy-adapter.js`
+- Route plan retains original cable index, legacy src/dst/type, enabled state, Float32-sanitized amount, disposition, source tap, source/evaluation scope and destination transform.
+- Input capacity matches the source constant `M55_MAX_CABLES = 12`; records retain stable order.
+- A separate pure accumulation helper applies the legacy per-route scaling to a caller-supplied source sample. It does not resolve source taps, render audio, apply final destination clamps, modify the engine or run inside the audio callback.
+
+The shared runtime semantics fixture now contains eight source-tap/value cases, including destination accumulator expectations, plus an original-index identity case. Step 16 of `tests/run_all.sh` compiles strict C11 probes and verifies C/JS sidecar parity across the full 443-case compatibility matrix and all eight representative accumulation cases.
+
+Current-head host validation: [run #51529908987](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51529908987), commit `e727912497cba95f47cb3c35fd55493c3db4ccaf`, **SUCCESS**. Logged results: 443/443 exhaustive C/JS route classification and metadata checks; 8/8 source-tap/transform cases; 8/8 source-derived numeric expected-value cases; 8/8 C/JS destination accumulator scaling cases; original cable indices and stable order; 12-cable bound parity.
+
+The Pages workflow [run #51529908977](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51529908977) completed successfully for build/artifact preparation; deploy was skipped. No deployment occurred.
+
+**Remaining distinction:** source-tap selection is metadata only; the helper does not fetch live samples from the engine. The legacy sidecar is not integrated into the renderer. It therefore validates route planning and per-route contribution scaling, not end-to-end rendering or audio trace parity. R-05 remains blocked pending owner approval of the semantic registry and later integration gates. No numeric IDs are assigned.
