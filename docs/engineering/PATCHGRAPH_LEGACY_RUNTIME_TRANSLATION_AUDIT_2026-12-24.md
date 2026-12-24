@@ -1,0 +1,138 @@
+# PatchGraph legacy runtime translation audit
+
+**Date:** 2026-12-24  
+**Status:** Source audit / design input only; no runtime adapter implementation  
+**Repository:** `d5vnphr62h-lang/moog55`  
+**Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`  
+**Baseline:** PR #129 integration source carried by this branch
+
+## 1. Purpose and boundary
+
+This document records what an eventual legacy modulation/control adapter must preserve when translating the existing patch cable records into a separately represented PatchGraph legacy-route namespace.
+
+This is not a request to promote legacy cables into main-audio graph edges. The 111 legal legacy tuples remain legacy modulation/control routes. No renderer, AudioWorklet, firmware, factory preset, licence, numeric module ID or numeric port ID is implemented or changed by this audit.
+
+The audit is based on the C implementation in `engine-c/m55_dsp.c`, the C types in `engine-c/m55_dsp.h`, the JS implementation in `web/m55-worklet.js`, and the 984/902 modules called by the existing render path.
+
+## 2. Source compatibility matrix
+
+The compatibility function is a classifier. It does not itself translate, scale or execute a route.
+
+| Signal type | Source set | Destination set | Legal count |
+|---|---|---|---:|
+| AUDIO | VCO1.OUT, VCO2.OUT, VCO3.OUT, NOISE.OUT, VCF.OUT | VCO1.LIN.FM, VCO2.LIN.FM, VCF.CUTOFF, VCA.GAIN | 20 |
+| CV → LFO.RATE | LFO.OUT, EG1.OUT, VCF.OUT, TRIG1, EXT1, EXT2, VCO1.OUT, VCO2.OUT, VCO3.OUT | LFO.RATE | 9 |
+| CV → other destinations | LFO.OUT, EG1.OUT, VCO1.OUT, VCO2.OUT, VCO3.OUT, VCF.OUT, EXT1, EXT2 | VCO1/2/3.1V/OCT, VCO1/2/3.PWM, VCF.CUTOFF, VCA.GAIN | 64 |
+| GATE | LFO.OUT, EG1.OUT, TRIG1 | VCF.CUTOFF, VCA.GAIN, LFO.RATE | 9 |
+| TRIGGER | LFO.OUT, EG1.OUT, TRIG1 | VCF.CUTOFF, VCA.GAIN, LFO.RATE | 9 |
+| **Total** | | | **111** |
+
+The 329 rejected combinations inside the valid enum Cartesian product and the three invalid-enum boundary cases remain covered by the shared 443-case fixture.
+
+## 3. Runtime source taps and sampling scope
+
+The existing runtime does not use a single universal source tap. Sampling depends on the destination path.
+
+| Legacy source | Runtime value | Effective scope / timing |
+|---|---|---|
+| VCO1/2/3.OUT | Previous oscillator sample for the current voice | PER_VOICE; one-sample delayed tap, read before the current oscillator update |
+| LFO.OUT | Current LFO sample for the current output frame | GLOBAL; broadcast into each active voice's modulation calculation |
+| EG1.OUT → per-voice destination | Current voice envelope value returned by `envelope_step()` | PER_VOICE; current frame, after envelope update |
+| EG1.OUT → LFO.RATE | Voice 0 `env_level` read before the per-voice envelope update | GLOBAL legacy tap; pre-update voice-0 value |
+| NOISE.OUT | One `noise_sample()` / `this.noise()` value generated before the voice loop | GLOBAL; same frame sample reused by every active voice |
+| VCF.OUT → per-voice destination | Previous VCF output stored on the current voice | PER_VOICE; one-sample delayed tap |
+| VCF.OUT → LFO.RATE | Voice 0 previous VCF output | GLOBAL legacy tap |
+| TRIG1 → per-voice destination | Current voice trigger countdown state, converted to 0 or 1 before decrement | PER_VOICE; short trigger pulse |
+| TRIG1 → LFO.RATE | Voice 0 trigger countdown state before the voice loop | GLOBAL legacy tap |
+| EXT1 / EXT2 | Engine-wide external value | GLOBAL; same value available to all voices |
+
+The distinction between the per-voice EG tap and the LFO.RATE EG tap is material: the latter is sampled before the current frame's per-voice envelope update. Similarly, the LFO.RATE route uses voice 0 for voice-derived sources; it is not a sum or average across voices.
+
+The one-frame delayed VCO and VCF taps are part of the existing behavior. An adapter must not silently replace them with same-frame graph outputs.
+
+## 4. Destination accumulation and scaling
+
+The runtime accumulates cable contributions additively. The source value is multiplied by the sanitized cable amount before destination-specific scaling.
+
+| Destination | Accumulator / scaling | Final use |
+|---|---|---|
+| VCO1/2/3.1V/OCT | `cv[i] += source * amount` | Added as octave CV in the exponent of the note-to-frequency conversion; total CV is clamped to ±8 octaves by the frequency helper |
+| VCO1/2.LIN.FM | `fm[i] += value * fmIndex[i] * 240 Hz` | Added to oscillator frequency, then frequency-clamped |
+| VCO1/2/3.PWM | `pwm[i] += value * 0.45` | Added to base pulse width, then pulse-width-clamped to 0.05–0.95 |
+| VCF.CUTOFF | `cutoffMod += value * 4 octaves` | Sum clamped to ±8 octaves; cutoff is multiplied by `2^cutoffMod`, then clamped to 20–18,000 Hz |
+| VCA.GAIN | `gainMod += value` | Added to `baseGain * envelope * velocity`; gain clamped to 0–1.5 and squared when exponential mode is enabled |
+| LFO.RATE | `lfoMod += source * amount * 4 Hz` | Added to base LFO rate and clamped to 0.05–40 Hz |
+
+Constants and source evidence:
+- `M55_LIN_FM_MAX_HZ = 240.0f` in `engine-c/m55_dsp.h`.
+- `M55_VCF_MOD_OCTAVES = 4.0f` in `engine-c/m55_dsp.h`.
+- VCA gain law is implemented in `engine-c/modules/m55_902.c` and mirrored by JS `vca902()`.
+- PWM's 0.45 multiplier and destination accumulators are in the C and JS render loops.
+
+## 5. Signal-type caveat: GATE and TRIGGER are not discrete destinations
+
+The compatibility function accepts GATE and TRIGGER only for LFO.OUT, EG1.OUT or TRIG1 sources routed to VCF.CUTOFF, VCA.GAIN or LFO.RATE.
+
+After compatibility filtering, the render loop does not branch on signal type. AUDIO, CV, GATE and TRIGGER contributions all follow the same numeric `source * amount` path and the same destination accumulator/scaling. For TRIG1, the source itself is represented as a 0/1 pulse; for EG1 and LFO, the source remains a continuous float even when the cable's declared type is GATE or TRIGGER.
+
+Therefore:
+- Do not infer edge-triggered envelope retrigger, gate ownership, note-gate semantics or discrete event routing from the legacy GATE/TRIGGER enum.
+- Preserve the declared signal type as legacy metadata for compatibility and round-trip fidelity.
+- Preserve the actual numeric legacy behavior unless a later, separately approved semantic migration explicitly changes it.
+
+## 6. Sanitization, ordering and cable identity
+
+C and JS both:
+1. Limit the input cable array to the first `M55_MAX_CABLES` / `MAX_CABLES` records (six).
+2. Discard null/disabled records and records rejected by the compatibility function.
+3. Clamp amount to the finite range [-1, 1], using zero for non-finite values.
+4. Keep accepted records in their original relative order.
+
+However, both implementations compact accepted records into a new cable array. Neither `m55_cable_t` nor the sanitized JS cable object stores the original array index. The current render loops therefore see the compacted index, not the source patch's original cable index.
+
+This means original cable identity is **not preserved by the current runtime representation**. The fixture's `original_cable_index` invariant is a forward requirement for any future adapter/diagnostic representation, not evidence that the current C/JS runtime already preserves it.
+
+Required adapter behavior:
+- Capture the original source-array index before filtering/compaction.
+- Retain the original source, destination, declared signal type, enabled state and sanitized amount.
+- Preserve the stable order of accepted routes.
+- Do not use the compacted runtime index as a substitute for original cable identity.
+- Do not change the existing six-record input bound or legacy sanitizer behavior as part of this adapter-only work.
+
+## 7. Translation boundary and implementation contract
+
+The adapter should be a sidecar translation layer with two distinct outcomes:
+
+1. **Legacy route record:** a legal legacy tuple retains its original legacy source/destination/type/amount identity, source tap contract, sampling scope, destination scaling and original cable index. It remains in the legacy modulation/control namespace.
+2. **Rejected record:** disabled, invalid or incompatible records remain rejected under the existing sanitizer/compatibility rules; they must not be reinterpreted as main-audio graph edges.
+
+No legal legacy tuple in the 111-case matrix is promoted to the first-slice main-audio graph. In particular:
+- VCO/NOISE/VCF AUDIO cables to FM, cutoff or gain remain audio-rate modulation routes, not MIX/VCF/VCA bus connections.
+- NOISE.OUT → VCF.CUTOFF or VCA.GAIN as legacy AUDIO modulation is distinct from the new main-audio NOISE.OUT → MIX.IN4 broadcast.
+- The legacy route's source sampling delay and scaling must not be replaced by the new graph endpoint's audio-bus semantics.
+
+## 8. C/JS parity risks to test before implementation
+
+The current 443-case test proves compatibility classification parity, not runtime translation parity. A future adapter test should independently cover:
+
+- Stable preservation of original cable indices when disabled or incompatible records precede legal records.
+- Stable accumulation order when multiple routes target one destination.
+- Per-voice versus global source selection.
+- Voice-0-only legacy tap for LFO.RATE.
+- Pre-update EG sampling for LFO.RATE versus post-`envelope_step()` EG sampling for per-voice destinations.
+- Previous-frame VCO and VCF taps.
+- Shared per-frame NOISE sample across all active voices.
+- Amount sanitization for NaN, infinities and out-of-range values.
+- Each destination's scaling and final clamp.
+- GATE/TRIGGER declared types following the same numeric accumulator path as other accepted types.
+- First-six cable bound and enabled/compatible filtering.
+
+The runtime adapter should not be declared complete from classification parity alone. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
+
+## 9. Disposition
+
+**Source audit: COMPLETE. Runtime translation: NOT IMPLEMENTED.**
+
+This audit closes the source-discovery gap for legacy runtime taps, scaling, accumulation, cable filtering and identity limitations. It does not authorize or implement a graph renderer, validator integration, AudioWorklet changes, firmware work or numeric ID freeze.
+
+R-05 remains blocked by registry owner approval and later implementation/test gates. The next safe engineering increment is a pure, allocation-bounded adapter record/translation design plus source-derived expected-value fixtures. It must remain separate from the audio callback and must not alter existing render behavior.
