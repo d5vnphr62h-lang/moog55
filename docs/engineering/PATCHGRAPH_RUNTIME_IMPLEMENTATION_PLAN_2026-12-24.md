@@ -1,7 +1,7 @@
 # PatchGraph production runtime implementation
 
 **Date:** 2026-12-24  
-**Status:** implementation branch initialized; Gate R is the active phase  
+**Status:** Gate R source audit completed; R-05 numeric ID freeze withheld pending canonical registry and owner approval  
 **Base:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`
 
@@ -31,27 +31,29 @@ The graph validator/planner from PR #134 is not assumed to be present in this ba
 - Do not modify the 13 protected factory preset JSON files or their reference hashes.
 - Do not modify the I Feel Love / Chariots of Fire candidate preset work in this branch.
 - Do not change the legacy DSP reference under `dsp-c/`.
-- Preserve all current C/JS modulation behavior, including the PWM cable parity from the PR #129 baseline.
+- Preserve all current C/JS modulation behavior, including the PWM cable parity present in the PR #129 baseline.
 - FX remains outside the first executable graph.
 - Audio callback remains allocation-free, bounded and free of graph compilation/validation.
 - New published module/port IDs must be append-only and reviewed before they are frozen.
-- No C production renderer or JavaScript AudioWorklet renderer implementation in Gate R.
+- No C production renderer or JavaScript AudioWorklet renderer implementation in Gate R or before separate owner authorization.
 
-## 4. Implementation sequence
+## 4. Gate sequence
 
-### Gate R — runtime contract and architecture sign-off (active)
+### Gate R — runtime contract and architecture review
 
-Gate R must be completed before implementation work is considered.
+**Source audit completed:** R-01 through R-04 confirmed against PR #129 source; R-05 reviewed and numeric ID freeze explicitly withheld.
 
-1. Reconcile owner-approved decisions R-01 through R-04 with the current PR #129 integration code and the PR #134 design contract. Record exact semantics and any deviations; do not assume the design branch is already integrated.
-2. Complete R-05: review the typed endpoint registry, module IDs, port IDs, signal types, direction, scope, fan-in, aggregation and compatibility rules before freezing any numeric IDs.
-3. Define the boundary between the new PatchGraph main-audio graph and existing legacy modulation/control routes. Preserve the existing CV/GATE/TRIGGER and FM/PWM behavior; do not reinterpret legacy modulation routes as main-audio edges.
-4. Specify legacy adapter mapping using the complete tuple (legacy source enum, legacy destination enum, signal type). Raw source and destination enum values must never be treated as globally unique graph port IDs.
-5. Specify validation-before-sanitization, immutable compiled-plan ownership, control-thread activation, bounded SPSC publication and failure semantics as contracts. No implementation of the renderer is part of this gate.
-6. Review endpoint and runtime documents against actual PR #129 code and record unresolved questions explicitly.
-7. Produce a concise Gate R decision record and request owner sign-off before moving to implementation.
+Decision record: [PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md](PATCHGRAPH_GATE_R_DECISION_RECORD_2026-12-24.md).
 
-**Gate R exit criteria:** R-01–R-05 are documented with code-backed evidence; endpoint and adapter semantics are unambiguous; legacy routing boundaries are explicit; ownership/activation contracts are internally consistent; unresolved decisions are listed; owner sign-off is recorded.
+- R-01: `mix[]` and `noiseMix` are attenuators on explicitly connected mixer inputs only; they do not create cables. This is the approved target contract, not current renderer behavior.
+- R-02: retain the existing 984 `sum / 3` factor for the first parity baseline.
+- R-03: preserve existing CV/GATE/TRIGGER and FM/PWM/cutoff/gain modulation semantics; keep them distinct from main-audio bus edges. PR #129 C source includes PWM destinations and handling; an older PR #134 note to the contrary is stale for this baseline.
+- R-04: exclude FX from the first executable graph.
+- R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry and legacy adapter matrix still require review and explicit owner approval.
+
+**Remaining Gate R work:** prepare the canonical semantic registry and full legacy adapter matrix without assigning final numeric IDs. Explicitly resolve typed aliases, direction, signal semantics, scope, fan-in, aggregation, global-to-per-voice broadcast, and the legacy voice-0 LFO.RATE tap. Then present the R-05 approval package.
+
+**Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Until then, Gate R is not signed off and no implementation phase starts.
 
 ### Later phase — validator/planner integration (not started)
 
@@ -59,17 +61,13 @@ Only after Gate R sign-off, prepare a separate reviewable change to reconcile th
 
 ### Later phase — production renderer work (not authorized)
 
-C production renderer and JavaScript AudioWorklet renderer work are explicitly out of scope until the owner separately authorizes that phase. No renderer implementation, rendering behavior change, or UI connection-view rewrite is to be started under Gate R.
+C production renderer and JavaScript AudioWorklet renderer work are explicitly out of scope until the owner separately authorizes that phase. No renderer implementation, rendering behavior change, or UI connection-view rewrite is to be started before that authorization.
 
 ### Later phase — production acceptance and factory compatibility (not started)
 
 Production-entry-point acceptance, C/JS audio trace parity, renderer performance tests and factory preset migration are later work. Factory migration requires separate approval. Do not edit the 13 protected factory files in this branch.
 
-## 5. Immediate next engineering task
-
-Start with Gate R only. Inspect the exact PR #129 source tree and the relevant PR #134 contract/design documents; reconcile R-01 through R-05 and the endpoint/adapter/ownership semantics. Commit a reviewable Gate R decision record and update this plan. Do not import renderer code, edit `m55_engine_render_f32()`, or modify `web/m55-worklet.js`.
-
-## 6. Validation reporting
+## 5. Validation reporting
 
 Every reported result must identify:
 - exact commit SHA;
