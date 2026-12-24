@@ -92,7 +92,7 @@ The proposed module sequence (VCO1, VCO2, VCO3, NOISE, MIX, VCF, EG, LFO, VCA, F
 4. The registry must define stable identities and adapter coverage for every currently legal legacy tuple, not just the first main-audio endpoints.
 5. The proposed numeric module list must be reconciled with the actual model/module inventory and the v1.1 canonical module ordering before any persisted IDs are published.
 
-**R-05 disposition:** do not freeze module IDs or port IDs now. The follow-up audit is recorded in [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md](PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md). It identifies the OUT.IN VOICE_SUM/fan-in inconsistency and the absence of a complete adapter matrix. The source-backed legacy tuple set is classified as legacy-only (111 legal tuples); the actual C/JS adapter fixture and parity tests remain to be implemented. Numeric identities remain blocked.
+**R-05 disposition:** do not freeze module IDs or port IDs now. The follow-up audit is recorded in [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md](PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-24.md). It identifies the OUT.IN VOICE_SUM/fan-in inconsistency and the absence of a complete adapter matrix. The source-backed legacy tuple set is classified as legacy-only (111 legal tuples). The shared fixture now covers those 111 legal tuples, all 329 rejected combinations in the valid enum Cartesian product, and three invalid-enum boundary cases. PR #139 host validation run #51477234008 passed all 443 C expected-result checks, 443 JS expected-result checks and 443 C/JS parity checks. Numeric identities remain blocked by the unresolved endpoint-registry semantics and require explicit owner approval.
 
 ## 6. Activation and ownership contract — confirmed constraints
 
@@ -122,3 +122,8 @@ The next permissible Gate R task is to correct the registry semantics and add a 
 ## 8. Governance
 
 No PR was merged. No main-branch change, firmware flash, deployment, license change, factory preset edit, renderer change or hardware validation was performed for this review.
+
+
+### R-05 adapter parity evidence update (24 Dec 2026)
+
+The shared fixture `tests/fixtures/legacy_adapter_v1.json` is executed by `tests/legacy_adapter_parity.test.js` against both the PR #129 C compatibility function and the JS worklet compatibility function. It contains 111 legal tuples and 332 rejected cases (329 invalid tuples within the valid enum Cartesian product plus three invalid-enum boundary cases). GitHub Actions run #51477234008 passed 443/443 expected-result checks in C, 443/443 in JS, and 443/443 C/JS parity checks. This confirms classification parity only; it does not implement tuple migration, scaling, tap selection, or destination runtime adaptation. R-05 remains blocked on registry semantics and owner approval.
