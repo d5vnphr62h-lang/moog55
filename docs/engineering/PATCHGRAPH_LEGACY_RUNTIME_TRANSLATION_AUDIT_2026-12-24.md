@@ -84,7 +84,7 @@ Therefore:
 ## 6. Sanitization, ordering and cable identity
 
 C and JS both:
-1. Limit the input cable array to the first `M55_MAX_CABLES` / `MAX_CABLES` records (six).
+1. Limit the input cable array to the first `M55_MAX_CABLES` / `MAX_CABLES` records (twelve).
 2. Discard null/disabled records and records rejected by the compatibility function.
 3. Clamp amount to the finite range [-1, 1], using zero for non-finite values.
 4. Keep accepted records in their original relative order.
@@ -98,7 +98,7 @@ Required adapter behavior:
 - Retain the original source, destination, declared signal type, enabled state and sanitized amount.
 - Preserve the stable order of accepted routes.
 - Do not use the compacted runtime index as a substitute for original cable identity.
-- Do not change the existing six-record input bound or legacy sanitizer behavior as part of this adapter-only work.
+- Do not change the existing twelve-record input bound or legacy sanitizer behavior as part of this adapter-only work.
 
 ## 7. Bounded sidecar record contract
 
@@ -108,7 +108,7 @@ Logical record fields (not a public PatchGraph ID schema):
 
 | Field | Contract |
 |---|---|
-| `original_cable_index` | Original index in the input patch array, 0–5 |
+| `original_cable_index` | Original index in the input patch array, 0–11 |
 | `src`, `dst`, `signal_type` | Original legacy enum values, retained exactly |
 | `enabled` | Original enabled flag |
 | `amount_sanitized` | Finite amount clamped to [-1, 1], non-finite fallback zero, matching existing sanitization |
@@ -118,7 +118,7 @@ Logical record fields (not a public PatchGraph ID schema):
 | `destination_transform` | Symbolic transform: CV_OCTAVES, LIN_FM_HZ, PWM_DELTA, VCF_CUTOFF_OCTAVES, VCA_GAIN_ADD or LFO_RATE_HZ |
 | `stable_order` | Accepted routes retain the order of their original cable indices |
 
-The table capacity is bounded by the existing six-cable input limit. Keep rejected/disabled entries as metadata if identity and diagnostics require them, but they must not be evaluated. Only records classified as legal, enabled legacy routes are active. No dynamic allocation, graph compilation or endpoint-ID lookup belongs in the audio callback.
+The table capacity is bounded by the existing twelve-cable input limit. Keep rejected/disabled entries as metadata if identity and diagnostics require them, but they must not be evaluated. Only records classified as legal, enabled legacy routes are active. No dynamic allocation, graph compilation or endpoint-ID lookup belongs in the audio callback.
 
 This record is an adapter/diagnostic representation. It is not a new PatchGraph module/port registry and does not change the legacy render path.
 
@@ -148,7 +148,7 @@ The current 443-case test proves compatibility classification parity, not runtim
 - Amount sanitization for NaN, infinities and out-of-range values.
 - Each destination's scaling and final clamp.
 - GATE/TRIGGER declared types following the same numeric accumulator path as other accepted types.
-- First-six cable bound and enabled/compatible filtering.
+- First-twelve cable bound and enabled/compatible filtering.
 
 The runtime adapter should not be declared complete from classification parity alone. A first source-derived expected-value fixture is now present at [legacy_runtime_semantics_v1.json](../../tests/fixtures/legacy_runtime_semantics_v1.json). It covers LFO.RATE voice-0 pre-update EG sampling and previous-frame LFO feedback, per-voice envelope sampling, previous-oscillator FM, LFO-to-PWM scaling, numeric GATE/TRIGGER behavior, shared per-frame NOISE, external CV scaling and future original-index preservation. It is a design fixture and is not yet consumed by executable tests. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
 
