@@ -94,7 +94,7 @@ The wider product/UI model may still expose those modules. Their absence from th
 
 The 111 legal legacy tuples remain `LEGACY_MOD_CONTROL_ROUTE`; none become first-slice main-audio edges. Preserve source, destination, signal type, amount, enabled flag, original cable-array index, sampling/scope behavior and existing scaling. The main-audio graph must have its own explicit cable representation.
 
-The existing exhaustive fixture validates classification parity only. Runtime tuple translation, legacy scaling/tap selection and destination behavior remain a separate adapter implementation phase.
+The exhaustive fixture validates classification parity. A separate bounded C/JS legacy sidecar now preserves tuple identity and cable order, resolves source-tap/scope/transform metadata, and applies destination accumulation scaling to caller-supplied source samples. Live source-tap retrieval, final destination clamps and renderer integration remain a separate, not-yet-authorized phase.
 
 ## 6. Review checklist before numeric ID freeze
 
@@ -106,7 +106,7 @@ The existing exhaustive fixture validates classification parity only. Runtime tu
 | VCF/VCA chain and single-input semantics | Contract specified; renderer not changed |
 | First-slice module inventory | Specified: 8 modules |
 | Legacy control aliases separate from main audio | 111-tuple classification/parity host test passed |
-| Full C/JS runtime adapter translation | Not implemented |
+| Bounded C/JS sidecar metadata and destination accumulation | Implemented and host-tested; live source-tap retrieval and renderer integration not implemented |
 | Production graph renderer | Not authorized; not implemented |
 | Numeric module/port ID uniqueness and append-only proposal | Not started; must remain unfrozen |
 | Owner approval | Pending |
@@ -116,3 +116,8 @@ The existing exhaustive fixture validates classification parity only. Runtime tu
 This document consolidates the semantic endpoint inventory and closes the identified design ambiguities without assigning numeric IDs. It is a **review candidate**, not owner approval or renderer authorization.
 
 R-05 remains BLOCKED until the complete registry is reviewed, the AUDIO broadcast case is added when validator integration is authorized, and the owner explicitly approves the semantic registry and numeric ID proposal.
+
+
+## 8. Implementation status clarification (2026-12-24)
+
+The bounded legacy sidecar implementation is present in `engine-c/m55_legacy_adapter.h/.c` and `web/m55-legacy-adapter.js`, with C/JS host tests on PR #139. It is an adapter metadata and accumulation helper, not a production graph renderer and not a live source-tap executor. Its status must not be conflated with approval of this endpoint registry. The registry remains a review candidate, numeric IDs remain unassigned, and explicit owner approval is still required.
