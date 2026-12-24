@@ -53,7 +53,11 @@
   function onPanelClick(ev) {
     const jack = ev.target.closest('[data-jack]');
     const remove = ev.target.closest('[data-remove]');
+    const select = ev.target.closest('[data-select-cable]');
+    const adjust = ev.target.closest('[data-adjust-cable]');
     if (remove) { removeCable(Number(remove.dataset.remove)); return; }
+    if (select) { selectCable(Number(select.dataset.selectCable)); return; }
+    if (adjust) { adjustCable(Number(adjust.dataset.adjustCable), Number(adjust.dataset.delta)); return; }
     if (!jack) return;
     const id = jack.dataset.jack, dir = jack.dataset.direction;
     if (dir === 'out') {
@@ -89,6 +93,27 @@
     window.M55APP.S.patch = candidate; window.M55APP.commit();
     pending = null; status = 'Kabel verwijderd: ' + removed.from + ' → ' + removed.to; render();
   }
+  function selectCable(index) {
+    const live = active(); if (!live || !live.cables[index]) return;
+    pending = null;
+    const c = live.cables[index];
+    status = 'Geselecteerde kabel: ' + c.from + ' → ' + c.to + ' · ' + c.type + ' · hoeveelheid ' + Math.round(c.amount * 100) + '%. Gebruik − / + om de hoeveelheid aan te passen.';
+    render();
+    const item = panel.querySelector('[data-cable-index="' + index + '"]');
+    if (item) item.setAttribute('aria-current', 'true');
+  }
+  function adjustCable(index, delta) {
+    const live = active(); if (!live || !live.cables[index] || !Number.isFinite(delta)) return;
+    const candidate = JSON.parse(JSON.stringify(live));
+    const cable = candidate.cables[index];
+    cable.amount = Math.max(-1, Math.min(1, Math.round((cable.amount + delta) * 100) / 100));
+    const errors = Mo.validate(candidate);
+    if (errors.length) { status = 'Hoeveelheid geweigerd: ' + errors.join(' · '); render(); return; }
+    window.M55APP.S.patch = candidate; window.M55APP.commit();
+    pending = null;
+    status = 'Kabelhoeveelheid aangepast: ' + cable.from + ' → ' + cable.to + ' · ' + Math.round(cable.amount * 100) + '%.';
+    render();
+  }
   function renderStatus() { $('#cabinet-status', panel).textContent = status; }
   function render() {
     const patch = active(); if (!patch) return;
@@ -121,7 +146,7 @@
       panel.querySelector('.cabinet-scroll').appendChild(softwarePanel);
     }
     softwarePanel.innerHTML = '<h3>SOFTWARE / FM-1 EXTENSIONS · NOT PART OF THE 1974 CABINET INVENTORY</h3><div class="cabinet-software-grid">'+software+'</div>';
-    const existing = patch.cables.map((c, i) => '<li><span class="wire-chip" style="--wire:'+cableColor(c.type)+'"></span><span>'+esc(c.from)+' → '+esc(c.to)+' <small>'+esc(c.type)+' · '+Math.round(c.amount*100)+'%</small></span><button type="button" data-remove="'+i+'" aria-label="Verwijder kabel '+esc(c.from)+' naar '+esc(c.to)+'">×</button></li>').join('');
+    const existing = patch.cables.map((c, i) => '<li data-cable-index="'+i+'"><span class="wire-chip" style="--wire:'+cableColor(c.type)+'"></span><span>'+esc(c.from)+' → '+esc(c.to)+' <small>'+esc(c.type)+' · '+Math.round(c.amount*100)+'%</small></span><button type="button" data-select-cable="'+i+'" aria-label="Inspecteer kabel '+esc(c.from)+' naar '+esc(c.to)+'">INFO</button><button type="button" data-adjust-cable="'+i+'" data-delta="-0.05" aria-label="Verlaag kabelhoeveelheid">−</button><button type="button" data-adjust-cable="'+i+'" data-delta="0.05" aria-label="Verhoog kabelhoeveelheid">+</button><button type="button" data-remove="'+i+'" aria-label="Verwijder kabel '+esc(c.from)+' naar '+esc(c.to)+'">×</button></li>').join('');
     let list = $('#cabinet-cables', panel);
     if (!list) { list = document.createElement('aside'); list.id='cabinet-cables'; list.className='cabinet-cables'; panel.querySelector('.cabinet-scroll').appendChild(list); }
     list.innerHTML = '<h3>PATCHKABELS · '+patch.cables.length+'</h3><ul>'+(existing || '<li class="empty">Nog geen patchkabels.</li>')+'</ul>';
