@@ -1,0 +1,204 @@
+# PatchGraph R-05 — endpoint registry and legacy adapter validation
+
+**Date:** 2026-12-24  
+**Status:** review findings recorded; R-05 remains BLOCKED / not approved for numeric freeze  
+**Implementation branch:** `feature/patchgraph-runtime-implementation-2026-12-24`  
+**Baseline:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
+**Design reference:** PR #134 branch `claude/design-patchable-audio-path-2026-12-23`
+
+## 1. Executive result
+
+The proposed endpoint inventory is a useful semantic starting point, but it is **not yet a complete or internally consistent R-05 registry**. The design branch contains no complete legacy adapter matrix. The current v1.1 fixtures are generic planner fixtures, not a production Moog endpoint registry and not evidence that the legacy adapter is covered.
+
+**Disposition:**
+- Main-audio endpoint families: conditionally accepted as a semantic inventory, subject to the corrections in section 4.
+- Legacy modulation/control routing: keep in the legacy path; do not map it to the main-audio graph.
+- Legacy adapter matrix: absent; this document supplies the complete source-backed tuple classification required for the next review.
+- Numeric module and port IDs: remain unassigned and unfrozen.
+- R-05: not signed off.
+
+No renderer, AudioWorklet, production adapter, firmware or preset was changed.
+
+## 2. Source baseline and method
+
+Compared the PR #134 endpoint review and v1.1 contract/fixtures with the PR #129 integration source:
+- `engine-c/m55_dsp.h`: legacy enum values and cable structure;
+- `engine-c/m55_dsp.c:m55_cable_compatible()`: exact legal source/destination/signal combinations;
+- `engine-c/m55_dsp.c:m55_engine_render_f32()`: current modulation application and legacy audio chain;
+- `web/model.js`: `SRC_MAP`, `DST_MAP`, `TYPE_MAP`, `toEngine()` and `connections()`;
+- `web/m55-worklet.js`: matching legacy JS source/destination/signal constants and compatibility rules;
+- PR #134 `PATCHGRAPH_CONTRACT_V1_1.md`, `PATCHGRAPH_ENDPOINT_REGISTRY_REVIEW_2026-12-24.md`, `tests/fixtures/patchgraph_v1_1.json`, `engine-c/m55_graph.c`, and `web/m55-graph.js`.
+
+This is a source/contract audit. It is not a claim that the graph validator has been ported to the implementation branch or that a production adapter exists.
+
+## 3. Complete legacy adapter classification
+
+### 3.1 Legacy enum values — preserve unchanged
+
+**Sources**
+
+| Value | Legacy source | Scope / semantics |
+|---:|---|---|
+| 0 | VCO1.OUT | Per-voice oscillator tap |
+| 1 | VCO2.OUT | Per-voice oscillator tap |
+| 2 | VCO3.OUT | Per-voice oscillator tap |
+| 3 | LFO.OUT | Global LFO |
+| 4 | EG1.OUT | Per-voice envelope |
+| 5 | NOISE.OUT | Global noise generator |
+| 6 | VCF.OUT | Per-voice filter output |
+| 7 | TRIG1 | Voice trigger source |
+| 8 | EXT1 | Global external CV |
+| 9 | EXT2 | Global external CV |
+
+**Destinations**
+
+| Value | Legacy destination | Semantics |
+|---:|---|---|
+| 0 | VCO1.1V/OCT | Pitch CV |
+| 1 | VCO1.LIN.FM | Audio-rate frequency modulation |
+| 2 | VCO2.1V/OCT | Pitch CV |
+| 3 | VCO2.LIN.FM | Audio-rate frequency modulation |
+| 4 | VCO3.1V/OCT | Pitch CV |
+| 5 | VCF.CUTOFF | Cutoff modulation |
+| 6 | VCA.GAIN | Gain modulation |
+| 7 | LFO.RATE | Global rate control; voice-derived sources use voice 0 |
+| 8 | VCO1.PWM | PWM modulation |
+| 9 | VCO2.PWM | PWM modulation |
+| 10 | VCO3.PWM | PWM modulation |
+
+The source and destination values are separate enum namespaces. Neither value may be reused as a globally unique PatchGraph port ID.
+
+### 3.2 Complete legal tuple matrix
+
+The complete legal matrix below is derived from the exact PR #129 `m55_cable_compatible(src,dst,type)` implementation. A tuple is always the full `(legacy source, legacy destination, signal type)`; it is not just a source/destination pair.
+
+| Signal type | Legacy source set | Legacy destination set | Legal tuple count | Adapter disposition |
+|---|---|---|---:|---|
+| AUDIO | VCO1.OUT, VCO2.OUT, VCO3.OUT, NOISE.OUT, VCF.OUT | VCO1.LIN.FM, VCO2.LIN.FM, VCF.CUTOFF, VCA.GAIN | 20 | Legacy modulation path only |
+| CV → LFO.RATE | LFO.OUT, EG1.OUT, VCO1.OUT, VCO2.OUT, VCO3.OUT, VCF.OUT, TRIG1, EXT1, EXT2 | LFO.RATE | 9 | Legacy global-control path only |
+| CV → other destinations | LFO.OUT, EG1.OUT, VCO1.OUT, VCO2.OUT, VCO3.OUT, VCF.OUT, EXT1, EXT2 | VCO1.1V/OCT, VCO2.1V/OCT, VCO3.1V/OCT, VCO1.PWM, VCO2.PWM, VCO3.PWM, VCF.CUTOFF, VCA.GAIN | 64 | Legacy modulation path only |
+| GATE | LFO.OUT, EG1.OUT, TRIG1 | VCF.CUTOFF, VCA.GAIN, LFO.RATE | 9 | Legacy control path only |
+| TRIGGER | LFO.OUT, EG1.OUT, TRIG1 | VCF.CUTOFF, VCA.GAIN, LFO.RATE | 9 | Legacy control path only |
+| **Total** | | | **111** | **All remain outside main-audio graph** |
+
+The 111 count includes the separate signal-type identity. In particular, AUDIO, CV, GATE and TRIGGER tuples sharing a source/destination pair remain distinct legacy cable meanings.
+
+### 3.3 Adapter mapping rule
+
+For every legal tuple above, the adapter disposition is deliberately:
+
+`(src, dst, signal_type) → LEGACY_MOD_CONTROL_ROUTE`
+
+It must preserve:
+- original source enum, destination enum and signal type;
+- cable amount and enabled state;
+- original cable-array index;
+- existing source sampling/scope behavior;
+- existing destination scaling and accumulation behavior.
+
+It must **not** map any of those 111 tuples to MIX.IN1–IN4, VCF.IN, VCA.IN or OUT.IN. The legacy AUDIO signal enum includes audio-rate modulation and is not a main-audio-bus type.
+
+The first PatchGraph main-audio path is a separate typed topology with its own explicit endpoints and cable representation. Do not silently reinterpret the old patch-cable schema as the new graph schema. A future migration/import path must explicitly classify records and reject ambiguous or unsupported mappings rather than guess.
+
+### 3.4 JS model cross-check
+
+The PR #129 `web/model.js` maps legacy cable endpoints through `SRC_MAP`, `DST_MAP` and `TYPE_MAP`, then serializes these as the old engine cable fields. Its `connections()` function also synthesizes VCO/Noise → MIX → VCF → VCA → OUT links from parameters and fixed rules.
+
+Those synthesized UI links are not an explicit saved main-audio cable array. This confirms that the new main-audio graph cannot be obtained by merely relabeling the current legacy `patch.cables` array. The serialization and migration boundary must be specified before any implementation.
+
+## 4. Endpoint registry validation findings
+
+### Finding R05-01 — OUT.IN fan-in semantics are inconsistent
+
+The endpoint proposal lists OUT.IN as `GLOBAL / VOICE_SUM` with `maxFanIn = 1` and `allowSumming = false` by implication. The v1.1 fixture instead declares the VOICE_SUM input with `allowSumming = true` and `maxFanIn = 8`.
+
+These values describe different semantics. Under v1.1, fan-in counts cable records into the port; voice aggregation is the runtime operation applied to a PER_VOICE → GLOBAL edge. It does not automatically mean eight graph cable records are needed.
+
+**Required correction:** define whether OUT.IN accepts one graph edge whose runtime operation sums all active voice instances, or multiple independent graph edges. The recommended contract is one cable edge with runtime VOICE_SUM over voice instances: `maxFanIn = 1`, `allowSumming = false`, `aggregation = VOICE_SUM`. Update the generic fixture only if its case is intended to model this production endpoint; otherwise rename/document it as a different generic fan-in example. Do not use maxFanIn=8 to mean eight voices.
+
+### Finding R05-02 — MIX input semantics are underspecified at cable level
+
+The proposal says each MIX.IN channel has fan-in 1 and that distinct channels sum in the 984. That is consistent with the v1.1 validator. However, the document must state that each input has exactly one cable edge, and that multiple source modules are not combined on a single input. Summing occurs only across the four physical 984 channels.
+
+### Finding R05-03 — source/output aliases are not fully enumerated
+
+The endpoint inventory only lists the first main-audio aliases. It does not yet provide a complete typed endpoint catalogue for any source that is also exposed to the legacy modulation/control path.
+
+The separation rule in section 3 resolves this without requiring all legacy aliases to be placed into the new graph registry: legacy-only endpoints remain in the legacy namespace and are not graph ports. The registry must state this explicitly, so no implementer assumes an omitted legacy alias is an accidental omission.
+
+### Finding R05-04 — module inventory is larger than the first graph slice
+
+The candidate module list includes KBD, SEQ, S960, ARP, LFO, EG and FX, but the first executable main-audio topology only needs VCO1–3, NOISE, MIX, VCF, VCA and OUT. Control sources remain legacy-routed; FX is excluded.
+
+**Required correction:** distinguish (a) first executable audio-graph module IDs from (b) modules represented in the wider product/UI model. Do not reserve or publish IDs for modules that have no first-slice graph endpoint contract unless the persistence/versioning plan explicitly requires that reservation.
+
+### Finding R05-05 — adapter coverage is absent from shared fixtures
+
+The shared v1.1 fixtures validate generic graph topology only. They do not enumerate or test the 111 legal legacy tuples, verify that each maps to the legacy path, or assert that none becomes a main-audio edge.
+
+**Required correction:** add a dedicated adapter fixture set covering all legal tuples plus negative tuples, with a parity assertion that C and JS classify each tuple identically. This should be separate from generic PatchGraph v1.1 topology fixtures.
+
+### Finding R05-06 — graph validator is not an adapter
+
+The v1.1 planner validates port existence, direction, signal type, scope, fan-in, cycles and capacity. It does not implement legacy tuple translation, legacy scaling, source tap selection, or destination modulation semantics. Passing a graph cable through the planner does not prove that the legacy adapter is correct.
+
+## 5. Corrected semantic registry proposal — no numeric IDs
+
+This is the recommended first-slice semantic inventory. Numeric module and port IDs remain intentionally blank.
+
+| Module | Endpoint | Direction | Type | Scope | Fan-in | Aggregation | Runtime contract |
+|---|---|---|---|---|---:|---|---|
+| VCO1 | AUDIO.OUT | OUT | AUDIO | PER_VOICE | — | — | Oscillator audio bus; distinct from legacy modulation tap |
+| VCO2 | AUDIO.OUT | OUT | AUDIO | PER_VOICE | — | — | Same |
+| VCO3 | AUDIO.OUT | OUT | AUDIO | PER_VOICE | — | — | Same |
+| NOISE | AUDIO.OUT | OUT | AUDIO | GLOBAL | — | — | Read-only broadcast to each voice's connected MIX input |
+| MIX | IN1 | IN | AUDIO | PER_VOICE | 1 | NONE | Attenuated by mix[0] only when connected |
+| MIX | IN2 | IN | AUDIO | PER_VOICE | 1 | NONE | Attenuated by mix[1] only when connected |
+| MIX | IN3 | IN | AUDIO | PER_VOICE | 1 | NONE | Attenuated by mix[2] only when connected |
+| MIX | IN4 | IN | AUDIO | PER_VOICE | 1 | NONE | Attenuated by noiseMix only when connected |
+| MIX | OUT | OUT | AUDIO | PER_VOICE | — | — | 984 sum/3 |
+| VCF | IN | IN | AUDIO | PER_VOICE | 1 | NONE | Unconnected input is exact zero |
+| VCF | OUT | OUT | AUDIO | PER_VOICE | — | — | Per-voice filter output |
+| VCA | IN | IN | AUDIO | PER_VOICE | 1 | NONE | Unconnected input is exact zero |
+| VCA | OUT | OUT | AUDIO | PER_VOICE | — | — | Per-voice VCA output |
+| OUT | IN | IN | AUDIO | GLOBAL | 1 | VOICE_SUM | One edge aggregates all voice instances |
+
+This inventory describes 14 endpoints. It deliberately omits all legacy control/modulation aliases and FX. Those remain outside the first graph.
+
+## 6. Required adapter fixture coverage
+
+The follow-up fixture should be generated from the source-backed tuple matrix, not hand-maintained independently.
+
+Required positive coverage:
+- all 20 AUDIO tuples;
+- all 9 CV → LFO.RATE tuples;
+- all 64 other CV tuples;
+- all 9 GATE tuples;
+- all 9 TRIGGER tuples.
+
+Required negative coverage:
+- every source/destination/type combination not accepted by `m55_cable_compatible()`;
+- especially AUDIO → VCO1.1V/OCT, AUDIO → PWM, NOISE → LFO.RATE as CV if not permitted, and invalid enum values;
+- disabled and zero-amount records retain their existing legacy semantics;
+- no legal legacy tuple is emitted as a PatchGraph main-audio edge.
+
+C and JS must produce identical classification and preserve tuple identity and cable index. The test should compare exact behavior against the PR #129 baseline compatibility function, not only compare two newly written tables against each other.
+
+## 7. R-05 exit criteria
+
+R-05 can be proposed for owner approval only after:
+1. OUT.IN aggregation/fan-in semantics are corrected and consistent across registry, contract and fixtures.
+2. First-slice graph module inventory is separated from the broader product module inventory.
+3. The 111-tuple legacy matrix is represented in a shared, reviewable fixture.
+4. C and JS adapter classification parity is tested against the PR #129 compatibility behavior.
+5. The main-audio graph schema is explicitly distinct from legacy modulation/control cables.
+6. All semantic endpoint definitions are complete, including direction, signal type, scope, fan-in, aggregation and runtime behavior.
+7. Only then are numeric module/port IDs proposed, checked for uniqueness and append-only compatibility, and submitted for explicit owner approval.
+
+## 8. Final audit disposition
+
+**R-05: BLOCKED — not approved for numeric ID freeze.**
+
+The current endpoint proposal is not ready to freeze. The most concrete internal inconsistency is OUT.IN fan-in/VOICE_SUM. More fundamentally, the legacy adapter matrix was not present in the proposal or generic planner fixtures. The 111 legal legacy tuples can be classified safely as legacy modulation/control routes, but the actual C/JS adapter fixture and parity test do not yet exist.
+
+No source code or production behavior was changed in this audit. No PR was opened, merged or retargeted. No factory preset, firmware, licence or hardware state was touched.
