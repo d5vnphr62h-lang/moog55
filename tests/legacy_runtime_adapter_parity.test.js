@@ -1,0 +1,168 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const M = require('../web/m55-worklet.js');
+const A = require('../web/m55-legacy-adapter.js');
+
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'legacy_runtime_semantics_v1.json'), 'utf8'));
+assert.strictEqual(fixture.schema, 'm55.legacy-runtime-semantics-fixture.v1');
+
+const SRC = {
+  'VCO1.OUT': M.SRC.VCO1, 'VCO2.OUT': M.SRC.VCO2, 'VCO3.OUT': M.SRC.VCO3,
+  'LFO.OUT': M.SRC.LFO, 'EG1.OUT': M.SRC.EG1, 'NOISE.OUT': M.SRC.NOISE,
+  'VCF.OUT': M.SRC.VCF, 'TRIG1': M.SRC.TRIG1, 'EXT1': M.SRC.EXT1, 'EXT2': M.SRC.EXT2
+};
+const DST = {
+  'VCO1.1V/OCT': M.DST.VCO1_1V, 'VCO2.1V/OCT': M.DST.VCO2_1V, 'VCO3.1V/OCT': M.DST.VCO3_1V,
+  'VCO1.LIN.FM': M.DST.VCO1_FM, 'VCO2.LIN.FM': M.DST.VCO2_FM,
+  'VCO1.PWM': M.DST.VCO1_PWM, 'VCO2.PWM': M.DST.VCO2_PWM, 'VCO3.PWM': M.DST.VCO3_PWM,
+  'VCF.CUTOFF': M.DST.VCF_CUT, 'VCA.GAIN': M.DST.VCA, 'LFO.RATE': M.DST.LFO_RATE
+};
+const SIG = { AUDIO: M.SIG.AUDIO, CV: M.SIG.CV, GATE: M.SIG.GATE, TRIGGER: M.SIG.TRIGGER };
+
+function numericCable(c) {
+  return {
+    src: SRC[c.src], dst: DST[c.dst], type: SIG[c.signal_type],
+    amount: c.amount, enabled: c.enabled
+  };
+}
+function runC(exe, cables) {
+  const input = [String(cables.length), ...cables.map(c =>
+    [c.src, c.dst, c.type, c.amount, c.enabled ? 1 : 0].join(' ')
+  )].join('\n') + '\n';
+  const r = spawnSync(exe, [], { input, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, 'C adapter probe failed: ' + r.stderr);
+  const lines = r.stdout.trim().split(/\r?\n/);
+  const [recordCount, activeCount] = lines[0].split(/\s+/).map(Number);
+  const records = lines.slice(1).map(line => {
+    const [original_cable_index, src, dst, sig_type, amount, enabled, status,
+      source_scope, evaluation_scope, source_tap, destination_transform] = line.split(/\s+/);
+    return {
+      original_cable_index: Number(original_cable_index), src: Number(src), dst: Number(dst),
+      sig_type: Number(sig_type), amount: Number(amount), enabled: enabled === '1',
+      status, source_scope, evaluation_scope, source_tap, destination_transform
+    };
+  });
+  return { record_count: recordCount, active_count: activeCount, records };
+}
+function close(actual, expected, label) {
+  assert.ok(Math.abs(actual - expected) <= 1e-8 * Math.max(1, Math.abs(expected)),
+    label + ': expected ' + expected + ', got ' + actual);
+}
+function verifyExpectedValue(c) {
+  const x = c.context, e = c.expected;
+  let actual;
+  switch (c.id) {
+    case 'lfo_rate_uses_voice0_pre_update_eg':
+      actual = { source_sample: x.voice0_env_level_before_envelope_step,
+        contribution_hz: x.voice0_env_level_before_envelope_step * c.cable.amount * 4,
+        final_lfo_rate_hz: x.base_lfo_rate_hz + x.voice0_env_level_before_envelope_step * c.cable.amount * 4 };
+      break;
+    case 'lfo_rate_uses_previous_frame_lfo_sample':
+      actual = { source_sample: x.lfo_previous_frame_sample,
+        contribution_hz: x.lfo_previous_frame_sample * c.cable.amount * 4,
+        final_lfo_rate_hz: x.base_lfo_rate_hz + x.lfo_previous_frame_sample * c.cable.amount * 4 };
+      break;
+    case 'per_voice_eg_to_vcf_cutoff': {
+      const mod = x.voice_env_level_after_envelope_step * c.cable.amount * 4;
+      actual = { source_sample: x.voice_env_level_after_envelope_step,
+        destination_modulation_octaves: mod,
+        final_cutoff_hz: x.base_cutoff_hz * Math.pow(2, mod) };
+      break;
+    }
+    case 'vco_previous_sample_to_linear_fm': {
+      const contribution = x.voice_prev_oscillator_sample * c.cable.amount * x.vco1_fm_index * x.linear_fm_max_hz;
+      actual = { source_sample: x.voice_prev_oscillator_sample,
+        frequency_contribution_hz: contribution,
+        frequency_before_final_clamp_hz: x.unmodulated_frequency_hz + contribution };
+      break;
+    }
+    case 'lfo_to_pwm': {
+      const contribution = x.current_lfo_sample * c.cable.amount * x.pwm_scale;
+      actual = { source_sample: x.current_lfo_sample,
+        pulse_width_contribution: contribution,
+        pulse_width_before_clamp: x.base_pulse_width + contribution };
+      break;
+    }
+    case 'trigger_declared_gate_is_numeric_vca_modulation': {
+      const modulation = x.voice_trigger_sample * c.cable.amount;
+      const before = x.base_gain * x.envelope * x.velocity + modulation;
+      const clamped = Math.max(0, Math.min(1.5, before));
+      actual = { source_sample: x.voice_trigger_sample, gain_modulation: modulation,
+        gain_before_exponential: clamped, final_gain: x.exponential ? clamped * clamped : clamped };
+      break;
+    }
+    case 'global_noise_sample_is_shared_across_voices': {
+      const mod = x.one_noise_sample_for_frame * c.cable.amount * x.vcf_mod_octaves_scale;
+      actual = { source_sample_for_each_voice: Array(x.active_voice_count).fill(x.one_noise_sample_for_frame),
+        destination_modulation_octaves_per_voice: mod,
+        final_cutoff_hz_per_voice: Array(x.active_voice_count).fill(x.base_cutoff_hz * Math.pow(2, mod)) };
+      break;
+    }
+    case 'external_cv_to_one_volt_per_octave': {
+      const cv = x.ext1_value * c.cable.amount;
+      actual = { source_sample: x.ext1_value, cv_octaves: cv, frequency_ratio: Math.pow(2, cv),
+        frequency_before_other_pitch_terms_hz: 440 * Math.pow(2, cv) };
+      break;
+    }
+    default: throw new Error('No expected-value evaluator for ' + c.id);
+  }
+  for (const [key, expected] of Object.entries(e)) {
+    if (typeof expected === 'number') close(actual[key], expected, c.id + '.' + key);
+    else if (Array.isArray(expected)) {
+      assert.strictEqual(actual[key].length, expected.length, c.id + '.' + key + ' length');
+      actual[key].forEach((v, i) => close(v, expected[i], c.id + '.' + key + '[' + i + ']'));
+    } else assert.strictEqual(actual[key], expected, c.id + '.' + key);
+  }
+}
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'm55-legacy-runtime-'));
+const exe = path.join(temp, 'legacy_runtime_adapter_c_probe');
+const root = path.resolve(__dirname, '..');
+const compile = spawnSync(process.env.CC || 'cc', [
+  '-std=c11', '-O2', '-Wall', '-Wextra', '-Wpedantic', '-Werror',
+  '-I', path.join(root, 'engine-c'),
+  path.join(root, 'tests', 'legacy_runtime_adapter_c_probe.c'),
+  path.join(root, 'engine-c', 'm55_legacy_adapter.c'),
+  path.join(root, 'engine-c', 'm55_dsp.c'),
+  path.join(root, 'engine-c', 'modules', 'm55_984.c'),
+  path.join(root, 'engine-c', 'modules', 'm55_902.c'),
+  '-lm', '-o', exe
+], { encoding: 'utf8' });
+assert.strictEqual(compile.status, 0, 'C adapter probe compile failed:\n' + compile.stderr);
+
+for (const c of fixture.cases) {
+  const cable = numericCable(c.cable);
+  const jsPlan = A.buildLegacyRoutePlan([cable]);
+  const cPlan = runC(exe, [cable]);
+  assert.deepStrictEqual(cPlan, jsPlan, c.id + ' C/JS adapter metadata parity');
+  assert.strictEqual(jsPlan.active_count, 1, c.id + ' should be an active legacy route');
+  assert.strictEqual(jsPlan.records[0].source_tap, c.expected.source_tap, c.id + ' source tap');
+  assert.strictEqual(jsPlan.records[0].status, 'ACTIVE', c.id + ' status');
+  verifyExpectedValue(c);
+}
+
+const identityCables = fixture.identity_case.input_cables.map(numericCable);
+const identityJs = A.buildLegacyRoutePlan(identityCables);
+const identityC = runC(exe, identityCables);
+assert.deepStrictEqual(identityC, identityJs, 'identity C/JS metadata parity');
+assert.deepStrictEqual(identityJs.records.filter(x => x.status === 'ACTIVE').map(x => x.original_cable_index),
+  fixture.identity_case.expected_accepted_original_indices, 'original cable indices survive filtering');
+assert.strictEqual(identityJs.record_count, identityCables.length);
+assert.strictEqual(identityJs.active_count, 2);
+
+const overLimit = Array.from({ length: M.MAX_CABLES + 1 }, () => numericCable(fixture.cases[0].cable));
+const overLimitC = runC(exe, overLimit);
+const overLimitJs = A.buildLegacyRoutePlan(overLimit);
+assert.deepStrictEqual(overLimitC, overLimitJs, 'cable-bound C/JS parity');
+assert.strictEqual(overLimitJs.record_count, M.MAX_CABLES, 'twelve-cable input bound');
+assert.strictEqual(overLimitJs.active_count, M.MAX_CABLES);
+
+fs.rmSync(temp, { recursive: true, force: true });
+console.log('legacy runtime adapter: 8/8 source-tap and destination-transform C/JS metadata cases passed');
+console.log('legacy runtime adapter: 8/8 source-derived numeric expected-value cases passed');
+console.log('legacy runtime adapter: original indices and stable order preserved across disabled/incompatible records');
+console.log('legacy runtime adapter: C/JS twelve-cable input bound parity passed');
