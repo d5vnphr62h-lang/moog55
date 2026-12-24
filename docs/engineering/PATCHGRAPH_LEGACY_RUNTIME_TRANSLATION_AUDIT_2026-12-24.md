@@ -127,7 +127,7 @@ The current 443-case test proves compatibility classification parity, not runtim
 - GATE/TRIGGER declared types following the same numeric accumulator path as other accepted types.
 - First-six cable bound and enabled/compatible filtering.
 
-The runtime adapter should not be declared complete from classification parity alone. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
+The runtime adapter should not be declared complete from classification parity alone. A first source-derived expected-value fixture is now present at [legacy_runtime_semantics_v1.json](../../tests/fixtures/legacy_runtime_semantics_v1.json). It covers LFO.RATE voice-0 pre-update sampling, per-voice envelope sampling, previous-oscillator FM, LFO-to-PWM scaling, numeric GATE/TRIGGER behavior, shared per-frame NOISE, external CV scaling and future original-index preservation. It is a design fixture and is not yet consumed by executable tests. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
 
 ## 9. Disposition
 
