@@ -20,16 +20,13 @@ int main(void) {
         if (!m55_legacy_adapter_build_plan(&patch, &plan)) return 2;
         const int ok = plan.active_count == 1u &&
             m55_legacy_adapter_accumulate(&plan.records[0], source_sample, fm_index, &accumulator);
-        printf("%d %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g\n",
+        printf("%d %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g\n",
                ok ? 1 : 0,
                (double)accumulator.cv_octaves[0], (double)accumulator.cv_octaves[1], (double)accumulator.cv_octaves[2],
                (double)accumulator.fm_hz[0], (double)accumulator.fm_hz[1], (double)accumulator.fm_hz[2],
                (double)accumulator.pwm_delta[0], (double)accumulator.pwm_delta[1], (double)accumulator.pwm_delta[2],
-               (double)accumulator.cutoff_mod_octaves, (double)accumulator.gain_mod);
-        /* LFO-rate modulation is emitted as a final trailing value for easy parsing. */
-        /* The line above intentionally has a fixed accumulator field order. */
-        /* Use a separate line field count below in the revised format. */
-        printf(" %.9g\n", (double)accumulator.lfo_rate_mod_hz);
+               (double)accumulator.cutoff_mod_octaves, (double)accumulator.gain_mod,
+               (double)accumulator.lfo_rate_mod_hz);
     }
     return ferror(stdin) ? 3 : 0;
 }
