@@ -36,7 +36,7 @@ assert.ok(c.includes('m55_984_process_sample(') && c.includes('noise * p->noise_
 
 // JS: equivalent once-per-frame noise and per-voice 984 channel sum.
 const jsNoiseAt = js.indexOf('const noise =');
-const jsVoiceLoopAt = js.indexOf('for (let vi = 0; vi < voiceLimit; ++vi)');
+const jsVoiceLoopAt = js.indexOf('for (let vi = 0; vi < vlimit; vi++)');
 const jsMixerAt = js.indexOf('mixer984(', jsVoiceLoopAt);
 assert.ok(jsNoiseAt >= 0 && jsVoiceLoopAt > jsNoiseAt && jsMixerAt > jsVoiceLoopAt);
 assert.ok(js.includes('v.prevOsc[0] * p.mix[0]'));
