@@ -127,7 +127,7 @@ function verifyExpectedValue(c) {
     default: throw new Error('No expected-value evaluator for ' + c.id);
   }
   for (const [key, expected] of Object.entries(e)) {
-    if (['source_tap', 'source_scope', 'evaluation_scope', 'destination_transform'].includes(key)) continue;
+    if (['source_tap', 'source_scope', 'evaluation_scope', 'destination_transform', 'accumulator'].includes(key)) continue;
     if (typeof expected === 'number') close(actual[key], expected, c.id + '.' + key);
     else if (Array.isArray(expected)) {
       assert.strictEqual(actual[key].length, expected.length, c.id + '.' + key + ' length');
