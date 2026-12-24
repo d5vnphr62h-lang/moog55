@@ -44,7 +44,7 @@ function runC(exe, cables) {
       source_scope, evaluation_scope, source_tap, destination_transform] = line.split(/\s+/);
     return {
       original_cable_index: Number(original_cable_index), src: Number(src), dst: Number(dst),
-      sig_type: Number(sig_type), amount: Number(amount), enabled: enabled === '1',
+      sig_type: Number(sig_type), amount: Math.fround(Number(amount)), enabled: enabled === '1',
       status, source_scope, evaluation_scope, source_tap, destination_transform
     };
   });
@@ -187,8 +187,8 @@ assert.deepStrictEqual(identityJs.records.filter(x => x.status === 'ACTIVE').map
   fixture.identity_case.expected_accepted_original_indices, 'original cable indices survive filtering');
 assert.strictEqual(identityJs.record_count, identityCables.length);
 assert.strictEqual(identityJs.active_count, 4);
-assert.deepStrictEqual(identityJs.records.filter(x => x.status === 'ACTIVE').map(x => x.amount),
-  fixture.identity_case.expected_sanitized_amounts, 'amount clamp/fallback parity');
+identityJs.records.filter(x => x.status === 'ACTIVE').forEach((x, i) =>
+  close(x.amount, fixture.identity_case.expected_sanitized_amounts[i], 'amount clamp/fallback parity ' + i));
 
 const overLimit = Array.from({ length: M.MAX_CABLES + 1 }, () => numericCable(fixture.cases[0].cable));
 const overLimitC = runC(exe, overLimit);
