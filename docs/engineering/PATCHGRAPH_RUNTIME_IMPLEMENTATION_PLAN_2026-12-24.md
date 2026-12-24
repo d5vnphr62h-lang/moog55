@@ -99,3 +99,8 @@ MIX semantics are now specified: MIX.IN1–IN4 each accept one graph edge maximu
 The first executable audio slice is VCO1–3, NOISE, MIX, VCF, VCA and OUT. KBD, SEQ, S960, ARP, LFO, EG and FX are outside that first graph slice; FX remains excluded. See [MIX/NOISE semantic validation](PATCHGRAPH_MIX_NOISE_SCOPE_AND_FIRST_SLICE_VALIDATION_2026-12-24.md).
 
 Host test step 15 now checks source-level C/JS mixer and shared-noise semantics plus the first-slice inventory. This remains contract validation, not a renderer test. R-05 remains blocked until the canonical registry is consolidated and the GLOBAL → PER_VOICE validator rule is explicitly checked.
+
+
+## Validator broadcast cross-check (2026-12-24)
+
+The separate PR #134 v1.1 contract and its C/JS validators allow GLOBAL → PER_VOICE as read-only broadcast; the fixture exercises this with a CV example. The exact AUDIO case NOISE.OUT → MIX.IN4 is not present in that generic fixture and should be added when validator integration is authorized. The validator remains separate from this Gate R branch. This narrows the remaining concern: generic scope support is defined, but AUDIO-specific coverage and later integration are still outstanding.
