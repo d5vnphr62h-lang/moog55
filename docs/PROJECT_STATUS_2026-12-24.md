@@ -21,6 +21,7 @@ GitHub open PRs were checked on 24 December 2026:
 
 | PR | Scope | Status |
 |---|---|---|
+| #141 | Project status / handover documentation | Draft, open |
 | #140 | Protect RemoteFM1's 27 musical keys from MIDI Learn | Draft, open |
 | #139 | PatchGraph R-05 legacy adapter fixture parity | Draft, open |
 | #137 | Gemini second-pass audit package | Draft, open |
