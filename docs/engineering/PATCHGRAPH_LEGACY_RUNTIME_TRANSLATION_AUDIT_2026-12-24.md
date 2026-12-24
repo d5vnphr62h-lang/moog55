@@ -154,8 +154,19 @@ The runtime adapter should not be declared complete from classification parity a
 
 ## 10. Disposition
 
-**Source audit: COMPLETE. Runtime translation: NOT IMPLEMENTED.**
+**Source audit: COMPLETE. Bounded metadata and destination-accumulation sidecar: IMPLEMENTED AND HOST-TESTED. Source-tap execution and renderer integration: NOT IMPLEMENTED.**
 
-This audit closes the source-discovery gap for legacy runtime taps, scaling, accumulation, cable filtering and identity limitations. It does not authorize or implement a graph renderer, validator integration, AudioWorklet changes, firmware work or numeric ID freeze.
+The bounded sidecar metadata mapper is now implemented in `engine-c/m55_legacy_adapter.h/.c` and `web/m55-legacy-adapter.js`. It retains the original index, legacy enum values, enabled flag and Float32-sanitized amount, classifies disabled/incompatible/active entries, and resolves source-tap, source/evaluation scope and destination-transform metadata. Its capacity matches the actual `M55_MAX_CABLES = 12` / JS `MAX_CABLES = 12` contract.
 
-R-05 remains blocked by registry owner approval and later implementation/test gates. The next safe engineering increment is a pure, allocation-bounded adapter record/translation design plus source-derived expected-value fixtures. It must remain separate from the audio callback and must not alter existing render behavior.
+The sidecar also implements destination contribution accumulation without reading engine taps or rendering audio. The caller supplies the already-resolved source sample; the helper applies the existing per-route scaling and adds to CV-octave, linear-FM-Hz, PWM-delta, VCF-cutoff-octave, VCA-gain and LFO-rate accumulators. Final destination clamps and engine integration remain outside this helper. The C and JS helpers explicitly match Float32 rounding for the accumulator path.
+
+Host validation run [#51529908987](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51529908987) passed on commit `e727912497cba95f47cb3c35fd55493c3db4ccaf`. Step 16 reports:
+- 443/443 exhaustive C/JS route classification and metadata checks;
+- 8/8 source-tap and destination-transform metadata cases;
+- 8/8 source-derived numeric reference cases;
+- 8/8 C/JS destination accumulator scaling cases;
+- original-index/stable-order preservation and the 12-cable bound.
+
+This remains host-side helper validation, not physical target validation or production renderer acceptance. The sidecar is not wired into the render callback and does not change current audio behavior.
+
+R-05 remains blocked by registry owner approval and later validator/renderer gates. No graph renderer, validator integration, AudioWorklet changes, firmware work or numeric ID freeze is authorized by this increment.
