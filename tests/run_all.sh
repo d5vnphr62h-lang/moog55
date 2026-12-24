@@ -45,8 +45,5 @@ echo "== 15. PatchGraph MIX/NOISE scope and first-slice inventory contract =="
 node patchgraph_mix_noise_semantics_contract.test.js
 
 
-echo "== 16. PatchGraph legacy runtime sidecar mapping and expected-value fixture =="
-node legacy_runtime_adapter_parity.test.js
-
-echo "== 17. PatchGraph legacy destination contribution scaling (C/JS parity) =="
+echo "== 16. PatchGraph legacy route sidecar and destination accumulation (C/JS parity) =="
 node legacy_runtime_adapter_parity.test.js
