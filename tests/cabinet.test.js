@@ -28,6 +28,11 @@ test('candidate cable validates, compiles, and is represented in the connection 
   assert.strictEqual(compiled.cables[0].src, Mo.SRC_MAP[from]);
   assert.strictEqual(compiled.cables[0].dst, Mo.DST_MAP[to]);
   assert(Mo.connections(p, {}).some(c => c.kind === 'patch' && c.from === from && c.to === to));
+  p.cables[0].amount = 0.75;
+  assert.deepStrictEqual(Mo.validate(p), []);
+  assert.strictEqual(Mo.toEngine(p).cables[0].amount, 0.75, 'edited cable amount must reach the engine patch');
+  p.cables[0].amount = 1.01;
+  assert(Mo.validate(p).some(e => e.includes('cable amount out of range')), 'out-of-range cable amount must be rejected');
 });
 
 test('incompatible signal-domain pair is rejected by the engine', () => {
