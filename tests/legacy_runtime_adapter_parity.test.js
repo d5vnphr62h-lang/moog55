@@ -164,27 +164,29 @@ const accumulatorCompile = spawnSync(process.env.CC || 'cc', [
 ], { encoding: 'utf8' });
 assert.strictEqual(accumulatorCompile.status, 0, 'C accumulator probe compile failed:\n' + accumulatorCompile.stderr);
 
-function runAccumulatorC(c) {
-  const cable = numericCable(c.cable);
-  const x = c.context;
-  const fm = x.vco1_fm_index === undefined ? [0.25, 0.25, 0.25] : [x.vco1_fm_index, 0.25, 0.25];
-  const input = [
-    cable.src, cable.dst, cable.type, cable.amount, cable.enabled ? 1 : 0,
-    sourceSampleFor(c), fm[0], fm[1], fm[2]
-  ].join(' ') + '\n';
+function runAccumulatorC(items) {
+  const input = [String(items.length), ...items.map(item => {
+    const cable = numericCable(item.cable);
+    const fm = item.fm_index || [0.25, 0.25, 0.25];
+    return [
+      cable.src, cable.dst, cable.type, cable.amount, cable.enabled ? 1 : 0,
+      item.source_sample, fm[0], fm[1], fm[2]
+    ].join(' ');
+  })].join('\n') + '\n';
   const r = spawnSync(accumulatorExe, [], { input, encoding: 'utf8' });
   assert.strictEqual(r.status, 0, 'C accumulator probe failed: ' + r.stderr);
   const values = r.stdout.trim().split(/\s+/).map(Number);
-  assert.strictEqual(values.length, 13, 'C accumulator output field count');
+  assert.strictEqual(values.length, 14, 'C accumulator output field count');
   return {
-    ok: values[0] === 1,
+    active_count: values[0],
+    applied_count: values[1],
     accumulator: {
-      cv_octaves: values.slice(1, 4).map(Math.fround),
-      fm_hz: values.slice(4, 7).map(Math.fround),
-      pwm_delta: values.slice(7, 10).map(Math.fround),
-      cutoff_mod_octaves: Math.fround(values[10]),
-      gain_mod: Math.fround(values[11]),
-      lfo_rate_mod_hz: Math.fround(values[12])
+      cv_octaves: values.slice(2, 5).map(Math.fround),
+      fm_hz: values.slice(5, 8).map(Math.fround),
+      pwm_delta: values.slice(8, 11).map(Math.fround),
+      cutoff_mod_octaves: Math.fround(values[11]),
+      gain_mod: Math.fround(values[12]),
+      lfo_rate_mod_hz: Math.fround(values[13])
     }
   };
 }
@@ -234,14 +236,38 @@ for (const c of fixture.cases) {
   const jsAccumulator = A.createLegacyAccumulator();
   assert.strictEqual(A.accumulateLegacyRoute(jsPlan.records[0], sourceSampleFor(c), fmIndex, jsAccumulator),
     true, c.id + ' JS accumulation accepted');
-  const cAccumulation = runAccumulatorC(c);
-  assert.strictEqual(cAccumulation.ok, true, c.id + ' C accumulation accepted');
+  const cAccumulation = runAccumulatorC([{ cable: c.cable, source_sample: sourceSampleFor(c), fm_index: fmIndex }]);
+  assert.strictEqual(cAccumulation.active_count, 1, c.id + ' C active route count');
+  assert.strictEqual(cAccumulation.applied_count, 1, c.id + ' C accumulation accepted');
   assert.deepStrictEqual(cAccumulation.accumulator, jsAccumulator, c.id + ' C/JS accumulator parity');
   for (const [key, expected] of Object.entries(c.expected.accumulator)) {
     if (Array.isArray(expected)) {
       expected.forEach((v, i) => close(jsAccumulator[key][i], v, c.id + '.accumulator.' + key + '[' + i + ']'));
     } else close(jsAccumulator[key], expected, c.id + '.accumulator.' + key);
   }
+}
+
+for (const batch of fixture.multi_route_cases || []) {
+  const cables = batch.cables.map(numericCable);
+  const jsPlan = A.buildLegacyRoutePlan(cables);
+  const cPlan = runC(exe, cables);
+  assert.deepStrictEqual(cPlan, jsPlan, batch.id + ' route-plan C/JS parity');
+  const jsAccumulator = A.createLegacyAccumulator();
+  for (let i = 0; i < jsPlan.record_count; i++) {
+    assert.strictEqual(A.accumulateLegacyRoute(jsPlan.records[i], batch.source_samples[i],
+      batch.fm_index, jsAccumulator), true, batch.id + ' route ' + i);
+  }
+  const cItems = batch.cables.map((cable, i) => ({
+    cable, source_sample: batch.source_samples[i], fm_index: batch.fm_index
+  }));
+  const cAccumulation = runAccumulatorC(cItems);
+  assert.strictEqual(cAccumulation.active_count, batch.expected.active_count, batch.id + ' active count');
+  assert.strictEqual(cAccumulation.applied_count, batch.expected.applied_count, batch.id + ' applied count');
+  assert.deepStrictEqual(cAccumulation.accumulator, jsAccumulator, batch.id + ' C/JS additive accumulation parity');
+  assert.deepStrictEqual(jsPlan.records.map(x => x.original_cable_index),
+    batch.expected.original_cable_indices, batch.id + ' stable original route order');
+  close(jsAccumulator.cutoff_mod_octaves, batch.expected.cutoff_mod_octaves,
+    batch.id + ' additive cutoff modulation');
 }
 
 const identityCables = fixture.identity_case.input_cables.map(numericCable);
@@ -267,5 +293,6 @@ console.log('legacy runtime adapter: 443/443 exhaustive C/JS route classificatio
 console.log('legacy runtime adapter: 8/8 source-tap and destination-transform C/JS metadata cases passed');
 console.log('legacy runtime adapter: 8/8 source-derived numeric expected-value cases passed');
 console.log('legacy runtime adapter: 8/8 C/JS destination accumulator scaling cases passed');
+console.log('legacy runtime adapter: additive multi-route accumulation and order passed');
 console.log('legacy runtime adapter: original indices and stable order preserved across disabled/incompatible records');
 console.log('legacy runtime adapter: C/JS twelve-cable input bound parity passed');
