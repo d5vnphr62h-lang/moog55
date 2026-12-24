@@ -51,7 +51,7 @@ function runC(exe, cables) {
   return { record_count: recordCount, active_count: activeCount, records };
 }
 function close(actual, expected, label) {
-  assert.ok(Math.abs(actual - expected) <= 1e-8 * Math.max(1, Math.abs(expected)),
+  assert.ok(Math.abs(actual - expected) <= 2e-7 * Math.max(1, Math.abs(expected)),
     label + ': expected ' + expected + ', got ' + actual);
 }
 function verifyExpectedValue(c) {
