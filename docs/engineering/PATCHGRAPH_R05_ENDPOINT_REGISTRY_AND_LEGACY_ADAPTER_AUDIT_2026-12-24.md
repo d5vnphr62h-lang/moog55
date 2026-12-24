@@ -134,9 +134,9 @@ The candidate module list includes KBD, SEQ, S960, ARP, LFO, EG and FX, but the 
 
 ### Finding R05-05 — adapter coverage is absent from shared fixtures
 
-The shared v1.1 fixtures validate generic graph topology only. They do not enumerate or test the 111 legal legacy tuples, verify that each maps to the legacy path, or assert that none becomes a main-audio edge.
+The shared v1.1 fixtures validate generic graph topology only. They do not cover legacy modulation/control compatibility.
 
-**Correction artifact added:** `tests/fixtures/legacy_adapter_v1.json` now records all 111 legal tuples and eight explicit negative tuples, with numeric legacy enum values, symbolic endpoint names, signal-type identity, expected disposition, and rule labels. It is separate from generic PatchGraph v1.1 topology fixtures. The fixture is a shared test-vector artifact; C/JS executable parity assertions remain a required follow-up gate and are not claimed as passed.
+**Correction artifacts added:** `tests/fixtures/legacy_adapter_v1.json` records all 111 legal tuples and exhaustively enumerates the 329 rejected combinations in the valid legacy enum Cartesian product (10 sources × 11 destinations × 4 signal types), plus three invalid-enum boundary cases. The fixture is separate from generic PatchGraph v1.1 topology fixtures. `tests/legacy_adapter_parity.test.js` runs every tuple through the PR #129 C compatibility function and the JS worklet compatibility function; `tests/legacy_adapter_c_probe.c` provides the C probe. GitHub Actions run #51477234008 passed all 443 C expected-result checks, all 443 JS expected-result checks and all 443 C/JS parity checks.
 
 ### Finding R05-06 — graph validator is not an adapter
 
@@ -209,3 +209,12 @@ No source code or production behavior was changed in this audit. No PR was opene
 The first shared fixture artifact is committed at `tests/fixtures/legacy_adapter_v1.json` on the implementation branch. It contains exactly 111 legal legacy tuples and 8 negative tuples. Every legal tuple expects `LEGACY_MOD_CONTROL_ROUTE`; every negative tuple expects `REJECT`. The fixture explicitly asserts that none of the legal legacy routes is a main-audio graph edge. This records the source-derived matrix without assigning PatchGraph numeric module/port IDs and without changing PR #129's integration baseline.
 
 The fixture has not yet been consumed by executable C and JavaScript parity tests. Until those tests are wired and run, fixture creation is complete but adapter parity acceptance remains open.
+
+
+## 9. Executed adapter parity gate
+
+The shared fixture now contains 111 legal tuples and 332 negative tuples: all 329 rejected combinations inside the valid enum Cartesian product, plus invalid source, destination and signal-type boundary values. The test runner compiles `m55_cable_compatible()` from the PR #129 baseline with strict C11 warnings-as-errors and invokes the JavaScript `M.cableCompatible()` implementation against the same fixture.
+
+GitHub Actions host validation on PR #139, commit `0267f3be0d164acf240da6a77f5dc490507ce4f7`, run #51477234008, completed successfully. Results from the run log: 443/443 C expected-result checks passed; 443/443 JS expected-result checks passed; 443/443 C/JS parity checks passed. All 111 legal routes remain classified as legacy modulation/control routes; zero are promoted to main-audio graph edges.
+
+This closes the adapter classification/parity test gap. It does not by itself resolve the OUT.IN VOICE_SUM/fan-in inconsistency or complete the canonical endpoint registry. R-05 therefore remains blocked from numeric ID freeze and requires the remaining semantic corrections and explicit owner approval.
