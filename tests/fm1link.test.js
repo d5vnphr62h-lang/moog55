@@ -171,4 +171,14 @@ t('Android and desktop Chrome remain the primary browser-family targets', () => 
 });
 
 
-console.log(`\n${pass} tests passed`);
+
+t('MIDI decoder and Learn reject malformed status, length and high-bit data bytes', () => {
+  const c = cfg();
+  const invalid = [[], [0x90, 60], [0x90, 60, 0x80], [0xb0, 0x80, 1], [0xb0, 1, 0x80], [0xf8], [0xc0, 3, 4]];
+  for (const bytes of invalid) {
+    assert.strictEqual(L.decode(bytes, c, {}).type, 'unknown', JSON.stringify(bytes));
+    assert.strictEqual(L.learnFrom(bytes, 'k1'), null, JSON.stringify(bytes));
+  }
+  assert.strictEqual(L.decode([0xc0, 12], c, {}).type, 'other', 'valid two-byte Program Change remains a valid unhandled channel message');
+});
+\nconsole.log(`\n${pass} tests passed`);
