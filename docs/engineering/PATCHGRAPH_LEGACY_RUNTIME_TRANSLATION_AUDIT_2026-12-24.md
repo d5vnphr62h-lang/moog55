@@ -211,3 +211,23 @@ The exact current C renderer in `engine-c/m55_dsp.c:m55_engine_render_f32()` was
 The existing fixture `tests/fixtures/legacy_runtime_semantics_v1.json` is consumed by `tests/legacy_runtime_adapter_parity.test.js`. Its status and purpose fields had become stale and have now been corrected to describe the implemented, host-tested sidecar identity and scaling cases. This correction does not change the renderer or runtime behavior.
 
 **Remaining technical gap:** add a separately scoped end-to-end tap resolver/trace test only after explicit authorization to connect the sidecar to renderer state. Until then, no source-tap execution or production integration is claimed.
+
+
+## 16. Multi-route accumulator coverage and destination-boundary audit (2026-12-24)
+
+The executable multi-route fixture now exercises additive accumulation independently for all six implemented destination transforms: CV octaves, linear FM Hz, PWM delta, VCF cutoff octaves, VCA gain addition, and LFO-rate Hz. Each case uses two legal routes to the same destination, checks C/JS accumulator parity, verifies both routes are applied, and preserves original cable indices/order. The LFO-rate case also verifies the renderer's per-route source clamp to [-1.25, 1.25] before scaling.
+
+This is still a scalar-source accumulator test, not a call into the live renderer. Destination post-accumulation processing remains outside the sidecar:
+
+| Destination | Accumulator output | Renderer-side processing after accumulation |
+|---|---|---|
+| VCO 1V/OCT | Sum of source × amount | `m55_note_to_freq_1v_oct()` clamps summed CV to [-8, 8] octaves, then frequency to [0.01, 20000] Hz; the oscillator loop subsequently clamps frequency to [0.01, 0.45 × sample_rate] after FM is added |
+| VCO LIN FM | Sum of source × amount × FM index × 240 Hz | Added to the pitch-derived frequency, then final frequency clamp [0.01, 0.45 × sample_rate] |
+| VCO PWM | Sum of source × amount × 0.45 | Added to base pulse width, then pulse width clamp [0.05, 0.95] |
+| VCF cutoff | Sum of source × amount × 4 octaves | Summed modulation clamp [-8, 8] octaves; exponential conversion; cutoff clamp [20, 18000] Hz |
+| VCA gain | Sum of source × amount | `m55_902_gain()` adds to base × envelope × velocity, clamps [0, 1.5], then optionally squares for exponential response; LFO amplitude scaling is applied afterwards |
+| LFO rate | Sum of per-route clamp(source, [-1.25, 1.25]) × amount × 4 Hz | Added to base LFO rate, then final rate clamp [0.05, 40] Hz |
+
+The adapter intentionally does not implement these destination clamps or nonlinear post-processing. The 8 single-route expected-value cases include mathematical reference calculations, but do not execute the full renderer. Therefore the destination-boundary table is a source-derived contract audit, not a runtime parity claim.
+
+**Result:** multi-route accumulation coverage now spans all six destination transforms. The remaining gap is explicitly bounded: source tap retrieval and post-accumulation renderer behavior have not been integrated or tested through the production render function.
