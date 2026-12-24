@@ -459,5 +459,44 @@
     "no_renderer_implementation_authorized": true,
     "max_input_cables": 12,
     "cable_index_range": "0..11"
-  }
+  },
+  "multi_route_cases": [
+    {
+      "id": "two_legacy_routes_accumulate_additively_in_input_order",
+      "cables": [
+        {
+          "src": "EG1.OUT",
+          "dst": "VCF.CUTOFF",
+          "signal_type": "CV",
+          "amount": 0.25,
+          "enabled": true
+        },
+        {
+          "src": "LFO.OUT",
+          "dst": "VCF.CUTOFF",
+          "signal_type": "CV",
+          "amount": -0.5,
+          "enabled": true
+        }
+      ],
+      "source_samples": [
+        0.4,
+        0.6
+      ],
+      "fm_index": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "expected": {
+        "active_count": 2,
+        "applied_count": 2,
+        "original_cable_indices": [
+          0,
+          1
+        ],
+        "cutoff_mod_octaves": -0.8
+      }
+    }
+  ]
 }
