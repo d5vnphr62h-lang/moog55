@@ -25,7 +25,8 @@ const SIG = { AUDIO: M.SIG.AUDIO, CV: M.SIG.CV, GATE: M.SIG.GATE, TRIGGER: M.SIG
 
 function numericCable(c) {
   return {
-    src: SRC[c.src], dst: DST[c.dst], type: SIG[c.signal_type],
+    src: SRC[c.src] === undefined ? 255 : SRC[c.src], dst: DST[c.dst] === undefined ? 255 : DST[c.dst],
+    type: SIG[c.signal_type] === undefined ? 255 : SIG[c.signal_type],
     amount: c.amount, enabled: c.enabled
   };
 }
@@ -155,7 +156,9 @@ assert.deepStrictEqual(identityC, identityJs, 'identity C/JS metadata parity');
 assert.deepStrictEqual(identityJs.records.filter(x => x.status === 'ACTIVE').map(x => x.original_cable_index),
   fixture.identity_case.expected_accepted_original_indices, 'original cable indices survive filtering');
 assert.strictEqual(identityJs.record_count, identityCables.length);
-assert.strictEqual(identityJs.active_count, 2);
+assert.strictEqual(identityJs.active_count, 4);
+assert.deepStrictEqual(identityJs.records.filter(x => x.status === 'ACTIVE').map(x => x.amount),
+  fixture.identity_case.expected_sanitized_amounts, 'amount clamp/fallback parity');
 
 const overLimit = Array.from({ length: M.MAX_CABLES + 1 }, () => numericCable(fixture.cases[0].cable));
 const overLimitC = runC(exe, overLimit);
