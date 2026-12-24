@@ -59,3 +59,14 @@ test('1974 System 55 physical layout preserves brochure positions and separates 
   assert.strictEqual(bySlot.W.engineId, null); // second 921B bank is visible, not falsely mapped to the three-voice engine
   assert(!historicalLayout.some(m => ['907A', '923'].includes(m.model)));
 });
+
+test('web entrypoint loads cabinet layout before cabinet runtime and PWA precaches both', () => {
+  const index = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'web', 'sw.js'), 'utf8');
+  const layoutAt = index.indexOf('cabinet-layout.js');
+  const runtimeAt = index.indexOf('cabinet.js');
+  assert(layoutAt >= 0 && runtimeAt > layoutAt, 'cabinet layout must load before cabinet runtime');
+  const files = sw.match(/const FILES = \\[([^\\]]+)\\]/);
+  assert(files && files[1].includes("'cabinet-layout.js'"), 'PWA must precache cabinet-layout.js');
+  assert(files[1].includes("'cabinet.js'"), 'PWA must precache cabinet.js');
+});
