@@ -56,7 +56,7 @@ Normative rules:
 
 `NOISE.OUT` is GLOBAL. `MIX.IN4` is PER_VOICE. The intended connection is a global-to-per-voice broadcast: one graph edge fans the same source sample into the corresponding input of each active voice's MIX instance.
 
- This is not eight graph edges and does not imply eight independent noise generators. The existing C and JS renderers both generate one noise sample per output frame before the voice loop and reuse that sample for each voice's 984 call.
+This is not eight graph edges and does not imply eight independent noise generators. The existing C and JS renderers both generate one noise sample per output frame before the voice loop and reuse that sample for each voice's 984 call.
 
 **Validator cross-check against PR #134:** the v1.1 contract explicitly allows GLOBAL → PER_VOICE as read-only broadcast, and both its C and JS validators implement that policy by rejecting only PER_VOICE → GLOBAL when the destination lacks VOICE_SUM. The generic fixture includes a GLOBAL → PER_VOICE case, but that example is CV rather than AUDIO. Thus the general scope rule is present in the design validator; the specific AUDIO NOISE.OUT → MIX.IN4 case still needs an explicit AUDIO fixture case when validator integration is authorized. The validator is not present on this Gate R implementation branch and has not been integrated here.
 
