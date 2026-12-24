@@ -89,15 +89,40 @@ with sync_playwright() as p:
     res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
     res['cabinet_horizontal_scroll'] = pg.evaluate("""() => {
         const el = document.querySelector('#cabinet-panel .cabinet-scroll');
+        // Keep the cabinet's top row in view; focused remove buttons can leave scrollTop at the bottom.
+        el.scrollTop = 0;
         el.scrollLeft = el.scrollWidth;
-        return {max: el.scrollWidth - el.clientWidth, actual: el.scrollLeft};
+        const panels = Array.from(el.querySelectorAll('#cabinet-grid .cabinet-module'));
+        const rightmost = panels.reduce((best, item) =>
+            item.getBoundingClientRect().right > best.getBoundingClientRect().right ? item : best);
+        const r = rightmost.getBoundingClientRect();
+        const s = el.getBoundingClientRect();
+        const visible = panels.filter(item => {
+            const p = item.getBoundingClientRect();
+            return p.right > s.left && p.left < s.right && p.bottom > s.top && p.top < s.bottom;
+        }).length;
+        return {
+            max: el.scrollWidth - el.clientWidth,
+            actual: el.scrollLeft,
+            top: el.scrollTop,
+            visiblePanelCount: visible,
+            rightmostSlot: rightmost.querySelector('h3 span')?.textContent || '',
+            rightmostPanelVisible: r.right <= s.right + 1 && r.left >= s.left - 1
+        };
     }""")
     pg.wait_for_timeout(100)
     pg.screenshot(path=out / '25-cabinet-right.png')
-    res['cabinet_last_panel_visible'] = pg.evaluate("""() => {
-        const sc = document.querySelector('#cabinet-panel .cabinet-scroll').getBoundingClientRect();
-        const last = document.querySelector('#cabinet-grid .cabinet-module:last-child').getBoundingClientRect();
-        return last.right <= sc.right + 1 && last.left >= sc.left - 1;
+    res['cabinet_rightmost_panel_visible'] = pg.evaluate("""() => {
+        const el = document.querySelector('#cabinet-panel .cabinet-scroll');
+        const panels = Array.from(el.querySelectorAll('#cabinet-grid .cabinet-module'));
+        const rightmost = panels.reduce((best, item) =>
+            item.getBoundingClientRect().right > best.getBoundingClientRect().right ? item : best);
+        const r = rightmost.getBoundingClientRect();
+        const s = el.getBoundingClientRect();
+        return r.right <= s.right + 1 && r.left >= s.left - 1 &&
+            r.bottom > s.top && r.top < s.bottom &&
+            getComputedStyle(rightmost).visibility !== 'hidden' &&
+            getComputedStyle(rightmost).display !== 'none';
     }""")
     pg.locator('#cabinet-close').click()
     res['cabinet_restores_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'block'")
