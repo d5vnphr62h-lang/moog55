@@ -160,11 +160,11 @@ The bounded sidecar metadata mapper is now implemented in `engine-c/m55_legacy_a
 
 The sidecar also implements destination contribution accumulation without reading engine taps or rendering audio. The caller supplies the already-resolved source sample; the helper applies the existing per-route scaling and adds to CV-octave, linear-FM-Hz, PWM-delta, VCF-cutoff-octave, VCA-gain and LFO-rate accumulators. Final destination clamps and engine integration remain outside this helper. The C and JS helpers explicitly match Float32 rounding for the accumulator path.
 
-Host validation run [#51529908987](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51529908987) passed on commit `e727912497cba95f47cb3c35fd55493c3db4ccaf`. Step 16 reports:
+Host validation run [#51530404711](https://github.com/d5vnphr62h-lang/moog55/actions/runs/51530404711) passed on commit `98f4c65b25e96fb6772ef6ee198fa982bf213329`. Step 16 reports:
 - 443/443 exhaustive C/JS route classification and metadata checks;
 - 8/8 source-tap and destination-transform metadata cases;
 - 8/8 source-derived numeric reference cases;
-- 8/8 C/JS destination accumulator scaling cases;
+- 8/8 C/JS destination accumulator scaling cases; additive multi-route accumulation and stable input order;
 - original-index/stable-order preservation and the 12-cable bound.
 
 This remains host-side helper validation, not physical target validation or production renderer acceptance. The sidecar is not wired into the render callback and does not change current audio behavior.
