@@ -104,3 +104,10 @@ Host test step 15 now checks source-level C/JS mixer and shared-noise semantics 
 ## Validator broadcast cross-check (2026-12-24)
 
 The separate PR #134 v1.1 contract and its C/JS validators allow GLOBAL → PER_VOICE as read-only broadcast; the fixture exercises this with a CV example. The exact AUDIO case NOISE.OUT → MIX.IN4 is not present in that generic fixture and should be added when validator integration is authorized. The validator remains separate from this Gate R branch. This narrows the remaining concern: generic scope support is defined, but AUDIO-specific coverage and later integration are still outstanding.
+
+
+## Consolidated first-slice registry candidate (2026-12-24)
+
+A single semantic registry candidate now consolidates the 8 first-slice modules and 14 typed endpoints, including MIX per-input fan-in, NOISE broadcast, the VCF/VCA chain and OUT.IN voice aggregation. Numeric IDs remain blank. Review document: [PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md](PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md).
+
+This closes the semantic-definition drafting gap, not the R-05 approval gate. Remaining blockers are the later AUDIO-specific broadcast validator fixture, runtime adapter translation, explicit owner approval, and only then a separately reviewed numeric ID proposal. No renderer work is authorized.
