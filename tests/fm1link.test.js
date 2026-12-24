@@ -23,6 +23,17 @@ t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
     assert.strictEqual(off.k, key, `Note Off ${note} selected the wrong key`);
   }
 });
+t('RemoteFM1 MIDI Learn cannot steal any of the 27 musical keys, including pre-existing learned entries', () => {
+  const c = cfg();
+  c.learned = [{ src: 'note', ch: 16, num: 53, name: 'ARP' }, { src: 'note', ch: 16, num: 79, name: 'PLAY' }];
+  for (let note = 53; note <= 79; note++) {
+    assert.strictEqual(L.learnFrom([0x9f, note, 100], 'ARP'), null, `key ${note} must not be learnable as a button`);
+    const decoded = L.decode([0x9f, note, 100], c, {});
+    assert.strictEqual(decoded.type, 'key', `key ${note} must remain a musical key`);
+    assert.strictEqual(decoded.k, note - 53);
+  }
+  assert.strictEqual(L.decode([0x8f, 53, 0], c, {}).type, 'key', 'key Note Off remains musical');
+});
 t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
   const st = {}; assert.strictEqual(L.decode([0xbf, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbf, 19, 63], cfg(), st).delta, 3);
