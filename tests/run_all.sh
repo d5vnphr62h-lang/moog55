@@ -37,3 +37,6 @@ for s in 3 4 5 6 7; do ./build/dump3 $s > build/c3_$s.txt; done; node parity_v3.
 
 echo "== 13. shared legacy adapter fixture: C/JavaScript classification parity =="
 node legacy_adapter_parity.test.js
+
+echo "== 14. PatchGraph OUT.IN fan-in and C/JS voice aggregation contract =="
+node patchgraph_out_semantics_contract.test.js
