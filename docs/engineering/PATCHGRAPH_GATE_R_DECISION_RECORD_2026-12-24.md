@@ -136,3 +136,10 @@ The current production C engine and JS worklet both implement power-normalized v
 The production OUT.IN contract is GLOBAL/AUDIO, `maxFanIn=1`, `allowSumming=false`, `aggregation=VOICE_SUM`. One VCA.OUT → OUT.IN graph edge represents the voice stream; voice count does not equal graph cable count. The generic v1.1 fixture's eight-cable summing example is not the production OUT.IN contract. See [PATCHGRAPH_OUT_IN_SEMANTIC_VALIDATION_2026-12-24.md](PATCHGRAPH_OUT_IN_SEMANTIC_VALIDATION_2026-12-24.md).
 
 A regression test now checks the graph validator's one-edge/two-edge behavior and C/JS source-level aggregation parity. No renderer behavior was changed. R-05 numeric freeze remains withheld.
+
+
+## MIX / NOISE and module inventory follow-up (2026-12-24)
+
+The source audit confirms four separate 984 input channels with per-input attenuation and sum/3 normalization. Each MIX input has target fan-in 1 and no graph-level summing; summing occurs only across distinct 984 channels. NOISE is generated once per frame and reused across per-voice mixer instances, so GLOBAL → PER_VOICE is a broadcast scope rule that must be explicitly supported by the later validator.
+
+The first executable audio graph contains VCO1–3, NOISE, MIX, VCF, VCA and OUT. KBD, SEQ, S960, ARP, LFO, EG and FX remain outside this first slice. Full details are in [MIX/NOISE semantic validation](PATCHGRAPH_MIX_NOISE_SCOPE_AND_FIRST_SLICE_VALIDATION_2026-12-24.md). Numeric IDs remain unfrozen and R-05 remains blocked.
