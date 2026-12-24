@@ -1,7 +1,7 @@
 {
   "schema": "m55.legacy-runtime-semantics-fixture.v1",
-  "purpose": "Source-derived expected-value cases for a future sidecar legacy-route adapter. These are legacy modulation/control routes, not main-audio graph edges.",
-  "status": "design_fixture_not_yet_consumed_by_executable_tests",
+  "purpose": "Source-derived expected-value and identity cases consumed by executable C/JS tests for the bounded legacy sidecar. These are legacy modulation/control routes, not main-audio graph edges.",
+  "status": "implemented_bounded_sidecar_fixture_consumed_by_executable_c_js_tests",
   "baseline": {
     "repository": "d5vnphr62h-lang/moog55",
     "branch": "audit/m55-pr125-pr128-integration",
@@ -376,7 +376,7 @@
   ],
   "identity_case": {
     "id": "preserve_original_indices_across_filtering",
-    "status": "future_adapter_requirement_not_current_runtime_behavior",
+    "status": "implemented_and_host_tested_bounded_sidecar_identity_behavior_not_legacy_renderer_behavior",
     "input_cables": [
       {
         "original_index": 0,
@@ -442,7 +442,7 @@
       5
     ],
     "expected_stable_order": true,
-    "note": "The current C/JS sanitizers compact accepted cables and do not retain original_index. This case specifies future sidecar identity behavior only.",
+    "note": "The legacy renderer sanitizer compacts accepted cables and does not retain original_index. The bounded sidecar separately preserves original indices; this executable fixture verifies that sidecar behavior.",
     "expected_sanitized_amounts": [
       0.3,
       0.5,
