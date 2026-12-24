@@ -127,3 +127,12 @@ No PR was merged. No main-branch change, firmware flash, deployment, license cha
 ### R-05 adapter parity evidence update (24 Dec 2026)
 
 The shared fixture `tests/fixtures/legacy_adapter_v1.json` is executed by `tests/legacy_adapter_parity.test.js` against both the PR #129 C compatibility function and the JS worklet compatibility function. It contains 111 legal tuples and 332 rejected cases (329 invalid tuples within the valid enum Cartesian product plus three invalid-enum boundary cases). GitHub Actions run #51477471406 passed 443/443 expected-result checks in C, 443/443 in JS, and 443/443 C/JS parity checks. This confirms classification parity only; it does not implement tuple migration, scaling, tap selection, or destination runtime adaptation. R-05 remains blocked on registry semantics and owner approval.
+
+
+## 8. OUT.IN follow-up validation (2026-12-24)
+
+The current production C engine and JS worklet both implement power-normalized voice aggregation: include voices unless IDLE and ungated, sum their post-VCA samples, divide by `sqrt(active_voice_count)`, return zero for no active voices, then apply master gain and clamp. Release tails are included. Consequently, `VOICE_SUM` must be normatively defined as this operation, not a plain sum.
+
+The production OUT.IN contract is GLOBAL/AUDIO, `maxFanIn=1`, `allowSumming=false`, `aggregation=VOICE_SUM`. One VCA.OUT → OUT.IN graph edge represents the voice stream; voice count does not equal graph cable count. The generic v1.1 fixture's eight-cable summing example is not the production OUT.IN contract. See [PATCHGRAPH_OUT_IN_SEMANTIC_VALIDATION_2026-12-24.md](PATCHGRAPH_OUT_IN_SEMANTIC_VALIDATION_2026-12-24.md).
+
+A regression test now checks the graph validator's one-edge/two-edge behavior and C/JS source-level aggregation parity. No renderer behavior was changed. R-05 numeric freeze remains withheld.
