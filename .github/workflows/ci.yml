@@ -44,3 +44,11 @@ jobs:
 
       - name: Run complete host test suite
         run: sh tests/run_all.sh
+
+      - name: Upload browser smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55-cabinet-browser-smoke
+          path: tests/build/shots/
+          if-no-files-found: warn
