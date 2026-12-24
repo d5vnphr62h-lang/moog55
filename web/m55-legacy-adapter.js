@@ -17,7 +17,7 @@ const TRANSFORM = Object.freeze({
 function sanitizeAmount(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return 0;
-  return Math.max(-1, Math.min(1, amount));
+  return Math.fround(Math.max(-1, Math.min(1, amount)));
 }
 
 function sourceIsVoice(src) {
