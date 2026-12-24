@@ -65,6 +65,15 @@ typedef struct {
     m55_legacy_route_record_t records[M55_MAX_CABLES];
 } m55_legacy_route_plan_t;
 
+typedef struct {
+    float cv_octaves[3];
+    float fm_hz[3];
+    float pwm_delta[3];
+    float cutoff_mod_octaves;
+    float gain_mod;
+    float lfo_rate_mod_hz;
+} m55_legacy_modulation_accumulator_t;
+
 /*
  * Build a bounded metadata-only sidecar from the first M55_MAX_CABLES patch
  * records. This does not alter the patch, evaluate modulation or render audio.
@@ -72,6 +81,17 @@ typedef struct {
  */
 bool m55_legacy_adapter_build_plan(const m55_patch_t *patch,
                                    m55_legacy_route_plan_t *plan);
+
+/*
+ * Add one already-resolved legacy source sample to its destination accumulator.
+ * This reproduces the legacy per-route scaling only; it does not fetch taps,
+ * render audio, apply final destination clamps or mutate the engine.
+ * fm_index is required for LIN_FM_HZ routes and may be NULL otherwise.
+ */
+bool m55_legacy_adapter_accumulate(const m55_legacy_route_record_t *route,
+                                   float source_sample,
+                                   const float fm_index[3],
+                                   m55_legacy_modulation_accumulator_t *accumulator);
 
 #ifdef __cplusplus
 }
