@@ -103,3 +103,66 @@ bool m55_legacy_adapter_build_plan(const m55_patch_t *patch,
     }
     return true;
 }
+
+
+static int oscillator_index_for_destination(uint8_t dst, uint8_t first) {
+    if (dst < first || dst > (uint8_t)(first + 2u)) return -1;
+    return (int)(dst - first);
+}
+
+static float clamp_route_source_for_lfo_rate(float source) {
+    if (!isfinite(source)) return 0.0f;
+    if (source < -1.25f) return -1.25f;
+    if (source > 1.25f) return 1.25f;
+    return source;
+}
+
+bool m55_legacy_adapter_accumulate(const m55_legacy_route_record_t *route,
+                                   float source_sample,
+                                   const float fm_index[3],
+                                   m55_legacy_modulation_accumulator_t *accumulator) {
+    if (!route || !accumulator || route->status != M55_LEGACY_ROUTE_ACTIVE) return false;
+
+    const float amount = sanitize_amount(route->amount);
+    if (route->destination_transform == M55_LEGACY_TRANSFORM_CV_OCTAVES) {
+        const int i = route->dst == M55_DST_VCO1_1V_OCT ? 0 :
+                      route->dst == M55_DST_VCO2_1V_OCT ? 1 :
+                      route->dst == M55_DST_VCO3_1V_OCT ? 2 : -1;
+        if (i < 0) return false;
+        accumulator->cv_octaves[i] += source_sample * amount;
+        return true;
+    }
+    if (route->destination_transform == M55_LEGACY_TRANSFORM_LIN_FM_HZ) {
+        const int i = route->dst == M55_DST_VCO1_LIN_FM ? 0 :
+                      route->dst == M55_DST_VCO2_LIN_FM ? 1 : -1;
+        if (i < 0 || !fm_index) return false;
+        const float value = source_sample * amount;
+        accumulator->fm_hz[i] += value * fm_index[i] * M55_LIN_FM_MAX_HZ;
+        return true;
+    }
+    if (route->destination_transform == M55_LEGACY_TRANSFORM_PWM_DELTA) {
+        const int i = route->dst == M55_DST_VCO1_PWM ? 0 :
+                      route->dst == M55_DST_VCO2_PWM ? 1 :
+                      route->dst == M55_DST_VCO3_PWM ? 2 : -1;
+        if (i < 0) return false;
+        accumulator->pwm_delta[i] += (source_sample * amount) * 0.45f;
+        return true;
+    }
+    if (route->destination_transform == M55_LEGACY_TRANSFORM_VCF_CUTOFF_OCTAVES) {
+        if (route->dst != M55_DST_VCF_CUTOFF) return false;
+        accumulator->cutoff_mod_octaves += (source_sample * amount) * M55_VCF_MOD_OCTAVES;
+        return true;
+    }
+    if (route->destination_transform == M55_LEGACY_TRANSFORM_VCA_GAIN_ADD) {
+        if (route->dst != M55_DST_VCA_GAIN) return false;
+        accumulator->gain_mod += source_sample * amount;
+        return true;
+    }
+    if (route->destination_transform == M55_LEGACY_TRANSFORM_LFO_RATE_HZ) {
+        if (route->dst != M55_DST_LFO_RATE) return false;
+        accumulator->lfo_rate_mod_hz +=
+            clamp_route_source_for_lfo_rate(source_sample) * amount * 4.0f;
+        return true;
+    }
+    return false;
+}
