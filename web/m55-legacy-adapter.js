@@ -101,4 +101,64 @@ function buildLegacyRoutePlan(cables) {
   };
 }
 
-module.exports = { buildLegacyRoutePlan, STATUS, SCOPE, TRANSFORM };
+function addScalar(accumulator, key, contribution) {
+  accumulator[key] = Math.fround(Math.fround(accumulator[key] || 0) + Math.fround(contribution));
+}
+function addArray(accumulator, key, index, contribution) {
+  accumulator[key][index] = Math.fround(Math.fround(accumulator[key][index] || 0) + Math.fround(contribution));
+}
+function createLegacyAccumulator() {
+  return {
+    cv_octaves: [0, 0, 0], fm_hz: [0, 0, 0], pwm_delta: [0, 0, 0],
+    cutoff_mod_octaves: 0, gain_mod: 0, lfo_rate_mod_hz: 0
+  };
+}
+function accumulateLegacyRoute(route, sourceSample, fmIndex, accumulator) {
+  if (!route || !accumulator || route.status !== STATUS.ACTIVE) return false;
+  const source = Math.fround(sourceSample);
+  const amount = Math.fround(sanitizeAmount(route.amount));
+  const value = Math.fround(source * amount);
+  const dst = route.dst;
+  switch (route.destination_transform) {
+    case TRANSFORM.CV_OCTAVES: {
+      const i = dst === M.DST.VCO1_1V ? 0 : dst === M.DST.VCO2_1V ? 1 : dst === M.DST.VCO3_1V ? 2 : -1;
+      if (i < 0) return false;
+      addArray(accumulator, 'cv_octaves', i, value);
+      return true;
+    }
+    case TRANSFORM.LIN_FM_HZ: {
+      const i = dst === M.DST.VCO1_FM ? 0 : dst === M.DST.VCO2_FM ? 1 : -1;
+      if (i < 0 || !Array.isArray(fmIndex)) return false;
+      const scaled = Math.fround(Math.fround(value * Math.fround(fmIndex[i])) * Math.fround(240));
+      addArray(accumulator, 'fm_hz', i, scaled);
+      return true;
+    }
+    case TRANSFORM.PWM_DELTA: {
+      const i = dst === M.DST.VCO1_PWM ? 0 : dst === M.DST.VCO2_PWM ? 1 : dst === M.DST.VCO3_PWM ? 2 : -1;
+      if (i < 0) return false;
+      addArray(accumulator, 'pwm_delta', i, Math.fround(value * Math.fround(0.45)));
+      return true;
+    }
+    case TRANSFORM.VCF_CUTOFF_OCTAVES:
+      if (dst !== M.DST.VCF_CUT) return false;
+      addScalar(accumulator, 'cutoff_mod_octaves', Math.fround(value * Math.fround(4)));
+      return true;
+    case TRANSFORM.VCA_GAIN_ADD:
+      if (dst !== M.DST.VCA) return false;
+      addScalar(accumulator, 'gain_mod', value);
+      return true;
+    case TRANSFORM.LFO_RATE_HZ: {
+      if (dst !== M.DST.LFO_RATE) return false;
+      const lfoSource = Number.isFinite(source) ? Math.max(-1.25, Math.min(1.25, source)) : 0;
+      const contribution = Math.fround(Math.fround(Math.fround(lfoSource) * amount) * Math.fround(4));
+      addScalar(accumulator, 'lfo_rate_mod_hz', contribution);
+      return true;
+    }
+    default: return false;
+  }
+}
+
+module.exports = {
+  buildLegacyRoutePlan, accumulateLegacyRoute, createLegacyAccumulator,
+  STATUS, SCOPE, TRANSFORM
+};
