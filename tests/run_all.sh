@@ -40,3 +40,6 @@ node legacy_adapter_parity.test.js
 
 echo "== 14. PatchGraph OUT.IN fan-in and C/JS voice aggregation contract =="
 node patchgraph_out_semantics_contract.test.js
+
+echo "== 15. PatchGraph MIX/NOISE scope and first-slice inventory contract =="
+node patchgraph_mix_noise_semantics_contract.test.js
