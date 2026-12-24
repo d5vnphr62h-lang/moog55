@@ -100,7 +100,29 @@ Required adapter behavior:
 - Do not use the compacted runtime index as a substitute for original cable identity.
 - Do not change the existing six-record input bound or legacy sanitizer behavior as part of this adapter-only work.
 
-## 7. Translation boundary and implementation contract
+## 7. Bounded sidecar record contract
+
+The first adapter implementation should build a bounded sidecar table outside the audio callback. It must not rewrite the legacy patch's cable array or add graph renderer work to the callback.
+
+Logical record fields (not a public PatchGraph ID schema):
+
+| Field | Contract |
+|---|---|
+| `original_cable_index` | Original index in the input patch array, 0–5 |
+| `src`, `dst`, `signal_type` | Original legacy enum values, retained exactly |
+| `enabled` | Original enabled flag |
+| `amount_sanitized` | Finite amount clamped to [-1, 1], non-finite fallback zero, matching existing sanitization |
+| `compatibility` | Explicit legacy-compatible / disabled / incompatible disposition |
+| `source_tap` | Symbolic source tap from the source/sampling table above |
+| `evaluation_scope` | GLOBAL for LFO.RATE legacy evaluation; PER_VOICE for the per-voice modulation loop |
+| `destination_transform` | Symbolic transform: CV_OCTAVES, LIN_FM_HZ, PWM_DELTA, VCF_CUTOFF_OCTAVES, VCA_GAIN_ADD or LFO_RATE_HZ |
+| `stable_order` | Accepted routes retain the order of their original cable indices |
+
+The table capacity is bounded by the existing six-cable input limit. Keep rejected/disabled entries as metadata if identity and diagnostics require them, but they must not be evaluated. Only records classified as legal, enabled legacy routes are active. No dynamic allocation, graph compilation or endpoint-ID lookup belongs in the audio callback.
+
+This record is an adapter/diagnostic representation. It is not a new PatchGraph module/port registry and does not change the legacy render path.
+
+## 8. Translation boundary and implementation contract
 
 The adapter should be a sidecar translation layer with two distinct outcomes:
 
@@ -112,7 +134,7 @@ No legal legacy tuple in the 111-case matrix is promoted to the first-slice main
 - NOISE.OUT → VCF.CUTOFF or VCA.GAIN as legacy AUDIO modulation is distinct from the new main-audio NOISE.OUT → MIX.IN4 broadcast.
 - The legacy route's source sampling delay and scaling must not be replaced by the new graph endpoint's audio-bus semantics.
 
-## 8. C/JS parity risks to test before implementation
+## 9. C/JS parity risks to test before implementation
 
 The current 443-case test proves compatibility classification parity, not runtime translation parity. A future adapter test should independently cover:
 
@@ -130,7 +152,7 @@ The current 443-case test proves compatibility classification parity, not runtim
 
 The runtime adapter should not be declared complete from classification parity alone. A first source-derived expected-value fixture is now present at [legacy_runtime_semantics_v1.json](../../tests/fixtures/legacy_runtime_semantics_v1.json). It covers LFO.RATE voice-0 pre-update EG sampling and previous-frame LFO feedback, per-voice envelope sampling, previous-oscillator FM, LFO-to-PWM scaling, numeric GATE/TRIGGER behavior, shared per-frame NOISE, external CV scaling and future original-index preservation. It is a design fixture and is not yet consumed by executable tests. Runtime parity needs independent expected-value fixtures derived from the PR #129 source behavior, rather than only comparing newly written C and JS implementations to each other.
 
-## 9. Disposition
+## 10. Disposition
 
 **Source audit: COMPLETE. Runtime translation: NOT IMPLEMENTED.**
 
