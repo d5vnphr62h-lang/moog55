@@ -70,6 +70,22 @@ with sync_playwright() as p:
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
+    # System 55 cabinet: exercise real DOM rendering and patch add/remove path.
+    pg.evaluate("document.getElementById('btn-cabinet').click()")
+    pg.wait_for_timeout(200)
+    res['cabinet_visible'] = pg.evaluate("!document.getElementById('cabinet-panel').hidden")
+    res['cabinet_physical_modules'] = pg.locator('#cabinet-grid .cabinet-module').count()
+    res['cabinet_software_modules'] = pg.locator('#cabinet-software .cabinet-software-module').count()
+    pg.screenshot(path=out / '24-cabinet.png')
+    pg.evaluate("M55APP.S.patch.cables=[];M55APP.commit()")
+    pg.locator('[data-jack="EG.OUT"][data-direction="out"]').click()
+    pg.locator('[data-jack="VCF.CV"][data-direction="in"]').click()
+    res['cabinet_added_route'] = pg.evaluate("M55APP.S.patch.cables.some(c=>c.from==='EG.OUT'&&c.to==='VCF.CV')")
+    pg.locator('[data-remove="0"]').click()
+    res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
+    pg.locator('#cabinet-close').click()
+    if not res['cabinet_visible'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_removed_route']:
+        raise RuntimeError('System 55 cabinet browser interaction contract failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('cabinet_')}))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
         pg.evaluate(f"M55APP.loadPatch({i});M55APP.S.mode='HOME';M55APP.S.page=0;M55APP.pressFn('HOME')"); pg.wait_for_timeout(120)
