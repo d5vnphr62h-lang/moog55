@@ -51,6 +51,8 @@ const FM1LINK = (() => {
   function matchLearned(cfg, cmd, ch, num) {
     const l = cfg && cfg.learned; if (!l || !l.length) return null;
     const src = cmd === 0xb0 ? 'cc' : (cmd === 0x90 || cmd === 0x80) ? 'note' : null; if (!src) return null;
+    /* RemoteFM1's 27-key musical keyboard is never a learned button. */
+    if (cfg.profile === 'remotefm1' && src === 'note' && ch === 16 && num >= 53 && num <= 79) return null;
     return l.find(m => m.src === src && m.ch === ch && m.num === num) || null;
   }
   function applyLearned(m, cmd, b, state) {
@@ -69,7 +71,11 @@ const FM1LINK = (() => {
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
     if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile === 'remotefm1' ? L.cfg.mode : L.cfg.learnMode };
-    if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
+    if (isBtn && cmd === 0x90 && d[2] > 0) {
+      /* Do not let MIDI Learn turn a RemoteFM1 piano key into a panel button. */
+      if (L.cfg.profile === 'remotefm1' && ch === 16 && d[1] >= 53 && d[1] <= 79) return null;
+      return { src: 'note', ch, num: d[1], name: target };
+    }
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
   }
