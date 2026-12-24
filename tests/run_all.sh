@@ -47,3 +47,6 @@ node patchgraph_mix_noise_semantics_contract.test.js
 
 echo "== 16. PatchGraph legacy runtime sidecar mapping and expected-value fixture =="
 node legacy_runtime_adapter_parity.test.js
+
+echo "== 17. PatchGraph legacy destination contribution scaling (C/JS parity) =="
+node legacy_runtime_adapter_parity.test.js
