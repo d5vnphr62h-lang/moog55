@@ -56,12 +56,14 @@ Normative rules:
 
 `NOISE.OUT` is GLOBAL. `MIX.IN4` is PER_VOICE. The intended connection is a global-to-per-voice broadcast: one graph edge fans the same source sample into the corresponding input of each active voice's MIX instance.
 
-This is not eight graph edges and does not imply eight independent noise generators. The existing C and JS renderers both generate one noise sample per output frame before the voice loop and reuse that sample for each voice's 984 call.
+ This is not eight graph edges and does not imply eight independent noise generators. The existing C and JS renderers both generate one noise sample per output frame before the voice loop and reuse that sample for each voice's 984 call.
 
-**Validator requirement:** the graph contract must explicitly define GLOBAL → PER_VOICE as broadcast-compatible for AUDIO (or define a narrowly scoped equivalent). The existing Gate R evidence does not establish that the generic v1.1 validator currently models or tests this direction. A later validator integration test must cover:
-- GLOBAL NOISE.OUT → PER_VOICE MIX.IN4 accepted;
-- PER_VOICE VCO.OUT → PER_VOICE MIX.IN1/2/3 accepted;
-- PER_VOICE → GLOBAL accepted only at OUT.IN with VOICE_SUM;
+**Validator cross-check against PR #134:** the v1.1 contract explicitly allows GLOBAL → PER_VOICE as read-only broadcast, and both its C and JS validators implement that policy by rejecting only PER_VOICE → GLOBAL when the destination lacks VOICE_SUM. The generic fixture includes a GLOBAL → PER_VOICE case, but that example is CV rather than AUDIO. Thus the general scope rule is present in the design validator; the specific AUDIO NOISE.OUT → MIX.IN4 case still needs an explicit AUDIO fixture case when validator integration is authorized. The validator is not present on this Gate R implementation branch and has not been integrated here.
+
+A later validator integration test should cover:
+- GLOBAL NOISE.OUT → PER_VOICE MIX.IN4 with AUDIO accepted;
+- PER_VOICE VCO.OUT → PER_VOICE MIX.IN1/2/3 with AUDIO accepted;
+- PER_VOICE → GLOBAL accepted at OUT.IN only with VOICE_SUM;
 - no implicit broadcast or aggregation for unrelated signal types or destinations.
 
 No validator implementation is added in this Gate R branch.
@@ -105,3 +107,10 @@ This is a source/contract regression test. It does not execute a future PatchGra
 4. Obtain explicit owner approval before numeric IDs are proposed or frozen.
 
 **Disposition:** MIX and NOISE semantics are now source-backed and the target contract is explicit. R-05 remains BLOCKED; no numeric IDs or renderer authorization are implied.
+
+
+## 8. Cross-check against the separate v1.1 validator design
+
+The separate PR #134 C and JS validator sources explicitly allow GLOBAL → PER_VOICE and reject PER_VOICE → GLOBAL unless the destination declares VOICE_SUM. The shared v1.1 fixture contains a GLOBAL → PER_VOICE case, but that example uses CV. The generic scope policy is therefore present and tested in the design branch; an AUDIO-specific NOISE.OUT → MIX.IN4 fixture case remains a follow-up validation item for the later validator-integration phase.
+
+This does not change the Gate R boundary: PR #134 remains separate, no validator code was copied into this implementation branch, and no production renderer was implemented.
