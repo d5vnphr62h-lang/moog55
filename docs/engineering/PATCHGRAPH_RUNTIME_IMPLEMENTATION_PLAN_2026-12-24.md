@@ -1,7 +1,7 @@
 # PatchGraph production runtime implementation
 
 **Date:** 2026-12-24  
-**Status:** R-05 source audit completed; exhaustive legacy adapter fixture and C/JS classification parity pass; registry semantics remain blocking; numeric ID freeze withheld  
+**Status:** R-05 semantic source audit and legacy runtime-translation audit completed; host validation green on current head; registry owner approval and runtime adapter implementation remain open; numeric ID freeze withheld  
 **Base:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`
 
@@ -52,7 +52,7 @@ R-05 audit: [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-2
 - R-04: exclude FX from the first executable graph.
 - R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry still requires correction and explicit owner approval; the legacy compatibility matrix now has executable shared-fixture coverage.
 
-**Remaining Gate R work:** correct the OUT.IN VOICE_SUM/fan-in definition; distinguish first-slice graph modules from broader UI modules; then re-review the complete registry and present R-05 for explicit owner approval. The shared fixture now covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. GitHub Actions run #51477471406 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks. Numeric IDs remain unassigned.
+**Remaining Gate R work:** re-review the consolidated 8-module / 14-endpoint registry and present R-05 for explicit owner approval. The shared fixture covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. Current-head GitHub Actions run #51480615820 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks, plus OUT.IN and MIX/NOISE contract steps. Numeric IDs remain unassigned.
 
 **Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Until then, Gate R is not signed off and no implementation phase starts.
 
@@ -94,7 +94,7 @@ The generic v1.1 fixture's `allowSumming=true`, `maxFanIn=8` represents graph-le
 
 ## MIX / NOISE and inventory update (2026-12-24)
 
-MIX semantics are now specified: MIX.IN1–IN4 each accept one graph edge maximum, no graph-level summing on an individual input, and the 984 sums across distinct channels with the existing divide-by-three normalization. C/JS source confirms one noise sample per output frame is reused across voice instances. NOISE.OUT GLOBAL → MIX.IN4 PER_VOICE is therefore a broadcast edge. The future validator must explicitly validate this scope direction; current generic validator support is not established by this Gate R source audit.
+MIX semantics are now specified: MIX.IN1–IN4 each accept one graph edge maximum, no graph-level summing on an individual input, and the 984 sums across distinct channels with the existing divide-by-three normalization. C/JS source confirms one noise sample per output frame is reused across voice instances. NOISE.OUT GLOBAL → MIX.IN4 PER_VOICE is therefore a broadcast edge. The separate PR #134 v1.1 contract and C/JS validators allow GLOBAL → PER_VOICE read-only broadcast; its generic fixture currently exercises that rule with CV, not the exact AUDIO route.
 
 The first executable audio slice is VCO1–3, NOISE, MIX, VCF, VCA and OUT. KBD, SEQ, S960, ARP, LFO, EG and FX are outside that first graph slice; FX remains excluded. See [MIX/NOISE semantic validation](PATCHGRAPH_MIX_NOISE_SCOPE_AND_FIRST_SLICE_VALIDATION_2026-12-24.md).
 
@@ -111,3 +111,14 @@ The separate PR #134 v1.1 contract and its C/JS validators allow GLOBAL → PER_
 A single semantic registry candidate now consolidates the 8 first-slice modules and 14 typed endpoints, including MIX per-input fan-in, NOISE broadcast, the VCF/VCA chain and OUT.IN voice aggregation. Numeric IDs remain blank. Review document: [PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md](PATCHGRAPH_FIRST_SLICE_SEMANTIC_ENDPOINT_REGISTRY_2026-12-24.md).
 
 This closes the semantic-definition drafting gap, not the R-05 approval gate. Remaining blockers are the later AUDIO-specific broadcast validator fixture, runtime adapter translation, explicit owner approval, and only then a separately reviewed numeric ID proposal. No renderer work is authorized.
+
+
+## Legacy runtime translation source audit (2026-12-24)
+
+The detailed source audit is recorded in [PATCHGRAPH_LEGACY_RUNTIME_TRANSLATION_AUDIT_2026-12-24.md](PATCHGRAPH_LEGACY_RUNTIME_TRANSLATION_AUDIT_2026-12-24.md). It documents all 111 legal legacy routes, source sampling taps/scopes, per-destination scaling, additive accumulation, the shared per-frame NOISE sample, and the behavior of GATE/TRIGGER signal types.
+
+A key finding is that the current C and JS sanitizers preserve accepted cable order but compact enabled/compatible records. Neither runtime representation stores the original source-array cable index. The fixture's original-index preservation invariant is therefore a forward adapter requirement, not a property already implemented by the legacy runtime.
+
+The current render loops also use different source sampling for different destinations: voice-0 pre-update taps for LFO.RATE; per-voice previous-sample taps for VCO/VCF; current per-voice envelope values for normal destinations; and one current-frame global NOISE value broadcast to voices. An adapter must preserve these distinctions and the existing destination scale factors. GATE/TRIGGER cable types are not executed as discrete events: after compatibility filtering they follow the same numeric source-times-amount accumulation path as other accepted types.
+
+**Disposition:** source audit complete; no runtime translation or renderer code changed. The 443-case fixture remains classification parity only. Next implementation-safe step is to specify a bounded sidecar legacy-route record and source-derived expected-value fixtures, preserving original cable indices without changing the existing render callback or promoting legacy routes to main-audio graph edges.
