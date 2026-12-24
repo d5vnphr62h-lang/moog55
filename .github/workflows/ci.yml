@@ -27,10 +27,15 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
       - name: Install Chromium browser smoke-test dependencies
         run: |
-          python3 -m pip install --user playwright
-          python3 -m playwright install --with-deps chromium
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
 
       - name: Rebuild standalone player and verify committed bundle
         run: |
