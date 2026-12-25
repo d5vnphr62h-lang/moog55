@@ -1,7 +1,7 @@
 # Moog55 PatchGraph first-slice semantic endpoint registry — v0.1 review candidate
 
 **Date:** 2026-12-24  
-**Status:** semantic candidate only; not owner-approved; numeric IDs intentionally unassigned  
+**Status:** semantic registry approved by repository owner on 2026-12-25; numeric ID proposal remains separate and unfrozen  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`  
 **Scope:** first main-audio graph slice, contract only
 
@@ -109,13 +109,13 @@ The exhaustive fixture validates classification parity. A separate bounded C/JS 
 | Bounded C/JS sidecar metadata and destination accumulation | Implemented and host-tested; live source-tap retrieval and renderer integration not implemented |
 | Production graph renderer | Not authorized; not implemented |
 | Numeric module/port ID uniqueness and append-only proposal | Not started; must remain unfrozen |
-| Owner approval | Pending |
+| Owner approval | Approved by repository owner on 2026-12-25 as the semantic basis for a separate numeric ID proposal; numeric IDs not approved or frozen |
 
 ## 7. Disposition
 
-This document consolidates the semantic endpoint inventory and closes the identified design ambiguities without assigning numeric IDs. It is a **review candidate**, not owner approval or renderer authorization.
+This document consolidates the semantic endpoint inventory and closes the identified design ambiguities without assigning numeric IDs. It is the **owner-approved semantic basis** for a separate numeric ID proposal. This approval does not authorize numeric ID freeze, validator integration, production renderer work, merge, firmware flash or deployment.
 
-R-05 remains BLOCKED until the complete registry is reviewed, the AUDIO broadcast case is added when validator integration is authorized, and the owner explicitly approves the semantic registry and numeric ID proposal.
+R-05 semantic-registry approval is complete. R-05 numeric identity remains BLOCKED pending a separately reviewed numeric ID proposal and explicit approval of that proposal. The AUDIO broadcast fixture remains a later validator-integration item; no validator or renderer integration is authorized by this semantic approval.
 
 
 ## 8. Implementation status clarification (2026-12-24)
