@@ -120,4 +120,4 @@ R-05 semantic-registry approval is complete. R-05 numeric identity remains BLOCK
 
 ## 8. Implementation status clarification (2026-12-24)
 
-The bounded legacy sidecar implementation is present in `engine-c/m55_legacy_adapter.h/.c` and `web/m55-legacy-adapter.js`, with C/JS host tests on PR #139. It is an adapter metadata and accumulation helper, not a production graph renderer and not a live source-tap executor. Its status must not be conflated with approval of this endpoint registry. The registry remains a review candidate, numeric IDs remain unassigned, and explicit owner approval is still required.
+The bounded legacy sidecar implementation is present in `engine-c/m55_legacy_adapter.h/.c` and `web/m55-legacy-adapter.js`, with C/JS host tests on PR #139. It is an adapter metadata and accumulation helper, not a production graph renderer and not a live source-tap executor. Its status must not be conflated with approval of this endpoint registry. The semantic registry is owner-approved. Numeric IDs are proposed separately in `PATCHGRAPH_NUMERIC_ID_PROPOSAL_2026-12-25.md` and remain unfrozen pending separate owner approval.
