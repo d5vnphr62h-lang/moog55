@@ -94,7 +94,7 @@ with sync_playwright() as p:
     pg.locator('[data-remove="0"]').click()
     res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
     # Reject incompatible domains without mutating the active graph.
-    pg.locator('[data-jack="VCO1.OUT"][data-direction="out"]').click()
+    pg.locator('[data-jack="NOISE.OUT"][data-direction="out"]').click()
     pg.locator('[data-jack="LFO.RATE"][data-direction="in"]').click()
     res['cabinet_rejects_incompatible_route'] = pg.evaluate("M55APP.S.patch.cables.length===0") and 'Niet compatibel' in pg.locator('#cabinet-status').inner_text()
     # Save and reload a modified patch graph, including cable amount.
@@ -105,7 +105,18 @@ with sync_playwright() as p:
     saved_patch_id = pg.evaluate("M55APP.S.patch.id")
     saved_index = pg.evaluate("M55APP.S.idx")
     pg.evaluate("M55APP.loadPatch(" + str(saved_index) + ")")
-    res['cabinet_save_recall_roundtrip'] = pg.evaluate("M55APP.S.patch.id") == saved_patch_id and pg.evaluate("M55APP.S.patch.cables.length===1 && Math.abs(M55APP.S.patch.cables[0].amount-0.55)<1e-9")
+    res['cabinet_save_recall_roundtrip'] = pg.evaluate("""(id) => {
+        const raw = localStorage.getItem('m55.user.' + id);
+        if (!raw) return {ok:false,reason:'save missing'};
+        let saved; try { saved = JSON.parse(raw); } catch (e) { return {ok:false,reason:'saved JSON invalid'}; }
+        const validation = M55MODEL.validate(saved);
+        const recalled = M55APP.S.patch;
+        return {ok: recalled.id === id && validation.length === 0 && recalled.cables.length === 1 &&
+          Math.abs(recalled.cables[0].amount-0.55)<1e-9,
+          storedCableCount: saved.cables?.length, storedAmount: saved.cables?.[0]?.amount,
+          validation, recalledId: recalled.id, recalledCableCount: recalled.cables.length,
+          recalledAmount: recalled.cables[0]?.amount};
+    }""", saved_patch_id)
     pg.locator('[data-remove="0"]').click()
     pg.evaluate("localStorage.removeItem('m55.user.' + M55APP.S.patch.id)")
     res['cabinet_horizontal_scroll'] = pg.evaluate("""() => {
@@ -147,7 +158,7 @@ with sync_playwright() as p:
     }""")
     pg.locator('#cabinet-close').click()
     res['cabinet_restores_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'block'")
-    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_cable_inspected'] or not res['cabinet_amount_increased'] or not res['cabinet_amount_restored'] or not res['cabinet_removed_route'] or not res['cabinet_rejects_incompatible_route'] or not res['cabinet_save_recall_roundtrip'] or res['cabinet_horizontal_scroll']['max'] <= 0 or res['cabinet_horizontal_scroll']['actual'] <= 0 or res['cabinet_horizontal_scroll']['top'] != 0 or res['cabinet_horizontal_scroll']['visiblePanelCount'] <= 0 or not res['cabinet_horizontal_scroll']['rightmostPanelVisible'] or not res['cabinet_rightmost_panel_visible']:
+    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_cable_inspected'] or not res['cabinet_amount_increased'] or not res['cabinet_amount_restored'] or not res['cabinet_removed_route'] or not res['cabinet_rejects_incompatible_route'] or not res['cabinet_save_recall_roundtrip']['ok'] or res['cabinet_horizontal_scroll']['max'] <= 0 or res['cabinet_horizontal_scroll']['actual'] <= 0 or res['cabinet_horizontal_scroll']['top'] != 0 or res['cabinet_horizontal_scroll']['visiblePanelCount'] <= 0 or not res['cabinet_horizontal_scroll']['rightmostPanelVisible'] or not res['cabinet_rightmost_panel_visible']:
         raise RuntimeError('System 55 cabinet browser interaction contract failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('cabinet_')}))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
