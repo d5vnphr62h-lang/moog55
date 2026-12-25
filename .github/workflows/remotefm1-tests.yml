@@ -1,5 +1,6 @@
 name: RemoteFM1 protocol tests
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "web/fm1link.js"
