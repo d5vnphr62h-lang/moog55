@@ -27,6 +27,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install Chromium browser smoke-test dependencies
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+
       - name: Rebuild standalone player and verify committed bundle
         run: |
           python3 tools/build_standalone.py
