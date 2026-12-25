@@ -5,7 +5,7 @@ cd "$(dirname "$0")"; mkdir -p build; D=../dsp-c
 echo "== 1. original C regression (as delivered) =="; (cd $D && ./build_and_test.sh)
 echo "== 2. C filter stability sweep (SATURATED lines are defects) =="
 gcc -std=c11 -O1 -I$D c_filter_stability.c $D/m55_dsp.c -lm -o build/filt
-sat=$(./build/filt | grep -c SATURATED || true); echo "saturated combos (legacy): $sat"
+sat=$(./build/filt | grep -c SATURATED || true); echo "saturated combos (legacy): $sat"; if [ "$sat" -gt 0 ]; then ./build/filt | grep SATURATED; fi
 echo "== 3. C voice stealing (voice0 must keep note 50 after fix) =="
 gcc -std=c11 -I$D c_voice_steal.c $D/m55_dsp.c -lm -o build/steal && ./build/steal | sed -n '1p;8p'
 echo "== 4. C++17 public header (must compile; failures are fatal) =="
