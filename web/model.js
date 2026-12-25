@@ -14,7 +14,7 @@ const M55MODEL = (() => {
 
   /* ---------- modules: grid position on the LCD, Moog model number ---------- */
   const MODULES = {
-    KBD:  { name: 'KEYBOARD',  type: '950',  col: 0, row: 0 },
+    KBD:  { name: 'FM-1 KEYS', type: 'FM1*', col: 0, row: 0 }, /* FM-1's 27 keys are not the separate System 55 951 controller */
     SEQ:  { name: 'PATTERN SEQ', type: 'FM1*', col: 0, row: 1 },   /* digital 16-step pattern sequencer, NOT the 960 */
     S960: { name: 'SEQ 960',   type: '960',  col: 0, row: 3 },
     ARP:  { name: 'ARPEGGIO',  type: 'ARP*', col: 0, row: 2 },   /* * not a System 55 module (FM-1 style addition) */
@@ -22,8 +22,8 @@ const M55MODEL = (() => {
     VCO2: { name: 'OSC 2',     type: '921B', col: 1, row: 1 },
     VCO3: { name: 'OSC 3',     type: '921B', col: 1, row: 2 },
     NOISE:{ name: 'NOISE',     type: '903A', col: 1, row: 3 },
-    MIX:  { name: 'MIXER',     type: '984',  col: 2, row: 1 },
-    LFO:  { name: 'LFO',       type: '921LF', col: 3, row: 0 },   /* a 921 in its low range; not a separate System 55 module */
+    MIX:  { name: 'MIXER',     type: '984*', col: 2, row: 1 }, /* software summing stage; not the historical 984 four-channel mixer */
+    LFO:  { name: 'LFO',       type: '921*', col: 3, row: 0 }, /* software low-frequency abstraction of a 921, not a separate module */   /* a 921 in its low range; not a separate System 55 module */
     VCF:  { name: 'FILTER',    type: '904A', col: 3, row: 1 },
     EG:   { name: 'ENVELOPE',  type: '911*', col: 3, row: 2 },   /* * = modelled as ADSR, not the 911 contour */
     VCA:  { name: 'AMP',       type: '902',  col: 4, row: 1 },

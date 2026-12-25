@@ -60,16 +60,106 @@ with sync_playwright() as p:
     res['s960_steps'] = pg.evaluate("window.__steps.length"); pg.screenshot(path=out / '22-s960-playing.png')
     pg.evaluate("M55APP.pressFn('PLAY')")
     # FM-1 hardware messages through the same handler the Web MIDI port uses
-    pg.evaluate("M55APP.loadPatch(0);M55APP.pressFn('HOME')")
+    pg.evaluate("M55APP.loadPatch(0);M55APP.pressFn('HOME');FM1LINK.state.cfg.profile='remotefm1';FM1LINK.state.cfg.mode='rel64'")
     pg.evaluate("M55LINK.handle(new Uint8Array([0x9f, 60, 100]))"); pg.wait_for_timeout(300)
     res['hw_key_held'] = pg.evaluate("M55APP.S.held.length")
     pg.evaluate("M55LINK.handle(new Uint8Array([0x8f, 60, 0]))")
-    pg.evaluate("M55LINK.handle(new Uint8Array([0x9e, 5, 127]))"); res['hw_button_mode'] = pg.evaluate("M55APP.S.mode")
-    pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 40]))"); before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
-    pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
+    pg.evaluate("M55LINK.handle(new Uint8Array([0x9e, 5, 127]))")
+    res['hw_button_mode'] = pg.evaluate("M55APP.S.mode")
+    before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
+    pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 65]));M55LINK.handle(new Uint8Array([0xbf, 20, 65]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
+    if res['hw_key_held'] != 1 or res['hw_button_mode'] != 'LFO' or not res['hw_encoder_changed']:
+        raise RuntimeError('RemoteFM1 button/encoder smoke test failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('hw_')}))
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
+    # System 55 cabinet: exercise real DOM rendering and patch add/remove path.
+    pg.evaluate("document.getElementById('btn-cabinet').click()")
+    pg.wait_for_timeout(200)
+    res['cabinet_visible'] = pg.evaluate("!document.getElementById('cabinet-panel').hidden")
+    res['cabinet_hides_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'none'")
+    res['cabinet_physical_modules'] = pg.locator('#cabinet-grid .cabinet-module').count()
+    res['cabinet_software_modules'] = pg.locator('#cabinet-software .cabinet-software-module').count()
+    pg.screenshot(path=out / '24-cabinet.png')
+    pg.evaluate("M55APP.S.patch.cables=[];M55APP.commit()")
+    pg.locator('[data-jack="EG.OUT"][data-direction="out"]').click()
+    pg.locator('[data-jack="VCF.CV"][data-direction="in"]').click()
+    res['cabinet_added_route'] = pg.evaluate("M55APP.S.patch.cables.some(c=>c.from==='EG.OUT'&&c.to==='VCF.CV')")
+    pg.locator('[data-select-cable="0"]').click()
+    res['cabinet_cable_inspected'] = 'Geselecteerde kabel' in pg.locator('#cabinet-status').inner_text()
+    pg.locator('[data-adjust-cable="0"][data-delta="0.05"]').click()
+    res['cabinet_amount_increased'] = pg.evaluate("Math.abs(M55APP.S.patch.cables[0].amount-0.55)<1e-9")
+    pg.locator('[data-adjust-cable="0"][data-delta="-0.05"]').click()
+    res['cabinet_amount_restored'] = pg.evaluate("Math.abs(M55APP.S.patch.cables[0].amount-0.5)<1e-9")
+    pg.locator('[data-remove="0"]').click()
+    res['cabinet_removed_route'] = pg.evaluate("M55APP.S.patch.cables.length===0")
+    # Reject incompatible domains without mutating the active graph.
+    pg.locator('[data-jack="NOISE.OUT"][data-direction="out"]').click()
+    pg.locator('[data-jack="LFO.RATE"][data-direction="in"]').click()
+    res['cabinet_rejects_incompatible_route'] = pg.evaluate("M55APP.S.patch.cables.length===0") and 'Niet compatibel' in pg.locator('#cabinet-status').inner_text()
+    # Save and reload a modified patch graph, including cable amount.
+    pg.locator('[data-jack="EG.OUT"][data-direction="out"]').click()
+    pg.locator('[data-jack="VCF.CV"][data-direction="in"]').click()
+    pg.locator('[data-adjust-cable="0"][data-delta="0.05"]').click()
+    pg.evaluate("M55APP.pressFn('SAVE')")
+    saved_patch_id = pg.evaluate("M55APP.S.patch.id")
+    saved_index = pg.evaluate("M55APP.S.idx")
+    pg.evaluate("M55APP.loadPatch(" + str(saved_index) + ")")
+    res['cabinet_save_recall_roundtrip'] = pg.evaluate("""(id) => {
+        const raw = localStorage.getItem('m55.user.' + id);
+        if (!raw) return {ok:false,reason:'save missing'};
+        let saved; try { saved = JSON.parse(raw); } catch (e) { return {ok:false,reason:'saved JSON invalid'}; }
+        const validation = M55MODEL.validate(saved);
+        const recalled = M55APP.S.patch;
+        return {ok: recalled.id === id && validation.length === 0 && recalled.cables.length === 1 &&
+          Math.abs(recalled.cables[0].amount-0.55)<1e-9,
+          storedCableCount: saved.cables?.length, storedAmount: saved.cables?.[0]?.amount,
+          validation, recalledId: recalled.id, recalledCableCount: recalled.cables.length,
+          recalledAmount: recalled.cables[0]?.amount};
+    }""", saved_patch_id)
+    pg.locator('[data-remove="0"]').click()
+    pg.evaluate("localStorage.removeItem('m55.user.' + M55APP.S.patch.id)")
+    res['cabinet_horizontal_scroll'] = pg.evaluate("""() => {
+        const el = document.querySelector('#cabinet-panel .cabinet-scroll');
+        // Keep the cabinet's top row in view; focused remove buttons can leave scrollTop at the bottom.
+        el.scrollTop = 0;
+        el.scrollLeft = el.scrollWidth;
+        const panels = Array.from(el.querySelectorAll('#cabinet-grid .cabinet-module'));
+        const rightmost = panels.reduce((best, item) =>
+            item.getBoundingClientRect().right > best.getBoundingClientRect().right ? item : best);
+        const r = rightmost.getBoundingClientRect();
+        const s = el.getBoundingClientRect();
+        const visible = panels.filter(item => {
+            const p = item.getBoundingClientRect();
+            return p.right > s.left && p.left < s.right && p.bottom > s.top && p.top < s.bottom;
+        }).length;
+        return {
+            max: el.scrollWidth - el.clientWidth,
+            actual: el.scrollLeft,
+            top: el.scrollTop,
+            visiblePanelCount: visible,
+            rightmostSlot: rightmost.querySelector('h3 span')?.textContent || '',
+            rightmostPanelVisible: r.right <= s.right + 1 && r.left >= s.left - 1
+        };
+    }""")
+    pg.wait_for_timeout(100)
+    pg.screenshot(path=out / '25-cabinet-right.png')
+    res['cabinet_rightmost_panel_visible'] = pg.evaluate("""() => {
+        const el = document.querySelector('#cabinet-panel .cabinet-scroll');
+        const panels = Array.from(el.querySelectorAll('#cabinet-grid .cabinet-module'));
+        const rightmost = panels.reduce((best, item) =>
+            item.getBoundingClientRect().right > best.getBoundingClientRect().right ? item : best);
+        const r = rightmost.getBoundingClientRect();
+        const s = el.getBoundingClientRect();
+        return r.right <= s.right + 1 && r.left >= s.left - 1 &&
+            r.bottom > s.top && r.top < s.bottom &&
+            getComputedStyle(rightmost).visibility !== 'hidden' &&
+            getComputedStyle(rightmost).display !== 'none';
+    }""")
+    pg.locator('#cabinet-close').click()
+    res['cabinet_restores_midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display === 'block'")
+    if not res['cabinet_visible'] or not res['cabinet_hides_midi_overlay'] or not res['cabinet_restores_midi_overlay'] or res['cabinet_physical_modules'] != 37 or res['cabinet_software_modules'] != 6 or not res['cabinet_added_route'] or not res['cabinet_cable_inspected'] or not res['cabinet_amount_increased'] or not res['cabinet_amount_restored'] or not res['cabinet_removed_route'] or not res['cabinet_rejects_incompatible_route'] or not res['cabinet_save_recall_roundtrip']['ok'] or res['cabinet_horizontal_scroll']['max'] <= 0 or res['cabinet_horizontal_scroll']['actual'] <= 0 or res['cabinet_horizontal_scroll']['top'] != 0 or res['cabinet_horizontal_scroll']['visiblePanelCount'] <= 0 or not res['cabinet_horizontal_scroll']['rightmostPanelVisible'] or not res['cabinet_rightmost_panel_visible']:
+        raise RuntimeError('System 55 cabinet browser interaction contract failed: ' + json.dumps({k:v for k,v in res.items() if k.startswith('cabinet_')}))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
         pg.evaluate(f"M55APP.loadPatch({i});M55APP.S.mode='HOME';M55APP.S.page=0;M55APP.pressFn('HOME')"); pg.wait_for_timeout(120)

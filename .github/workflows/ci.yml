@@ -27,6 +27,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Chromium browser smoke-test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
       - name: Rebuild standalone player and verify committed bundle
         run: |
           python3 tools/build_standalone.py
@@ -34,3 +44,14 @@ jobs:
 
       - name: Run complete host test suite
         run: sh tests/run_all.sh
+
+      - name: Upload browser smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55-cabinet-browser-smoke
+          path: |
+            tests/build/shots-source/
+            tests/build/shots-standalone/
+            tests/build/shots-pwa/
+          if-no-files-found: warn
