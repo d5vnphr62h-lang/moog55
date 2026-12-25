@@ -1,7 +1,7 @@
 # PatchGraph production runtime implementation
 
 **Date:** 2026-12-24  
-**Status:** R-05 semantic and legacy runtime source audits complete; bounded C/JS legacy sidecar metadata and destination accumulation implemented and host-tested; registry owner approval and source-tap/renderer integration remain open; numeric ID freeze withheld  
+**Status:** R-05 semantic registry owner-approved on 2026-12-25; bounded C/JS legacy sidecar metadata and destination accumulation implemented and host-tested; numeric ID proposal prepared but not approved/frozen; live source-tap/renderer integration remains unimplemented  
 **Base:** PR #129 integration head `b3e14778434032dc74e7657f7f670bc6166ebb93`  
 **Branch:** `feature/patchgraph-runtime-implementation-2026-12-24`
 
@@ -52,9 +52,9 @@ R-05 audit: [PATCHGRAPH_R05_ENDPOINT_REGISTRY_AND_LEGACY_ADAPTER_AUDIT_2026-12-2
 - R-04: exclude FX from the first executable graph.
 - R-05: append-only identity policy is confirmed, but numeric module and port IDs are not frozen. A complete canonical typed registry still requires correction and explicit owner approval; the legacy compatibility matrix now has executable shared-fixture coverage.
 
-**Remaining Gate R work:** re-review the consolidated 8-module / 14-endpoint registry and present R-05 for explicit owner approval. The shared fixture covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. Current-head GitHub Actions run #51480615820 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks, plus OUT.IN and MIX/NOISE contract steps. Numeric IDs remain unassigned.
+**Gate R update (2026-12-25):** owner approval of the consolidated 8-module / 14-endpoint semantic registry is recorded. A separate numeric ID proposal is prepared in `PATCHGRAPH_NUMERIC_ID_PROPOSAL_2026-12-25.md`, but numeric values remain unfrozen pending separate owner approval. The shared fixture covers 111 legal tuples plus all 329 rejected combinations in the valid enum Cartesian product and three invalid-enum boundary cases. Current-head GitHub Actions run #51480615820 passed 443/443 C expected-result checks, 443/443 JS expected-result checks and 443/443 C/JS parity checks, plus OUT.IN and MIX/NOISE contract steps. Numeric IDs remain unassigned.
 
-**Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Until then, Gate R is not signed off and no implementation phase starts.
+**Gate R exit criteria:** the complete semantic registry and adapter matrix are unambiguous; all R-01–R-05 dispositions are documented with source-backed evidence; owner approval of R-05 is recorded. Semantic registry approval is complete; numeric identity and any subsequent implementation phase remain separately gated.
 
 ### Later phase — validator/planner integration (not started)
 
