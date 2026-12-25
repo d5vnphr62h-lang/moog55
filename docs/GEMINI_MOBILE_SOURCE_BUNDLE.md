@@ -4,7 +4,7 @@ Snapshot of `d5vnphr62h-lang/moog55`, branch `test/remotefm1-midi-worklet`.
 
 Purpose: attach this single Markdown file to Gemini on a phone for source-based review. This is a static snapshot, not a live GitHub connection. Confirm the current branch HEAD before acting on findings. Do not invent line numbers or assume comments prove upstream protocol behavior.
 
-Branch HEAD when assembled: `c5a6dafd456f02470836507814fa39fb4e79f68c` (verify current HEAD).
+Branch HEAD when assembled: `7864a20f1611e3f3a36146450399ee98bf7f189b` (verify current HEAD).
 
 ## Included source files
 
@@ -12,12 +12,12 @@ Branch HEAD when assembled: `c5a6dafd456f02470836507814fa39fb4e79f68c` (verify c
 - `web/remote-fm1-panel-sync.js` — blob SHA `87a13a7df99db9d05b860e51b27bf2aa300bcfec`
 - `web/remote-fm1-session.js` — blob SHA `2060770b1a4db0fde561f5ede5369b1ac5a824e7`
 - `web/m55-worklet.js` — blob SHA `eefe764eddcf3f20d6b6d575fd93fac36a09763c`
-- `web/fm1link.js` — blob SHA `104d573b54c3f426ea22d09228f1a0ab4a6f3050`
-- `web/test/remotefm1-midi-worklet.html` — blob SHA `82e220c030dfab3e8471a4f3b7e84548ad7e67a0`
+- `web/fm1link.js` — blob SHA `9b55e29cd2a8b31607970e6a520c04a8f0e6e36c`
+- `web/test/remotefm1-midi-worklet.html` — blob SHA `6a6dc5768976c2ad796209a41fa257cdd668bfce`
 - `tests/remotefm1-panel.test.js` — blob SHA `e98b09db2234a20442c8303712b7132cc6b2fa69`
 - `tests/remotefm1-panel-sync.test.js` — blob SHA `27e87218a48bc9b498fd2827c9fb5452174b2e3e`
 - `tests/remotefm1-session.test.js` — blob SHA `77bc3cdc0b997037aa17a17050b36ef29722b790`
-- `.github/workflows/remotefm1-tests.yml` — blob SHA `d93d0400ae974b8240072007d93db089385d11fb`
+- `.github/workflows/remotefm1-tests.yml` — blob SHA `057c76c7d4d33b4e35abb2da2d449d71749140bc`
 - `LICENSE` — blob SHA `14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e`
 
 ---
