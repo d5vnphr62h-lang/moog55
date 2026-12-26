@@ -45,6 +45,7 @@ const Production=require('../web/remote-fm1-production.js');
  prod.disable(); assert.equal(prod.heldCount,0);
  assert.ok(ui.some(e=>e.type==='key'&&e.note===61&&e.on===false),'held note released on user disconnect');
  // A disconnect listener must be installed even when MIDIAccess.onstatechange starts null.
+ const third=await prod.enable(); assert.equal(third.ok,true);
  assert.equal(typeof access.onstatechange,'function');
  input.state='disconnected'; access.onstatechange(); input.state='connected';
  assert.equal(prod.status,'idle');
