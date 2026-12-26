@@ -88,12 +88,37 @@ PR #106 now has host acceptance coverage for both cross-source CC123 and ordinar
 
 ### B2. Lost Note Off / CC123 / PANIC
 
-- Simulate a missing Note Off in host tests.
-- Send CC123 for the exact source and channel; verify only that ownership is released.
-- Exercise the panic fallback when the critical queue is exhausted.
-- Verify gate closure without heap allocation or flash writes in the release path.
+**Host evidence now present on audit branch head `4573c78247bd8c6d3b275dfc29f32e91857f69a4`:**
+
+- CC123 ownership isolation is exercised in the app-level host acceptance suite: releasing USB ownership does not release a same-pitch BLE or physical-key owner.
+- Panel PLAY panic is exercised with local, USB and BLE owners simultaneously holding the same pitch. The host acceptance log confirms the internal note becomes inactive and the local key's USB Note Off is emitted.
+- The canonical engine C regression suite passes its pending-event-discard test and event-queue-overflow test, including the reserved critical Note Off capacity.
+
+**Still not proven:**
+
+- A deterministic host characterization now drives the real app-level path using `firmware/app/tests/panic_ownership_harness.c`, which includes the actual `app.c` implementation. It establishes two owned pitches, fills the 128-entry engine ring (125 filler Note Offs after the two initial Note Ons), forces the final Note Off enqueue to fail, then calls `app_render(..., n=0)` to consume panic without advancing DSP.
+- Target interrupt timing, audio-frame boundary behavior and physical FM-1 release behavior remain pending.
+- No heap allocation or flash write in the release path must be confirmed by source/build inspection and target measurement; host acceptance alone does not establish timing.
 
 Record whether “PANIC” is an explicit input command or the existing internal queue-exhaustion fallback; do not treat them as interchangeable.
+
+**Production correction implemented — queue-exhaustion ownership recovery:**
+
+- `request_audio_panic()` now arms two independent completion flags: main-loop ownership reset and audio-thread panic processing.
+- `owner_change()` rejects new note ownership while either side remains pending. `send_owned_key_midi()` likewise blocks new external MIDI Note Ons during the barrier.
+- The audio callback remains the sole consumer of the engine event queue. It discards stale events, closes all voice gates, and only then clears the audio-pending side.
+- The main loop performs the ownership reset: internal note owners, external MIDI owners, arpeggiator MIDI ownership/refcounts and sequencer/arpeggiator active-gate state are cleared. It snapshots externally sounding MIDI pitches and sends corresponding Note Off messages from main-loop context.
+- The barrier permits new Note Ons only after both operations have completed. This prevents a new owner from being registered in the interval between ownership cleanup and the audio queue flush.
+- Explicit app panic and panel PLAY panic now use the same centralized reset path instead of maintaining separate partial ownership cleanup.
+
+**Observed host regression result — push run #978, PASS, exact head `344e862cc45d5798a88a34ed373c9b74e6df5836`:**
+
+- `M55-PANIC-OWN-01` passes with the main-loop reset occurring after audio panic.
+- `M55-PANIC-OWN-01` also passes with the main-loop reset occurring before audio panic.
+- Both orderings verify stale internal and external MIDI ownership is cleared, external MIDI Note Off is emitted, new Note Ons are blocked until the other side completes, and a fresh Note On is accepted after the barrier.
+- Canonical engine C regression tests and the existing firmware acceptance script also pass in run #978.
+
+**Limitations:** these are deterministic single-thread host ordering tests. They do not prove true ISR/main-loop interleaving, interrupt latency, target timing, or physical audio/MIDI behavior. Those remain hardware-validation items.
 
 ### B3. Queue saturation
 
@@ -102,7 +127,7 @@ Record whether “PANIC” is an explicit input command or the existing internal
 - Verify noncritical CV/Note On traffic cannot consume the critical reserve.
 - Record dropped-event counters and the exact queue occupancy at each transition.
 
-PR #106's C regression verifies the 16-entry Note Off reserve under host conditions. It does not yet prove target timing or worst-case behavior on the FM-1.
+**Current evidence:** the canonical engine C regression suite passes the 16-entry Note Off reserve and queue-overflow tests on host. This verifies the engine queue policy, not the full app-level queue-exhaustion-to-panic integration, target timing or worst-case behavior on the FM-1.
 
 ### B4. Disconnect during sustain
 
@@ -196,21 +221,23 @@ Deterministic review order:
 
 ## PR #106 CC-input implementation-to-test traceability
 
-The PR #106 CC path is present in the implementation branch; the following template fields remain null until the corresponding automated run or bench evidence is attached. Null means **not yet proven**, not that the code is necessarily absent.
+The checked-in `PR106_INTEGRATED_BENCH_TEMPLATE.json` remains an unpopulated template and is deliberately not overwritten with candidate host evidence. The following M55 host results are now visible in `firmware/app/tests/basic.txt` and passed in Actions run #958 on audit branch head `4b0d5976facf4d886eabaa81b1d57703317bd529`:
 
-| JSON field | Required proof |
-|---|---|
-| `cc_input.channel16_cc40_to_54_mapping_host_pass` | Host acceptance for mapped channel-16 CC40–54 values and patch-field results |
-| `cc_input.non_channel16_cc_ignored_host_pass` | Channel-1 and other non-control channels do not mutate the patch |
-| `cc_input.unknown_cc_ignored_host_pass` | Unknown CC numbers do not mutate patch state |
-| `cc_input.channel15_panel_echo_rejected_host_pass` | Incoming channel-15 panel messages are ignored |
-| `cc_input.incoming_cc_not_midi_thru_host_pass` | No incoming CC is forwarded back to USB/BLE output |
-| `cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass` | Input-frame CC changes are coalesced and submitted through the existing bounded patch queue |
-| `cc_input.init_buffer_updated_only_when_init_selected_host_pass` | INIT RAM mirror changes only when INIT is selected; user/factory buffers remain isolated |
-| `cc_input.no_flash_write_from_cc_input_host_pass` | CC input performs no persistent flash write |
-| `cc_input.note_off_reserve_engine_regression_pass` | Canonical engine C regression proves noncritical traffic cannot consume the Note Off reserve |
+| JSON field | Current evidence | Gate treatment |
+|---|---|---|
+| `cc_input.channel16_cc40_to_54_mapping_host_pass` | Host acceptance exercises CC40–54 at upper endpoints and checks resulting patch fields. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.non_channel16_cc_ignored_host_pass` | Channel-1 CC40 and unknown channel/CC input leave the patch unchanged. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.unknown_cc_ignored_host_pass` | Unknown CC number is ignored without patch mutation. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.channel15_panel_echo_rejected_host_pass` | Incoming channel-15 note is ignored as a synth note. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.incoming_cc_not_midi_thru_host_pass` | The input CC is explicitly checked not to return to its USB input transport. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass` | Tests prove patch handoff to the engine, but do not assert coalescing count or bounded queue occupancy under a CC flood. | Still unproven. |
+| `cc_input.init_buffer_updated_only_when_init_selected_host_pass` | No dedicated INIT-versus-user/factory isolation test is present in this host script. | Still unproven. |
+| `cc_input.no_flash_write_from_cc_input_host_pass` | No explicit flash-write counter assertion is present in this host script. | Still unproven. |
+| `cc_input.note_off_reserve_engine_regression_pass` | Canonical engine C regression passes the event-queue overflow/reserve test. | Engine host-tested; app-level saturation and target timing remain unproven. |
 
-The source-scoped CC123 and multi-source ownership proofs are tracked under `stuck_notes.multisource_note_off_ok` and `stuck_notes.cc123_or_panic_clears_gate`. The queue saturation and release-priority proof is split between `cc_input.note_off_reserve_engine_regression_pass` and `stuck_notes.cc_flood_priority_ok`.
+The same host run also covers USB/BLE/local same-pitch ownership, source-scoped CC123, and panel PLAY panic. The app-level panic test holds one pitch from local, USB and BLE simultaneously and verifies gate closure plus local-key USB Note Off output.
+
+The template's integrated gate still reports 34 nulls because it has not been converted into a completed evidence record with the required provenance. Do not silently treat this narrative traceability update as changing the gate JSON. The stock V16 baseline remains a separate set of physical observations and is not proven by M55 host tests.
 
 A host PASS must cite the exact PR head / commit and CI run. A physical bench PASS must cite the M55 firmware build identity and capture/log evidence. The stock V16 baseline is not a substitute for these M55-only tests.
 
@@ -231,3 +258,20 @@ python3 scripts/validate_pr106_log.py path/to/bench-log.json --mode integrated
 - Defect-observation fields use `true = defect observed / veto`, `false = tested clean`, `null = unproven`.
 - The validator checks the verdict, exact blocking paths, exact in-scope unproven paths, firmware provenance, and that a subsection marked `UNTESTED` has no true result flags. It also hard-fails when a proven blocking failure/veto is simultaneously listed as unproven, even if the subsection is not marked `UNTESTED`. Setup facts such as `ble_off` are not test-result flags.
 - Exit code 0 means the JSON gate is internally consistent, not that hardware passed or that merge/flash is authorized. Exit code 1 means a gate inconsistency or failed criterion; exit code 2 means the input could not be read as valid JSON / required gate structure.
+
+
+## Additional host evidence — CC patch handoff and INIT isolation (26 Dec 2026)
+
+Audit branch `audit/m55-user-patch-harness`, host validation run #52014150514, exact tested head: `02eb02b8ad509c686585ad23ccce3a7d9a8c388d`.
+
+The new `firmware/app/tests/cc_handoff_harness.c` includes the production `app.c` and directly exercises `midi_input()`, `midi_apply_control_cc()` and `flush_patch_update()`.
+
+- `M55-CC-HANDOFF-01`: PASS. An INIT CC edit updates the INIT RAM working mirror.
+- `M55-CC-HANDOFF-01`: PASS. A non-INIT patch CC edit does not mutate the INIT working mirror.
+- `M55-CC-HANDOFF-01`: PASS. A channel-16 parameter CC is injected through the real app MIDI ingress path; the mock `plat_store_save()` counter remains zero.
+- `M55-CC-HANDOFF-01`: PASS. A 128-message CC40 burst before one main-loop flush leaves no intermediate patch snapshots queued and publishes exactly one final patch snapshot.
+- The harness is a deterministic host test. It does not prove ISR timing, physical MIDI behavior, or absence of writes by the target flash controller; the zero-call assertion applies to the app path and mocked platform storage API in this harness.
+
+The complete host workflow #52014150514 passed, including the canonical engine C regression suite, queue-exhaustion panic ownership harness, CC handoff harness, eight-voice host benchmark and existing firmware acceptance script.
+
+The integrated validator still reports 34 M55/integrated and 10 stock-V16 baseline fields as untested/null, with zero recorded failures/vetoes. Both gates remain HOLD. This new host evidence does not populate the separate physical bench template and does not change the hardware-validation requirements.

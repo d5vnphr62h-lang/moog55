@@ -35,6 +35,10 @@ static uint8_t arp_note_refcount[128] PLAT_POOL;
 /* Shared main-loop/audio-ISR panic flag. fm1-base documents plat_lock as
  * nestable and safe inside app_render, including when interrupts are already off. */
 static volatile uint8_t panic_pending;
+/* Main-loop ownership reset and audio-thread queue flush form a two-sided
+ * barrier. New note ownership is blocked until both sides have completed. */
+static volatile uint8_t panic_ownership_reset_pending;
+static volatile uint8_t panic_audio_pending;
 static m55_patch_t base_patch;
 static m55_patch_aux_t base_aux;
 /* Main-loop-owned edit mirror. The audio thread sees changes only through the
@@ -126,6 +130,8 @@ static void request_audio_panic(void)
 {
     const uint32_t irq = plat_lock();
     panic_pending = 1u;
+    panic_ownership_reset_pending = 1u;
+    panic_audio_pending = 1u;
     plat_unlock(irq);
 }
 
@@ -184,7 +190,12 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
     const uint8_t byte = (uint8_t)(source >> 3);
     const uint8_t bit = (uint8_t)(1u << (source & 7u));
     /* Ownership mutation and its corresponding queue publication are one
-     * transaction with respect to the audio ISR's global panic boundary. */
+     * transaction with respect to the audio ISR's global panic boundary.
+     * Keep all new ownership blocked until both panic sides have completed. */
+    if (panic_ownership_reset_pending || panic_audio_pending) {
+        result = 0;
+        goto done;
+    }
     if (byte >= OWNER_BYTES) {
         result = 0;
         goto done;
@@ -322,6 +333,7 @@ static void send_owned_key_midi(uint8_t note, uint8_t source, uint8_t velocity, 
     const uint8_t byte = (uint8_t)(source >> 3);
     const uint8_t bit = (uint8_t)(1u << (source & 7u));
     const int before = midi_output_any(note);
+    if (on && (panic_ownership_reset_pending || panic_audio_pending)) return;
     if (byte >= OWNER_BYTES) return;
     if (on) midi_output_owners[note][byte] |= bit;
     else midi_output_owners[note][byte] &= (uint8_t)~bit;
@@ -332,14 +344,54 @@ static void send_owned_key_midi(uint8_t note, uint8_t source, uint8_t velocity, 
     }
 }
 
-/* Panic must release notes already sent from the physical keyboard to GarageBand
- * as well as release the internal M55 voices. Duplicate Note Offs are harmless. */
-static void release_local_key_outputs(uint32_t held_keys)
+/* Complete the main-loop half of the global panic barrier. MIDI Note Offs
+ * are sent from main-loop context; the audio ISR never touches ownership or
+ * platform MIDI state. The audio half remains pending until app_render has
+ * discarded the stale SPSC queue and closed every voice gate. */
+static void reset_note_ownership_after_panic(void)
 {
-    uint32_t k;
-    for (k = 0; k < NKEYS; ++k)
-        if (held_keys & (1u << k))
-            send_owned_key_midi(key_note[k], (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
+    uint8_t release_notes[16] = {0};
+    uint32_t irq;
+    uint32_t note;
+
+    irq = plat_lock();
+    if (!panic_ownership_reset_pending) {
+        plat_unlock(irq);
+        return;
+    }
+
+    for (note = 0; note < 128u; ++note) {
+        if (midi_output_any((uint8_t)note))
+            release_notes[note >> 3] |= (uint8_t)(1u << (note & 7u));
+    }
+
+    memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
+    arp_order_count = 0u;
+    arp_latched_count = 0u;
+    arp_gate_active = 0u;
+    arp_enabled = 0u;
+    arp_step_index = 0u;
+    arp_next_tick = 0u;
+    arp_gate_off_tick = 0u;
+    seq_playing = 0u;
+    seq_recording = 0u;
+    seq_gate_active = 0u;
+    seq_play_step = 0u;
+    seq_next_tick = 0u;
+    seq_gate_off_tick = 0u;
+    s960_stop_after_gate = 0u;
+    last_note = -1;
+    keys_prev = touch_keys();
+    panic_ownership_reset_pending = 0u;
+    plat_unlock(irq);
+
+    for (note = 0; note < 128u; ++note) {
+        if (release_notes[note >> 3] & (uint8_t)(1u << (note & 7u)))
+            send_key_midi_raw((uint8_t)note, 0u, 0);
+    }
 }
 
 static void panic_audio_thread(void)
@@ -1486,8 +1538,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     const float gain = ((float)master_q12 / 4096.0f) * 8300000.0f;
     uint32_t offset = 0;
-    if (take_audio_panic())
+    if (take_audio_panic()) {
+        const uint32_t irq = plat_lock();
         panic_audio_thread();
+        panic_audio_pending = 0u;
+        plat_unlock(irq);
+    }
 
     /* The platform currently renders 256-frame blocks. Chunk defensively so a
      * future platform block-size change cannot overrun the fixed scratch buffer. */
@@ -1519,11 +1575,6 @@ void app_panic(void)
 {
     seq_stop();
     if (arp_enabled) arp_stop();
-    release_local_key_outputs(keys_prev);
-    memset(note_owners, 0, sizeof note_owners);
-    memset(midi_output_owners, 0, sizeof midi_output_owners);
-    keys_prev = touch_keys();
-    last_note = -1;
     request_audio_panic();
 }
 
@@ -1553,6 +1604,7 @@ void app_input_only(void)
     int32_t turns;
 
     touch_poll();
+    reset_note_ownership_after_panic();
     midi_monitor_links();
     midi_input();
     keys = touch_keys();
@@ -1684,16 +1736,12 @@ void app_input_only(void)
         } else {
             seq_stop();
             if (arp_enabled) arp_stop();
-            release_local_key_outputs(keys_prev);
-            memset(note_owners, 0, sizeof note_owners);
-            memset(midi_output_owners, 0, sizeof midi_output_owners);
-            keys_prev = keys;
-            last_note = -1;
             request_audio_panic();
             text_copy(status_line, sizeof status_line, "PANIC / RELEASE");
         }
         redraw = 1;
     }
+    reset_note_ownership_after_panic();
     buttons_prev = buttons;
     plat_leds(buttons, keys);
 }

@@ -284,9 +284,9 @@ static uint32_t user_object(uint8_t slot)
     return (uint32_t)OBJ_USER_PATCH0 + slot;
 }
 
-static void init_legacy_aux(m55_patch_aux_t *aux)
+static int init_legacy_aux(m55_patch_aux_t *aux)
 {
-    (void)m55_factory_aux_get(M55_INIT_PATCH_INDEX, aux);
+    return m55_factory_aux_get(M55_INIT_PATCH_INDEX, aux) ? 1 : 0;
 }
 
 int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
@@ -329,7 +329,8 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
             return 0;
         patch_from_v2(&out->dsp, &legacy.patch);
         if (!patch_valid(&out->dsp)) return 0;
-        init_legacy_aux(&out->aux);
+        if (!init_legacy_aux(&out->aux)) return 0;
+        if (!aux_valid(&out->aux)) return 0;
         return 1;
     }
     return 0;

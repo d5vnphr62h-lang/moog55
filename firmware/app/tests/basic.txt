@@ -82,6 +82,22 @@ key 7 up
 wait 250
 expect note -1
 
+# Panel PLAY panic releases active local, USB and BLE owners of one pitch.
+# This exercises the app-level panic boundary across all three ownership classes.
+out
+key 7 down 100
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 40
+expect note 60
+tap PLAY
+wait 40
+expect note -1
+expect_out USB 80 3C 00
+out
+key 7 up
+wait 20
+
 # USB and BLE can both own the same pitch; one transport releasing must not stop the other.
 midi USB 90 3C 64
 wait 30
@@ -117,6 +133,30 @@ midi USB 80 3C 00
 wait 30
 expect note 60
 midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# CC123 is source-scoped across transports: USB All Notes Off must not release BLE ownership.
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 30
+expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# CC123 must not release a physical FM-1 key sharing the same pitch with USB MIDI.
+key 7 down 100
+midi USB 90 3C 64
+wait 30
+expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+key 7 up
 wait 300
 expect note -1
 
