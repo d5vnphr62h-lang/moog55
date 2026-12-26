@@ -1,7 +1,7 @@
 # FM-1 interop specification boundary — Moog Modeler 55
 
 **Status: informational cross-reference only — no adoption or implementation.**  
-**Reviewed:** 2026-12-25
+**Reviewed:** 2026-12-26
 
 ## Canonical external proposal
 
@@ -26,9 +26,11 @@ No current M55 code or workflow depends on fm1-interop-specs. Do not adopt its 0
 
 ## Measurement profiles — not M55 hardware evidence
 
-The generic proposal lists P1 Android Chrome/USB-MIDI, P2 Android Chrome/BLE-MIDI and P3 iOS Bluefy/BLE-MIDI as measurement targets. Its Phase A sender and Android peer are experimental, in Draft PRs [#13](https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/13) and [#14](https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/14). The sender's Pages deployment is not yet verified.
+The generic proposal lists P1 Android Chrome/USB-MIDI, P2 Android Chrome/BLE-MIDI and P3 iOS Bluefy/BLE-MIDI as measurement targets. Its Phase A sender and Android peer are in Draft PRs [#13](https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/13) and [#14](https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/14).
 
-Any measurements must retain device, OS, browser, peer, transport and firmware context. Stage A results characterize only the tested host/link/peer path; they do not establish stock V16, RemoteFM1, M55 firmware or physical FM-1 performance.
+**PR #13 software status (26 Dec 2026):** exact HEAD `1b9caac8e11e0ae92bcc13aae79ee121ac358b63`; measurement-tool tests run [51871861566](https://github.com/d5vnphr62h-lang/fm1-interop-specs/actions/runs/51871861566) and Pages deployment run [51871857012](https://github.com/d5vnphr62h-lang/fm1-interop-specs/actions/runs/51871857012) both succeeded. The published page is https://d5vnphr62h-lang.github.io/fm1-interop-specs/. PR #13 remains open/Draft and unmerged. No physical USB/BLE or FM-1 validation has been performed. PR #14 is a separate Android BLE-MIDI peer workstream; its CI does not constitute physical-device validation.
+
+Any measurements must retain device, OS, browser, peer, transport and firmware context. Phase A software tests and a Pages deployment do not establish stock V16, RemoteFM1, M55 firmware or physical FM-1 performance.
 
 ## Adoption gate
 
