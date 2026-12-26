@@ -62,6 +62,22 @@ jobs:
             -Wl,--gc-sections -lm -o /tmp/m55-panic-ownership-harness
           /tmp/m55-panic-ownership-harness
 
+      - name: Run app-level CC patch handoff and INIT isolation characterization
+        run: |
+          cc -O0 -g -ffp-contract=off -std=c11 -Wall -Wextra \
+            -Wno-unused-function -Wno-unused-parameter -DPLAT_HOST \
+            -ffunction-sections -fdata-sections \
+            -Ifirmware/.deps/fm1-base/device \
+            -Ifirmware/.deps/fm1-base/include \
+            -Ifirmware/.deps/fm1-base/lib \
+            -Ifirmware/app -Ifirmware/app/build/gen -Iengine-c \
+            firmware/app/tests/cc_handoff_harness.c \
+            engine-c/m55_dsp.c engine-c/modules/m55_984.c \
+            engine-c/modules/m55_902.c engine-c/modules/m55_911.c \
+            engine-c/modules/m55_904a.c engine-c/modules/m55_921.c \
+            -Wl,--gc-sections -lm -o /tmp/m55-cc-handoff-harness
+          /tmp/m55-cc-handoff-harness
+
       - name: Benchmark eight-voice native engine with FX enabled (host only)
         run: |
           cc -std=gnu11 -O2 -Wall -Wextra -Wpedantic -Werror -Iengine-c tests/c_perf_fx.c engine-c/m55_dsp.c engine-c/modules/m55_984.c engine-c/modules/m55_902.c engine-c/modules/m55_911.c engine-c/modules/m55_904a.c engine-c/modules/m55_921.c -lm -o /tmp/m55-c-perf-fx
