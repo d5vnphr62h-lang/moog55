@@ -96,7 +96,7 @@ PR #106 now has host acceptance coverage for both cross-source CC123 and ordinar
 
 **Still not proven:**
 
-- The app-level queue-exhaustion path that sets `panic_pending` and is consumed by the audio callback has not yet been driven by a dedicated test that fills the app's event queue through real app ownership operations.
+- A deterministic host characterization now drives the real app-level path using `firmware/app/tests/panic_ownership_harness.c`, which includes the actual `app.c` implementation. It establishes two owned pitches, fills the 128-entry engine ring (125 filler Note Offs after the two initial Note Ons), forces the final Note Off enqueue to fail, then calls `app_render(..., n=0)` to consume panic without advancing DSP.
 - Target interrupt timing, audio-frame boundary behavior and physical FM-1 release behavior remain pending.
 - No heap allocation or flash write in the release path must be confirmed by source/build inspection and target measurement; host acceptance alone does not establish timing.
 
@@ -109,9 +109,13 @@ Record whether “PANIC” is an explicit input command or the existing internal
 - That audio-thread panic routine does not clear `note_owners`. The explicit panel PLAY path does clear `note_owners` and `midi_output_owners` before requesting panic, but the queue-exhaustion fallback does not share that cleanup.
 - Consequence established by source inspection: ownership bits for other pitches can remain set after the global voice reset. Those sources are therefore still represented as owners even though the audio gates were globally closed. Whether this creates an audible stuck/retrigger failure depends on the subsequent source Note Off/Note On sequence and has not been reproduced. Do not claim that every subsequent Note On is necessarily suppressed; the duplicate-owner guard only suppresses a Note On while the same source bit remains set.
 
-**Required next test:** deterministically fill the event queue's critical reserve, force a Note Off enqueue failure while another pitch remains owned, allow the audio callback to consume panic, then release/retrigger the remaining pitch. Verify ownership and engine gates recover consistently. Also verify the panic boundary does not race main-loop ownership mutation.
+**Observed host result — PR validation run #971, PASS, exact head `f6d51db3372d28c6045c9ad78728676e911d07fe`:**
 
-Do not change production code until the failure is reproduced and the ownership-reset contract is agreed. The current host tests do not cover this fallback path.
+- The harness reproduced the source-review finding: after queue-exhaustion panic, the audio gate is closed but another pitch's source-ownership bit remains set.
+- A repeated Note On from that still-owned source/pitch is accepted as an idempotent duplicate but is not enqueued. A subsequent explicit Note Off followed by Note On is enqueued in the expected order.
+- CI output labels this `EXPECTED FINDING M55-PANIC-OWN-01`; the harness exits successfully because it is a characterization of the current behavior, not a claim that the behavior is correct.
+
+**Limitations / next test:** this is deterministic single-thread host evidence. It does not validate ISR/main-loop interleaving, real audio-frame timing, or target behavior. The ownership-reset contract still needs review before a production correction is proposed. Do not change production code until the owner-reset semantics are agreed.
 
 ### B3. Queue saturation
 
