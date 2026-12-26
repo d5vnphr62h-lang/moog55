@@ -32,6 +32,7 @@
    input=inputs.find(p=>p.id===wantedIn&&p.state!=='disconnected') || (inputs.length===1?inputs[0]:null);
    const output=outputs.find(p=>p.id===wantedOut&&p.state!=='disconnected') || (outputs.length===1?outputs[0]:null);
    if(!input){input=null;return {ok:false,reason:'select-unambiguous-input'};}
+   if(!output){input=null;return {ok:false,reason:'select-unambiguous-output'};}
    access=granted;previousHandler=input.onmidimessage;
    adapter=Runtime.createAdapter({
     emit(ev){
@@ -48,7 +49,7 @@
     onState:s=>{if(adapter)status=s.state;}
    });
    adapter.connect(input,output);
-   if(granted.onstatechange)granted.onstatechange=()=>{
+   granted.onstatechange=()=>{
     if(input&&input.state==='disconnected')stop('input-disconnect');
    };
    timer=setTimer(()=>{if(adapter)adapter.tick(Date.now());},250);
