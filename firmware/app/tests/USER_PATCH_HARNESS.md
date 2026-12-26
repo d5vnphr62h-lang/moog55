@@ -32,18 +32,17 @@ GitHub Actions runs this command on the isolated
 | M55-CORR-01 | Wrong magic/schema/record length, invalid DSP/auxiliary data, and unknown record size are rejected. |
 | M55-POWER-01 | App-layer save-error propagation and preservation of the previously stored object in the mock. This is not a physical power-cut or fm1-base A/B-sector test. |
 | M55-API-BOUNDARY | Invalid slot and null pointer handling. |
-| M55-MIG-01-FAIL-CLOSED | Negative regression probe: schema-1 migration must fail closed if the factory INIT auxiliary lookup fails. It currently reports XFAIL. |
+| M55-MIG-01-FAIL-CLOSED | Schema-1 migration fails closed if the factory INIT auxiliary lookup fails. |
 
 ## Known candidate defect under test
 
-The schema-1 path calls `init_legacy_aux()`, which discards the boolean
-result from `m55_factory_aux_get()`. If the factory lookup fails, the loader
-currently still returns success. The harness reports this as an explicit
-`XFAIL` and exits successfully so the remaining independent cases can run.
-A green Actions job therefore does **not** mean this regression has passed;
-the XFAIL keeps acceptance and release status on HOLD.
+The schema-1 path now propagates the result of `m55_factory_aux_get()` and
+rejects the migration if canonical INIT auxiliary state cannot be loaded.
+The harness contains a negative regression test for this failure path and
+requires it to pass.
 
-The production implementation has not been changed by this audit harness.
+This correction is limited to the isolated audit branch. It does not change
+the original candidate branch.
 
 ## Pinned fm1-base storage dependency tests
 
