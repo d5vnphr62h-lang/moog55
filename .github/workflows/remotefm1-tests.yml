@@ -27,6 +27,7 @@ on:
       - "web/remote-fm1-panel.js"
       - "web/module-graph.js"
       - "web/m55-worklet.js"
+      - "web/test/remotefm1-midi-worklet.html"
       - "tools/build_standalone.py"
       - "web/remote-fm1-panel-sync.js"
       - "tests/remotefm1-panel*.test.js"
