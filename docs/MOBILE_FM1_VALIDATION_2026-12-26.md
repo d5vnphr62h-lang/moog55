@@ -62,7 +62,7 @@ This procedure is a capture plan, not a claim that V16 mappings have already bee
 | RemoteFM1 custom-firmware handshake on user's device | Not tested; custom firmware not installed |
 | iPhone browser loads webplayer | User-observed working |
 | iPhone native Web MIDI | Unavailable in tested Safari/Chrome route |
-| Browser-mocked RemoteFM1 CI | Software-CI proven on current PR #145 HEAD `d574e3a1d5365771256044a18ea70069b09a50df` (runs #39 and #1200); not hardware proof |
+| Browser-mocked RemoteFM1 CI | Software-CI proven on PR #145 HEAD `256262444777a4966ae738c3bbd343ab6ba6b91e`: M55 host validation #1202 and RemoteFM1 production opt-in #42 passed; Pages build #352 passed with deployment skipped. Not hardware proof. |
 
 ## Guardrails
 
