@@ -120,6 +120,30 @@ midi BLE 80 3C 00
 wait 300
 expect note -1
 
+# CC123 is source-scoped across transports: USB All Notes Off must not release BLE ownership.
+midi USB 90 3C 64
+midi BLE 90 3C 64
+wait 30
+expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# CC123 must not release a physical FM-1 key sharing the same pitch with USB MIDI.
+key 7 down 100
+midi USB 90 3C 64
+wait 30
+expect note 60
+midi USB B0 7B 00
+wait 30
+expect note 60
+key 7 up
+wait 300
+expect note -1
+
 # A short BLE link flap is debounced; a sustained disconnect releases BLE-owned notes.
 wait 1100
 ble connect
