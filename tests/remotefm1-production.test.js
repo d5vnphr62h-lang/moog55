@@ -6,7 +6,7 @@ const Sync=require('../web/remote-fm1-panel-sync.js');
 const Runtime=require('../web/remote-fm1-runtime-adapter.js');
 const Production=require('../web/remote-fm1-production.js');
 (async()=>{
- let sysexArgs=[],ordinary=[],ui=[],ticks=[],intervalFn=null,cleared=[];
+ let sysexArgs=[],ordinary=[],ui=[],ticks=[],intervalFn=null,cleared=[],now=100; const realNow=Date.now; Date.now=()=>now;
  const input={id:'in1',name:'FM-1',state:'connected',onmidimessage:null};
  const output={id:'out1',name:'FM-1 Out',state:'connected',send:b=>ticks.push(Array.from(b))};
  const prior=()=>{};input.onmidimessage=prior;
@@ -26,11 +26,8 @@ const Production=require('../web/remote-fm1-production.js');
  input.onmidimessage({data:Session.encode(Session.CMD.ACK,[])});
  input.onmidimessage({data:[0x9f,60,90]});
  assert.equal(prod.heldCount,1);
- // Force heartbeat timeout; production bridge must synthesize Note Off and detach.
- intervalFn(); // refresh keepalive at t=Date.now(); no heartbeat timeout in this instant
- // Simulate session lost via explicit panel state flag clear.
- const lost=Array(25).fill(0);lost[24]=0;
- input.onmidimessage({data:Session.encode(Session.CMD.PANEL_R,lost)});
+ // Heartbeat timeout must synthesize Note Off and detach the input.
+ now=2000; intervalFn();
  assert.equal(prod.heldCount,0);
  assert.ok(ui.some(e=>e.type==='key'&&e.note===60&&e.on===false),'held note released on session loss');
  assert.equal(input.onmidimessage,prior,'previous handler restored after stop');
@@ -40,5 +37,13 @@ const Production=require('../web/remote-fm1-production.js');
   setInterval:()=>1,clearInterval:()=>{}});
  const deniedResult=await denied.enable();
  assert.equal(deniedResult.reason,'sysex-denied');
+ // Explicit user disconnect also releases held notes.
+ const second=await prod.enable(); assert.equal(second.ok,true);
+ input.onmidimessage({data:Session.encode(Session.CMD.HELLO_R,hello)});
+ input.onmidimessage({data:Session.encode(Session.CMD.ACK,[])});
+ input.onmidimessage({data:[0x9f,61,88]}); assert.equal(prod.heldCount,1);
+ prod.disable(); assert.equal(prod.heldCount,0);
+ assert.ok(ui.some(e=>e.type==='key'&&e.note===61&&e.on===false),'held note released on user disconnect');
+ Date.now=realNow;
  console.log('RemoteFM1 production opt-in tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});
