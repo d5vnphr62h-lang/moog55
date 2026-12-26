@@ -102,6 +102,17 @@ PR #106 now has host acceptance coverage for both cross-source CC123 and ordinar
 
 Record whether “PANIC” is an explicit input command or the existing internal queue-exhaustion fallback; do not treat them as interchangeable.
 
+**New source-review finding — queue-exhaustion recovery needs a dedicated regression test (not yet reproduced):**
+
+- In `firmware/app/app.c`, `owner_change()` clears the triggering source bit before attempting the final Note Off. If `queue_note()` cannot enqueue that critical release, it calls `request_audio_panic()`.
+- The audio callback later consumes the flag and calls `panic_audio_thread()`, which discards pending events and closes all voice gates.
+- That audio-thread panic routine does not clear `note_owners`. The explicit panel PLAY path does clear `note_owners` and `midi_output_owners` before requesting panic, but the queue-exhaustion fallback does not share that cleanup.
+- Potential consequence: ownership bits for other pitches can remain set after the global voice reset. A subsequent Note On for a pitch still marked as owned may not enqueue a new engine Note On because `owner_change()` sees an existing owner. This is a static source-level risk, not yet a reproduced failure.
+
+**Required next test:** deterministically fill the event queue's critical reserve, force a Note Off enqueue failure while another pitch remains owned, allow the audio callback to consume panic, then release/retrigger the remaining pitch. Verify ownership and engine gates recover consistently. Also verify the panic boundary does not race main-loop ownership mutation.
+
+Do not change production code until the failure is reproduced and the ownership-reset contract is agreed. The current host tests do not cover this fallback path.
+
 ### B3. Queue saturation
 
 - Flood parameter CCs while sustaining a multi-note chord.
