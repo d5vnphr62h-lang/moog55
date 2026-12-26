@@ -194,6 +194,7 @@ static void test_schema1_migration_and_resave(void)
     m55_saved_patch_t source, loaded; init_saved(&source,"SCHEMA1");
     source.dsp.env_attack_s=0.21f; source.dsp.env_decay_s=0.43f;
     source.dsp.env_sustain=0.65f; source.dsp.env_release_s=0.87f;
+    factory_aux_calls = 0; /* exclude fixture construction from migration-call accounting */
     legacy_user_patch_record_t old; memset(&old,0,sizeof old);
     old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_LEGACY_SCHEMA;
     old.patch_bytes=(uint16_t)sizeof(m55_patch_v2_t);
