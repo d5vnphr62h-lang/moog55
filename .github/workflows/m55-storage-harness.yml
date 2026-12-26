@@ -1,6 +1,7 @@
 name: M55 user-patch persistence harness
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - audit/m55-user-patch-harness
