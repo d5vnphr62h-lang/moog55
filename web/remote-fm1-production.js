@@ -5,18 +5,22 @@
   const o=options||{}, FM=o.fm1link||root.FM1LINK, Runtime=o.runtime||root.RemoteFM1RuntimeAdapter;
   const nav=o.navigator||root.navigator, emitToUi=o.emit||((ev)=>FM&&FM.state&&FM.state.onEvent&&FM.state.onEvent(ev));
   const setTimer=o.setInterval||root.setInterval, clearTimer=o.clearInterval||root.clearInterval;
-  let adapter=null, access=null, input=null, output=null, previousHandler=null, timer=null, held=new Map(), status='idle';
+  const clock=o.now||(()=>Date.now()), handshakeMs=o.handshakeMs||3000;
+  let startedAt=0,adapter=null, access=null, input=null, output=null, previousHandler=null, timer=null, held=new Map(), status='idle';
   function releaseHeld(reason){
    for(const [note,vel] of held){ emitToUi({type:'key',on:false,note,vel:0,source:'remotefm1-'+reason}); }
    held.clear();
   }
   function stop(reason){
+   const wasRunning=!!adapter;
+   if(FM&&FM.state)FM.state.claimedInputId=null;
    if(timer!==null){clearTimer(timer);timer=null;}
    releaseHeld(reason||'disconnect');
    const active=adapter;adapter=null;
    if(active) active.disconnect();
    if(input && input.onmidimessage===null && previousHandler) input.onmidimessage=previousHandler;
    input=null;output=null;previousHandler=null;status='idle';
+   if(wasRunning&&typeof o.onStop==='function')o.onStop(reason||'disconnect');
    return {ok:true,status,reason:reason||'disconnect'};
   }
   async function enable(){
@@ -44,16 +48,24 @@
       if(ev.type==='session-lost'||ev.type==='session-taken')stop(ev.type);
      }
      emitToUi(ev);
+     if(ev.type==='session-active'&&typeof o.onActive==='function')o.onActive();
     },
     onOrdinary(bytes){if(FM&&typeof FM.handle==='function')FM.handle(bytes,input&&input.name);},
     onState:s=>{if(adapter)status=s.state;}
    });
+   // Release notes FM1LINK may still hold, then stop it from processing the same device.
+   if(FM&&FM.state){FM.state.claimedInputId=input.id;if(typeof FM.state.onDisconnect==='function')FM.state.onDisconnect();}
+   startedAt=clock();
    adapter.connect(input,output);
    granted.onstatechange=()=>{
     if(input&&input.state==='disconnected')stop('input-disconnect');
     else if(output&&output.state==='disconnected')stop('output-disconnect');
    };
-   timer=setTimer(()=>{if(adapter)adapter.tick(Date.now());},250);
+   timer=setTimer(()=>{
+    if(!adapter)return;
+    if(adapter.state!=='active'&&clock()-startedAt>handshakeMs){stop('handshake-timeout');return;}
+    adapter.tick(clock());
+   },250);
    status='starting';
    return {ok:true,status,input:input.name||input.id,output:output&& (output.name||output.id)||null};
   }
@@ -62,16 +74,20 @@
  if(root.document){
   const button=root.document.getElementById('btn-remotefm1');
   if(button){
-   const controller=create();
+   const show=(text,pressed)=>{button.textContent=text;button.setAttribute('aria-pressed',String(pressed));};
+   const controller=create({
+    onActive:()=>show('RemoteFM1 SysEx actief',true),
+    onStop:reason=>show(reason==='user-disconnect'?'RemoteFM1 SysEx opt-in':'RemoteFM1: '+reason,false)
+   });
    button.addEventListener('click',async()=>{
     button.disabled=true;
     try{
-     if(controller.status!=='idle'){controller.disable();button.textContent='RemoteFM1 SysEx opt-in';button.setAttribute('aria-pressed','false');}
+     if(controller.status!=='idle')controller.disable();
      else{
       const result=await controller.enable();
-      if(result.ok){button.textContent='RemoteFM1 SysEx actief';button.setAttribute('aria-pressed','true');}
-      else{button.textContent='RemoteFM1: '+result.reason;button.setAttribute('aria-pressed','false');}
-    }
+      if(!result.ok)show('RemoteFM1: '+result.reason,false);
+      else if(button.textContent!=='RemoteFM1 SysEx actief')show('RemoteFM1 verbinden…',true);
+     }
     }catch(e){button.textContent='RemoteFM1: fout';}
     finally{button.disabled=false;}
    });
