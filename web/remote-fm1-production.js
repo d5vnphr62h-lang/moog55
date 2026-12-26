@@ -45,7 +45,7 @@
      emitToUi(ev);
     },
     onOrdinary(bytes){if(FM&&typeof FM.handle==='function')FM.handle(bytes,input&&input.name);},
-    onState:s=>{status=s.state;}
+    onState:s=>{if(adapter)status=s.state;}
    });
    adapter.connect(input,output);
    if(granted.onstatechange)granted.onstatechange=()=>{
