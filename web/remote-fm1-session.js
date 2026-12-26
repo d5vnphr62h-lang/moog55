@@ -33,7 +33,7 @@
  }
  function create(opts={}){
    const hostId=(opts.hostId>>>0)||0x4D353501,keepalive=opts.keepaliveMs||3000;
-   return {state:'idle',hello:null,hostId,keepalive,lastPanelAt:0,lastSendAt:0,requestedTouch:0,owner:null};
+   return {state:'idle',hello:null,hostId,keepalive,lastPanelAt:0,lastSendAt:0,activeAt:0,requestedTouch:0,owner:null};
  }
  function helloRequest(){return encode(CMD.HELLO,Array.from('M55 Pocket').map(c=>c.charCodeAt(0)));}
  function startSession(s,send,now){
@@ -45,7 +45,7 @@
  function receive(s,message,send,now){
    if(!message||!Number.isInteger(message.command))return [];
    if(message.command===CMD.HELLO_R){s.hello=parseHelloR(message.body);if(!s.hello.ok){s.state='error';return [];}s.state=s.hello.session?'session-observed':'discovered';return [];}
-   if(message.command===CMD.ACK&&s.state==='starting'){s.state='active';s.lastSendAt=now||1;send(encode(CMD.PANEL_REQ,[]));if(s.hello.touch&&s.requestedTouch)send(encode(CMD.TOUCH,[s.requestedTouch]));return [{type:'session-active'}];}
+   if(message.command===CMD.ACK&&s.state==='starting'){s.state='active';s.activeAt=now||1;s.lastSendAt=now||1;send(encode(CMD.PANEL_REQ,[]));if(s.hello.touch&&s.requestedTouch)send(encode(CMD.TOUCH,[s.requestedTouch]));return [{type:'session-active'}];}
    if(message.command===CMD.PANEL_R){
      const b=bytes(message.body);if(b.length!==25&&b.length!==29)return [{type:'protocol-error',reason:'PANEL_R length'}];
      const flags=b[24],owner=b.length===29?(b[25]|(b[26]<<8)|(b[27]<<16)|(b[28]<<24))>>>0:null;
@@ -57,12 +57,13 @@
  }
  function tick(s,send,now){
    if(s.state!=='active')return [];
-   if(s.lastPanelAt&&now-s.lastPanelAt>1600){s.state='lost';return [{type:'session-lost',reason:'panel-heartbeat-timeout'}];}
+   const heartbeatBase=s.lastPanelAt||s.activeAt;
+   if(heartbeatBase&&now-heartbeatBase>1600){s.state='lost';return [{type:'session-lost',reason:'panel-heartbeat-timeout'}];}
    if(now-(s.lastSendAt||0)>=500){send(encode(CMD.PANEL_REQ,[]));s.lastSendAt=now;}return [];
  }
  function endSession(s,send){
    if(s.state==='active'||s.state==='starting'){const b=[0,s.keepalive&255,(s.keepalive>>8)&255];if(s.hello&&s.hello.hostId)b.push(s.hostId&255,(s.hostId>>>8)&255,(s.hostId>>>16)&255,(s.hostId>>>24)&255);send(encode(CMD.SESSION,b));}
-   s.state='idle';s.lastPanelAt=0;s.lastSendAt=0;s.hello=null;
+   s.state='idle';s.lastPanelAt=0;s.lastSendAt=0;s.activeAt=0;s.hello=null;
  }
  root.RemoteFM1Session={CMD,CAP,pack7,unpack7,encode,decode,parseHelloR,create,helloRequest,startSession,receive,tick,endSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.RemoteFM1Session;
