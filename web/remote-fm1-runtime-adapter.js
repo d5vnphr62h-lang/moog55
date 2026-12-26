@@ -23,7 +23,7 @@
     function normalize(ev){
       if(!ev||['ignored','invalid','master-pending','unknown','other'].includes(ev.type))return null;
       if(ev.type==='key')return {type:'key',on:!!ev.on,note:ev.note,vel:ev.velocity||100,k:ev.key,key:ev.key};
-      if(ev.type==='button')return {type:'btn',name:ev.name,on:!!ev.on};
+      if(ev.type==='button')return {type:'btn',name:ev.name||Panel.BUTTONS[ev.index],on:!!ev.on};
       if(ev.type==='encoder')return {type:'enc',e:ev.index,name:encoderNames[ev.index],delta:ev.delta,mode:'rel64'};
       if(ev.type==='master')return {type:'master',value:ev.value,adc:ev.adc};
       if(ev.type==='poly-aftertouch')return {type:'poly-aftertouch',note:ev.note,pressure:ev.pressure};
