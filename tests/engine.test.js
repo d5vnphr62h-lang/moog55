@@ -115,6 +115,20 @@ t('stereo renderer keeps monophonic output centred', () => {
   e.render(l, 256, 0, r);
   for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
 });
+t('stereo side limiter preserves centre and bounds both channels', () => {
+  for (const center of [-1, -0.95, -0.8, -0.25, 0, 0.25, 0.8, 0.95, 1]) {
+    for (const side of [-4, -1, -0.25, 0, 0.25, 1, 4]) {
+      const bounded = M.boundStereoSide(center, side);
+      const left = center - bounded, right = center + bounded;
+      assert(Number.isFinite(left) && Number.isFinite(right));
+      assert(left >= -1 - 1e-12 && left <= 1 + 1e-12);
+      assert(right >= -1 - 1e-12 && right <= 1 + 1e-12);
+      assert(Math.abs((left + right) * 0.5 - center) < 1e-12);
+    }
+  }
+  assert(Math.abs(M.boundStereoSide(0.8, 4) - 0.2) < 1e-12);
+  assert(Math.abs(M.boundStereoSide(-0.8, -4) + 0.2) < 1e-12);
+});
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {

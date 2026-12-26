@@ -28,6 +28,11 @@ const M55 = (() => {
 
   const isf = Number.isFinite;
   const clampF = (x, lo, hi, fb) => (!isf(x) ? fb : x < lo ? lo : x > hi ? hi : x);
+  const boundStereoSide = (center, side) => {
+    const c = clampF(center, -1, 1, 0);
+    const limit = Math.max(0, 1 - Math.abs(c));
+    return clampF(side, -limit, limit, 0);
+  };
   const wrap = (x) => { if (!isf(x)) return 0; x = x - Math.floor(x); return x >= 1 ? 0 : x; };
 
   function polyBlep(t, dt) {
@@ -468,17 +473,21 @@ const M55 = (() => {
         const mono = clampF(norm * p.master, -1, 1, 0);
         if (rightOut) {
           const voiceNorm = active ? 1 / Math.sqrt(active) : 0;
-          const dryL = clampF(mixL * voiceNorm * p.master, -1, 1, 0);
-          const dryR = clampF(mixR * voiceNorm * p.master, -1, 1, 0);
-          out[off + f] = dryL;
-          rightOut[off + f] = dryR;
+          /* Do not clip L/R independently: that breaks the mono fold-down
+           * when a polyphonic peak saturates only one side. */
+          const dryL = clampF(mixL * voiceNorm * p.master, -8, 8, 0);
+          const dryR = clampF(mixR * voiceNorm * p.master, -8, 8, 0);
+          const side = 0.5 * (dryR - dryL);
+          const boundedSide = boundStereoSide(mono, side);
+          out[off + f] = mono - boundedSide;
+          rightOut[off + f] = mono + boundedSide;
         } else out[off + f] = mono;
       }
     }
   }
   function ageOlder(a, b) { return a !== b && (((b - a) >>> 0) < 0x80000000); }
 
-  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, ENV_MODEL, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
+  return { Engine, defaultPatch, sanitizePatch, cableCompatible, cableType, noteToFreq, mixer984, vca902, new911State, process911, ENV911, boundStereoSide, ENV_MODEL, WAVE, NOISE, ENV, SRC, DST, SIG, MAX_VOICES, MAX_CABLES };
 })();
 
 if (typeof registerProcessor === 'function') {
