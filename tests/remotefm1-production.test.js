@@ -50,6 +50,18 @@ const Production=require('../web/remote-fm1-production.js');
  input.state='disconnected'; access.onstatechange(); input.state='connected';
  assert.equal(prod.status,'idle');
  assert.equal(input.onmidimessage,prior,'previous handler restored after device disconnect');
+ // Output-port disconnect must stop the session, release held keys and restore the prior input handler.
+ input.state='connected'; output.state='connected';
+ const fourth=await prod.enable(); assert.equal(fourth.ok,true);
+ input.onmidimessage({data:Session.encode(Session.CMD.HELLO_R,hello)});
+ input.onmidimessage({data:Session.encode(Session.CMD.ACK,[])});
+ input.onmidimessage({data:[0x9f,62,77]}); assert.equal(prod.heldCount,1);
+ output.state='disconnected'; access.onstatechange();
+ assert.equal(prod.status,'idle');
+ assert.equal(prod.heldCount,0);
+ assert.equal(input.onmidimessage,prior,'previous handler restored after output disconnect');
+ assert.ok(ui.some(e=>e.type==='key'&&e.note===62&&e.on===false),'held note released on output disconnect');
+ output.state='connected';
  // RemoteFM1 is bidirectional: do not start a session without an output port.
  const noOutInput={id:'in-no-out',name:'FM-1 Input',state:'connected',onmidimessage:null};
  const noOutAccess={inputs:new Map([['in-no-out',noOutInput]]),outputs:new Map(),onstatechange:null};
