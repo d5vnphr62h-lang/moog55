@@ -8,6 +8,7 @@
     const o=options||{}, Session=o.session||root.RemoteFM1Session,
       Panel=o.panel||root.RemoteFM1Panel, Sync=o.panelSync||root.RemoteFM1PanelSync;
     if(!Session||!Panel||!Sync) throw new Error('RemoteFM1 protocol modules required');
+    const encoderNames=Array.isArray(o.encoderNames)&&o.encoderNames.length===7?o.encoderNames:['select','algorithm','presets','k1','k2','k3','k4'];
     const emit=typeof o.emit==='function'?o.emit:()=>{},
       onOrdinary=typeof o.onOrdinary==='function'?o.onOrdinary:()=>{},
       onState=typeof o.onState==='function'?o.onState:()=>{},
@@ -21,9 +22,9 @@
     }
     function normalize(ev){
       if(!ev||['ignored','invalid','master-pending','unknown','other'].includes(ev.type))return null;
-      if(ev.type==='key')return {type:'key',on:!!ev.on,note:ev.note,vel:ev.velocity||100,k:ev.key};
+      if(ev.type==='key')return {type:'key',on:!!ev.on,note:ev.note,vel:ev.velocity||100,k:ev.key,key:ev.key};
       if(ev.type==='button')return {type:'btn',name:ev.name,on:!!ev.on};
-      if(ev.type==='encoder')return {type:'enc',e:ev.index,name:Panel.BUTTONS&&ev.name||ev.name,delta:ev.delta,mode:'rel64'};
+      if(ev.type==='encoder')return {type:'enc',e:ev.index,name:encoderNames[ev.index],delta:ev.delta,mode:'rel64'};
       if(ev.type==='master')return {type:'master',value:ev.value,adc:ev.adc};
       if(ev.type==='poly-aftertouch')return {type:'poly-aftertouch',note:ev.note,pressure:ev.pressure};
       return ev;
@@ -51,7 +52,7 @@
       if(bytes[0]===0xF0){handleSysEx(bytes);return;}
       const decoded=Panel.decode(bytes,panelState);
       const event=normalize(decoded);
-      if(event){Sync.applyMidiEvent(panelState,event,now());emit(event);}
+      if(event){Sync.applyMidiEvent(panelState,decoded,now());emit(event);}
       else onOrdinary(bytes,decoded);
     }
     function connect(midiInput,midiOutput){
