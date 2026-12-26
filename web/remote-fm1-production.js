@@ -56,6 +56,24 @@
   }
   return {enable,disable:()=>stop('user-disconnect'),get status(){return status;},get heldCount(){return held.size;}};
  }
+ if(root.document){
+  const button=root.document.getElementById('btn-remotefm1');
+  if(button){
+   const controller=create();
+   button.addEventListener('click',async()=>{
+    button.disabled=true;
+    try{
+     if(controller.status!=='idle'){controller.disable();button.textContent='RemoteFM1 SysEx opt-in';button.setAttribute('aria-pressed','false');}
+     else{
+      const result=await controller.enable();
+      if(result.ok){button.textContent='RemoteFM1 SysEx actief';button.setAttribute('aria-pressed','true');}
+      else{button.textContent='RemoteFM1: '+result.reason;button.setAttribute('aria-pressed','false');}
+    }
+    }catch(e){button.textContent='RemoteFM1: fout';}
+    finally{button.disabled=false;}
+   });
+  }
+ }
  root.RemoteFM1Production={create};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.RemoteFM1Production;
 })(typeof globalThis!=='undefined'?globalThis:this);
