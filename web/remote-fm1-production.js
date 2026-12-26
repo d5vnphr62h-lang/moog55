@@ -13,9 +13,10 @@
   function stop(reason){
    if(timer!==null){clearTimer(timer);timer=null;}
    releaseHeld(reason||'disconnect');
-   if(adapter) adapter.disconnect();
+   const active=adapter;adapter=null;
+   if(active) active.disconnect();
    if(input && input.onmidimessage===null && previousHandler) input.onmidimessage=previousHandler;
-   adapter=null;input=null;previousHandler=null;status='idle';
+   input=null;previousHandler=null;status='idle';
    return {ok:true,status,reason:reason||'disconnect'};
   }
   async function enable(){
