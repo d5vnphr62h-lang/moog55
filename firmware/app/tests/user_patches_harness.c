@@ -258,6 +258,26 @@ static void test_invalid_slot_and_input(void)
     assert(m55_user_patch_load(0,NULL)==0);
 }
 
+
+/* This is deliberately a failing regression assertion on the current candidate:
+ * schema-1 loading must fail closed if canonical INIT auxiliary state is unavailable.
+ * user_patches.c currently ignores m55_factory_aux_get()'s return value. */
+static void test_schema1_factory_aux_failure_fails_closed(void)
+{
+    reset_store();
+    m55_saved_patch_t source, loaded; init_saved(&source,"SCHEMA1-FACTORY-FAIL");
+    factory_aux_calls = 0;
+    legacy_user_patch_record_t old; memset(&old,0,sizeof old);
+    old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_LEGACY_SCHEMA;
+    old.patch_bytes=(uint16_t)sizeof(m55_patch_v2_t);
+    patch_to_v2(&old.patch,&source.dsp);
+    raw_write(0,&old,sizeof old);
+    factory_aux_fail=1;
+    memset(&loaded,0xA5,sizeof loaded);
+    assert(m55_user_patch_load(0,&loaded)==0);
+    assert(factory_aux_calls==1);
+}
+
 int main(void)
 {
     test_all_four_slots_roundtrip();
@@ -272,6 +292,8 @@ int main(void)
     puts("PASS M55-POWER-01 (app-layer failed-save contract only)");
     test_invalid_slot_and_input();
     puts("PASS M55-API-BOUNDARY");
+    test_schema1_factory_aux_failure_fails_closed();
+    puts("PASS M55-MIG-01-FAIL-CLOSED");
     puts("PASS M55 user-patch persistence harness");
     return 0;
 }
