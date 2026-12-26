@@ -88,10 +88,17 @@ PR #106 now has host acceptance coverage for both cross-source CC123 and ordinar
 
 ### B2. Lost Note Off / CC123 / PANIC
 
-- Simulate a missing Note Off in host tests.
-- Send CC123 for the exact source and channel; verify only that ownership is released.
-- Exercise the panic fallback when the critical queue is exhausted.
-- Verify gate closure without heap allocation or flash writes in the release path.
+**Host evidence now present on audit branch head `4573c78247bd8c6d3b275dfc29f32e91857f69a4`:**
+
+- CC123 ownership isolation is exercised in the app-level host acceptance suite: releasing USB ownership does not release a same-pitch BLE or physical-key owner.
+- Panel PLAY panic is exercised with local, USB and BLE owners simultaneously holding the same pitch. The host acceptance log confirms the internal note becomes inactive and the local key's USB Note Off is emitted.
+- The canonical engine C regression suite passes its pending-event-discard test and event-queue-overflow test, including the reserved critical Note Off capacity.
+
+**Still not proven:**
+
+- The app-level queue-exhaustion path that sets `panic_pending` and is consumed by the audio callback has not yet been driven by a dedicated test that fills the app's event queue through real app ownership operations.
+- Target interrupt timing, audio-frame boundary behavior and physical FM-1 release behavior remain pending.
+- No heap allocation or flash write in the release path must be confirmed by source/build inspection and target measurement; host acceptance alone does not establish timing.
 
 Record whether “PANIC” is an explicit input command or the existing internal queue-exhaustion fallback; do not treat them as interchangeable.
 
@@ -102,7 +109,7 @@ Record whether “PANIC” is an explicit input command or the existing internal
 - Verify noncritical CV/Note On traffic cannot consume the critical reserve.
 - Record dropped-event counters and the exact queue occupancy at each transition.
 
-PR #106's C regression verifies the 16-entry Note Off reserve under host conditions. It does not yet prove target timing or worst-case behavior on the FM-1.
+**Current evidence:** the canonical engine C regression suite passes the 16-entry Note Off reserve and queue-overflow tests on host. This verifies the engine queue policy, not the full app-level queue-exhaustion-to-panic integration, target timing or worst-case behavior on the FM-1.
 
 ### B4. Disconnect during sustain
 
