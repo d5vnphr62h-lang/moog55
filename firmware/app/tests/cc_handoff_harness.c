@@ -121,6 +121,6 @@ int main(void)
         return fail("successful patch flush left the dirty flag set");
 
     printf("PASS M55-CC-HANDOFF-01: INIT isolation, zero flash-save calls on CC ingress, and 128-message burst coalesced to one patch snapshot.\n");
-    printf("LIMITATION: deterministic host test of app-level handoff; no ISR timing, physical MIDI, or flash-write instrumentation claim.\n");
+    printf("LIMITATION: deterministic host test of app-level handoff; no ISR timing, physical MIDI, or target flash-controller instrumentation claim.\n");
     return 0;
 }
