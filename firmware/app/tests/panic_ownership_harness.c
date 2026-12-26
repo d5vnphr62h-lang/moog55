@@ -6,6 +6,21 @@
  * This test deliberately records the current ownership-recovery finding. It
  * does not claim that the race/timing behavior has been validated.
  */
+#include "app.h"
+
+/* Minimal display shims needed because app.c is included as a translation unit.
+ * The test never calls the UI, but app.c's full function bodies must parse. */
+static void lcd_sync(void) {}
+static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *pixels)
+{
+    (void)x; (void)y; (void)w; (void)h; (void)pixels;
+}
+static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
+{
+    (void)x; (void)y; (void)w; (void)h; (void)color;
+}
+
+#include "gfx.c"
 #include "../app.c"
 
 #include <stdio.h>
