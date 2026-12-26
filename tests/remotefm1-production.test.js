@@ -71,6 +71,28 @@ const Production=require('../web/remote-fm1-production.js');
  assert.equal(noOutResult.ok,false);
  assert.equal(noOutResult.reason,'select-unambiguous-output');
  assert.equal(noOutInput.onmidimessage,null,'no session starts without an output port');
+ // No answer from the device: stop instead of claiming to be active forever.
+ const quiet=await prod.enable(); assert.equal(quiet.ok,true);
+ assert.equal(fm.state.claimedInputId,'in1');
+ now+=4000; intervalFn();
+ assert.equal(prod.status,'idle');
+ assert.equal(fm.state.claimedInputId,null);
+ // Separate port objects per MIDIAccess (as in browsers): FM1LINK must ignore the claimed device.
+ const FM1=require('../web/fm1link.js');
+ const port=()=>({id:'dev',name:'FM-1',state:'connected',onmidimessage:null,send(){}});
+ const basic=port(), sx=port(), seen=[];
+ const basicNav={requestMIDIAccess:async()=>({inputs:new Map([['dev',basic]]),outputs:new Map(),onstatechange:null})};
+ Object.defineProperty(globalThis,'navigator',{value:basicNav,configurable:true});
+ FM1.state.onEvent=e=>seen.push(e.type); Object.assign(FM1.state.cfg,{inputId:'dev',outputId:'',inputChosen:true});
+ assert.equal((await FM1.connect()).ok,true);
+ const dual=Production.create({fm1link:FM1,runtime:Runtime,setInterval:()=>1,clearInterval:()=>{},
+  navigator:{requestMIDIAccess:async()=>({inputs:new Map([['dev',sx]]),outputs:new Map([['dev',port()]]),onstatechange:null})}});
+ assert.equal((await dual.enable()).ok,true);
+ const note={data:[0x9f,60,90]};
+ basic.onmidimessage(note); sx.onmidimessage(note);
+ assert.deepEqual(seen,['key'],'one physical key must give one event');
+ dual.disable(); seen.length=0; basic.onmidimessage(note);
+ assert.deepEqual(seen,['note'],'FM1LINK resumes after RemoteFM1 stops');
  Date.now=realNow;
  console.log('RemoteFM1 production opt-in tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});
