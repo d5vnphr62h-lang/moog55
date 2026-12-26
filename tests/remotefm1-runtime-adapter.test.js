@@ -25,9 +25,9 @@ input.onmidimessage({data:[0x9f,60,91]});
 input.onmidimessage({data:[0x9e,2,127]});
 input.onmidimessage({data:[0xbe,16,65]});
 assert.deepEqual(emitted.slice(-3),[
- {type:'key',on:true,note:60,vel:91,k:7},
+ {type:'key',on:true,note:60,vel:91,k:7,key:7},
  {type:'btn',name:'FX',on:true},
- {type:'enc',e:0,name:undefined,delta:1,mode:'rel64'}
+ {type:'enc',e:0,name:'select',delta:1,mode:'rel64'}
 ]);
 // Invalid/unrelated MIDI is delegated, never double-emitted.
 input.onmidimessage({data:[0x90,60,100]});
