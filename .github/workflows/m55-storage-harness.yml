@@ -40,3 +40,28 @@ jobs:
             -lm -o /tmp/m55-user-patches-harness
       - name: Run storage and migration tests
         run: /tmp/m55-user-patches-harness
+
+  fm1-base-storage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pinned fm1-base dependency
+        uses: actions/checkout@v4
+        with:
+          repository: charlesvestal/fm1-base
+          ref: aa9042691c1a51c9c0360a708e9f94196cbd4e8b
+          path: fm1-base
+      - name: Run pinned NOR storage and pool regression tests
+        working-directory: fm1-base
+        run: |
+          set -eu
+          mkdir -p /tmp/fm1-base-storage-tests
+          cc -O2 -w -o /tmp/fm1-base-storage-tests/storage_test tests/storage_test.c
+          /tmp/fm1-base-storage-tests/storage_test
+          cc -O2 -w -DAPP_STORE_BOUNCE=1 -o /tmp/fm1-base-storage-tests/storage_bounce_test tests/storage_test.c
+          /tmp/fm1-base-storage-tests/storage_bounce_test > /tmp/fm1-base-storage-tests/storage_bounce.txt
+          /tmp/fm1-base-storage-tests/storage_test > /tmp/fm1-base-storage-tests/storage_plain.txt
+          cmp /tmp/fm1-base-storage-tests/storage_plain.txt /tmp/fm1-base-storage-tests/storage_bounce.txt
+          cc -O2 -std=c99 -Wall -Wextra -Werror -Wno-unused-function -o /tmp/fm1-base-storage-tests/storage_pool_test tests/storage_pool_test.c
+          /tmp/fm1-base-storage-tests/storage_pool_test
+          cc -O2 -std=c99 -Wall -Wextra -Werror -Wno-unused-function -DAPP_STORE_BOUNCE=1 -o /tmp/fm1-base-storage-tests/storage_pool_bounce_test tests/storage_pool_test.c
+          /tmp/fm1-base-storage-tests/storage_pool_bounce_test
