@@ -1,0 +1,48 @@
+name: RemoteFM1 production opt-in
+on:
+  push:
+    branches:
+      - integration/remotefm1-production-optin-2026-12-26
+    paths:
+      - 'web/**'
+      - 'tests/remotefm1-production.test.js'
+      - 'tests/remotefm1_production_browser.py'
+      - '.github/workflows/remotefm1-production-optin.yml'
+      - 'tools/build_standalone.py'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'tests/remotefm1-production.test.js'
+      - 'tests/remotefm1_production_browser.py'
+      - '.github/workflows/remotefm1-production-optin.yml'
+      - 'tools/build_standalone.py'
+jobs:
+  production-optin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run protocol and production lifecycle tests
+        run: |
+          node tests/remotefm1-panel.test.js
+          node tests/remotefm1-panel-sync.test.js
+          node tests/remotefm1-session.test.js
+          node tests/remotefm1-runtime-adapter.test.js
+          node tests/remotefm1-production.test.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run real Chromium production opt-in test
+        run: python tests/remotefm1_production_browser.py
+      - name: Build standalone artifact and verify clean build
+        run: |
+          python tools/build_standalone.py
+          git diff --exit-code -- dist/m55-pocket.html
