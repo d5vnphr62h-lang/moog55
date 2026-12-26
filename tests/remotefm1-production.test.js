@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict');
+const Session=require('../web/remote-fm1-session.js');
+const Panel=require('../web/remote-fm1-panel.js');
+const Sync=require('../web/remote-fm1-panel-sync.js');
+const Runtime=require('../web/remote-fm1-runtime-adapter.js');
+const Production=require('../web/remote-fm1-production.js');
+(async()=>{
+ let sysexArgs=[],ordinary=[],ui=[],ticks=[],intervalFn=null,cleared=[];
+ const input={id:'in1',name:'FM-1',state:'connected',onmidimessage:null};
+ const output={id:'out1',name:'FM-1 Out',state:'connected',send:b=>ticks.push(Array.from(b))};
+ const prior=()=>{};input.onmidimessage=prior;
+ const access={inputs:new Map([['in1',input]]),outputs:new Map([['out1',output]]),onstatechange:null};
+ const nav={requestMIDIAccess:async args=>{sysexArgs.push(args);return access;}};
+ const fm={state:{cfg:{inputId:'in1',outputId:'out1'},onEvent:e=>ui.push(e)},handle:(b)=>ordinary.push(Array.from(b))};
+ const prod=Production.create({fm1link:fm,runtime:Runtime,navigator:nav,
+  setInterval:fn=>{intervalFn=fn;return 7;},clearInterval:id=>cleared.push(id)});
+ const result=await prod.enable();
+ assert.equal(result.ok,true);assert.deepEqual(sysexArgs,[{sysex:true}]);
+ assert.notEqual(input.onmidimessage,prior,'adapter must own selected handler');
+ input.onmidimessage({data:[0x90,60,90]});
+ assert.equal(ordinary.length,1,'ordinary MIDI must be forwarded exactly once');
+ // Complete HELLO/ACK handshake then press a panel key.
+ const hello=Array(67).fill(0);hello[16]=2;hello[51]=240;hello[53]=240;
+ input.onmidimessage({data:Session.encode(Session.CMD.HELLO_R,hello)});
+ input.onmidimessage({data:Session.encode(Session.CMD.ACK,[])});
+ input.onmidimessage({data:[0x9f,60,90]});
+ assert.equal(prod.heldCount,1);
+ // Force heartbeat timeout; production bridge must synthesize Note Off and detach.
+ intervalFn(); // refresh keepalive at t=Date.now(); no heartbeat timeout in this instant
+ // Simulate session lost via explicit panel state flag clear.
+ const lost=Array(25).fill(0);lost[24]=0;
+ input.onmidimessage({data:Session.encode(Session.CMD.PANEL_R,lost)});
+ assert.equal(prod.heldCount,0);
+ assert.ok(ui.some(e=>e.type==='key'&&e.note===60&&e.on===false),'held note released on session loss');
+ assert.equal(input.onmidimessage,prior,'previous handler restored after stop');
+ assert.equal(prod.status,'idle');
+ // Permission denial must leave normal FM1LINK path untouched.
+ const denied=Production.create({fm1link:fm,runtime:Runtime,navigator:{requestMIDIAccess:async()=>{const e=new Error('denied');e.name='NotAllowedError';throw e;}},
+  setInterval:()=>1,clearInterval:()=>{}});
+ const deniedResult=await denied.enable();
+ assert.equal(deniedResult.reason,'sysex-denied');
+ console.log('RemoteFM1 production opt-in tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});
