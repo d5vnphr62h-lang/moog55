@@ -146,7 +146,7 @@ static void test_all_four_slots_roundtrip(void)
 {
     reset_store();
     for (unsigned i=0;i<M55_USER_PATCH_COUNT;i++) {
-        m55_saved_patch_t in, out;
+        m55_saved_patch_t in;
         char name[16]; snprintf(name,sizeof name,"SLOT-%u",i+1u);
         init_saved(&in,name); in.dsp.master_gain=0.25f+(float)i*0.25f;
         in.aux.seq.bpm=(uint16_t)(100u+i*10u);
