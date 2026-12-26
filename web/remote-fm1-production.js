@@ -5,7 +5,7 @@
   const o=options||{}, FM=o.fm1link||root.FM1LINK, Runtime=o.runtime||root.RemoteFM1RuntimeAdapter;
   const nav=o.navigator||root.navigator, emitToUi=o.emit||((ev)=>FM&&FM.state&&FM.state.onEvent&&FM.state.onEvent(ev));
   const setTimer=o.setInterval||root.setInterval, clearTimer=o.clearInterval||root.clearInterval;
-  let adapter=null, access=null, input=null, previousHandler=null, timer=null, held=new Map(), status='idle';
+  let adapter=null, access=null, input=null, output=null, previousHandler=null, timer=null, held=new Map(), status='idle';
   function releaseHeld(reason){
    for(const [note,vel] of held){ emitToUi({type:'key',on:false,note,vel:0,source:'remotefm1-'+reason}); }
    held.clear();
@@ -16,7 +16,7 @@
    const active=adapter;adapter=null;
    if(active) active.disconnect();
    if(input && input.onmidimessage===null && previousHandler) input.onmidimessage=previousHandler;
-   input=null;previousHandler=null;status='idle';
+   input=null;output=null;previousHandler=null;status='idle';
    return {ok:true,status,reason:reason||'disconnect'};
   }
   async function enable(){
@@ -30,7 +30,7 @@
    const wantedIn=FM&&FM.state&&FM.state.cfg&&FM.state.cfg.inputId;
    const wantedOut=FM&&FM.state&&FM.state.cfg&&FM.state.cfg.outputId;
    input=inputs.find(p=>p.id===wantedIn&&p.state!=='disconnected') || (inputs.length===1?inputs[0]:null);
-   const output=outputs.find(p=>p.id===wantedOut&&p.state!=='disconnected') || (outputs.length===1?outputs[0]:null);
+   output=outputs.find(p=>p.id===wantedOut&&p.state!=='disconnected') || (outputs.length===1?outputs[0]:null);
    if(!input){input=null;return {ok:false,reason:'select-unambiguous-input'};}
    if(!output){input=null;return {ok:false,reason:'select-unambiguous-output'};}
    access=granted;previousHandler=input.onmidimessage;
@@ -51,6 +51,7 @@
    adapter.connect(input,output);
    granted.onstatechange=()=>{
     if(input&&input.state==='disconnected')stop('input-disconnect');
+    else if(output&&output.state==='disconnected')stop('output-disconnect');
    };
    timer=setTimer(()=>{if(adapter)adapter.tick(Date.now());},250);
    status='starting';
