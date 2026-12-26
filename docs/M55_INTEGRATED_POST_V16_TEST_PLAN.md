@@ -102,20 +102,23 @@ PR #106 now has host acceptance coverage for both cross-source CC123 and ordinar
 
 Record whether “PANIC” is an explicit input command or the existing internal queue-exhaustion fallback; do not treat them as interchangeable.
 
-**New source-review finding — queue-exhaustion recovery needs a dedicated regression test (not yet reproduced):**
+**Production correction implemented — queue-exhaustion ownership recovery:**
 
-- In `firmware/app/app.c`, `owner_change()` clears the triggering source bit before attempting the final Note Off. If `queue_note()` cannot enqueue that critical release, it calls `request_audio_panic()`.
-- The audio callback later consumes the flag and calls `panic_audio_thread()`, which discards pending events and closes all voice gates.
-- That audio-thread panic routine does not clear `note_owners`. The explicit panel PLAY path does clear `note_owners` and `midi_output_owners` before requesting panic, but the queue-exhaustion fallback does not share that cleanup.
-- Consequence established by source inspection: ownership bits for other pitches can remain set after the global voice reset. Those sources are therefore still represented as owners even though the audio gates were globally closed. Whether this creates an audible stuck/retrigger failure depends on the subsequent source Note Off/Note On sequence and has not been reproduced. Do not claim that every subsequent Note On is necessarily suppressed; the duplicate-owner guard only suppresses a Note On while the same source bit remains set.
+- `request_audio_panic()` now arms two independent completion flags: main-loop ownership reset and audio-thread panic processing.
+- `owner_change()` rejects new note ownership while either side remains pending. `send_owned_key_midi()` likewise blocks new external MIDI Note Ons during the barrier.
+- The audio callback remains the sole consumer of the engine event queue. It discards stale events, closes all voice gates, and only then clears the audio-pending side.
+- The main loop performs the ownership reset: internal note owners, external MIDI owners, arpeggiator MIDI ownership/refcounts and sequencer/arpeggiator active-gate state are cleared. It snapshots externally sounding MIDI pitches and sends corresponding Note Off messages from main-loop context.
+- The barrier permits new Note Ons only after both operations have completed. This prevents a new owner from being registered in the interval between ownership cleanup and the audio queue flush.
+- Explicit app panic and panel PLAY panic now use the same centralized reset path instead of maintaining separate partial ownership cleanup.
 
-**Observed host result — PR validation run #971, PASS, exact head `f6d51db3372d28c6045c9ad78728676e911d07fe`:**
+**Observed host regression result — push run #978, PASS, exact head `344e862cc45d5798a88a34ed373c9b74e6df5836`:**
 
-- The harness reproduced the source-review finding: after queue-exhaustion panic, the audio gate is closed but another pitch's source-ownership bit remains set.
-- A repeated Note On from that still-owned source/pitch is accepted as an idempotent duplicate but is not enqueued. A subsequent explicit Note Off followed by Note On is enqueued in the expected order.
-- CI output labels this `EXPECTED FINDING M55-PANIC-OWN-01`; the harness exits successfully because it is a characterization of the current behavior, not a claim that the behavior is correct.
+- `M55-PANIC-OWN-01` passes with the main-loop reset occurring after audio panic.
+- `M55-PANIC-OWN-01` also passes with the main-loop reset occurring before audio panic.
+- Both orderings verify stale internal and external MIDI ownership is cleared, external MIDI Note Off is emitted, new Note Ons are blocked until the other side completes, and a fresh Note On is accepted after the barrier.
+- Canonical engine C regression tests and the existing firmware acceptance script also pass in run #978.
 
-**Limitations / next test:** this is deterministic single-thread host evidence. It does not validate ISR/main-loop interleaving, real audio-frame timing, or target behavior. The ownership-reset contract still needs review before a production correction is proposed. Do not change production code until the owner-reset semantics are agreed.
+**Limitations:** these are deterministic single-thread host ordering tests. They do not prove true ISR/main-loop interleaving, interrupt latency, target timing, or physical audio/MIDI behavior. Those remain hardware-validation items.
 
 ### B3. Queue saturation
 
