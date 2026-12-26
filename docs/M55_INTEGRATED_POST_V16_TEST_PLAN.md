@@ -203,21 +203,23 @@ Deterministic review order:
 
 ## PR #106 CC-input implementation-to-test traceability
 
-The PR #106 CC path is present in the implementation branch; the following template fields remain null until the corresponding automated run or bench evidence is attached. Null means **not yet proven**, not that the code is necessarily absent.
+The checked-in `PR106_INTEGRATED_BENCH_TEMPLATE.json` remains an unpopulated template and is deliberately not overwritten with candidate host evidence. The following M55 host results are now visible in `firmware/app/tests/basic.txt` and passed in Actions run #958 on audit branch head `4b0d5976facf4d886eabaa81b1d57703317bd529`:
 
-| JSON field | Required proof |
-|---|---|
-| `cc_input.channel16_cc40_to_54_mapping_host_pass` | Host acceptance for mapped channel-16 CC40–54 values and patch-field results |
-| `cc_input.non_channel16_cc_ignored_host_pass` | Channel-1 and other non-control channels do not mutate the patch |
-| `cc_input.unknown_cc_ignored_host_pass` | Unknown CC numbers do not mutate patch state |
-| `cc_input.channel15_panel_echo_rejected_host_pass` | Incoming channel-15 panel messages are ignored |
-| `cc_input.incoming_cc_not_midi_thru_host_pass` | No incoming CC is forwarded back to USB/BLE output |
-| `cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass` | Input-frame CC changes are coalesced and submitted through the existing bounded patch queue |
-| `cc_input.init_buffer_updated_only_when_init_selected_host_pass` | INIT RAM mirror changes only when INIT is selected; user/factory buffers remain isolated |
-| `cc_input.no_flash_write_from_cc_input_host_pass` | CC input performs no persistent flash write |
-| `cc_input.note_off_reserve_engine_regression_pass` | Canonical engine C regression proves noncritical traffic cannot consume the Note Off reserve |
+| JSON field | Current evidence | Gate treatment |
+|---|---|---|
+| `cc_input.channel16_cc40_to_54_mapping_host_pass` | Host acceptance exercises CC40–54 at upper endpoints and checks resulting patch fields. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.non_channel16_cc_ignored_host_pass` | Channel-1 CC40 and unknown channel/CC input leave the patch unchanged. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.unknown_cc_ignored_host_pass` | Unknown CC number is ignored without patch mutation. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.channel15_panel_echo_rejected_host_pass` | Incoming channel-15 note is ignored as a synth note. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.incoming_cc_not_midi_thru_host_pass` | The input CC is explicitly checked not to return to its USB input transport. | Host-tested; separate bench-log provenance still needs recording. |
+| `cc_input.cc_changes_coalesced_through_bounded_patch_queue_host_pass` | Tests prove patch handoff to the engine, but do not assert coalescing count or bounded queue occupancy under a CC flood. | Still unproven. |
+| `cc_input.init_buffer_updated_only_when_init_selected_host_pass` | No dedicated INIT-versus-user/factory isolation test is present in this host script. | Still unproven. |
+| `cc_input.no_flash_write_from_cc_input_host_pass` | No explicit flash-write counter assertion is present in this host script. | Still unproven. |
+| `cc_input.note_off_reserve_engine_regression_pass` | Canonical engine C regression passes the event-queue overflow/reserve test. | Engine host-tested; app-level saturation and target timing remain unproven. |
 
-The source-scoped CC123 and multi-source ownership proofs are tracked under `stuck_notes.multisource_note_off_ok` and `stuck_notes.cc123_or_panic_clears_gate`. The queue saturation and release-priority proof is split between `cc_input.note_off_reserve_engine_regression_pass` and `stuck_notes.cc_flood_priority_ok`.
+The same host run also covers USB/BLE/local same-pitch ownership, source-scoped CC123, and panel PLAY panic. The app-level panic test holds one pitch from local, USB and BLE simultaneously and verifies gate closure plus local-key USB Note Off output.
+
+The template's integrated gate still reports 34 nulls because it has not been converted into a completed evidence record with the required provenance. Do not silently treat this narrative traceability update as changing the gate JSON. The stock V16 baseline remains a separate set of physical observations and is not proven by M55 host tests.
 
 A host PASS must cite the exact PR head / commit and CI run. A physical bench PASS must cite the M55 firmware build identity and capture/log evidence. The stock V16 baseline is not a substitute for these M55-only tests.
 
