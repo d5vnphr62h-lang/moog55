@@ -14,7 +14,9 @@
 const FM1LINK = (() => {
   const BUTTONS = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
   const DEFAULT_CFG = { profile: 'stock', encoders: ['select', 'algorithm', 'presets', 'k1', 'k2', 'k3', 'k4'], mode: 'rel64', learnMode: 'abs', keyBase: 53, noteChannel: 1, keyLedMirror: false, keyLedChannel: 1 };
-  const L = { cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
+  const L = { rxCount: 0, txCount: 0, events: [], droppedEvents: 0, cfg: Object.assign({}, DEFAULT_CFG), last: {}, log: [], ports: [], onEvent: () => {}, onChange: () => {}, access: null, capability: null, lastError: null, panelProfileHinted: false, master: [0, 0], outs: [], learnTarget: null, boundInput: null, boundHandler: null, onDisconnect: () => {}, onOutputDisconnect: () => {}, onOutputReconnect: () => {} };
+  L.logEvent = (category, detail) => { const entry = { at: new Date().toISOString(), category: String(category || 'APP'), detail: String(detail == null ? '' : detail) }; L.events.push(entry); if (L.events.length > 500) { L.events.shift(); L.droppedEvents++; } return entry; };
+  L.clearEventLog = () => { L.events.length = 0; L.droppedEvents = 0; };
   try { const s = localStorage.getItem('m55.fm1link'); if (s) Object.assign(L.cfg, JSON.parse(s)); } catch (e) { /* ignore */ }
   const save = () => { try { localStorage.setItem('m55.fm1link', JSON.stringify(L.cfg)); } catch (e) { /* ignore */ } };
 
@@ -103,8 +105,16 @@ const FM1LINK = (() => {
     return `${hex}  ${ev ? ev.type + (ev.name ? ':' + ev.name : '') + (ev.note != null ? ' ' + ev.note : '') + (ev.delta != null ? ' d=' + ev.delta : '') : ''}`;
   }
   function handle(d, portName) {
-    if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
+    L.rxCount++;
+    const rawBytes = Array.from(d).map(x => x.toString(16).padStart(2, '0')).join(' ');
+    if (L.learnTarget) { const m = learnFrom(d, L.learnTarget); if (m) { addLearned(L.cfg, m); L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + rawBytes + ' · LEARN ' + m.name); L.log.push('LEARN ' + m.name + ' <= ' + m.src + ' ch' + m.ch + ' #' + m.num); L.learnTarget = null; save(); L.onChange(); return null; } }
+    const status = Number(d && d[0]) || 0, command = status & 0xf0, channel = (status & 15) + 1, number = Number(d && d[1]) || 0;
+    if (!L.panelProfileHinted && L.cfg.profile === 'stock' && channel === 15 && ((command === 0x90 && number < BUTTONS.length) || (command === 0xb0 && number >= 16 && number <= 22))) {
+      L.panelProfileHinted = true;
+      L.logEvent('LINK', 'Mogelijke M55/RemoteFM1-paneldata op kanaal 15. Profiel staat op STOCK; kies REMOTEFM1 alleen wanneer compatibele custom M55-firmware draait. Laat STOCK staan voor stock V16.');
+    }
     const ev = decode(d);
+    L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + describe(d, ev));
     L.log.push(escapeHTML((portName ? String(portName).slice(0, 8) + ' ' : '') + describe(d, ev))); if (L.log.length > 14) L.log.shift();
     L.onChange(); L.onEvent(ev, d); return ev;
   }
@@ -151,6 +161,7 @@ const FM1LINK = (() => {
     if (!L.access) return;
     const previousSelectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || ''));
     const wasOutputConnected = !!previousSelectedOut && previousSelectedOut.state !== 'disconnected';
+    const before = new Map([...(L.ports || []), ...(L.outs || [])].map(p => [p.id, p.state]));
     const inputs = []; L.access.inputs.forEach(inp => inputs.push(inp));
     const outputs = []; L.access.outputs.forEach(out => outputs.push(out));
     L.ports = inputs.map(inp => ({ id: portId(inp), name: String(inp.name || ''), state: inp.state, fm1: isFm1(inp), hint: portHint(inp) }));
@@ -159,6 +170,9 @@ const FM1LINK = (() => {
     const validOutput = L.outs.some(p => p.id === String(L.cfg.outputId || '') && p.state !== 'disconnected');
     if (!validInput && !L.cfg.inputId) L.cfg.inputId = chooseDefaultPort(L.ports);
     if (!validOutput && !L.cfg.outputId) L.cfg.outputId = chooseDefaultPort(L.outs);
+    const currentIds = new Set([...L.ports, ...L.outs].map(p => p.id));
+    for (const p of [...L.ports, ...L.outs]) { const prior = before.get(p.id); if (prior !== p.state) L.logEvent('LINK', (prior ? 'STATUS ' + prior + ' → ' : 'AANGEKOPPELD ') + p.hint + ' ' + (p.name || p.id) + ' · ' + p.state); }
+    for (const [id, prior] of before) if (!currentIds.has(id)) L.logEvent('LINK', 'VERBINDING VERLOREN · ' + id + ' · was ' + prior);
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
     if (L.boundInput !== selected) detachInput();
     if (selected && !L.boundInput) {
@@ -194,11 +208,13 @@ const FM1LINK = (() => {
         const name = String(e && e.name || '');
         const reason = name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : name === 'NotSupportedError' ? 'unsupported' : name === 'InvalidStateError' ? 'busy' : 'error';
         L.lastError = { name, message: String(e && e.message || 'MIDI access failed') };
+        L.logEvent('ERROR', 'MIDI toegang mislukt · ' + name + ' · ' + L.lastError.message);
         return { ok: false, reason, detail: L.lastError.message, errorName: name, platform: env.platform, secureContext: env.secureContext, hasWebMidi: env.hasWebMidi, policyAllowed: env.policyAllowed };
       }
       L.access.onstatechange = () => refreshPorts();
     }
     L.lastError = null;
+    L.logEvent('LINK', 'Web MIDI-toegang actief; poorten worden gescand');
     refreshPorts();
     return { ok: true, platform: env.platform, secureContext: env.secureContext, ports: L.ports, outputs: L.outs };
   }
@@ -209,8 +225,11 @@ const FM1LINK = (() => {
     const targets = onlyFm1 === 'all'
       ? (L.outs || []).filter(o => o.state !== 'disconnected')
       : (L.outs || []).filter(o => o.id === selectedId && o.state !== 'disconnected' && (!onlyFm1 || o.fm1));
-    let n = 0; targets.forEach(o => { try { o.port.send(bytes); n++; } catch (e) { L.log.push(escapeHTML('SEND ERR ' + e.message)); } });
-    if (!quiet) { L.log.push(escapeHTML('OUT ' + bytes.map(x => x.toString(16).padStart(2, '0')).join(' ') + ' -> ' + n + ' port(en)')); if (L.log.length > 14) L.log.shift(); L.onChange(); } return n;
+    let n = 0; targets.forEach(o => { try { o.port.send(bytes); n++; L.logEvent('OUT', (o.name || o.id) + ' · ' + bytes.map(x => x.toString(16).padStart(2, '0')).join(' ')); } catch (e) { L.log.push(escapeHTML('SEND ERR ' + e.message)); L.logEvent('ERROR', 'MIDI OUT ' + (o.name || o.id) + ' · ' + String(e && e.message || e)); } });
+    L.txCount += n;
+    if (!quiet) { if (!n) L.logEvent('ERROR', 'MIDI OUT niet verzonden · geen bereikbare uitgang · ' + bytes.map(x => x.toString(16).padStart(2, '0')).join(' ')); L.log.push(escapeHTML('OUT ' + bytes.map(x => x.toString(16).padStart(2, '0')).join(' ') + ' -> ' + n + ' port(en)')); if (L.log.length > 14) L.log.shift(); }
+    if (n || !quiet) L.onChange();
+    return n;
   }
   const noteOn = (ch, note, vel, onlyFm1, outputId) => send(bytesFor('on', ch, note, vel == null ? 100 : vel), !!onlyFm1, outputId);
   const noteOff = (ch, note, onlyFm1, outputId) => send(bytesFor('off', ch, note), !!onlyFm1, outputId);

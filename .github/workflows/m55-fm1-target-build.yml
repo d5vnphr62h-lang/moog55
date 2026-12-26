@@ -13,6 +13,8 @@ on:
       - feature/m55-midi-cc-input-2026-12-19
       - fix/p1-panic-and-patch-ranges-2026-12-20
       - audit/m55-user-patch-harness
+      - feature/midiweb-ios-webmidi-bridge-2026-12-19
+      - claude/m55-fw-candidate-2026-12-27
     paths:
       - "engine-c/**"
       - "firmware/app/**"

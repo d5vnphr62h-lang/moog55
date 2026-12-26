@@ -35,6 +35,7 @@
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
     flash(p.origin.status);
+    FM1LINK.state.logEvent('APP', 'PATCH geladen · ' + String(S.no).padStart(3, '0') + ' · ' + p.name);
   }
   function selectedOutputId() {
     const c = FM1LINK.state.cfg;
@@ -76,11 +77,13 @@
   function stopTransport() { tr.stop(); S.ctl.SEQ = false; S.ctl.S960 = false; S.ctl.ARP = false; if (S.patch) S.patch.arp.on = false; S.stepQ.length = 0; S.live.stepIdx = -1; }
   function setArp(on) {
     if (!A.ready) return;
+    FM1LINK.state.logEvent('APP', 'ARPEGGIATOR ' + (on ? 'START' : 'STOP'));
     if (on) { if (S.ctl.SEQ || S.ctl.S960) { tr.stop(); S.ctl.SEQ = false; S.ctl.S960 = false; } S.patch.arp.on = true; S.ctl.ARP = true; tr.start('ARP'); A.panic(); commit(); }
     else { if (S.ctl.ARP) tr.stop(); S.ctl.ARP = false; S.patch.arp.on = false; }
   }
   function toggleSeq() {
     if (!A.ready) return;
+    FM1LINK.state.logEvent('APP', 'TRANSPORT ' + (S.ctl.SEQ || S.ctl.S960 ? 'STOP' : (S.patch.seq.kind === '960' ? 'START 960' : 'START SEQ')));
     if (S.ctl.SEQ || S.ctl.S960) { tr.stop(); S.ctl.SEQ = false; S.ctl.S960 = false; flash('STOP'); return; }
     if (S.ctl.ARP) { tr.stop(); S.ctl.ARP = false; S.patch.arp.on = false; }
     if (S.patch.seq.kind === '960') { S.ctl.S960 = true; tr.start('S960'); flash('PLAY 960'); }
@@ -107,6 +110,7 @@
     const outputId = routeMidi && S.midiOut && !S.patch.arp.on ? selectedOutputId() : null;
     const e = { phys, note, direct: false, virtualKey: !!routeMidi, midiOut: false, midiOutChannel: linkCfg.noteChannel, midiOutPortId: outputId };
     keyDown.set(id, e);
+    if (routeMidi) FM1LINK.state.logEvent('APP', 'VIRTUAL NOTE ON · ' + note + ' · velocity ' + (vel || 100));
     if (routeMidi && linkCfg.profile === 'stock' && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
@@ -125,6 +129,7 @@
     const e = keyDown.get(id); if (!e) return; keyDown.delete(id);
     S.held = S.held.filter(h => h.id !== id);
     if (![...keyDown.values()].some(k => k.phys === e.phys)) { const el = keyEl.get(e.phys); if (el) el.classList.remove('active'); }
+    if (e.virtualKey) FM1LINK.state.logEvent('APP', 'VIRTUAL NOTE OFF · ' + e.note);
     if (e.keyLed) FM1LINK.sendKeyLed(e.keyLed.index, false, e.keyLed.channel, e.keyLed.outputId);
     if (e.direct) A.noteOff(e.note); if (e.midiOut) FM1LINK.noteOff(e.midiOutChannel, e.note, false, e.midiOutPortId);
   }
@@ -180,6 +185,7 @@
     const nv = Mo.fromNorm(d, S.acc[i].n);
     S.touched = i; S.touchedAt = performance.now();
     if (nv !== cur) {
+      FM1LINK.state.logEvent('APP', 'PARAM ' + d.label + ' · ' + Mo.format(d, nv));
       d.set(s, nv);
       if (d.key === 'arp.on') setArp(!!nv);
       if (d.key === 'kbd.mode') A.panic();
@@ -220,14 +226,15 @@
       if (ki >= 0) { const d = knobDesc(ki); if (d) turnK(ki, (d.kind === 'int' || d.kind === 'enum') ? (-dy / 18) / Math.max(1, d.max - d.min) : -dy * 0.006); return; }
       accPx += -dy; while (Math.abs(accPx) >= 14) { const dir = accPx > 0 ? 1 : -1; accPx -= dir * 14; encStep(name, dir); }
     });
-    const end = () => { last = null; }; cap.addEventListener('pointerup', end); cap.addEventListener('pointercancel', end);
+    const end = () => { if (last && name === 'master') logEvent('APP', 'MASTER ' + Math.round(A.masterPot * 100) + '%'); last = null; }; cap.addEventListener('pointerup', end); cap.addEventListener('pointercancel', end);
     cap.addEventListener('wheel', (e) => {
       e.preventDefault(); const dir = e.deltaY < 0 ? 1 : -1, ki = ['k1', 'k2', 'k3', 'k4'].indexOf(name);
-      if (name === 'master') A.setMaster(clamp(A.masterPot + dir * 0.03, 0, 1));
+      if (name === 'master') { A.setMaster(clamp(A.masterPot + dir * 0.03, 0, 1)); logEvent('APP', 'MASTER ' + Math.round(A.masterPot * 100) + '%'); }
       else if (ki >= 0) { const d = knobDesc(ki); if (d) turnK(ki, dir * stepsFor(d)); } else encStep(name, dir);
     }, { passive: false });
   });
   function encStep(name, dir) {
+    FM1LINK.state.logEvent('APP', 'ENCODER ' + name.toUpperCase() + ' · ' + (dir > 0 ? '+1' : '-1'));
     setRot(name, (rot[name] || 0) + dir * 24);
     if (name === 'presets') loadPatch(S.idx + dir);
     else if (name === 'select') turnSelect(dir);
@@ -239,6 +246,7 @@
   /* ---------- buttons ---------- */
   const MODE_BTN = ['FX', 'ENV', 'LFO', 'EDIT', 'GLO', 'ARP', 'SEQ', 'HOME'];
   function pressFn(fn) {
+    FM1LINK.state.logEvent('APP', 'BUTTON ' + fn + ' · mode ' + S.mode);
     if (MODE_BTN.includes(fn)) {
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
       else { S.mode = fn; S.page = 0; S.list = false; }
@@ -252,12 +260,82 @@
     }
   }
   $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
-  const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); };
+  const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); FM1LINK.state.logEvent('APP', 'OCTAVE ' + S.oct); };
   $('#btn-oct-down').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(-1); });
   $('#btn-oct-up').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(1); });
 
   /* ---------- real FM-1 (USB-C / Bluetooth MIDI) as hardware panel + generic MIDI keyboard ---------- */
   const mon = $('#mon');
+  const eventConsole = $('#event-console');
+  let eventFilter = 'ALL';
+  function drawEventConsole() {
+    const events = FM1LINK.state.events || [];
+    const shown = eventFilter === 'ALL' ? events : events.filter(e => e.category === eventFilter || (eventFilter === 'APP' && e.category === 'AUDIO'));
+    $('#event-count').textContent = String(events.length);
+    $('#event-lines').textContent = shown.length ? shown.slice(-180).map(e => '[' + new Date(e.at).toLocaleTimeString() + '] [' + e.category + '] ' + e.detail).join('\n') : 'Geen events voor deze filter.';
+    $('#event-note').textContent = (FM1LINK.state.droppedEvents ? FM1LINK.state.droppedEvents + ' oudere regels verwijderd · ' : '') + 'Maximaal 500 regels · kopiëren neemt alle categorieën mee.';
+    if (eventConsole.classList.contains('collapsed')) return;
+  }
+  function logEvent(category, detail) { FM1LINK.state.logEvent(category, detail); drawEventConsole(); }
+  $('#event-toggle').addEventListener('click', () => { const open = eventConsole.classList.toggle('collapsed') === false; $('#event-console-body').hidden = !open; $('#event-toggle').textContent = open ? 'MIN' : 'OPEN'; $('#event-toggle').setAttribute('aria-expanded', String(open)); if (open) drawEventConsole(); });
+  $('#event-filter').addEventListener('change', e => { eventFilter = e.target.value; drawEventConsole(); });
+  $('#event-clear').addEventListener('click', () => { FM1LINK.state.clearEventLog(); drawEventConsole(); });
+  $('#event-copy').addEventListener('click', async () => {
+    const st = FM1LINK.state;
+    const env = st.capability || FM1LINK.midiEnvironment(navigator, window.isSecureContext, document.permissionsPolicy || document.featurePolicy);
+    const input = st.ports.find(p => p.id === st.cfg.inputId), output = st.outs.find(p => p.id === st.cfg.outputId);
+    const header = [
+      'M55 Pocket WebPlayer session log',
+      'exportedAt=' + new Date().toISOString(),
+      'platform=' + env.platform.os + '/' + env.platform.browser,
+      'secureContext=' + env.secureContext + ' webMidi=' + env.hasWebMidi + ' midiPolicy=' + (env.policyAllowed == null ? 'unknown' : env.policyAllowed),
+      'midiProfile=' + st.cfg.profile + ' ports=' + st.ports.length + ' IN/' + st.outs.length + ' OUT',
+      'selectedInput=' + (input ? input.name : 'none'),
+      'selectedOutput=' + (output ? output.name : 'none'),
+      'audio=' + (A.ctx ? A.ctx.state + ' @ ' + A.ctx.sampleRate + ' Hz' : 'not-started'),
+      'events=' + st.events.length + ' dropped=' + st.droppedEvents,
+      '---'
+    ].join('\n');
+    const payload = header + '\n' + st.events.map(e => '[' + e.at + '] [' + e.category + '] ' + e.detail).join('\n');
+    try { if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('clipboard unavailable'); await navigator.clipboard.writeText(payload); $('#event-copy').textContent = 'GEKOPIEERD'; }
+    catch (_) { const previous = $('#event-copy-fallback'); if (previous) previous.remove(); const area = document.createElement('textarea'); area.id = 'event-copy-fallback'; area.value = payload; area.readOnly = true; area.rows = 6; area.setAttribute('aria-label', 'Log om handmatig te kopiëren'); $('#event-console-body').appendChild(area); area.focus(); area.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (ok) { area.remove(); $('#event-copy').textContent = 'GEKOPIEERD'; } else { $('#event-copy').textContent = 'SELECTEER LOG'; area.scrollIntoView({ block: 'nearest' }); } }
+    setTimeout(() => { $('#event-copy').textContent = 'KOPIEER LOG'; }, 1800);
+  });
+  drawEventConsole();
+  const audioStatus = $('#audio-status'), midiStatus = $('#midi-status'), midiButton = $('#btn-midi');
+  let audioStatusContext = null, lastLoggedAudioState = null;
+  function updateConnectionStatus() {
+    if (A.ctx && A.ctx !== audioStatusContext) {
+      audioStatusContext = A.ctx;
+      if (typeof audioStatusContext.addEventListener === 'function') audioStatusContext.addEventListener('statechange', updateConnectionStatus);
+    }
+    if (audioStatusContext && audioStatusContext.state !== lastLoggedAudioState) { lastLoggedAudioState = audioStatusContext.state; FM1LINK.state.logEvent('AUDIO', 'AudioContext status · ' + lastLoggedAudioState); }
+    const audioState = audioStatusContext ? audioStatusContext.state : 'idle';
+    const audioRunning = !!(S.started && A.ctx && audioState === 'running');
+    const audioPaused = audioState === 'suspended' || audioState === 'interrupted';
+    audioStatus.textContent = audioRunning ? 'AUDIO: ACTIEF' : audioPaused ? 'AUDIO: GEPAUZEERD' : audioState === 'closed' ? 'AUDIO: GESLOTEN' : 'AUDIO: UIT';
+    audioStatus.dataset.state = audioRunning ? 'active' : audioPaused ? 'paused' : 'idle';
+    const resumeButton = $('#btn-audio-resume');
+    if (resumeButton) resumeButton.hidden = !(S.started && A.ctx && audioPaused);
+    const L = FM1LINK.state;
+    const inputs = L.ports.filter(p => p.state !== 'disconnected').length;
+    const outputs = (L.outs || []).filter(p => p.state !== 'disconnected').length;
+    let midiLabel;
+    if (L.access) midiLabel = inputs || outputs ? 'MIDI: ' + inputs + ' IN / ' + outputs + ' OUT' : 'MIDI: GEEN POORTEN';
+    else {
+      const reason = L.capability && L.capability.reason;
+      const errorName = L.lastError && L.lastError.name;
+      midiLabel = reason === 'ios' ? 'MIDI: NIET BESCHIKBAAR OP iOS'
+        : reason === 'insecure' ? 'MIDI: HTTPS VEREIST'
+        : reason === 'policy' ? 'MIDI: GEBLOKKEERD'
+        : reason === 'nomidi' ? 'MIDI: API ONTBREEKT'
+        : errorName === 'NotAllowedError' || errorName === 'SecurityError' ? 'MIDI: TOESTEMMING GEWEIGERD'
+        : 'MIDI: NIET VERBONDEN';
+    }
+    midiStatus.textContent = midiLabel;
+    midiStatus.dataset.state = L.access && (inputs || outputs) ? 'active' : 'idle';
+    midiButton.textContent = L.access ? 'MIDI DIAGNOSE' : 'MIDI VERBINDEN';
+  }
   const BTN_FN = { 'FX': 'FX', 'SEL': 'SEL', 'ENV': 'ENV', 'LFO': 'LFO', 'EDIT': 'EDIT', 'GLO': 'GLO', 'HOME': 'HOME', 'SAVE': 'SAVE', 'ARP': 'ARP', 'SEQ': 'SEQ', 'PLAY': 'PLAY', 'REC': 'REC' };
   let testNoteActive = null, testNoteTimer = null;
   function releaseTestNote() {
@@ -292,7 +370,7 @@
       '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
       '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
       '<br>devices: ' + ((L.ports.length + (L.outs || []).length) ? (L.ports.length + ' IN / ' + (L.outs || []).length + ' OUT') : 'geen MIDI-apparaten') +
-      ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
+      '<br>traffic: RX ' + L.rxCount + ' / TX ' + L.txCount + ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
       '<br>learn: <button id="mon-learn" type="button">' + (L.learnTarget ? 'wacht op ' + FM1LINK.escapeHTML(L.learnTarget) + '… (tik om te stoppen)' : 'KNOP/TOETS LEREN') + '</button> <button id="mon-unlearn" type="button">WIS (' + ((c.learned || []).length) + ')</button>' +
       '<pre>' + L.log.slice(-8).join('\n') + '</pre></div>';
     const collapseButton = $('#mon-collapse');
@@ -365,7 +443,7 @@
     $('#mon-unlearn').onclick = () => { FM1LINK.clearLearned(); drawMon(); };
     $('#mon-order').onclick = () => { const r = prompt('Encoder-volgorde CC16..CC22 (komma-gescheiden uit: select,presets,algorithm,k1,k2,k3,k4)', c.encoders.join(',')); if (r) { const l = r.split(',').map(x => x.trim()); if (FM1LINK.validEncoderOrder(l)) { c.encoders = l; FM1LINK.save(); drawMon(); } else flash('ONGELDIGE ENCODER-VOLGORDE', 2200); } };
   }
-  FM1LINK.state.onChange = () => { const active = document.activeElement; if (mon.style.display === 'block' && (!active || (active.id !== 'mon-in' && active.id !== 'mon-out' && active.id !== 'mon-led-ch' && active.id !== 'mon-note-ch'))) drawMon(); };
+  FM1LINK.state.onChange = () => { updateConnectionStatus(); drawEventConsole(); const active = document.activeElement; if (mon.style.display === 'block' && (!active || (active.id !== 'mon-in' && active.id !== 'mon-out' && active.id !== 'mon-led-ch' && active.id !== 'mon-note-ch'))) drawMon(); };
   FM1LINK.state.onDisconnect = () => {
     releaseTestNote();
     for (const [id, e] of keyDown) if (!e.virtualKey) releaseNote(id);
@@ -403,17 +481,26 @@
       else if (ev.name) { const n = Math.min(3, Math.abs(ev.delta)); for (let i = 0; i < n; i++) encStep(ev.name, Math.sign(ev.delta)); }
       return;
     }
-    if (ev.type === 'master') { A.setMaster(ev.value); return; }
+    if (ev.type === 'master') { A.setMaster(ev.value); logEvent('APP', 'MASTER ' + Math.round(ev.value * 100) + '%'); return; }
     if (ev.type === 'bend') { A.bend(ev.value * S.g.bend); return; }
     if (ev.type === 'modwheel') { S.patch.params.lfoPitch = ev.value; commit(); return; }
     if (ev.type === 'note' && (!S.g.ch || ev.ch === S.g.ch)) { if (ev.on) pressNote('m' + ev.note, ev.note, ev.vel); else releaseNote('m' + ev.note); }
   };
+  updateConnectionStatus();
+  $('#btn-audio-resume').addEventListener('click', async () => {
+    const ctx = A.ctx; if (!ctx || ctx.state === 'closed') return;
+    try { await ctx.resume(); if (ctx.state === 'running') logEvent('AUDIO', 'AudioContext hervat via gebruikersactie'); else logEvent('ERROR', 'AudioContext resume eindigde in status ' + ctx.state); }
+    catch (e) { logEvent('ERROR', 'AudioContext hervatten mislukt · ' + (e && e.message ? e.message : String(e))); }
+    updateConnectionStatus();
+  });
   $('#btn-midi').addEventListener('click', async () => {
     const button = $('#btn-midi');
     button.disabled = true;
     try {
       const r = await FM1LINK.connect();
+      FM1LINK.state.logEvent(r.ok ? 'LINK' : 'ERROR', r.ok ? 'MIDI-verbinding aangevraagd; poorten geïnventariseerd' : 'MIDI niet beschikbaar · ' + (r.reason || 'onbekend'));
       mon.style.display = 'block';
+      updateConnectionStatus();
       mon.classList.remove('collapsed');
       if (!r.ok) {
         const message = r.reason === 'ios'
@@ -439,6 +526,8 @@
         flash(r.reason === 'ios' ? 'iOS: GEEN WEBMIDI' : r.reason === 'denied' ? 'MIDI GEWEIGERD' : 'MIDI NIET BESCHIKBAAR', 3000);
         return;
       }
+      if (r.ports.length && r.outputs.length) mon.classList.add('collapsed');
+      else mon.classList.remove('collapsed');
       drawMon();
       flash(r.ports.length + ' MIDI IN · ' + r.outputs.length + ' MIDI OUT');
     } finally { button.disabled = false; }
@@ -506,19 +595,22 @@
       if (!A.ctx || A.ctx.state !== 'running') throw new Error('AudioContext is niet actief (' + (A.ctx ? A.ctx.state : 'ontbreekt') + ').');
       commit(); S.started = true;
       if (startStatus) startStatus.textContent = 'Audio actief';
+      updateConnectionStatus();
+      if (A.node && typeof A.node.addEventListener === 'function' && !A.node.__m55ProcessorLog) { A.node.addEventListener('processorerror', () => { FM1LINK.state.logEvent('ERROR', 'AudioWorklet processorerror'); drawEventConsole(); }); A.node.__m55ProcessorLog = true; }
       startLayer.style.display = 'none';
     } catch (e) {
       startLayer.dataset.busy = '0'; startLayer.removeAttribute('aria-busy');
       if (startStatus) startStatus.textContent = 'Audio start mislukt \u2014 tik om opnieuw te proberen';
       er.textContent = 'Audio start mislukt: ' + (e && e.message ? e.message : String(e)); er.style.display = 'block';
+      FM1LINK.state.logEvent('ERROR', 'Audio start mislukt · ' + (e && e.message ? e.message : String(e))); drawEventConsole();
       console.error('[M55 start]', e);
     }
   };
   $('#start').addEventListener('click', startAudio);
   $('#start').addEventListener('keydown', startAudio);
   window.M55START = startAudio;
-  window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseTestNote(); releaseAll(); } });
+  window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; FM1LINK.state.logEvent('ERROR', 'JavaScript · ' + e.message); drawEventConsole(); });
+  document.addEventListener('visibilitychange', () => { FM1LINK.state.logEvent('APP', 'Pagina ' + (document.hidden ? 'naar achtergrond' : 'weer zichtbaar')); if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
