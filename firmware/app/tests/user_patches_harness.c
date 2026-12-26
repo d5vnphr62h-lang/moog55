@@ -259,11 +259,8 @@ static void test_invalid_slot_and_input(void)
 }
 
 
-/* Regression probe: schema-1 loading should fail closed if canonical INIT
- * auxiliary state is unavailable. The current candidate ignores the factory
- * lookup return value, so report this as an explicit XFAIL while allowing the
- * remaining harness results to be collected. This does not mask the defect:
- * CI output names it and the audit remains HOLD until production is corrected. */
+/* Regression contract: schema-1 loading must fail closed if canonical INIT
+ * auxiliary state is unavailable. */
 static int test_schema1_factory_aux_failure_fails_closed(void)
 {
     reset_store();
@@ -295,11 +292,8 @@ int main(void)
     puts("PASS M55-POWER-01 (app-layer failed-save contract only)");
     test_invalid_slot_and_input();
     puts("PASS M55-API-BOUNDARY");
-    if (test_schema1_factory_aux_failure_fails_closed() != 0) {
-        puts("XFAIL M55-MIG-01-FAIL-CLOSED: schema-1 load succeeds despite factory INIT aux lookup failure");
-    } else {
-        puts("PASS M55-MIG-01-FAIL-CLOSED");
-    }
-    puts("COMPLETE M55 user-patch persistence harness; review XFAILs before acceptance");
+    assert(test_schema1_factory_aux_failure_fails_closed() == 0);
+    puts("PASS M55-MIG-01-FAIL-CLOSED");
+    puts("COMPLETE M55 user-patch persistence harness");
     return 0;
 }
