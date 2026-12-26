@@ -446,7 +446,7 @@
 </style>
 </head>
 <body>
-<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button></div>
+<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button><button id="btn-remotefm1" class="hud-btn" type="button" aria-pressed="false">RemoteFM1 SysEx opt-in</button></div>
 <div id="stage">
     <div class="fm1-chassis" role="application" aria-label="M-VAVE FM-1 System 55">
       <div class="top-deck">
@@ -2478,12 +2478,393 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
 
 </script>
 <script>
+/* M55 Pocket — RemoteFM1 protocol-v2 session primitives.
+ * Independently authored adapter. SPDX-License-Identifier: MPL-2.0
+ */
+(function(root){
+ 'use strict';
+ const CMD={HELLO:0x01,SESSION:0x10,LEDS:0x11,TILES:0x12,PANEL_REQ:0x13,TOUCH:0x14,HELLO_R:0x41,ACK:0x46,FRAME_ACK:0x52,PANEL_R:0x53};
+ const CAP={HOST_ID:0x8000,TOUCH:0x0400};
+ function bytes(a){return Array.from(a||[]);}
+ function pack7(input){
+   const src=bytes(input),out=[];
+   for(let i=0;i<src.length;i+=7){let hi=0;const chunk=src.slice(i,i+7);
+     for(let j=0;j<chunk.length;j++){if(!Number.isInteger(chunk[j])||chunk[j]<0||chunk[j]>255)throw new Error('invalid byte');if(chunk[j]&128)hi|=1<<j;}
+     out.push(hi,...chunk.map(v=>v&127));
+   }return out;
+ }
+ function unpack7(input){
+   const src=bytes(input),out=[];let i=0;
+   while(i<src.length){const hi=src[i++];if(hi>127)throw new Error('invalid 7-bit header');const n=Math.min(7,src.length-i);if(n<=0)throw new Error('truncated 7-bit block');
+     for(let j=0;j<n;j++){const v=src[i++];if(v>127)throw new Error('invalid packed byte');out.push(v|(((hi>>j)&1)<<7));}}
+   return out;
+ }
+ function encode(cmd,body=[]){if(!Number.isInteger(cmd)||cmd<0||cmd>127)throw new Error('invalid command');return [0xF0,0x7D,0x52,0x46,cmd,...pack7(body),0xF7];}
+ function decode(frame){
+   const f=bytes(frame);if(f.length<6||f[0]!==0xF0||f[1]!==0x7D||f[2]!==0x52||f[3]!==0x46||f[f.length-1]!==0xF7)return {ok:false,error:'frame'};
+   try{return {ok:true,command:f[4],body:unpack7(f.slice(5,-1))};}catch(e){return {ok:false,error:e.message};}
+ }
+ function parseHelloR(body){
+   const b=bytes(body);if(b.length!==67)return {ok:false,error:'length',actual:b.length};
+   const u16=o=>b[o]|(b[o+1]<<8),sxq=u16(29),transports=b[25];
+   return {ok:true,protocol:b[16],firmware:String.fromCharCode(...b.slice(17,25)).replace(/\0.*$/,''),
+     transports,sxq16:sxq,bluetooth:sxq<=256&&!!(transports&0x10),screenWidth:u16(51),screenHeight:u16(53),
+     caps:u16(55),maxFrames:b[57],session:!!b[58],hostId:!!(u16(55)&CAP.HOST_ID),touch:!!(u16(55)&CAP.TOUCH)};
+ }
+ function create(opts={}){
+   const hostId=(opts.hostId>>>0)||0x4D353501,keepalive=opts.keepaliveMs||3000;
+   return {state:'idle',hello:null,hostId,keepalive,lastPanelAt:0,lastSendAt:0,activeAt:0,requestedTouch:0,owner:null};
+ }
+ function helloRequest(){return encode(CMD.HELLO,Array.from('M55 Pocket').map(c=>c.charCodeAt(0)));}
+ function startSession(s,send,now){
+   if(!s.hello||!s.hello.ok)throw new Error('HELLO_R required');
+   const body=[1,s.keepalive&255,(s.keepalive>>8)&255];
+   if(s.hello.hostId)body.push(s.hostId&255,(s.hostId>>>8)&255,(s.hostId>>>16)&255,(s.hostId>>>24)&255);
+   send(encode(CMD.SESSION,body));s.state='starting';s.lastSendAt=now||1;s.lastPanelAt=0;
+ }
+ function receive(s,message,send,now){
+   if(!message||!Number.isInteger(message.command))return [];
+   if(message.command===CMD.HELLO_R){s.hello=parseHelloR(message.body);if(!s.hello.ok){s.state='error';return [];}s.state=s.hello.session?'session-observed':'discovered';return [];}
+   if(message.command===CMD.ACK&&s.state==='starting'){s.state='active';s.activeAt=now||1;s.lastSendAt=now||1;send(encode(CMD.PANEL_REQ,[]));if(s.hello.touch&&s.requestedTouch)send(encode(CMD.TOUCH,[s.requestedTouch]));return [{type:'session-active'}];}
+   if(message.command===CMD.PANEL_R){
+     const b=bytes(message.body);if(b.length!==25&&b.length!==29)return [{type:'protocol-error',reason:'PANEL_R length'}];
+     const flags=b[24],owner=b.length===29?(b[25]|(b[26]<<8)|(b[27]<<16)|(b[28]<<24))>>>0:null;
+     s.lastPanelAt=now||1;s.owner=owner;
+     if(!(flags&1)){s.state='lost';return [{type:'session-lost',reason:'panel-session-flag-clear'}];}
+     if(owner!==null&&owner!==0&&owner!==s.hostId){s.state='taken';return [{type:'session-taken',owner}];}
+     if(s.state==='active'||s.state==='starting')return [{type:'panel-snapshot',body:b}];return [];
+   }return [];
+ }
+ function tick(s,send,now){
+   if(s.state!=='active')return [];
+   const heartbeatBase=s.lastPanelAt||s.activeAt;
+   if(heartbeatBase&&now-heartbeatBase>1600){s.state='lost';return [{type:'session-lost',reason:'panel-heartbeat-timeout'}];}
+   if(now-(s.lastSendAt||0)>=500){send(encode(CMD.PANEL_REQ,[]));s.lastSendAt=now;}return [];
+ }
+ function endSession(s,send){
+   if(s.state==='active'||s.state==='starting'){const b=[0,s.keepalive&255,(s.keepalive>>8)&255];if(s.hello&&s.hello.hostId)b.push(s.hostId&255,(s.hostId>>>8)&255,(s.hostId>>>16)&255,(s.hostId>>>24)&255);send(encode(CMD.SESSION,b));}
+   s.state='idle';s.lastPanelAt=0;s.lastSendAt=0;s.activeAt=0;s.hello=null;
+ }
+ root.RemoteFM1Session={CMD,CAP,pack7,unpack7,encode,decode,parseHelloR,create,helloRequest,startSession,receive,tick,endSession};
+ if(typeof module!=='undefined'&&module.exports)module.exports=root.RemoteFM1Session;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 M55 Pocket contributors
+ * Independently authored RemoteFM1 panel-protocol adapter.
+ */
+(function(root){
+  'use strict';
+  const KEY_CH=16, PANEL_CH=15, KEY_FIRST=53, KEY_LAST=79;
+  const BUTTONS=['OCT-','OCT+','FX','SEL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC'];
+  function decode(bytes,state){
+    state=state||{};
+    const d=Array.from(bytes||[]);
+    if(!d.length||d.some(x=>!Number.isInteger(x)||x<0||x>255)) return {type:'invalid',reason:'byte'};
+    const status=d[0], command=status&0xf0, channel=(status&15)+1;
+    if(status<0x80||status>=0xf0) return {type:'ignored',reason:'status'};
+    const length=(command===0xc0||command===0xd0)?2:3;
+    if(d.length!==length) return {type:'invalid',reason:'length'};
+    for(let i=1;i<d.length;i++) if(d[i]>127) return {type:'invalid',reason:'data-byte'};
+    const a=d[1], b=d[2]||0;
+    if((command===0x90||command===0x80)&&channel===KEY_CH&&a>=KEY_FIRST&&a<=KEY_LAST){
+      const on=command===0x90&&b>0;
+      return {type:'key',on,note:a,key:a-KEY_FIRST,velocity:on?b:0};
+    }
+    if(command===0xa0&&channel===KEY_CH&&a>=KEY_FIRST&&a<=KEY_LAST)
+      return {type:'poly-aftertouch',note:a,key:a-KEY_FIRST,pressure:b};
+    if((command===0x90||command===0x80)&&channel===PANEL_CH&&a<BUTTONS.length){
+      const on=command===0x90&&b>0;
+      return {type:'button',on,index:a,name:BUTTONS[a]};
+    }
+    if(command===0xb0&&channel===PANEL_CH){
+      if(a>=16&&a<=22){
+        const delta=b-64;
+        return delta===0?{type:'ignored',reason:'zero-encoder-delta'}:
+          {type:'encoder',index:a-16,cc:a,delta};
+      }
+      if(a===7){state.masterMsb=b;return {type:'master-pending',msb:b};}
+      if(a===39){
+        if(!Number.isInteger(state.masterMsb)) return {type:'ignored',reason:'master-lsb-without-msb'};
+        const v14=(state.masterMsb<<7)|b;
+        state.masterMsb=null;
+        const adc=v14>>4;
+        return {type:'master',v14,adc,value:adc/1023};
+      }
+    }
+    return {type:'ignored',reason:'not-panel-message'};
+  }
+  root.RemoteFM1Panel={decode,BUTTONS:BUTTONS.slice(),KEY_FIRST,KEY_LAST,KEY_CH,PANEL_CH};
+  if(typeof module!=='undefined'&&module.exports) module.exports=root.RemoteFM1Panel;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* M55 Pocket — RemoteFM1 PANEL_R state reconciliation.
+ * Protocol fields are implemented from RemoteFM1 protocol v2.
+ * SPDX-License-Identifier: MPL-2.0
+ */
+(function(root){
+ 'use strict';
+ const NKEYS=27, NBTNS=14, NENC=7, LEN=25, LEN_OWNER=29;
+ const F_SESSION=1, F_VEL=2, F_PRESS=4;
+ const u16=(b,o)=>b[o]|(b[o+1]<<8);
+ const u32=(b,o)=>(b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;
+ const i16=(b,o)=>{const v=u16(b,o);return v&0x8000?v-0x10000:v;};
+ function parsePanelR(body,caps){
+   const b=Array.from(body||[]), hasOwner=!!(caps&0x8000), expected=hasOwner?LEN_OWNER:LEN;
+   if(b.length!==expected) return {ok:false,error:'length',expected,actual:b.length};
+   if(b.some(x=>!Number.isInteger(x)||x<0||x>255)) return {ok:false,error:'byte'};
+   const enc=[]; for(let i=0;i<NENC;i++) enc.push(i16(b,6+i*2));
+   return {ok:true,keys:u32(b,0)&0x07ffffff,buttons:u16(b,4)&0x3fff,enc,
+     master:Math.min(1023,u16(b,20)),batteryMv:u16(b,22),flags:b[24],
+     owner:hasOwner?u32(b,25):null,session:!!(b[24]&F_SESSION),
+     velocity:!!(b[24]&F_VEL),pressure:!!(b[24]&F_PRESS)};
+ }
+ function createState(settleMs){
+   return {settleMs:Number.isFinite(settleMs)?Math.max(0,settleMs):60,
+     keys:0,buttons:0,enc:Array(NENC).fill(0),master:0,batteryMv:0,
+     havePanel:false,haveMaster:false,lastKey:Array(NKEYS).fill(0),
+     lastButton:Array(NBTNS).fill(0),lastEncoder:Array(NENC).fill(0),lastMaster:0};
+ }
+ function settled(last,now,windowMs){return !last || (now-last)>=windowMs;}
+ function reconcile(s,r,now){
+   if(!r||!r.ok) return [];
+   const events=[], first=!s.havePanel;
+   s.batteryMv=r.batteryMv;
+   for(let k=0;k<NKEYS;k++){
+     const want=(r.keys>>>k)&1, have=(s.keys>>>k)&1;
+     if(want!==have&&settled(s.lastKey[k],now,s.settleMs)){
+       if(want)s.keys|=(1<<k);else s.keys&=~(1<<k);
+       events.push({type:'key',key:k,note:53+k,on:!!want,velocity:(r.velocity?null:100),source:'resync'});
+     }
+   }
+   for(let k=0;k<NBTNS;k++){
+     const want=(r.buttons>>>k)&1,have=(s.buttons>>>k)&1;
+     if(want!==have&&settled(s.lastButton[k],now,s.settleMs)){
+       if(want)s.buttons|=(1<<k);else s.buttons&=~(1<<k);
+       events.push({type:'button',index:k,on:!!want,source:'resync'});
+     }
+   }
+   for(let k=0;k<NENC;k++){
+     if(first)s.enc[k]=r.enc[k];
+     else {
+       const delta=((r.enc[k]-s.enc[k]+32768)&0xffff)-32768;
+       if(delta&&settled(s.lastEncoder[k],now,s.settleMs)){
+         s.enc[k]=r.enc[k]; events.push({type:'encoder',index:k,delta,source:'resync'});
+       }
+     }
+   }
+   if(r.master!==s.master&&settled(s.lastMaster,now,s.settleMs)){
+     s.master=r.master;events.push({type:'master',adc:r.master,value:r.master/1023,source:'resync'});
+   }
+   s.haveMaster=true;s.havePanel=true;
+   return events;
+ }
+ function applyMidiEvent(s,event,now){
+   if(!event||event.type==='ignored'||event.type==='invalid'||event.type==='master-pending')return;
+   if(event.type==='key'){
+     const mask=1<<event.key;if(event.on)s.keys|=mask;else s.keys&=~mask;s.lastKey[event.key]=now||1;
+   } else if(event.type==='button'){
+     const mask=1<<event.index;if(event.on)s.buttons|=mask;else s.buttons&=~mask;s.lastButton[event.index]=now||1;
+   } else if(event.type==='encoder'){
+     s.enc[event.index]=(s.enc[event.index]+event.delta)&0xffff;s.lastEncoder[event.index]=now||1;
+   } else if(event.type==='master'){s.master=event.adc;s.haveMaster=true;s.lastMaster=now||1;}
+ }
+ root.RemoteFM1PanelSync={parsePanelR,createState,reconcile,applyMidiEvent,
+   constants:{LEN,LEN_OWNER,NKEYS,NBTNS,NENC,F_SESSION,F_VEL,F_PRESS}};
+ if(typeof module!=='undefined'&&module.exports) module.exports=root.RemoteFM1PanelSync;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* RemoteFM1 main-thread runtime adapter.
+ * Keeps SysEx/session handling outside the AudioWorklet and emits the
+ * established FM1LINK UI event vocabulary. SPDX-License-Identifier: MPL-2.0
+ */
+(function(root){
+  'use strict';
+  function createAdapter(options){
+    const o=options||{}, Session=o.session||root.RemoteFM1Session,
+      Panel=o.panel||root.RemoteFM1Panel, Sync=o.panelSync||root.RemoteFM1PanelSync;
+    if(!Session||!Panel||!Sync) throw new Error('RemoteFM1 protocol modules required');
+    const encoderNames=Array.isArray(o.encoderNames)&&o.encoderNames.length===7?o.encoderNames:['select','algorithm','presets','k1','k2','k3','k4'];
+    const emit=typeof o.emit==='function'?o.emit:()=>{},
+      onOrdinary=typeof o.onOrdinary==='function'?o.onOrdinary:()=>{},
+      onState=typeof o.onState==='function'?o.onState:()=>{},
+      now=typeof o.now==='function'?o.now:()=>Date.now();
+    const session=Session.create(o.sessionOptions||{}), panelState=Sync.createState(o.settleMs);
+    let input=null,output=null,handler=null,enabled=false;
+    function state(reason){onState({state:session.state,reason:reason||null});}
+    function send(frame){
+      if(!output||typeof output.send!=='function'){emit({type:'protocol-error',reason:'no-midi-output'});return false;}
+      try{output.send(frame);return true;}catch(e){emit({type:'protocol-error',reason:'midi-send-failed',detail:String(e&&e.message||e)});return false;}
+    }
+    function normalize(ev){
+      if(!ev||['ignored','invalid','master-pending','unknown','other'].includes(ev.type))return null;
+      if(ev.type==='key')return {type:'key',on:!!ev.on,note:ev.note,vel:ev.velocity||100,k:ev.key,key:ev.key};
+      if(ev.type==='button')return {type:'btn',name:ev.name||Panel.BUTTONS[ev.index],on:!!ev.on};
+      if(ev.type==='encoder')return {type:'enc',e:ev.index,name:encoderNames[ev.index],delta:ev.delta,mode:'rel64'};
+      if(ev.type==='master')return {type:'master',value:ev.value,adc:ev.adc};
+      if(ev.type==='poly-aftertouch')return {type:'poly-aftertouch',note:ev.note,pressure:ev.pressure};
+      return ev;
+    }
+    function handleSysEx(data){
+      let decoded;
+      try{decoded=Session.decode(Array.from(data));}catch(e){emit({type:'protocol-error',reason:'sysex-decode-failed'});return;}
+      if(!decoded.ok){emit({type:'protocol-error',reason:decoded.error||'invalid-sysex'});return;}
+      const events=Session.receive(session,decoded,send,now())||[];
+      for(const event of events){
+        if(event.type==='panel-snapshot'){
+          const parsed=Sync.parsePanelR(event.body,session.hello&&session.hello.caps||0);
+          if(!parsed.ok){emit({type:'protocol-error',reason:'panel-r-'+parsed.error});continue;}
+          for(const item of Sync.reconcile(panelState,parsed,now()))emit(normalize(item));
+        }else emit(event);
+      }
+      state('sysex');
+      if(decoded.command===Session.CMD.HELLO_R&&session.hello&&session.hello.ok&&session.state==='discovered'){
+        try{Session.startSession(session,send,now());state('session-start');}catch(e){emit({type:'protocol-error',reason:'session-start-failed',detail:String(e&&e.message||e)});}
+      }
+    }
+    function handleMessage(data){
+      const bytes=Array.from(data||[]);
+      if(!bytes.length)return;
+      if(bytes[0]===0xF0){handleSysEx(bytes);return;}
+      const decoded=Panel.decode(bytes,panelState);
+      const event=normalize(decoded);
+      if(event){Sync.applyMidiEvent(panelState,decoded,now());emit(event);}
+      else onOrdinary(bytes,decoded);
+    }
+    function connect(midiInput,midiOutput){
+      if(!midiInput||typeof midiInput!=='object')throw new Error('MIDI input required');
+      disconnect();
+      input=midiInput;output=midiOutput||null;enabled=true;
+      handler=e=>handleMessage(e&&e.data);
+      input.onmidimessage=handler;
+      send(Session.helloRequest());
+      state('connect');
+      return true;
+    }
+    function tick(at){
+      if(!enabled)return [];
+      const events=Session.tick(session,send,at==null?now():at)||[];
+      for(const event of events)emit(event);
+      if(events.length)state('tick');
+      return events;
+    }
+    function disconnect(){
+      if(session.state==='active'||session.state==='starting')Session.endSession(session,send);
+      if(input&&input.onmidimessage===handler)input.onmidimessage=null;
+      input=null;output=null;handler=null;enabled=false;
+      state('disconnect');
+    }
+    function requestAccess(nav){
+      const n=nav||root.navigator;
+      if(!n||typeof n.requestMIDIAccess!=='function')return Promise.reject(new Error('Web MIDI unavailable'));
+      return n.requestMIDIAccess({sysex:true});
+    }
+    return {connect,disconnect,tick,handleMessage,requestAccess,
+      get state(){return session.state;},get enabled(){return enabled;},
+      get panelState(){return panelState;}};
+  }
+  root.RemoteFM1RuntimeAdapter={createAdapter};
+  if(typeof module!=='undefined'&&module.exports)module.exports=root.RemoteFM1RuntimeAdapter;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* RemoteFM1 production opt-in bridge. SysEx is never requested by ordinary MIDI connect. */
+(function(root){
+ 'use strict';
+ function create(options){
+  const o=options||{}, FM=o.fm1link||root.FM1LINK, Runtime=o.runtime||root.RemoteFM1RuntimeAdapter;
+  const nav=o.navigator||root.navigator, emitToUi=o.emit||((ev)=>FM&&FM.state&&FM.state.onEvent&&FM.state.onEvent(ev));
+  const setTimer=o.setInterval||root.setInterval, clearTimer=o.clearInterval||root.clearInterval;
+  let adapter=null, access=null, input=null, previousHandler=null, timer=null, held=new Map(), status='idle';
+  function releaseHeld(reason){
+   for(const [note,vel] of held){ emitToUi({type:'key',on:false,note,vel:0,source:'remotefm1-'+reason}); }
+   held.clear();
+  }
+  function stop(reason){
+   if(timer!==null){clearTimer(timer);timer=null;}
+   releaseHeld(reason||'disconnect');
+   const active=adapter;adapter=null;
+   if(active) active.disconnect();
+   if(input && input.onmidimessage===null && previousHandler) input.onmidimessage=previousHandler;
+   input=null;previousHandler=null;status='idle';
+   return {ok:true,status,reason:reason||'disconnect'};
+  }
+  async function enable(){
+   if(adapter)return {ok:true,status};
+   if(!nav||typeof nav.requestMIDIAccess!=='function')return {ok:false,reason:'web-midi-unavailable'};
+   let granted;
+   try{granted=await Runtime.createAdapter().requestAccess(nav);}
+   catch(e){return {ok:false,reason:'sysex-denied',detail:String(e&&e.name||e)};}
+   const inputs=Array.from(granted.inputs&&granted.inputs.values?granted.inputs.values():[]);
+   const outputs=Array.from(granted.outputs&&granted.outputs.values?granted.outputs.values():[]);
+   const wantedIn=FM&&FM.state&&FM.state.cfg&&FM.state.cfg.inputId;
+   const wantedOut=FM&&FM.state&&FM.state.cfg&&FM.state.cfg.outputId;
+   input=inputs.find(p=>p.id===wantedIn&&p.state!=='disconnected') || (inputs.length===1?inputs[0]:null);
+   const output=outputs.find(p=>p.id===wantedOut&&p.state!=='disconnected') || (outputs.length===1?outputs[0]:null);
+   if(!input){input=null;return {ok:false,reason:'select-unambiguous-input'};}
+   if(!output){input=null;return {ok:false,reason:'select-unambiguous-output'};}
+   access=granted;previousHandler=input.onmidimessage;
+   adapter=Runtime.createAdapter({
+    emit(ev){
+     if(ev.type==='key'){
+      if(ev.on)held.set(ev.note,ev.vel||100);else held.delete(ev.note);
+     }
+     if(ev.type==='session-lost'||ev.type==='session-taken'||ev.type==='protocol-error'){
+      if(ev.type!=='protocol-error')releaseHeld(ev.type);
+      if(ev.type==='session-lost'||ev.type==='session-taken')stop(ev.type);
+     }
+     emitToUi(ev);
+    },
+    onOrdinary(bytes){if(FM&&typeof FM.handle==='function')FM.handle(bytes,input&&input.name);},
+    onState:s=>{if(adapter)status=s.state;}
+   });
+   adapter.connect(input,output);
+   granted.onstatechange=()=>{
+    if(input&&input.state==='disconnected')stop('input-disconnect');
+   };
+   timer=setTimer(()=>{if(adapter)adapter.tick(Date.now());},250);
+   status='starting';
+   return {ok:true,status,input:input.name||input.id,output:output&& (output.name||output.id)||null};
+  }
+  return {enable,disable:()=>stop('user-disconnect'),get status(){return status;},get heldCount(){return held.size;}};
+ }
+ if(root.document){
+  const button=root.document.getElementById('btn-remotefm1');
+  if(button){
+   const controller=create();
+   button.addEventListener('click',async()=>{
+    button.disabled=true;
+    try{
+     if(controller.status!=='idle'){controller.disable();button.textContent='RemoteFM1 SysEx opt-in';button.setAttribute('aria-pressed','false');}
+     else{
+      const result=await controller.enable();
+      if(result.ok){button.textContent='RemoteFM1 SysEx actief';button.setAttribute('aria-pressed','true');}
+      else{button.textContent='RemoteFM1: '+result.reason;button.setAttribute('aria-pressed','false');}
+    }
+    }catch(e){button.textContent='RemoteFM1: fout';}
+    finally{button.disabled=false;}
+   });
+  }
+ }
+ root.RemoteFM1Production={create};
+ if(typeof module!=='undefined'&&module.exports)module.exports=root.RemoteFM1Production;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
 /* M55 Pocket UI: FM-1 front panel -> state -> (engine, LCD). No key is used as a menu: the 27 keys always play notes.
  * Navigation uses the real FM-1 controls: mode buttons, SELECT / PRESETS / ALGORITHM encoders, KNOB1-4. */
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
-  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const $ = (s, r) => (r || document).querySelector(s), $ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2688,7 +3069,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   const rot = {};
   function setRot(name, deg) { rot[name] = deg; const el = $(`[data-enc="${name}"] .knob-rotor`); if (el) el.style.transform = `rotate(${deg}deg)`; }
   let scale = 1, portrait = false;
-  $$('.knob-cap').forEach(cap => {
+  $('.knob-cap').forEach(cap => {
     const name = cap.dataset.enc; let last = null, accPx = 0;
     const dyStage = (ev) => portrait ? -(ev.clientX - last.x) / scale : (ev.clientY - last.y) / scale;
     cap.style.touchAction = 'none';
@@ -2731,7 +3112,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
-  $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
+  $('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
   const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); };
   $('#btn-oct-down').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(-1); });
   $('#btn-oct-up').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(1); });
@@ -2966,7 +3347,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
-    $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
+    $('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
   /* ---------- start ---------- */
