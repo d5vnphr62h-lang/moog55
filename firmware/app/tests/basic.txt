@@ -82,11 +82,12 @@ key 7 up
 wait 250
 expect note -1
 
-# Panel PLAY panic releases an active physical key and a same-pitch USB owner.
-# This exercises the app-level panic boundary, not just the engine queue helper.
+# Panel PLAY panic releases active local, USB and BLE owners of one pitch.
+# This exercises the app-level panic boundary across all three ownership classes.
 out
 key 7 down 100
 midi USB 90 3C 64
+midi BLE 90 3C 64
 wait 40
 expect note 60
 tap PLAY
