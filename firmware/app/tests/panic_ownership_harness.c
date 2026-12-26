@@ -144,7 +144,8 @@ static int run_case(int reset_before_audio)
     before = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
     if (!owner_change(61u, 0u, 1, 100u))
         return fail("fresh Note On was not admitted after panic recovery");
-    if (atomic_load_explicit(&engine.evt_head, memory_order_relaxed) != before + 1u)
+    if (atomic_load_explicit(&engine.evt_head, memory_order_relaxed) !=
+        (before + 1u) % M55_EVENT_QUEUE_CAP)
         return fail("fresh Note On was not published after panic recovery");
     tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
     if (engine.evt_ring[tail].type != M55_EVT_NOTE_ON ||
