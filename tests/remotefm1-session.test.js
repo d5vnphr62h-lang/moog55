@@ -7,3 +7,8 @@ const s=S.create({hostId:0x12345678});s.hello=parsed;const sent=[];S.startSessio
 S.receive(s,{command:S.CMD.ACK,body:[]},x=>sent.push(S.decode(x)),120);assert.equal(s.state,'active');assert.equal(sent.at(-1).command,S.CMD.PANEL_REQ);
 const panel=Array(29).fill(0);panel[24]=1;panel[25]=120;panel[26]=86;panel[27]=52;panel[28]=18;const ev=S.receive(s,{command:S.CMD.PANEL_R,body:panel},()=>{},200);assert.equal(ev[0].type,'panel-snapshot');assert.equal(S.tick(s,x=>sent.push(S.decode(x)),800).length,0);assert.equal(sent.at(-1).command,S.CMD.PANEL_REQ);assert.equal(S.tick(s,()=>{},1900)[0].reason,'panel-heartbeat-timeout');
 console.log('RemoteFM1 session primitives: OK');
+
+const noPanel= S.create(); noPanel.hello=parsed;
+const noPanelSent=[]; S.startSession(noPanel,x=>noPanelSent.push(S.decode(x)),10);
+S.receive(noPanel,{command:S.CMD.ACK,body:[]},x=>noPanelSent.push(S.decode(x)),20);
+assert.equal(S.tick(noPanel,()=>{},1621)[0].reason,'panel-heartbeat-timeout');
