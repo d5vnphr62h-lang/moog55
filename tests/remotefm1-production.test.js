@@ -44,6 +44,20 @@ const Production=require('../web/remote-fm1-production.js');
  input.onmidimessage({data:[0x9f,61,88]}); assert.equal(prod.heldCount,1);
  prod.disable(); assert.equal(prod.heldCount,0);
  assert.ok(ui.some(e=>e.type==='key'&&e.note===61&&e.on===false),'held note released on user disconnect');
+ // A disconnect listener must be installed even when MIDIAccess.onstatechange starts null.
+ assert.equal(typeof access.onstatechange,'function');
+ input.state='disconnected'; access.onstatechange(); input.state='connected';
+ assert.equal(prod.status,'idle');
+ assert.equal(input.onmidimessage,prior,'previous handler restored after device disconnect');
+ // RemoteFM1 is bidirectional: do not start a session without an output port.
+ const noOutInput={id:'in-no-out',name:'FM-1 Input',state:'connected',onmidimessage:null};
+ const noOutAccess={inputs:new Map([['in-no-out',noOutInput]]),outputs:new Map(),onstatechange:null};
+ const noOut=Production.create({fm1link:fm,runtime:Runtime,
+  navigator:{requestMIDIAccess:async()=>noOutAccess},setInterval:()=>1,clearInterval:()=>{}});
+ const noOutResult=await noOut.enable();
+ assert.equal(noOutResult.ok,false);
+ assert.equal(noOutResult.reason,'select-unambiguous-output');
+ assert.equal(noOutInput.onmidimessage,null,'no session starts without an output port');
  Date.now=realNow;
  console.log('RemoteFM1 production opt-in tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});
