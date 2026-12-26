@@ -23,6 +23,26 @@ uint32_t touch_keys(void) { return 0u; }
 void plat_midi_send(uint32_t packet, uint32_t destinations)
 { (void)packet; (void)destinations; }
 
+static uint32_t injected_packet;
+static int injected_packet_pending;
+static unsigned store_save_calls;
+
+int plat_midi_in(uint32_t *packet, int *port)
+{
+    if (!injected_packet_pending) return 0;
+    injected_packet_pending = 0;
+    *packet = injected_packet;
+    *port = PORT_USB;
+    return 1;
+}
+
+int plat_store_save(uint32_t obj, const void *src, uint32_t len)
+{
+    (void)obj; (void)src; (void)len;
+    ++store_save_calls;
+    return 0;
+}
+
 static int fail(const char *message)
 {
     fprintf(stderr, "FAIL M55-CC-HANDOFF-01: %s\n", message);
@@ -61,6 +81,21 @@ int main(void)
     if (base_patch.vcf_cutoff_hz != original_init_cutoff)
         return fail("non-INIT CC changed the INIT working mirror");
 
+    /* Exercise the real MIDI ingress path and instrument the platform
+     * storage API: inbound parameter CCs must not trigger a flash save. */
+    memset(&engine, 0, sizeof engine);
+    m55_engine_init(&engine, 48000.0f);
+    ui_patch = engine.current_patch;
+    preset_index = 0u;
+    store_save_calls = 0u;
+    injected_packet = 0x7Fu << 24 | 40u << 16 | 0xBFu << 8 | 0x0Bu;
+    injected_packet_pending = 1;
+    midi_input();
+    if (ui_patch.vcf_cutoff_hz <= 20.0f)
+        return fail("channel-16 CC did not reach the production MIDI input path");
+    if (store_save_calls != 0u)
+        return fail("parameter CC input invoked platform flash storage save");
+
     /* A burst of CC updates before the main-loop flush must coalesce into
      * one pending patch snapshot, not one queue entry per MIDI message. */
     memset(&engine, 0, sizeof engine);
@@ -84,7 +119,7 @@ int main(void)
     if (patch_pending)
         return fail("successful patch flush left the dirty flag set");
 
-    printf("PASS M55-CC-HANDOFF-01: INIT mirror isolation and 128-message CC burst coalesced to one patch snapshot.\n");
+    printf("PASS M55-CC-HANDOFF-01: INIT isolation, zero flash-save calls on CC ingress, and 128-message burst coalesced to one patch snapshot.\n");
     printf("LIMITATION: deterministic host test of app-level handoff; no ISR timing, physical MIDI, or flash-write instrumentation claim.\n");
     return 0;
 }
