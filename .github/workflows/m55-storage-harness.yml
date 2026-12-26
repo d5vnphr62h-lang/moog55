@@ -1,0 +1,41 @@
+name: M55 user-patch persistence harness
+
+on:
+  push:
+    branches:
+      - audit/m55-user-patch-harness
+    paths:
+      - "firmware/app/user_patches.c"
+      - "firmware/app/patch_state.h"
+      - "firmware/app/tests/user_patches_harness.c"
+      - "firmware/app/tests/mocks/plat.h"
+      - ".github/workflows/m55-storage-harness.yml"
+      - "engine-c/m55_dsp.h"
+      - "engine-c/modules/m55_911.h"
+  pull_request:
+    paths:
+      - "firmware/app/user_patches.c"
+      - "firmware/app/patch_state.h"
+      - "firmware/app/tests/user_patches_harness.c"
+      - "firmware/app/tests/mocks/plat.h"
+      - ".github/workflows/m55-storage-harness.yml"
+      - "engine-c/m55_dsp.h"
+      - "engine-c/modules/m55_911.h"
+
+permissions:
+  contents: read
+
+jobs:
+  persistence:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+      - name: Compile strict host harness
+        run: |
+          cc -std=c11 -O0 -g -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/app/tests/mocks -Ifirmware/app -Iengine-c \
+            firmware/app/tests/user_patches_harness.c \
+            -lm -o /tmp/m55-user-patches-harness
+      - name: Run storage and migration tests
+        run: /tmp/m55-user-patches-harness
