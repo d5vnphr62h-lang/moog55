@@ -29,6 +29,7 @@ try:
         })();
         """)
         page.goto(f"http://127.0.0.1:{server.server_port}/index.html")
+        page.locator("#start").click()
         page.locator("#btn-midi").click()
         page.wait_for_function("window.__midiCalls.length === 1")
         assert page.evaluate("window.__midiCalls[0].sysex") is False
