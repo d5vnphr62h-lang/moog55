@@ -25,7 +25,7 @@ void plat_midi_send(uint32_t packet, uint32_t destinations)
 
 static int fail(const char *message)
 {
-    fprintf(stderr, "FAIL M55-CC-HANDOFF-01: %s\\n", message);
+    fprintf(stderr, "FAIL M55-CC-HANDOFF-01: %s\n", message);
     return 1;
 }
 
@@ -84,7 +84,7 @@ int main(void)
     if (patch_pending)
         return fail("successful patch flush left the dirty flag set");
 
-    printf("PASS M55-CC-HANDOFF-01: INIT mirror isolation and 128-message CC burst coalesced to one patch snapshot.\\n");
-    printf("LIMITATION: deterministic host test of app-level handoff; no ISR timing, physical MIDI, or flash-write instrumentation claim.\\n");
+    printf("PASS M55-CC-HANDOFF-01: INIT mirror isolation and 128-message CC burst coalesced to one patch snapshot.\n");
+    printf("LIMITATION: deterministic host test of app-level handoff; no ISR timing, physical MIDI, or flash-write instrumentation claim.\n");
     return 0;
 }
