@@ -20,6 +20,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t co
 uint32_t plat_lock(void) { return 0u; }
 void plat_unlock(uint32_t state) { (void)state; }
 uint32_t touch_keys(void) { return 0u; }
+uint32_t plat_midi_in_from(void) { return 0u; }
 void plat_midi_send(uint32_t packet, uint32_t destinations)
 { (void)packet; (void)destinations; }
 
