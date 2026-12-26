@@ -1,0 +1,31 @@
+name: RemoteFM1 runtime-adapter tests
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "integration/remotefm1-runtime-adapter-2026-12-26"
+    paths:
+      - "web/remote-fm1-runtime-adapter.js"
+      - "web/remote-fm1-panel.js"
+      - "web/remote-fm1-panel-sync.js"
+      - "web/remote-fm1-session.js"
+      - "tests/remotefm1-runtime-adapter.test.js"
+      - "tests/run_remotefm1_runtime_adapter.sh"
+  pull_request:
+    paths:
+      - "web/remote-fm1-runtime-adapter.js"
+      - "web/remote-fm1-panel.js"
+      - "web/remote-fm1-panel-sync.js"
+      - "web/remote-fm1-session.js"
+      - "tests/remotefm1-runtime-adapter.test.js"
+      - "tests/run_remotefm1_runtime_adapter.sh"
+jobs:
+  runtime-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run isolated protocol and runtime-adapter tests
+        run: sh tests/run_remotefm1_runtime_adapter.sh

@@ -1,0 +1,33 @@
+name: RemoteFM1 selective-port tests
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "integration/remotefm1-selective-port-2026-12-26"
+    paths:
+      - "web/remote-fm1-panel.js"
+      - "web/remote-fm1-panel-sync.js"
+      - "web/remote-fm1-session.js"
+      - "tests/remotefm1-panel.test.js"
+      - "tests/remotefm1-panel-sync.test.js"
+      - "tests/remotefm1-session.test.js"
+      - "tests/run_remotefm1_panel.sh"
+  pull_request:
+    paths:
+      - "web/remote-fm1-panel.js"
+      - "web/remote-fm1-panel-sync.js"
+      - "web/remote-fm1-session.js"
+      - "tests/remotefm1-panel.test.js"
+      - "tests/remotefm1-panel-sync.test.js"
+      - "tests/remotefm1-session.test.js"
+      - "tests/run_remotefm1_panel.sh"
+jobs:
+  remote-protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run isolated RemoteFM1 protocol tests
+        run: sh tests/run_remotefm1_panel.sh
