@@ -258,3 +258,19 @@ python3 scripts/validate_pr106_log.py path/to/bench-log.json --mode integrated
 - Defect-observation fields use `true = defect observed / veto`, `false = tested clean`, `null = unproven`.
 - The validator checks the verdict, exact blocking paths, exact in-scope unproven paths, firmware provenance, and that a subsection marked `UNTESTED` has no true result flags. It also hard-fails when a proven blocking failure/veto is simultaneously listed as unproven, even if the subsection is not marked `UNTESTED`. Setup facts such as `ble_off` are not test-result flags.
 - Exit code 0 means the JSON gate is internally consistent, not that hardware passed or that merge/flash is authorized. Exit code 1 means a gate inconsistency or failed criterion; exit code 2 means the input could not be read as valid JSON / required gate structure.
+
+
+## Additional host evidence — CC patch handoff and INIT isolation (26 Dec 2026)
+
+Audit branch `audit/m55-user-patch-harness`, host validation run #52013911497, exact tested head before this documentation-only update: `a5d2d2e534e3a43db7f148b05776699518097811`.
+
+The new `firmware/app/tests/cc_handoff_harness.c` includes the production `app.c` and directly exercises `midi_apply_control_cc()` and `flush_patch_update()`.
+
+- `M55-CC-HANDOFF-01`: PASS. An INIT CC edit updates the INIT RAM working mirror.
+- `M55-CC-HANDOFF-01`: PASS. A non-INIT patch CC edit does not mutate the INIT working mirror.
+- `M55-CC-HANDOFF-01`: PASS. A 128-message CC40 burst before one main-loop flush leaves no intermediate patch snapshots queued and publishes exactly one final patch snapshot.
+- The harness is a deterministic host test. It does not prove ISR timing, physical MIDI behavior, or absence of flash writes; flash-write instrumentation was not included.
+
+The complete host workflow #52013911497 passed, including the canonical engine C regression suite, queue-exhaustion panic ownership harness, new CC handoff harness, eight-voice host benchmark and existing firmware acceptance script.
+
+The integrated validator still reports 34 M55/integrated and 10 stock-V16 baseline fields as untested/null, with zero recorded failures/vetoes. Both gates remain HOLD. This new host evidence does not populate the separate physical bench template and does not change the hardware-validation requirements.
