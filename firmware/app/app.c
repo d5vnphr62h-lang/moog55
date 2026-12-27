@@ -1680,6 +1680,36 @@ void app_input_only(void)
 
     /* Dedicated BLE page: keep the musical keyboard live, isolate editor controls. */
     if (ble_menu_open) {
+        /* Preserve the normal local-key ownership path while the device list is open. */
+        for (k = 0; k < NKEYS; ++k) {
+            const uint32_t bit = 1u << k;
+            if ((keys & bit) && !(keys_prev & bit)) {
+                const uint8_t note = (uint8_t)(53u + k + 12 * octave_shift);
+                const uint8_t velocity = (uint8_t)clamp((int32_t)touch_vel(k), 1, 127);
+                key_note[k] = note;
+                key_velocity[k] = velocity;
+                if (arp_enabled) {
+                    arp_add_held(note);
+                } else if (seq_ui_mode && seq_recording && ui_aux.seq.kind == M55_SEQ_PATTERN) {
+                    seq_record_note(note, velocity);
+                }
+                if (!arp_enabled) {
+                    owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 1, velocity);
+                    send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), velocity, 1);
+                }
+                last_note = note;
+                last_velocity = velocity;
+            } else if (!(keys & bit) && (keys_prev & bit)) {
+                const uint8_t note = key_note[k];
+                if (arp_enabled) arp_remove_held(note);
+                else {
+                    owner_change(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0, 0u);
+                    send_owned_key_midi(note, (uint8_t)(OWNER_LOCAL_BASE + k), 0u, 0);
+                }
+                if (last_note == note && !owner_any(note)) last_note = -1;
+            }
+        }
+        keys_prev = keys;
         turns = read_panel_encoder(EN_PRESET);
         if (turns) {
             int32_t next = (int32_t)ble_menu_selected + turns;
