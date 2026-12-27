@@ -32,7 +32,13 @@ The 1974 System 55 brochure describes the 993 Trigger and Envelope Voltages pane
 
 The 1973 Moog catalogue describes the 951 itself as producing a switch trigger and one of 61 discrete voltage levels when a key is depressed. The 993's two routed trigger signals must therefore not be mistaken for two independent keyboard pitch channels or two-note polyphony. They are trigger-routing resources in the console's control architecture.
 
-This is direct evidence that a keyboard trigger can initiate multiple envelope generators, whose outputs can control associated VCA paths and other destinations. The exact source and operational relationship of both 993 trigger buses should be confirmed from the 993 schematic and the full console wiring before modelling them digitally.
+This is direct evidence that controller triggers can initiate multiple envelope generators, whose outputs can control associated VCA paths and other destinations. The exact source and operational relationship of both 993 trigger buses should be confirmed from the 993 schematic and the full console wiring before modelling them digitally.
+
+A restoration reference for the 993 gives a more specific practical topology: two controller S-trigger inputs feed the 911A dual trigger delay, then three independently switchable trigger branches feed left, centre and right 911 generators; three corresponding switches connect those envelope outputs to three 902 VCAs. The three branches can be active simultaneously. This is a **three-path normalled routing block**, not proof that the 993 directly routes all five 911/902 pairs in the System 55 complement. The remaining modules can be patched separately. This detailed description is secondary restoration evidence and still needs comparison with the actual 993 wiring and cabinet configuration.
+
+### Boundary: later dual-channel keyboards
+
+The original 951 should remain the baseline single-note controller in this investigation. The later Moog 953 quick-start documentation describes two pitch-CV outputs (low-note and high-note priority) and two trigger outputs when two or more keys are held. That is a later dual-channel/duophonic control arrangement, not evidence that the standard 1974 System 55's 951 provided two independent pitch channels. Treat it as a possible expansion path only, not as the historical default.
 
 ### System 55 module resources
 
