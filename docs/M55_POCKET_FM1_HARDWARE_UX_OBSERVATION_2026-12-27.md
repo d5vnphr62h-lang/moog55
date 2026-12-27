@@ -59,3 +59,8 @@ Een encoder telt pas als werkend wanneer de bedoelde parameter-ID en waarde aant
 ## 5. Status en governance
 
 Deze notitie is een gebruikersobservatie, geen implementatieopdracht. Er zijn geen firmware- of broncodewijzigingen uitgevoerd. Geen flash, merge, licentiewijziging of FM-1-platformwijziging. PR #150 blijft Draft/HOLD.
+
+
+## Cross-project validation reference
+
+This observation is also transferred as a validation-method input to the standalone [FM-1 firmware build, control-surface and installation acceptance gates](https://github.com/d5vnphr62h-lang/fm1-interop-specs/blob/draft/central-validation-hub/docs/fm1-firmware-acceptance-and-flash-gates.md). That document generalizes the evidence gates for other FM-1 firmware projects; it does not make M55-specific controls or DSP mappings universal, and it does not authorize downstream implementation or flashing.
