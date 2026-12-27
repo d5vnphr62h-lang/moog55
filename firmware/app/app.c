@@ -1676,26 +1676,31 @@ static void ble_menu_connect_selected(void)
  * therefore returns to OFF; retain the attempt context to report it correctly. */
 static void ble_menu_update_status(int state)
 {
+    const char *next = 0;
     if (state == BLE_DEV_READY) {
         ble_menu_connect_pending = 0u;
         ble_menu_was_connected = 1u;
-        text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTED");
+        next = "CONNECTED";
     } else if (state == BLE_DEV_CONNECTING) {
-        text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
+        next = "CONNECTING";
     } else if (state == BLE_DEV_SEARCHING) {
-        text_copy(ble_menu_status, sizeof ble_menu_status, "PAIRING");
+        next = "PAIRING";
     } else if (state == BLE_DEV_SCANNING) {
-        text_copy(ble_menu_status, sizeof ble_menu_status, "SCANNING");
+        next = "SCANNING";
     } else if (state == BLE_DEV_OFF) {
         if (ble_menu_connect_pending) {
             ble_menu_connect_pending = 0u;
-            text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECT FAILED");
+            next = "CONNECT FAILED";
         } else if (ble_menu_was_connected) {
             ble_menu_was_connected = 0u;
-            text_copy(ble_menu_status, sizeof ble_menu_status, "DISCONNECTED");
+            next = "DISCONNECTED";
         }
     }
-    redraw = 1u;
+    /* Avoid forcing a full display redraw on every main-loop iteration. */
+    if (next && strcmp(ble_menu_status, next) != 0) {
+        text_copy(ble_menu_status, sizeof ble_menu_status, next);
+        redraw = 1u;
+    }
 }
 
 void app_input_only(void)
