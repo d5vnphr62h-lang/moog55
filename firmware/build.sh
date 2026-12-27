@@ -31,9 +31,12 @@ if [ "$IS_HOST" -eq 1 ] && [ "$IS_WEB" -eq 1 ]; then
 fi
 
 if [ "$IS_WEB" -eq 1 ]; then
-  # The browser build uses fm1-base's pinned Zig/WASI toolchain. It compiles
-  # the same app against the host platform shim; no JieLi target SDK is needed.
-  "$BASE_DIR/tools/setup_toolchain.sh"
+  # The pinned fm1-base build.py uses Emscripten (emcc) for --web.
+  # Install the matching SDK outside this script; no JieLi target SDK is needed.
+  if ! command -v emcc >/dev/null 2>&1; then
+    echo "firmware --web requires Emscripten (emcc) on PATH" >&2
+    exit 127
+  fi
 elif [ "$IS_HOST" -eq 0 ]; then
   # The own MPL-2.0 BLE stack avoids JieLi's Bluetooth libraries; the pinned
   # setup still fetches the JieLi compiler and the three package SDK files.
