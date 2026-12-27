@@ -78,3 +78,11 @@ Inspection baseline: PR #150 branch `claude/m55-fw-candidate-2026-12-27`, HEAD `
 ### Next exact accounting step
 
 Obtain the exact target compiler's `sizeof`/map output for `m55_engine_t`, `m55_voice_t`, `m55_patch_t` and nested module states; reconcile it with `.bss`, `.data`, stack, platform/DMA pools and the static 145,158-byte effect-state subtotal. Keep the two stereo block buffers and all persistent per-voice/effect state outside any proposed scratch arena.
+## Cross-project audit applicability boundary
+
+Cross-project audit governance (2026-12-27):
+- Transferable principles to inspect: bounded buffers/reassembly, explicit memory and concurrency ownership, no unsafe heap use in ISR/audio callbacks, validate before processing/commit, ACK only after application commit, explicit error classes and counters.
+- These are review prompts, not confirmed M55 defects or automatic requirements. Verify each against the exact M55 transport and firmware source.
+- Interspecs-specific manufacturer ID, frame format, DATA/ACK/NACK codes, cache/rejected-slot rules, payload size and stop-and-wait behaviour do not apply unless M55 explicitly adopts that protocol. M55's own protocol/DSP contracts remain authoritative.
+- A defect found in Interspecs JavaScript/Android test code is not an M55 finding without an independent M55 source-level reproduction.
+- No implementation, merge, flash or licence change is authorized by this audit note.
