@@ -3,38 +3,47 @@
 Date: 2026-12-27
 Status: Documentation/design note only. No firmware or WebPlayer code changed.
 
-## Finding from Plaits
+## Evidence classification
 
-Mutable Instruments Plaits uses one 16 KiB arena and resets a bounded BufferAllocator before initializing each registered synthesis engine. Engine-specific scratch allocations therefore overlap because only one selected engine renders at a time. This is a useful lifetime-based memory optimization, not a general rule that all synth state can be shared.
+- **PROVEN — source-inspected (Plaits reference only):** Plaits uses a 16 KiB BufferAllocator and resets it before each registered engine's Init. Source: https://github.com/pichenettes/eurorack/blob/f4cfa7697095a28d292bff758beb51deb49b5a86/plaits/plaits.cc and https://github.com/pichenettes/eurorack/blob/f4cfa7697095a28d292bff758beb51deb49b5a86/plaits/dsp/voice.cc.
+- **DERIVED:** that pattern reuses the allocator address space across engine initialization calls. Plaits separately stores its main and auxiliary signal buffers.
+- **HYPOTHESIS / PROPOSED (M55):** M55 may be able to share scratch between mutually exclusive synthesis modes or sequential processing phases.
+- **NOT PROVEN:** that M55 has such mutually exclusive phases today, that a single arena is safe, or that it would reduce peak RAM.
 
-## M55 applicability
+## M55 applicability — hypotheses, not findings
 
-**Potentially applicable:** temporary workspace belonging to mutually exclusive synthesis modes, optional algorithms, table construction, or sequential processing stages—provided the source proves they are never live concurrently.
+Potential candidates to inspect in M55 source:
+- temporary workspace belonging to mutually exclusive synthesis modes;
+- optional algorithm/table construction scratch;
+- temporary conversion buffers used by sequential processing stages.
 
-**Not safely shareable by default:**
-- state for simultaneously sounding voices (oscillator phase, envelope/filter state, modulation history);
-- any state required across audio blocks;
-- left and right output buffers that are live for the same block;
-- DMA/I2S-owned buffers, transport queues, MIDI event queues, or buffers shared with another core/ISR;
-- preset/user data that must survive engine changes.
+These are candidate categories only. No current M55 allocation has yet been proven eligible for arena reuse.
 
-M55 is polyphonic (up to its configured voice limit), so a Plaits-style single engine arena cannot be applied to all per-voice state. It may still be useful inside a mutually exclusive engine implementation, but that must be established from the actual firmware architecture.
+Do not share by default:
+- simultaneously sounding voices' oscillator, envelope, filter and modulation state;
+- state required across audio blocks;
+- L/R output buffers that are live for the same block;
+- DMA/I2S buffers, transport queues, MIDI event queues or memory shared with another core/ISR;
+- persistent preset/user data.
 
-## Stereo memory accounting
+M55's configured polyphony means a single global engine arena cannot replace all per-voice state. The exact current voice count, memory footprint and buffer lifetimes must be confirmed from the relevant candidate source before calculating a budget.
+
+## Stereo memory accounting — arithmetic only
 
 For block length N:
 - planar float L/R: 2 × N × 4 bytes;
 - interleaved float stereo: 2 × N × 4 bytes;
 - planar int16 L/R: 2 × N × 2 bytes.
 
-Planar versus interleaved does not inherently reduce payload RAM. Savings can arise only if the downstream hardware/API supports writing directly into the final layout, eliminating an intermediate copy or conversion buffer. Keep output/DMA lifetime explicit; do not overlay it with engine scratch while the consumer still owns it.
+These are payload calculations, not measured M55 RAM use. Planar versus interleaved does not inherently reduce payload RAM. Savings are possible only if the actual downstream API can write directly into the final layout and eliminate an intermediate buffer/copy. Actual DMA and target ownership remain **UNKNOWN / HARDWARE-PENDING**.
 
-## Proposed review sequence
+## Required M55 evidence
 
-1. Inventory current C firmware and WebPlayer allocations; separate persistent voice state, block I/O, stereo output, DMA, and temporary scratch.
-2. Build a maximum-concurrency budget at full polyphony and stereo enabled.
-3. Identify only sequential/non-overlapping scratch phases as candidates for one fixed arena.
-4. Add allocator high-water, allocation-failure, and owner/lifetime assertions in host tests.
-5. Compare measured peak RAM and audio timing before/after; reject any change that adds audio-thread allocation or risks underrun.
+1. Inspect the exact candidate C and WebPlayer source; enumerate every persistent, per-voice, block, stereo, DMA and temporary allocation.
+2. Label each buffer's first write, last read, owner, concurrency and lifetime.
+3. Calculate peak live bytes at maximum polyphony with stereo and all supported features enabled.
+4. Identify any non-overlapping scratch phases and calculate their high-water mark.
+5. Add host tests for exact-fit, overflow, voice concurrency, engine/mode switching and alias/lifetime violations.
+6. Measure target RAM and audio timing before/after any future implementation.
 
-Do not copy Plaits' 16 KiB size. Determine M55's arena size from the target RAM map and measured worst-case usage. This note does not authorize implementation, merge, or flashing.
+Do not copy Plaits' 16 KiB size. No M55 arena size or RAM saving is currently established. This note does not authorize implementation, merge or flashing.
