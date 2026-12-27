@@ -277,7 +277,7 @@ A further source comparison changes the priority investigation materially.
 
 The 952 schematic identifies one keyboard resistor string (typically 48 resistors) and one keyboard bus, with separate downstream PITCH 1 and PITCH 2 outputs and TRIG. 1 / TRIG. 2 outputs. The connector table identifies the output pins but does not, by itself, explain the note-selection algorithm.
 
-A technical overview of historical Moog keyboard bus designs states that the 952 uses a **single-bus** arrangement in which a high-frequency signal is superimposed on the control-voltage bus so additional circuitry can detect key activity. This is a secondary engineering explanation, not a substitute for tracing the original schematic.
+A technical overview describes high-frequency pilot injection on certain later Moog single-bus keyboards (for example, Micromoog/Taurus designs). That explanation must **not** be transferred to the 952 without circuit evidence. The 952 drawing labels KB BUSS and KB GUARD and the service procedure measures KB HI voltage and adjusts FET BAL while operating HI/LO keys, but the available schematic text extraction does not establish whether the 952 uses the same pilot-signal method.
 
 This differs from a simplistic model in which each key independently drives one of two continuously available low/high pitch buses. It raises a plausible alternative: the keyboard bus carries the currently contacted key's CV plus key-detection information, while the 952's analog circuitry may capture/retain pitch values in two output channels. That sample/hold interpretation is a hypothesis only until the capacitors, FET switching network and trigger logic are traced from the original drawing.
 
