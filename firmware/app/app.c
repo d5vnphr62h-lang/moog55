@@ -2216,6 +2216,9 @@ int app_expect(const char *what, int *got)
         home_button_update(1u << B_HOME, 0u, 2000u);
         home_button_update(1u << B_HOME, 1u << B_HOME, 2800u);
         home_button_update(0u, 1u << B_HOME, 2810u);
+        /* Complete one real input-loop epoch after the synthetic gesture so
+         * panic/key-edge synchronization matches the device main loop. */
+        app_input_only();
         *got = ble_menu_open;
     } else if (!strcmp(what, "home_long_exit")) {
         home_button_update(1u << B_HOME, 0u, 4000u);
