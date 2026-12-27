@@ -19,10 +19,22 @@ python3 "$FW_DIR/sync_engine.py"
 python3 "$FW_DIR/generate_factory_patches.py"
 
 IS_HOST=0
+IS_WEB=0
 for arg in "$@"; do
   [ "$arg" = "--host" ] && IS_HOST=1
+  [ "$arg" = "--web" ] && IS_WEB=1
 done
-if [ "$IS_HOST" -eq 0 ]; then
+
+if [ "$IS_HOST" -eq 1 ] && [ "$IS_WEB" -eq 1 ]; then
+  echo "choose either --host or --web, not both" >&2
+  exit 2
+fi
+
+if [ "$IS_WEB" -eq 1 ]; then
+  # The browser build uses fm1-base's pinned Zig/WASI toolchain. It compiles
+  # the same app against the host platform shim; no JieLi target SDK is needed.
+  "$BASE_DIR/tools/setup_toolchain.sh"
+elif [ "$IS_HOST" -eq 0 ]; then
   # The own MPL-2.0 BLE stack avoids JieLi's Bluetooth libraries; the pinned
   # setup still fetches the JieLi compiler and the three package SDK files.
   "$BASE_DIR/tools/setup_toolchain.sh" --only jieli,ac79-sdk
