@@ -4,7 +4,7 @@
  * strncpy/strcmp declarations in the freestanding PI32v2 compiler. */
 #ifndef M55_FM1_STRING_H
 #define M55_FM1_STRING_H
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(__linux__) || defined(__APPLE__) || defined(__EMSCRIPTEN__)
 #include_next <string.h>
 #else
 void *memset(void *dst, int value, unsigned n);
