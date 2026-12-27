@@ -64,3 +64,16 @@ Deze notitie is een gebruikersobservatie, geen implementatieopdracht. Er zijn ge
 ## Cross-project validation reference
 
 This observation is also transferred as a validation-method input to the standalone [FM-1 firmware build, control-surface and installation acceptance gates](https://github.com/d5vnphr62h-lang/fm1-interop-specs/blob/draft/central-validation-hub/docs/fm1-firmware-acceptance-and-flash-gates.md). That document generalizes the evidence gates for other FM-1 firmware projects; it does not make M55-specific controls or DSP mappings universal, and it does not authorize downstream implementation or flashing.
+
+
+## Aanvullende broncodecontrole — EDIT-gating
+
+Controle van `firmware/app/app.c` op de auditbranch laat een belangrijke bedieningsvoorwaarde zien:
+
+- `edit_mode` is een statische globale variabele en wordt bij normale C-initialisatie met nul gestart; de opstartcode initialiseert wel `edit_page = PAGE_VCO1`, maar zet `edit_mode` niet aan.
+- De fysieke K1–K4 encoderdelta's worden alleen naar `edit_parameter(i, turns)` gestuurd binnen de `else if (edit_mode)`-tak van `app_input_only()`.
+- Als EDIT uit staat, worden de K1–K4 encoderdelta's expliciet uitgelezen en weggegooid. De SELECT-drukknop kan intussen wel pagina's selecteren.
+- Het normale scherm toont `EDIT ON` of `EDIT OFF` rechts van de paginanaam.
+- Na een geaccepteerde encoderwijziging werkt `edit_parameter()` op een kopie van `ui_patch` of op `ui_aux`, en roept het `commit_ui_patch()` of `commit_ui_fx()` aan. De patch wordt via `m55_engine_try_set_patch()` aangeboden aan de engine; een blijvende pending-update wordt bij volgende inputrondes opnieuw geflusht.
+
+**Gevolg voor de fysieke hertest:** voordat K1–K4 als defect worden aangemerkt, moet EDIT expliciet worden ingeschakeld en moet de gebruiker kunnen zien dat het scherm `EDIT ON` toont. Test daarna K1, K2, K3 en K4 afzonderlijk. Dit is een broncode-onderbouwde gatingvoorwaarde, geen bewijs dat dit tijdens de eerdere fysieke test de oorzaak was. De fysieke observatie blijft HARDWARE-PENDING.
