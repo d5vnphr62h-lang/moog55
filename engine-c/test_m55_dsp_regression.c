@@ -661,15 +661,19 @@ static void test_stereo_render_high_poly_clipping_preserves_mono_fold_down(void)
     m55_engine_render_stereo_f32(&stereo, left, right, 2048);
 
     size_t clipped_centres = 0;
+    size_t near_clipped_centres_with_side = 0;
     for (size_t i = 0; i < 2048; ++i) {
         assert(isfinite(reference[i]) && isfinite(left[i]) && isfinite(right[i]));
         assert(fabsf(reference[i]) <= 1.0f);
         assert(fabsf(left[i]) <= 1.0f && fabsf(right[i]) <= 1.0f);
         if (fabsf(reference[i]) >= 0.9999f) ++clipped_centres;
+        if (fabsf(reference[i]) >= 0.95f && fabsf(left[i] - right[i]) > 1.0e-5f)
+            ++near_clipped_centres_with_side;
         const float folded = 0.5f * (left[i] + right[i]);
         assert(fabsf(folded - reference[i]) < 2.0e-5f);
     }
     assert(clipped_centres > 0u); /* prove the test exercised centre saturation */
+    assert(near_clipped_centres_with_side > 0u); /* side limiting is active near saturation */
 }
 
 static void test_stereo_render_mono_mode_is_centered(void)
