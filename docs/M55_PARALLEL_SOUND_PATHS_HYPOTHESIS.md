@@ -452,3 +452,64 @@ The device's tight matching and low input current are relevant because the keybo
 - Siliconix 1983 Small Signal FET Design Catalog, 2N3954 family: https://bitsavers.trailing-edge.com/components/siliconix/_dataBooks/1983_Siliconix_Small_Signal_FET_Design_Catalog.pdf
 - National Semiconductor 1977 FET Databook, 2N3954/2N3955 dual JFET: https://bitsavers.trailing-edge.com/components/national/_dataBooks/1977_National_FET_Databook.pdf
 - Firsthand 952 owner discussion about analog pitch-hold drift: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
+
+
+## Q3 role reassessment and priority evidence update (2026-12-27)
+
+### Reassessment of the previous differential-front-end hypothesis
+
+The previous section proposed that Q3 was most likely a KB BUSS/KB GUARD differential input pair. That interpretation is now **downgraded**: the available text extraction does not expose Q3's pin-to-net wiring, and the service procedure's FET BAL adjustment does not uniquely imply a differential input stage.
+
+The 952 has two pitch channels and Q3 is a monolithic matched dual N-channel JFET. The schematic parts transcription places Q3 with the central pitch-processing circuitry and identifies R22 as the 100K FET BAL trimmer. A matched dual JFET is also a natural component choice for two matched analog acquisition/switch elements. This makes a **paired FET gate/switch role in the two pitch paths** a credible alternative to the differential-buffer hypothesis.
+
+At present, neither topology is proven. The next circuit trace must identify all six Q3 pins (S1/D1/G1 and S2/D2/G2) and the nets at each pin. Do not assign Q3 as a differential pair or as two sample/hold switches until that trace is complete.
+
+### What R22 FET BAL does and does not prove
+
+The service procedure requires the technician to connect a meter between KB BUSS and KB GUARD and adjust R22 FET BAL for zero while alternating HI and LO keys. This proves that R22 trims a FET-related balance condition observable at the keyboard bus/guard test points. It does not by itself prove whether the trim balances:
+
+- the two JFET halves' on-state resistance or leakage;
+- a dual sample/hold acquisition path;
+- a differential input/buffer stage;
+- or another FET-dependent offset in the bus interface.
+
+The schematic's R22 value is transcribed as 100K, but the parts-list site explicitly says several trimmer values/designations were read by eye. Treat that value as secondary transcription, not a factory BOM confirmation.
+
+### Capacitor evidence: do not label storage capacitors prematurely
+
+The third-party schematic transcription lists 17 capacitors, including C11 = 2.7 uF and C14 = 22 uF, and several 500 pF capacitors. The parser itself flags C14's handwritten value as uncertain, and the schematic extraction does not provide reliable pin connectivity. These values are not enough to identify the two pitch hold capacitors. In particular, do not designate C11/C14 or any of the 500 pF capacitors as PITCH 1/PITCH 2 hold capacitors without tracing each terminal to the Q3 and op-amp networks.
+
+### Stronger evidence for low/high priority — but still not a primary 952 specification
+
+A 2015 forum post by a participant who says they own a 1974 Model 952 describes its duophonic behaviour as “Hi/low priority” and says the second triggered channel activates when a second note is held. This is more direct firsthand testimony than the earlier vague recollection, but it still does not spell out the exact mapping of low/high to PITCH 1/PITCH 2, the one-note output duplication behaviour, or the release/reassignment edge cases.
+
+Moog's official 953 guide explicitly specifies low-note CV on one channel and high-note CV on the other, with both CV outputs equal when only one note is held; its two triggers are inactive at zero notes, TRIG 1 active at one note, and both triggers active at two or more notes. This confirms the later 953 behaviour and is consistent with the owner's 952 description, but it remains corroboration rather than proof of identical 952 internals.
+
+The best current working hypothesis for 952 note selection is therefore **low/high priority with two analog pitch-acquisition/hold paths**, while the exact priority mapping and release behaviour remain unverified. Do not implement this allocator yet.
+
+### Next schematic-trace checklist
+
+1. Read the original high-resolution drawing 993041832, not only the OCR/parts-list transcription.
+2. Trace Q3 pin 1/2/3 and pin 5/6/7 to named nets, including R22 wiper and endpoints.
+3. Identify whether the two JFET gates receive common or separate control signals; this distinguishes a paired analog switch from a classic differential pair.
+4. Trace both JFET drain/source paths to the pitch-channel op-amp inputs and candidate hold capacitors.
+5. For each candidate capacitor, trace both terminals and determine whether it is directly on a high-impedance retained-CV node, an op-amp compensation node, or a timing/filter node.
+6. Trace keyboard contacts/resistor-string topology and determine how simultaneous high and low key contacts select the two pitch channels.
+7. Cross-check the resulting circuit model against the service procedure: independent pitch calibration, one-key/two-key trigger thresholds, and separate glide/portamento circuits.
+
+### Updated evidence status
+
+- **Confirmed:** Q3 is 2N3954 dual matched N-channel JFET; R22 is labelled FET BAL; the service adjustment is made between KB BUSS and KB GUARD while alternating HI/LO keys; there are separate PITCH 1/PITCH 2 and TRIG 1/TRIG 2 outputs.
+- **Supported by firsthand owner report:** original 952 is described as high/low priority; second trigger channel activates when a second key is held; analog pitch storage can drift.
+- **Confirmed for later 953 only:** explicit low-note/high-note CV mapping and duplicated pitch at one held note.
+- **Current leading inference:** the 952 uses two analog pitch acquisition/hold paths and a high/low note-selection mechanism; Q3 may provide the paired FET switching elements.
+- **Unproven:** Q3 exact topology, actual hold capacitor identities, which output is low versus high, and all multi-key release/retrigger rules.
+
+### Sources
+
+- Moog 952 schematic, drawing 993041832: https://synthfool.com/docs/Moog/modular/Moog_Model_952_Keyboard_Schematic.pdf
+- Moog System 35/55 Technical Service Manual, Model 952 test procedure: https://synthfool.com/docs/Moog/modular/Moog_Modular_System_Service_Manual.pdf
+- Akashic/Experimentalists Anonymous schematic parts transcription (secondary; values read by eye): https://akashic.cryptideffects.com/circuit/expanon-full-synths-drum-synths-and-misc-synth-moog-952-keyboard-controller
+- Firsthand 1974 Model 952 owner discussion, including “Hi/low priority”: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
+- Official Moog 953 Quick Start Guide (later controller; low/high mapping): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
+- Sound On Sound, “Duophony” (general engineering explanation of low/high-note duophonic priority): https://www.soundonsound.com/techniques/duophony
