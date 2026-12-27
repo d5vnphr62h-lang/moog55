@@ -1678,7 +1678,7 @@ void app_input_only(void)
     update_panel_master();
     home_button_update(buttons, buttons_prev, plat_ms());
 
-    /* Dedicated BLE page: keep the musical keyboard live, isolate editor controls. */
+    /* BLE page preserves local note ownership while isolating editor controls. */
     if (ble_menu_open) {
         /* Preserve the normal local-key ownership path while the device list is open. */
         for (k = 0; k < NKEYS; ++k) {
