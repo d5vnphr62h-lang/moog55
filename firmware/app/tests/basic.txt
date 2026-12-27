@@ -861,3 +861,12 @@ expect note 60
 expect ble_disconnect 1
 wait 120
 expect note -1
+
+
+# HOME short press selects INIT; long press opens the BLE device page and starts scanning.
+expect home_short 12
+expect home_long 1
+wait 600
+expect ble_found 1
+# The same long HOME gesture exits the page and stops the central session.
+expect home_long_exit 1
