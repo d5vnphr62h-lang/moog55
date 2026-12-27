@@ -379,3 +379,76 @@ No firmware implementation is authorized by this research note. The eight-voice 
 - System 35/55 Technical Service Manual, 952 test procedure: https://synthfool.com/docs/Moog/modular/Moog_Modular_System_Service_Manual.pdf
 - Original Model 952 schematic, drawing 993041832: https://anaphonic.com/wp-content/uploads/moog_15_sch.pdf
 - Firsthand 952 owner discussion, including second-note trigger and analog pitch-hold drift: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
+
+
+## Q3 (2N3954) functional investigation — evidence-based correction (2026-12-27)
+
+### Device identity and intended operating class
+
+The Model 952 drawing identifies Q3 as a 2N3954. The device is a monolithic matched dual N-channel JFET, with two electrically separate JFET sections (S1/D1/G1 and S2/D2/G2) in one package. Contemporary Siliconix/National data books describe the 2N3954 family as intended for low- to medium-frequency differential amplifiers and high-input-impedance amplifiers, emphasizing low noise, high common-mode rejection, tight matching and low offset.
+
+This makes Q3 suitable for a high-impedance differential input/buffer or balance stage. It can also be used in other JFET topologies, so the part number alone does not establish its exact circuit function.
+
+### Strong schematic/service evidence: FET BAL is an input-balance adjustment
+
+The Model 952 parts/schematic transcription identifies R22 as a 100K trimmer labelled **FET BAL**. The official System 35/55 service procedure instructs the technician to:
+
+1. Set the keyboard controller RANGE/SCALE and PORTAMENTO controls to specified reference positions.
+2. Confirm KB HI is approximately +2.2 VDC.
+3. Connect a voltmeter between **KB BUSS and KB GUARD**.
+4. Adjust R22 (FET BAL) for zero voltage while alternately depressing HI and LO keys.
+
+This procedure is unusually specific: it balances the differential condition between the keyboard bus and its guard while the key CV is moved to both ends of the keyboard. It does not instruct the technician to measure either pitch output, nor to observe a sample/hold capacitor, while adjusting R22.
+
+### Best-supported functional interpretation
+
+**Q3 is most plausibly part of the high-impedance differential sensing/buffering and balance front end associated with KB BUSS and KB GUARD.** The dual matched JFET structure is consistent with that role, and the FET BAL procedure directly supports a bus/guard balance adjustment.
+
+This is a strong circuit-function inference, not yet a pin-by-pin proof. The actual drawing must be traced at readable resolution to identify exactly which Q3 gate/source/drain nodes connect to KB BUSS, KB GUARD, R22 and the following op-amp stages. Until then, do not claim a definitive differential-pair topology or assign each JFET half to a particular signal node.
+
+### Important correction: do not call Q3 the dual sample/hold switch
+
+The 952's two analog pitch values may indeed be retained by charge storage, as reported by an owner of an original 952. However, the available evidence does **not** show that Q3 itself is the pair of sample/hold switches. The R22 adjustment and its KB BUSS-to-KB GUARD test point more strongly indicate a bus input balance/sensing role.
+
+The sample/hold storage elements, capture switches and their control logic must be traced separately. The two JFET halves could participate in a differential front end while other circuitry performs pitch capture/hold; this is the current leading hypothesis.
+
+### Pinout and device properties relevant to schematic tracing
+
+For the original TO-71 2N3954 package, the data-book pin table gives:
+
+- Pin 1: S1
+- Pin 2: D1
+- Pin 3: G1
+- Pin 5: S2
+- Pin 6: D2
+- Pin 7: G2
+
+Pins 4 and 8 are not assigned in this 6-lead device drawing. Confirm package variant and orientation against the exact component fitted before any physical measurement or replacement.
+
+The device's tight matching and low input current are relevant because the keyboard CV source is high impedance and the controller must avoid loading or unbalancing the resistor-string bus. This is an engineering rationale, not a quantitative performance claim for the complete 952.
+
+### Next tracing tasks
+
+1. At high-resolution schematic scale, follow Q3 G1 and G2 to determine whether they sense KB BUSS and KB GUARD or another pair of nodes.
+2. Follow S1/S2 and D1/D2 to the bias/load network and first-stage amplifier inputs; identify whether the two JFET halves share a common-source/current network as a differential pair.
+3. Trace R22 wiper and endpoints. Determine whether it trims gate offset, source current balance, drain balance, or another differential condition.
+4. Identify the first op-amp stage receiving Q3 output(s), then follow the path toward the two PITCH outputs.
+5. Separately identify the actual hold capacitors and capture switches (if present), including their control signals and release behaviour.
+6. Compare the circuit path against the service test: KB BUSS-to-KB GUARD zeroing at HI/LO, then PITCH 1 and PITCH 2 scale calibration, then independent TRIG 1/2 threshold tests.
+
+### Evidence classification
+
+- **Primary schematic:** Q3 is designated 2N3954; R22 is designated FET BAL; drawing 952/993041832.
+- **Primary service procedure:** R22 is adjusted for zero between KB BUSS and KB GUARD while HI and LO keys are alternately depressed; KB HI is approximately +2.2 VDC.
+- **Semiconductor data-book evidence:** 2N3954 is a matched monolithic dual N-channel JFET intended for differential and high-input-impedance amplifier applications.
+- **Strong inference:** Q3 participates in the keyboard-bus/guard differential sensing or balancing front end.
+- **Not yet proven:** exact Q3 pin-to-node wiring; whether the two JFET halves form a classic long-tailed differential pair; which later components implement the two pitch hold memories; whether Q3 has any secondary role in pitch capture.
+
+### Sources
+
+- Moog System 35/55 Technical Service Manual, Model 952 test procedure and Figure 29: https://synthfool.com/docs/Moog/modular/Moog_Modular_System_Service_Manual.pdf
+- Moog Model 952 schematic, drawing 993041832: https://anaphonic.com/wp-content/uploads/moog_15_sch.pdf
+- Experimentalists Anonymous / Akashic transcription of the Model 952 schematic parts list, including Q3 2N3954 and R22 FET BAL: https://akashic.cryptideffects.com/circuit/expanon-full-synths-drum-synths-and-misc-synth-moog-952-keyboard-controller
+- Siliconix 1983 Small Signal FET Design Catalog, 2N3954 family: https://bitsavers.trailing-edge.com/components/siliconix/_dataBooks/1983_Siliconix_Small_Signal_FET_Design_Catalog.pdf
+- National Semiconductor 1977 FET Databook, 2N3954/2N3955 dual JFET: https://bitsavers.trailing-edge.com/components/national/_dataBooks/1977_National_FET_Databook.pdf
+- Firsthand 952 owner discussion about analog pitch-hold drift: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
