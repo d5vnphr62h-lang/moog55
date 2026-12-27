@@ -79,7 +79,7 @@ async def main() -> None:
         page_errors: list[str] = []
         page.on("pageerror", lambda error: page_errors.append(str(error)))
         # Observe browser-to-worklet encoder messages without changing them or app state.
-        await page.add_init_script("""() => {
+        await page.add_init_script("""(() => {
           window.__m55EncoderMessages = [];
           const original = MessagePort.prototype.postMessage;
           MessagePort.prototype.postMessage = function(message, ...rest) {
@@ -88,7 +88,7 @@ async def main() -> None:
             }
             return original.call(this, message, ...rest);
           };
-        }""")
+        })()""")
 
         response = await page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
         assert response and response.status == 200, "emulator page did not load"
