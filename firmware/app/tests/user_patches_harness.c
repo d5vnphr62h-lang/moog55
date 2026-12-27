@@ -188,15 +188,13 @@ static void test_schema2_migration_and_resave(void)
     assert(upgraded.state_bytes==sizeof(m55_saved_patch_t));
 }
 
-/* Regression for the S960 20 Hz upper bound: a pre-existing schema-2
- * record with a 25 Hz clock must be rejected during load, not silently
- * accepted merely because its serialized size/schema are otherwise valid. */
-static void test_schema2_legacy_s960_clock_above_20_rejected(void)
+/* Build a structurally valid schema-2 record with a selected S960 clock.
+ * This keeps the boundary tests on the real production loader/migration path. */
+static void write_schema2_legacy_s960_record(float clock)
 {
-    reset_store();
-    m55_saved_patch_t source, loaded;
-    init_saved(&source, "S960-LEGACY-25HZ");
-    source.aux.s960.clock = 25.0f;
+    m55_saved_patch_t source;
+    init_saved(&source, "S960-LEGACY-CLOCK");
+    source.aux.s960.clock = clock;
     user_patch_record_v2_t old;
     memset(&old, 0, sizeof old);
     old.magic = USER_PATCH_MAGIC;
@@ -205,6 +203,26 @@ static void test_schema2_legacy_s960_clock_above_20_rejected(void)
     patch_to_v2(&old.state.dsp, &source.dsp);
     old.state.aux = source.aux;
     raw_write(0, &old, sizeof old);
+}
+
+/* The 20 Hz upper bound is inclusive. The next representable float above
+ * 20 Hz and a clearly out-of-range 25 Hz legacy value must both be rejected. */
+static void test_schema2_legacy_s960_clock_boundary(void)
+{
+    m55_saved_patch_t loaded;
+    reset_store();
+    write_schema2_legacy_s960_record(20.0f);
+    memset(&loaded, 0, sizeof loaded);
+    assert(m55_user_patch_load(0, &loaded) == 1);
+    assert(loaded.aux.s960.clock == 20.0f);
+
+    reset_store();
+    write_schema2_legacy_s960_record(nextafterf(20.0f, INFINITY));
+    memset(&loaded, 0xA5, sizeof loaded);
+    assert(m55_user_patch_load(0, &loaded) == 0);
+
+    reset_store();
+    write_schema2_legacy_s960_record(25.0f);
     memset(&loaded, 0xA5, sizeof loaded);
     assert(m55_user_patch_load(0, &loaded) == 0);
 }
@@ -305,7 +323,7 @@ int main(void)
     puts("PASS M55-SLOT-01");
     test_schema2_migration_and_resave();
     puts("PASS M55-MIG-02");
-    test_schema2_legacy_s960_clock_above_20_rejected();
+    test_schema2_legacy_s960_clock_boundary();
     puts("PASS M55-S960-LEGACY-25HZ-REJECT");
     test_schema1_migration_and_resave();
     puts("PASS M55-MIG-01");
