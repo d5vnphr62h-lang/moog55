@@ -27,6 +27,29 @@ async def press_and_release(page, selector: str) -> None:
     )
 
 
+async def turn_encoder(page, label: str, key: str = "ArrowUp") -> None:
+    control = page.locator(f"#controls [aria-label='{label}']")
+    assert await control.count() == 1, f"expected one encoder: {label}"
+    await control.focus()
+    await control.press(key)
+    await page.wait_for_timeout(120)
+
+
+async def framebuffer_signature(page) -> int:
+    return await page.evaluate(
+        """() => {
+          const fb = window.emuLast?.fb;
+          if (!fb || fb.length !== 57600) return -1;
+          let hash = 2166136261;
+          for (let i = 0; i < fb.length; i++) {
+            hash ^= Number(fb[i]) & 0xffff;
+            hash = Math.imul(hash, 16777619);
+          }
+          return hash >>> 0;
+        }"""
+    )
+
+
 async def main() -> None:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -62,6 +85,25 @@ async def main() -> None:
         await press_and_release(page, "#controls [aria-label='White key 1']")
         await press_and_release(page, "#controls [aria-label='OCT plus']")
 
+        # Drive real panel encoders/buttons through the browser emulator's
+        # documented accessible controls. No internal WASM state is injected.
+        preset_before = await framebuffer_signature(page)
+        await turn_encoder(page, "PRESETS")
+        preset_after = await framebuffer_signature(page)
+        assert preset_after != preset_before, "PRESETS encoder did not change the app LCD"
+
+        await press_and_release(page, "#controls [aria-label='EDIT']")
+        edit_before = await framebuffer_signature(page)
+        await turn_encoder(page, "KNOB 1")
+        edit_after = await framebuffer_signature(page)
+        assert edit_after != edit_before, "EDIT + KNOB1 did not change the app LCD"
+
+        await press_and_release(page, "#controls [aria-label='SEQ']")
+        seq_edit = await framebuffer_signature(page)
+        await press_and_release(page, "#controls [aria-label='PLAY']")
+        seq_play = await framebuffer_signature(page)
+        assert seq_play != seq_edit, "SEQ + PLAY did not change the app LCD"
+
         status = await page.locator("#status").inner_text()
         alert = await page.locator("#alert").inner_text()
         assert not alert, f"emulator reported an alert: {alert}"
@@ -72,6 +114,9 @@ async def main() -> None:
             "lcd": screen,
             "physical_key_input": "pressed and released",
             "panel_button_input": "pressed and released",
+            "preset_encoder_lcd_changed": preset_after != preset_before,
+            "edit_knob_lcd_changed": edit_after != edit_before,
+            "sequencer_play_lcd_changed": seq_play != seq_edit,
             "page_errors": page_errors,
         }, indent=2))
         await browser.close()
