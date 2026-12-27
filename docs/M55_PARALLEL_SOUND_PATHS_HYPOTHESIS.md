@@ -200,3 +200,70 @@ The audio path must remain independent of note allocation: changing a note chann
 
 The next review should deliver a written 952 key-priority/state-transition table, a two-channel state diagram, a trigger-routing matrix for the 993-inspired paths, and a bounded memory/CPU estimate. It should not deliver a firmware patch or activate the eight-voice engine.
 
+
+
+## 952 priority investigation — evidence correction (2026-12-27)
+
+This section supersedes any assumption elsewhere in this note that the original 952 has already been shown to implement lowest-note/highest-note priority.
+
+### What the primary service procedure actually establishes
+
+The System 35/55 Technical Service Manual, Model 952 test procedure (Figure 29 schematic reference), establishes:
+
+- The 952 exposes separate PITCH 1 and PITCH 2 outputs and separate TRIG. 1 and TRIG. 2 outputs.
+- PITCH 1 has its own RANGE 1, SCALE 1 and SCALE 1 COMP adjustments; PITCH 2 has its own RANGE 2, SCALE 2 and SCALE 2 COMP adjustments.
+- Each pitch output is calibrated at middle C, then checked using the keyboard's HI C and LO C test keys.
+- TRIG. 1 is inactive at rest and becomes active when any key is depressed.
+- TRIG. 2 is inactive at rest; one key does not activate it; pressing two keys activates it.
+- Both pitch channels have separate glide switches and portamento controls.
+
+**Interpretation caution:** “HI C” and “LO C” in the service procedure are calibration keys at the high and low ends of the keyboard. They are not evidence that the two pitch outputs select the highest and lowest simultaneously held notes. The procedure checks the range/scale of each output using those keys; it does not document multi-key pitch assignment or release priority.
+
+### What remains unproven
+
+The service procedure does not specify:
+
+- whether PITCH 1 tracks the first, lowest, highest, or otherwise selected held key;
+- whether PITCH 2 tracks the second key by order, pitch rank, a keyboard contact group, or another analog priority rule;
+- what happens when a third, fourth or fifth key is pressed;
+- which channel changes when a middle or extreme key is released;
+- whether a released channel is refilled from a still-held key, and in what order;
+- whether TRIG. 1/2 are edge-triggered, level-held, or retriggered on particular multi-key transitions beyond their stated activation thresholds.
+
+The schematic's parts and connector labels alone are insufficient to claim these behaviours without tracing the keyboard contact wiring and analog selection stages.
+
+### Later 953 is corroboration, not proof of 952 behaviour
+
+Moog's official 953 Quick Start Guide explicitly documents lowest-note CV on one controller output and highest-note CV on the other; with one note held, both outputs carry the same pitch. It also documents TRIG. 1 active for one or more notes and TRIG. 2 active for two or more notes.
+
+This is strong evidence for the later 953's low/high-note architecture. It must not be retroactively treated as proof that the original 952 uses the same note-selection algorithm.
+
+### Secondary historical lead
+
+A Moog Forum discussion from 2015 contains an owner/community recollection that the 952's second triggered path is activated by holding a second note. It raises a possible high/low or first/second note behaviour, but the participants themselves identify uncertainty about legato and note reassignment. Treat this as a research lead only, not a primary specification.
+
+### Corrected investigation matrix
+
+For five simultaneously held notes, do not populate PITCH 1/PITCH 2 with assumed lowest/highest values yet. Record the following observations as unknown until supported by schematic tracing or hardware measurement:
+
+| Held-key count | PITCH 1 assignment | PITCH 2 assignment | TRIG. 1 | TRIG. 2 |
+|---:|---|---|---|---|
+| 0 | Unknown/rest state | Unknown/rest state | Inactive (documented) | Inactive (documented) |
+| 1 | Selected key; exact rule to trace | May track same or another defined state; trace | Active (documented) | Inactive (documented) |
+| 2 | Selection rule unknown | Selection rule unknown | Active (documented) | Active (documented) |
+| 3 | Selection/reassignment unknown | Selection/reassignment unknown | Active by threshold | Active by threshold |
+| 4 | Selection/reassignment unknown | Selection/reassignment unknown | Active by threshold | Active by threshold |
+| 5 | Selection/reassignment unknown | Selection/reassignment unknown | Active by threshold | Active by threshold |
+
+For each count, test both ascending and descending note-entry order, then release: lowest, highest, middle, first-pressed, second-pressed and last-pressed keys. Include legato transitions and repeated same-key events. Distinguish pitch changes from trigger transitions.
+
+### Design consequence
+
+The digital duophonic note allocator must remain policy-neutral until the original 952 rule is reconstructed. Implement the two independent note-channel state containers and trigger-count contract only after the priority rule is specified. Keep low/high-note mode as a candidate model supported by the later 953, not as an established 952 compatibility requirement.
+
+### Additional sources
+
+- Moog Music, System 35/55 Technical Service Manual, Model 952 test procedure and Figure 29: https://synthfool.com/docs/Moog/modular/Moog_Modular_System_Service_Manual.pdf
+- Moog Music, Model 952 schematic, drawing 993041832: https://anaphonic.com/wp-content/uploads/moog_15_sch.pdf
+- Moog Music, Model 953 Duophonic Keyboard Quick Start Guide (later controller; not proof of 952 algorithm): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
+- Moog Forum, “Moog Modular Keyboard inquiry” (secondary discussion / unverified recollection): https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
