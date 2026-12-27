@@ -96,6 +96,7 @@ static uint8_t home_press_active, home_long_fired;
 static uint32_t home_press_ms;
 static uint8_t ble_menu_open, ble_menu_selected;
 static uint8_t ble_menu_connect_pending, ble_menu_was_connected;
+static uint32_t ble_menu_scan_retry_ms, ble_menu_scan_deadline_ms;
 static char ble_menu_status[24] = "BLE OFF";
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
@@ -1622,6 +1623,8 @@ static void ble_menu_toggle(void)
         ble_menu_selected = 0;
         ble_menu_connect_pending = 0u;
         ble_menu_was_connected = 0u;
+        ble_menu_scan_retry_ms = plat_ms() + 500u;
+        ble_menu_scan_deadline_ms = plat_ms() + 5000u;
         plat_ble_scan(1);
         text_copy(ble_menu_status, sizeof ble_menu_status, "SCANNING");
         text_copy(status_line, sizeof status_line, "BLE DEVICE LIST");
@@ -1677,6 +1680,20 @@ static void ble_menu_connect_selected(void)
 static void ble_menu_update_status(int state)
 {
     const char *next = 0;
+    const uint32_t now = plat_ms();
+    /* HOME can open this page before the radio has finished starting. The
+     * platform scan API is intentionally a no-op until BLE_READY; retry at
+     * a bounded cadence while the page still says SCANNING. */
+    if (state == BLE_DEV_OFF && ble_menu_open && strcmp(ble_menu_status, "SCANNING") == 0 &&
+        (int32_t)(now - ble_menu_scan_retry_ms) >= 0) {
+        if ((int32_t)(ble_menu_scan_deadline_ms - now) > 0) {
+            plat_ble_scan(1);
+            ble_menu_scan_retry_ms = now + 500u;
+            state = plat_ble_device();
+        } else {
+            next = "BLE OFF";
+        }
+    }
     if (state == BLE_DEV_READY) {
         ble_menu_connect_pending = 0u;
         ble_menu_was_connected = 1u;
