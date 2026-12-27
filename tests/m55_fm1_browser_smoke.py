@@ -78,6 +78,17 @@ async def main() -> None:
         page = await browser.new_page(viewport={"width": 1280, "height": 900})
         page_errors: list[str] = []
         page.on("pageerror", lambda error: page_errors.append(str(error)))
+        # Observe browser-to-worklet encoder messages without changing them or app state.
+        await page.add_init_script("""() => {
+          window.__m55EncoderMessages = [];
+          const original = MessagePort.prototype.postMessage;
+          MessagePort.prototype.postMessage = function(message, ...rest) {
+            if (message && message.type === \"enc\") {
+              window.__m55EncoderMessages.push({role: Number(message.role), n: Number(message.n)});
+            }
+            return original.call(this, message, ...rest);
+          };
+        }""")
 
         response = await page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
         assert response and response.status == 200, "emulator page did not load"
@@ -110,13 +121,17 @@ async def main() -> None:
         # Drive real panel encoders/buttons through the browser emulator's
         # documented accessible controls. No internal WASM state is injected.
         preset_before = await framebuffer_signature(page)
+        preset_messages_before = await page.evaluate("window.__m55EncoderMessages.length")
         await turn_encoder(page, "PRESETS")
         preset_lcd_changed = await framebuffer_changed(page, preset_before, "PRESETS encoder")
+        preset_messages = await page.evaluate("(start) => window.__m55EncoderMessages.slice(start)", preset_messages_before)
 
         await press_and_release(page, "#controls [aria-label='EDIT']")
         edit_before = await framebuffer_signature(page)
+        edit_messages_before = await page.evaluate("window.__m55EncoderMessages.length")
         await turn_encoder(page, "KNOB 1")
         edit_lcd_changed = await framebuffer_changed(page, edit_before, "EDIT + KNOB1")
+        edit_messages = await page.evaluate("(start) => window.__m55EncoderMessages.slice(start)", edit_messages_before)
 
         await press_and_release(page, "#controls [aria-label='SEQ']")
         seq_edit = await framebuffer_signature(page)
@@ -133,7 +148,9 @@ async def main() -> None:
             "lcd": screen,
             "physical_key_input": "pressed and released",
             "panel_button_input": "pressed and released",
+            "preset_encoder_messages": preset_messages,
             "preset_encoder_lcd_changed": preset_lcd_changed,
+            "edit_knob_messages": edit_messages,
             "edit_knob_lcd_changed": edit_lcd_changed,
             "sequencer_play_lcd_changed": seq_lcd_changed,
             "page_errors": page_errors,
