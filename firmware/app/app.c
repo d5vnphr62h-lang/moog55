@@ -2216,14 +2216,6 @@ int app_expect(const char *what, int *got)
         home_button_update(1u << B_HOME, 0u, 2000u);
         home_button_update(1u << B_HOME, 1u << B_HOME, 2800u);
         home_button_update(0u, 1u << B_HOME, 2810u);
-        /* Complete one input and audio epoch after the synthetic gesture.
-         * The host script otherwise can leave a pending panic barrier unlike
-         * the continuously running device audio thread. */
-        app_input_only();
-        {
-            int32_t audio_scratch[APP_BLOCK * 2u];
-            app_render(audio_scratch, APP_BLOCK, 4096u);
-        }
         *got = ble_menu_open;
     } else if (!strcmp(what, "home_long_exit")) {
         home_button_update(1u << B_HOME, 0u, 4000u);
@@ -2236,15 +2228,7 @@ int app_expect(const char *what, int *got)
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
-    } else if (!strcmp(what, "debug_touch_keys"))
-        *got = (int)touch_keys();
-    else if (!strcmp(what, "debug_keys_prev"))
-        *got = (int)keys_prev;
-    else if (!strcmp(what, "debug_panic_audio"))
-        *got = (int)panic_audio_pending;
-    else if (!strcmp(what, "debug_arp_enabled"))
-        *got = (int)arp_enabled;
-    else if (!strcmp(what, "note"))
+    } else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
         *got = preset_index;
