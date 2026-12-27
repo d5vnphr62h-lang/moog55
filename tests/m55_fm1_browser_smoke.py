@@ -64,7 +64,6 @@ async def wait_for_framebuffer_change(page, before: int, label: str) -> int:
         }""",
         arg=before,
         timeout=1500,
-        message=f"{label} did not produce a changed LCD framebuffer within 1500 ms",
     )
     return await framebuffer_signature(page)
 
