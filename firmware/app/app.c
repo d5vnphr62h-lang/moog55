@@ -2105,7 +2105,7 @@ static void draw_ble_menu(void)
     } else {
         cv_text(8, 218, &FONT_XS, "PRESET: SELECT  HOME: EXIT", C_GRAY);
     }
-    cv_blit(0);
+    cv_blit(0, 0);
 }
 
 static void draw(void)
