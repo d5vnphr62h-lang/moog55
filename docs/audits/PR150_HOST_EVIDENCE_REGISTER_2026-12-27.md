@@ -58,7 +58,7 @@ Its persistence run [#44](https://github.com/d5vnphr62h-lang/moog55/actions/runs
 ## 3. Still blocked or unproven
 
 ### Not implemented / no current acceptance mechanism
-- General same-source echo-token or duplicate-event suppression.
+- General event-level same-source echo-token/cache suppression beyond the existing per-pitch ownership bitmap (which only makes repeated ownership from the same source ID idempotent).
 - Cross-transport deduplication of one event arriving via USB and BLE.
 - FullState generation/revision IDs and stale-state rejection.
 - RESYNC protocol and reconnect reconciliation.
