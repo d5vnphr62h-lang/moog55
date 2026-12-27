@@ -47,3 +47,34 @@ These are payload calculations, not measured M55 RAM use. Planar versus interlea
 6. Measure target RAM and audio timing before/after any future implementation.
 
 Do not copy Plaits' 16 KiB size. No M55 arena size or RAM saving is currently established. This note does not authorize implementation, merge or flashing.
+## Exact M55 candidate source inventory
+
+Inspection baseline: PR #150 branch `claude/m55-fw-candidate-2026-12-27`, HEAD `c8ba607818dc3a684097283626dd0fc5761bc087`. Source-inspected only; no physical target RAM measurement is claimed.
+
+### Proven persistent allocations and fixed sizes
+
+- `firmware/app/app.h`: `APP_BLOCK` is 256 frames.
+- `firmware/app/app.c`: one static `m55_engine_t engine` and two static planar `float[APP_BLOCK]` render buffers are allocated in `PLAT_POOL`. The two stereo render buffers therefore account for exactly `2 × 256 × 4 = 2,048` bytes.
+- `engine-c/m55_dsp.h`: `m55_engine_t` embeds all eight `m55_voice_t` states, the 128-entry event ring, eight patch-queue entries, four FX-queue entries, and persistent delay/reverb state. These are not transient scratch allocations and cannot be overlaid by a shared arena while the engine is live.
+- `engine-c/m55_dsp.h`: the fixed mono delay array is `int16_t[57,601]`, exactly **115,202 bytes**.
+- `engine-c/m55_dsp.h`: the six reverb arrays contain 1,493 + 1,601 + 1,747 + 1,867 + 225 + 556 = **7,489 float samples**, exactly **29,956 bytes**.
+- The delay plus the six reverb arrays therefore occupy **145,158 bytes** of explicitly sized persistent DSP state, before voice state, patch/FX queues, counters, alignment and other engine fields.
+- `firmware/app/app.c` renders each block through both left and right buffers and then copies/scales both channels into the platform's interleaved output. Both planar buffers are simultaneously live for the render block.
+
+### Derived consequences
+
+- The 145,158-byte delay/reverb subtotal is persistent effect state, not reusable workspace. Any arena proposal that overlaps it would corrupt state across audio blocks.
+- The 2,048-byte planar L/R scratch is live during the same render call and cannot be reused as a single-channel temporary during that call without changing the DSP/output contract.
+- The engine also contains per-voice and queued patch/event state. The exact complete `sizeof(m55_engine_t)` and full target RAM footprint are not established by the source excerpts above; compiler ABI, nested module-state sizes, alignment and platform pool placement must be included before publishing a total.
+- A global shared arena cannot replace the eight simultaneous voice states. Mutually exclusive one-time initialization or offline conversion scratch remains a candidate only if its actual source lifetime is demonstrated.
+
+### Not proven / outstanding
+
+- No target `sizeof(m55_engine_t)` measurement or linker-map subtotal has been captured for this exact candidate in this note.
+- No measured free SRAM, stack high-water, DMA buffer allocation total or runtime peak is established.
+- No evidence yet demonstrates a current M55 scratch allocation with a non-overlapping lifetime suitable for arena reuse.
+- These source facts do not establish that enabling eight-voice polyphony plus stereo effects meets the PI32v2 audio deadline.
+
+### Next exact accounting step
+
+Obtain the exact target compiler's `sizeof`/map output for `m55_engine_t`, `m55_voice_t`, `m55_patch_t` and nested module states; reconcile it with `.bss`, `.data`, stack, platform/DMA pools and the static 145,158-byte effect-state subtotal. Keep the two stereo block buffers and all persistent per-voice/effect state outside any proposed scratch arena.
