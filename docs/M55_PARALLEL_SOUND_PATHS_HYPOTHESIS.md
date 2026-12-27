@@ -80,7 +80,7 @@ This is a research model, not a decision to implement five paths. The original m
 ## Constraints and open questions
 
 - Confirm the exact original 951 trigger/CV behaviour from primary schematics and service documentation, including note priority and key release behaviour.
-- Inspect the System 55 Console Panel 4A / trigger-routing schematic and trace how one trigger is routed to multiple 911 modules and how the EG outputs reach the 902 VCAs.
+- Inspect the System 55 **993 Trigger and Envelope Voltages** panel and the cabinet wiring; trace both controller S-trigger inputs through the 911A delay to the three switchable 911 branches and their corresponding 902 VCAs. Do not substitute the Console Panel 4A schematic from a different system configuration.
 - Establish whether the standard five 911 / five 902 complement could be patched into five simultaneous amplitude paths in the standard cabinet, and identify practical limitations from mixers, filters and oscillator-driver distribution.
 - Distinguish simultaneous parallel paths from the 960 sequencer's multiple simultaneous control-voltage contours; those are not equivalent to independent keyboard notes.
 - For the digital M55, measure the incremental CPU and persistent state cost of each path. Do not assume the existing eight-voice polyphonic engine's resource profile transfers directly.
@@ -96,13 +96,16 @@ The immediate work is documentation, source inspection and resource modelling on
 
 - Moog Music, *The Synthesizer 55* (1974 brochure), especially the System 55 description and Control Signals / Console Panel 4A explanation: https://moogfoundation.org/wp-content/uploads/1974-Synthesizer-55.pdf
 - Moog Music catalogue, *950 and 951 Keyboard Controller* (describes the 951 switch trigger and 61 discrete voltage levels): https://www.vintagesynth.com/sites/default/files/2017-05/moog_cat_73.pdf
-- ModularSynthesis, *951 Keyboard*: https://www.modularsynthesis.com/moog/951_keyboard/951.htm
+- ModularSynthesis, *951 Keyboard* (describes it as a single-note CV keyboard): https://www.modularsynthesis.com/moog/951_keyboard/951.htm
+- ModularSynthesis, *993 Trigger and Envelope Voltages* (restoration description of the two controller S-trigger inputs, 911A delay and three switchable 911/902 paths): https://www.modularsynthesis.com/moog/993/993.htm
+- Moog 953 Duophonic Keyboard Quick Start (later System 35/55-compatible two-CV/two-trigger option; distinguish from original 951): https://www.bax-shop.nl/downloads/products/9000-0058-2865/moog_953_quickstart.pdf
 - Sound On Sound, *Dr Robert & His Modular Moogs* (System 55 module complement): https://www.soundonsound.com/people/dr-robert-his-modular-moogs
 - Moog Music, *953 Duophonic Keyboard Quick Start* (reference only; later duophonic controller, not evidence for 951 behaviour): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
 
 ## Evidence classification
 
 - **Documented:** the 951's single selected CV plus switch-trigger description; Console Panel 4A trigger fan-out; five 911s and five 902s in the standard System 55 complement.
+- **Secondary restoration evidence:** the 993's two S-trigger inputs can be routed through its 911A delay and three independently switchable 911/902 paths.
 - **Strong architectural inference:** multiple same-note paths with independent envelopes/VCAs can be patched in parallel.
 - **Not established:** a fixed number of complete parallel paths in every System 55 patch; five fully independent paths each with a dedicated filter; independent multi-note keyboard polyphony from the 951.
 - **Decision status:** hypothesis retained for further investigation; no implementation approved.
