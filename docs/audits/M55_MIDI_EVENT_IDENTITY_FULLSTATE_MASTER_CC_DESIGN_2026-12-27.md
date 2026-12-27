@@ -12,7 +12,8 @@ The current candidate's source-level behavior has these properties:
 - MIDI source IDs are partitioned by transport and channel (USB, BLE-host, BLE-device, and TRS ranges).
 - Note ownership is tracked per source ID and pitch. Repeated Note On from the same source/pitch is idempotent; the engine receives Note On on the first owner and Note Off after the final owner releases.
 - Input is not forwarded as MIDI-thru. Input channel 15 is ignored; CC40–54 on channel 16 are accepted. CC123 is source/channel scoped.
-- USB cleanup is driven by a changed platform MIDI-output link generation; BLE-host/device falling edges are debounced.
+- USB cleanup is driven by a changed `plat_midi_out_link()` generation and releases the USB source range at that reconnect boundary; the source comments explicitly say this is not an immediate physical-detach signal. BLE-host and BLE-device source ranges are released after a 100 ms observed falling-edge debounce. These are source-level policies, not measured disconnect guarantees.
+- BLE source classification in `midi_source_base(PORT_BLE)` consults `plat_midi_in_from() & TO_BLE_DEV` to choose the BLE-device or BLE-host source range. The candidate source alone does not establish whether that platform flag is packet-local under simultaneous BLE endpoint activity; that contract must be verified before treating host/device source attribution as proven.
 - `update_panel_master()` emits CC7 then CC39 with status `0xBE` (MIDI channel 15) to USB and BLE. The ingress path explicitly drops channel 15 (zero-based nibble 14) before CC decoding, so this panel-originated pair is not accepted as inbound control.
 - The dedicated inbound parameter channel is MIDI channel 16 (status nibble `0xF`). On that channel, CC40–54 are mapped; CC7 and CC39 reach the control decoder but are ignored by its default case. No inbound MASTER pair assembly exists.
 
