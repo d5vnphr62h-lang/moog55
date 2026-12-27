@@ -2236,7 +2236,15 @@ int app_expect(const char *what, int *got)
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
-    } else if (!strcmp(what, "note"))
+    } else if (!strcmp(what, "debug_touch_keys"))
+        *got = (int)touch_keys();
+    else if (!strcmp(what, "debug_keys_prev"))
+        *got = (int)keys_prev;
+    else if (!strcmp(what, "debug_panic_audio"))
+        *got = (int)panic_audio_pending;
+    else if (!strcmp(what, "debug_arp_enabled"))
+        *got = (int)arp_enabled;
+    else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
         *got = preset_index;
