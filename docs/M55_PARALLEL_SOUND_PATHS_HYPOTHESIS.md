@@ -267,3 +267,49 @@ The digital duophonic note allocator must remain policy-neutral until the origin
 - Moog Music, Model 952 schematic, drawing 993041832: https://anaphonic.com/wp-content/uploads/moog_15_sch.pdf
 - Moog Music, Model 953 Duophonic Keyboard Quick Start Guide (later controller; not proof of 952 algorithm): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
 - Moog Forum, “Moog Modular Keyboard inquiry” (secondary discussion / unverified recollection): https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
+
+
+## 952 keyboard-bus topology — further finding (2026-12-27)
+
+A further source comparison changes the priority investigation materially.
+
+### One-bus architecture
+
+The 952 schematic identifies one keyboard resistor string (typically 48 resistors) and one keyboard bus, with separate downstream PITCH 1 and PITCH 2 outputs and TRIG. 1 / TRIG. 2 outputs. The connector table identifies the output pins but does not, by itself, explain the note-selection algorithm.
+
+A technical overview of historical Moog keyboard bus designs states that the 952 uses a **single-bus** arrangement in which a high-frequency signal is superimposed on the control-voltage bus so additional circuitry can detect key activity. This is a secondary engineering explanation, not a substitute for tracing the original schematic.
+
+This differs from a simplistic model in which each key independently drives one of two continuously available low/high pitch buses. It raises a plausible alternative: the keyboard bus carries the currently contacted key's CV plus key-detection information, while the 952's analog circuitry may capture/retain pitch values in two output channels. That sample/hold interpretation is a hypothesis only until the capacitors, FET switching network and trigger logic are traced from the original drawing.
+
+### Consequence for the low/high hypothesis
+
+The later 953's documented low-note/high-note outputs must remain a separate controller design. Do not infer that the 952 has the same continuous low/high selection simply because both have two pitch outputs and two trigger outputs.
+
+The service procedure's HI C and LO C references are calibration points at the keyboard extremes; they do not prove simultaneous lowest/highest held-note selection.
+
+### Revised circuit-tracing tasks
+
+Trace the original 952 schematic in functional blocks:
+
+1. **Keyboard bus input:** identify the resistor-string connection, KB BUSS and KB GUARD, and how the key-contact/high-frequency detection signal is injected or extracted.
+2. **Key activity detector:** trace the input buffer/comparator/rectifier or transistor network that detects a key press independently of pitch voltage.
+3. **Two pitch memories:** identify whether PITCH 1 and PITCH 2 are driven by separate sample/hold capacitors or another storage/selection topology; determine what event captures each channel.
+4. **FET switching:** trace the dual JFET Q3 (2N3954) and associated switching logic. Determine whether it gates capture, selects a channel, or performs another function; component identification alone is not enough.
+5. **Release handling:** identify whether key release is detectable, whether a stored pitch is cleared or retained, and whether the remaining held key is recaptured into either channel.
+6. **Trigger logic:** trace TRIG. 1 and TRIG. 2 independently and relate their state to the key-detection and pitch-memory circuits.
+7. **Glide:** establish whether portamento is applied before or after pitch capture and whether each output slews independently after reassignment.
+
+### Provisional architecture implications
+
+Until the schematic is fully traced, the digital model should support two independent pitch registers and two independent trigger states, but should not select a fixed priority algorithm. Keep the allocator policy replaceable. Candidate policies to evaluate against the circuit are:
+- first-held / second-held with retained pitch values;
+- low-note / high-note selection;
+- first note held plus second-note event capture;
+- another analog priority/capture rule revealed by the schematic.
+
+Do not implement any of these until the original 952 circuit provides enough evidence.
+
+### Additional source
+
+- Synthfool technical reference, “Moog Model 952 Keyboard Schematic” and “Moog 952” schematic files: https://synthfool.com/docs/Moog/modular/
+- T. Gillette / ARP keyboard-bus technical overview, contrasting Moog 952's single-bus arrangement with earlier Moog multi-bus keyboards: https://till.com/articles/arp/patents.html
