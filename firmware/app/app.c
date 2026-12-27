@@ -1694,6 +1694,12 @@ void app_input_only(void)
             text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
         else if (plat_ble_device() == BLE_DEV_SEARCHING)
             text_copy(ble_menu_status, sizeof ble_menu_status, "PAIRING");
+        /* The menu must not stall sequencer/arp clocks or pending patch handoff. */
+        flush_patch_update();
+        flush_fx_update();
+        seq_tick();
+        arp_tick();
+        reset_note_ownership_after_panic();
         buttons_prev = buttons;
         plat_leds(buttons, keys);
         return;
