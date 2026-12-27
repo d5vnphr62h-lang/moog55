@@ -13,7 +13,8 @@ The current candidate's source-level behavior has these properties:
 - Note ownership is tracked per source ID and pitch. Repeated Note On from the same source/pitch is idempotent; the engine receives Note On on the first owner and Note Off after the final owner releases.
 - Input is not forwarded as MIDI-thru. Input channel 15 is ignored; CC40–54 on channel 16 are accepted. CC123 is source/channel scoped.
 - USB cleanup is driven by a changed platform MIDI-output link generation; BLE-host/device falling edges are debounced.
-- MASTER output emits a CC7/CC39 pair, while the current inbound decoder accepts CC40–54 only.
+- `update_panel_master()` emits CC7 then CC39 with status `0xBE` (MIDI channel 15) to USB and BLE. The ingress path explicitly drops channel 15 (zero-based nibble 14) before CC decoding, so this panel-originated pair is not accepted as inbound control.
+- The dedicated inbound parameter channel is MIDI channel 16 (status nibble `0xF`). On that channel, CC40–54 are mapped; CC7 and CC39 reach the control decoder but are ignored by its default case. No inbound MASTER pair assembly exists.
 
 These protections do **not** establish event-level echo suppression, cross-transport deduplication, state snapshot/reconciliation, or inbound MASTER pair assembly. Source ownership idempotency is not event identity.
 
