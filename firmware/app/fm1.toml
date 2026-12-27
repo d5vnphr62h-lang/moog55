@@ -7,6 +7,7 @@ o2_include = ["target_math.h"]
 include = ["include", "dsp"]
 ble = true
 ble_stack = "own"
+ble_central = true
 cpu2 = false
 usb_audio_in = true
 usb_audio_out = true
