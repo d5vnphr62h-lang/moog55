@@ -112,3 +112,23 @@ Consequently:
 2. Keep the candidate's existing source identity fixed while completing the physical stock-V16 baseline.
 3. Run the M55 physical bench only against a separately approved, positively identified build, after rollback/recovery readiness is established.
 4. Design and implement the missing echo/dedup/RESYNC/MASTER-pair mechanisms as separate protocol work with their own tests. Do not mark their current acceptance fields as PASS.
+
+## 6. Source-level MIDI path audit
+
+The candidate source was inspected directly at `firmware/app/app.c` (blob `59c1f641b71b822273624c90b92add067101f951`, candidate SHA `3735289`). The relevant path is `midi_source_base()`, `owner_change()`, `midi_input()` and `midi_monitor_links()`.
+
+### What is implemented
+- Input source identity is a **transport base plus MIDI channel**: USB uses IDs 0–15; BLE-host and BLE-device use IDs 16–31 and 32–47 respectively; TRS uses its own source range.
+- `owner_change()` uses a per-note ownership bitmap. Repeated Note On from the same source ID and pitch is idempotent. The engine receives a Note On only when the pitch transitions from zero owners to one; it receives Note Off when the final owner releases it.
+- Incoming MIDI notes are consumed by the M55 note/arp ownership path. `midi_input()` does not forward those incoming note events as MIDI-thru.
+- Input channel 15 (zero-based channel 14) is ignored. Input channel 16 is CC-only and the implemented absolute parameter map is CC40–54. CC123 is scoped to the current source ID and channel.
+- USB cleanup reacts to a changed `plat_midi_out_link()` generation, which identifies a new connection, not the instant of physical detach. BLE-host and BLE-device falling edges use the configured debounce interval.
+
+### What is not implemented by those mechanisms
+- The ownership bitmap is **not an event echo cache**. It deduplicates repeated ownership of the same pitch within the same transport/channel identity; it does not correlate an event that returns through another transport.
+- A same-pitch Note On arriving over USB and BLE is represented as two independent owners. The gate is not duplicated while either owner is active, but the two source owners are not deduplicated. A missing or differently routed Note Off can therefore leave ownership behind.
+- A local physical key and an incoming USB echo have different owner IDs. The engine avoids a second gate when the pitch is already active, but this is not proof that the echo is recognised or safely discarded. A returned Note On can add a USB owner that persists until a matching release or cleanup.
+- The current MIDI 1.0 packet ingress contains no event correlation ID linking a physical/local event to a host-returned copy. A time-window/hash filter would risk suppressing legitimate same-pitch events from independent sources. Safe cross-transport dedup therefore needs an explicit identity/routing contract; it must not be added as an unmeasured heuristic.
+- MASTER is emitted as an outbound CC7/CC39 pair, but the inbound channel-16 absolute parameter decoder currently handles only CC40–54. There is no input-side partial MASTER-pair assembly or expiry/invalidation in this path. This criterion remains blocked pending a defined input contract.
+
+**Audit conclusion:** channel separation, no MIDI-thru and source-owned note gates are real protections, but they are not interchangeable with event-level echo suppression or cross-transport deduplication. Keep the corresponding acceptance criteria blocked until the identity and release semantics are explicitly designed and tested.
