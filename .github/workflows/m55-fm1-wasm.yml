@@ -52,6 +52,11 @@ jobs:
         run: node tests/m55_fm1_wasm_smoke.mjs
       - name: Install headless Chromium for browser emulator test
         run: python -m playwright install --with-deps chromium
+      - name: Print pinned platform encoder contract for diagnosis
+        run: |
+          set -eu
+          grep -nE 'EN_SELECT|EN_ALGO|EN_PRESET|EN_K1|plat_enc|web_enc' firmware/.deps/fm1-base/include/plat.h || true
+          grep -R -nE 'web_enc|plat_enc' firmware/.deps/fm1-base/host firmware/.deps/fm1-base/web 2>/dev/null | head -100 || true
       - name: Run the FM-1 browser emulator UI and control smoke test
         run: |
           set -eu
