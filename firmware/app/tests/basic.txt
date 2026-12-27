@@ -811,3 +811,53 @@ wait 30
 expect preset 16
 expect user_loaded 1
 expect vcf_cutoff 4586
+
+
+# BLE Central test-only simulator path. This build enables FM1B_BLE_CENTRAL.
+# The host stand-in advertises one BLE-MIDI device after 500 ms and connects in 300 ms.
+wait 1100
+expect ble_scan_start 1
+wait 600
+expect ble_found 1
+expect ble_connect 1
+wait 350
+expect ble_device_ready 1
+
+# USB and a Central-connected BLE device may own the same pitch independently.
+midi USB 90 3C 64
+midi BLE-DEV 90 3C 64
+wait 30
+expect note 60
+midi USB 80 3C 00
+wait 30
+expect note 60
+midi BLE-DEV 80 3C 00
+wait 300
+expect note -1
+
+# Disconnect releases only BLE-device ownership; USB ownership must survive.
+midi USB 90 3C 64
+midi BLE-DEV 90 3C 64
+wait 30
+expect note 60
+expect ble_disconnect 1
+wait 120
+expect note 60
+midi USB 80 3C 00
+wait 300
+expect note -1
+
+# Reconnect after disconnect must not inherit stale BLE-device ownership.
+expect ble_scan_start 1
+wait 600
+expect ble_found 1
+expect ble_connect 1
+wait 350
+expect ble_device_ready 1
+expect note -1
+midi BLE-DEV 90 3C 64
+wait 30
+expect note 60
+expect ble_disconnect 1
+wait 120
+expect note -1
