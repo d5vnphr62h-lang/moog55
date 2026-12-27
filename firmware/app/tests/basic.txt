@@ -868,5 +868,11 @@ expect home_short 12
 expect home_long 1
 wait 600
 expect ble_found 1
+# Local keyboard notes must still acquire/release ownership on the BLE page.
+key 7 down 100
+expect note 60
+key 7 up
+wait 30
+expect note -1
 # The same long HOME gesture exits the page and stops the central session.
 expect home_long_exit 1
