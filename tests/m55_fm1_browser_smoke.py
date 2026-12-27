@@ -138,6 +138,9 @@ async def main() -> None:
             "sequencer_play_lcd_changed": seq_lcd_changed,
             "page_errors": page_errors,
         }, indent=2))
+        assert preset_lcd_changed, "PRESETS encoder did not change the app LCD"
+        assert edit_lcd_changed, "EDIT + KNOB1 did not change the app LCD"
+        assert seq_lcd_changed, "SEQ + PLAY did not change the app LCD"
         await browser.close()
 
 
