@@ -870,13 +870,13 @@ wait 600
 expect ble_found 1
 # Drive one neutral input frame after the synthetic HOME gesture, then test local ownership.
 key 0 up
-key 0 down 100
-expect debug_touch_keys 1
-expect debug_keys_prev 1
+key 7 down 100
+expect debug_touch_keys 128
+expect debug_keys_prev 128
 expect debug_panic_audio 0
 expect debug_arp_enabled 0
-expect note 53
-key 0 up
+expect note 60
+key 7 up
 wait 30
 expect note -1
 # Regression guard: local key ownership remains live throughout BLE device selection.
