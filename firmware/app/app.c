@@ -89,6 +89,13 @@ static uint8_t preset_index;
 static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
+/* HOME follows the stock V16 long-press gesture. V16 does not publish a
+ * numeric threshold; 800 ms is the M55 implementation choice, not a V16 claim. */
+#define HOME_LONG_PRESS_MS 800u
+static uint8_t home_press_active, home_long_fired;
+static uint32_t home_press_ms;
+static uint8_t ble_menu_open, ble_menu_selected;
+static char ble_menu_status[24] = "BLE OFF";
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
@@ -1598,6 +1605,64 @@ void app_ui_init(void)
     redraw = 1;
 }
 
+static void ble_menu_toggle(void)
+{
+    if (ble_menu_open) {
+        plat_ble_scan(0);
+        if (plat_ble_device() != BLE_DEV_OFF)
+            plat_ble_disconnect();
+        ble_menu_open = 0;
+        text_copy(ble_menu_status, sizeof ble_menu_status, "BLE OFF");
+        text_copy(status_line, sizeof status_line, "BLE OFF");
+    } else {
+        ble_menu_open = 1;
+        ble_menu_selected = 0;
+        plat_ble_scan(1);
+        text_copy(ble_menu_status, sizeof ble_menu_status, "SCANNING");
+        text_copy(status_line, sizeof status_line, "BLE DEVICE LIST");
+    }
+    redraw = 1;
+}
+
+/* Explicit time input makes press/release boundary tests deterministic. */
+static void home_button_update(uint32_t buttons, uint32_t previous, uint32_t now_ms)
+{
+    const uint32_t bit = 1u << B_HOME;
+    if ((buttons & bit) && !(previous & bit)) {
+        home_press_active = 1;
+        home_long_fired = 0;
+        home_press_ms = now_ms;
+    }
+    if ((buttons & bit) && home_press_active && !home_long_fired &&
+        (uint32_t)(now_ms - home_press_ms) >= HOME_LONG_PRESS_MS) {
+        home_long_fired = 1;
+        ble_menu_toggle();
+    }
+    if (!(buttons & bit) && (previous & bit)) {
+        if (home_press_active && !home_long_fired && !ble_menu_open)
+            select_preset((int)M55_INIT_PATCH_INDEX, 0);
+        home_press_active = 0;
+        home_long_fired = 0;
+    }
+}
+
+static void ble_menu_connect_selected(void)
+{
+    char name[24];
+    int rssi = 0;
+    if (!plat_ble_found((int)ble_menu_selected, name, &rssi)) {
+        text_copy(ble_menu_status, sizeof ble_menu_status, "NO DEVICE");
+        redraw = 1;
+        return;
+    }
+    plat_ble_scan(0);
+    if (plat_ble_connect((int)ble_menu_selected) == 0)
+        text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
+    else
+        text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECT FAILED");
+    redraw = 1;
+}
+
 void app_input_only(void)
 {
     uint32_t keys, buttons, k;
@@ -1611,6 +1676,28 @@ void app_input_only(void)
     buttons = plat_buttons();
     update_panel_buttons(buttons, buttons_prev);
     update_panel_master();
+    home_button_update(buttons, buttons_prev, plat_ms());
+
+    /* Dedicated BLE page: keep the musical keyboard live, isolate editor controls. */
+    if (ble_menu_open) {
+        turns = read_panel_encoder(EN_PRESET);
+        if (turns) {
+            int32_t next = (int32_t)ble_menu_selected + turns;
+            ble_menu_selected = (uint8_t)clamp(next, 0, 7);
+            redraw = 1;
+        }
+        if ((buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL)))
+            ble_menu_connect_selected();
+        if (plat_ble_device() == BLE_DEV_READY)
+            text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTED");
+        else if (plat_ble_device() == BLE_DEV_CONNECTING)
+            text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
+        else if (plat_ble_device() == BLE_DEV_SEARCHING)
+            text_copy(ble_menu_status, sizeof ble_menu_status, "PAIRING");
+        buttons_prev = buttons;
+        plat_leds(buttons, keys);
+        return;
+    }
 
     for (k = 0; k < NKEYS; ++k) {
         const uint32_t bit = 1u << k;
@@ -1723,8 +1810,6 @@ void app_input_only(void)
         change_octave(-1);
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
-    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME)))
-        select_preset((int)M55_INIT_PATCH_INDEX, 0);
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
@@ -1989,9 +2074,44 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static void draw_ble_menu(void)
+{
+    char name[24], line[24];
+    int rssi = 0;
+    uint8_t i;
+    const int state = plat_ble_device();
+    cv_begin(240, 240, C_BLACK);
+    cv_text(8, 8, &FONT_B, "BLUETOOTH MIDI", C_WHITE);
+    cv_text(8, 32, &FONT_XS, ble_menu_status, state == BLE_DEV_READY ? C_HI : C_GRAY);
+    for (i = 0; i < 8u; ++i) {
+        if (plat_ble_found((int)i, name, &rssi)) {
+            if (i == ble_menu_selected) {
+                cv_text(4, 54 + 20 * i, &FONT_XS, ">", C_HI);
+                cv_text(16, 54 + 20 * i, &FONT_XS, name, C_HI);
+            } else {
+                cv_text(16, 54 + 20 * i, &FONT_XS, name, C_WHITE);
+            }
+        } else if (i == 0u && state == BLE_DEV_SCANNING) {
+            cv_text(16, 54, &FONT_XS, "Searching...", C_GRAY);
+            break;
+        } else break;
+    }
+    if (state == BLE_DEV_OFF)
+        cv_text(8, 54, &FONT_XS, "Bluetooth is off", C_GRAY);
+    else if (plat_ble_passkey() >= 0) {
+        int_text(plat_ble_passkey(), line);
+        cv_text(8, 218, &FONT_XS, "PASSKEY", C_GRAY);
+        cv_text(64, 218, &FONT_XS, line, C_WHITE);
+    } else {
+        cv_text(8, 218, &FONT_XS, "PRESET: SELECT  HOME: EXIT", C_GRAY);
+    }
+    cv_blit(0);
+}
+
 static void draw(void)
 {
     char line[24];
+    if (ble_menu_open) { draw_ble_menu(); return; }
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
@@ -2052,6 +2172,21 @@ int app_expect(const char *what, int *got)
         *got = 1;
     } else if (!strcmp(what, "ble_device_ready"))
         *got = plat_ble_device() == BLE_DEV_READY;
+    else if (!strcmp(what, "home_short")) {
+        home_button_update(1u << B_HOME, 0u, 1000u);
+        home_button_update(0u, 1u << B_HOME, 1300u);
+        *got = preset_index;
+    } else if (!strcmp(what, "home_long")) {
+        home_button_update(1u << B_HOME, 0u, 2000u);
+        home_button_update(1u << B_HOME, 1u << B_HOME, 2800u);
+        home_button_update(0u, 1u << B_HOME, 2810u);
+        *got = ble_menu_open;
+    } else if (!strcmp(what, "home_long_exit")) {
+        home_button_update(1u << B_HOME, 0u, 4000u);
+        home_button_update(1u << B_HOME, 1u << B_HOME, 4800u);
+        home_button_update(0u, 1u << B_HOME, 4810u);
+        *got = !ble_menu_open;
+    }
     else if (!strcmp(what, "usb_epoch_injected_note")) {
         const uint32_t platform_epoch = plat_midi_out_link();
         midi_monitor_usb_epoch(platform_epoch + 1u);
