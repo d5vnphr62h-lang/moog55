@@ -116,3 +116,87 @@ The immediate work is documentation, source inspection and resource modelling on
 - **Strong architectural inference:** multiple same-note paths with independent envelopes/VCAs can be patched in parallel.
 - **Not established:** a fixed number of complete parallel paths in every System 55 patch; five fully independent paths each with a dedicated filter; independent multi-note keyboard polyphony from the 951.
 - **Decision status:** hypothesis retained for further investigation; no implementation approved.
+
+
+## Design direction A — duophonic control and parallel sound paths
+
+**Design status:** Architecture proposal v0.1; research/design only. No DSP or firmware implementation is authorized by this section.
+
+### Explicit hold: conventional eight-voice polyphony
+
+The existing eight-voice engine is placed on **HOLD** as a product direction:
+
+- Do not extend, enable, tune or optimize eight-note polyphony as part of this work.
+- Do not make eight voices the preset, UI, MIDI or firmware acceptance target.
+- Preserve the existing implementation and tests unchanged for now; do not delete, refactor or silently repurpose them.
+- Treat the eight-voice engine as dormant/legacy capability pending a separate owner decision.
+- Do not let its current voice allocator dictate the new two-channel architecture.
+
+This is a scope hold, not a claim that the existing code has been removed or that all eight-voice code is necessarily unreachable.
+
+### Architectural entities
+
+Keep three layers explicit and independently testable:
+
+1. **Note channels (2):** two independently tracked pitch/trigger lifecycles, corresponding conceptually to the 952's PITCH 1/PITCH 2 and TRIG. 1/TRIG. 2. Each channel owns its current key identity, pitch value, gate/trigger state, and note transition history. The exact 952 low/high priority and reassignment rules remain unresolved; do not hard-code them until schematic tracing is complete.
+2. **Sound paths (bounded, count not yet frozen):** parallel audio chains. A path owns its oscillator/source assignment, envelope state, VCA contour, optional modulation/filter routing, and mixer contribution. Multiple paths may follow one note channel, and a path's trigger source is routed explicitly.
+3. **Trigger-routing network:** routes either or both note-channel triggers through optional delay/coupling behaviour to selected envelope paths. Model the 993's routing as a graph/matrix, not as an assumption that one note equals one path or that three paths equal three notes.
+
+A sound path is not a note channel. A note channel is not an oscillator. A VCA/envelope branch is not automatically a polyphonic voice.
+
+### Operating modes to model
+
+- **951-compatible mono:** one active note channel; its pitch and trigger may drive one or more enabled sound paths. Parallel paths can have different envelopes and gains while articulating the same note.
+- **952-compatible duo:** two active note channels with independent pitch and trigger lifecycles. Each path declares which trigger source(s) can initiate it; its pitch source is independently assignable. A path may be assigned to channel 1, channel 2, or a deliberate shared/layered configuration where musically valid.
+- **Layered duo:** both note channels are active while one or more sound paths are layered per channel. This must not collapse their pitch state into a shared global pitch.
+- **Trigger-delay variants:** optional 911A-inspired delay/coupling is applied in the trigger-routing layer, not embedded in the note allocator or envelope implementation.
+
+The first two modes are the compatibility baseline. Layered duo and delay variants are subsequent acceptance stages, not assumed to be available merely because the data model can represent them.
+
+### Proposed signal/control flow
+
+`Key/MIDI input → key-state tracker → two-channel note-priority allocator → pitch/trigger channel state → trigger-routing graph → per-path envelope/VCA → path audio sources and processing → shared mixer/output`
+
+Pitch routing is explicit alongside the trigger flow:
+
+`Note channel 1/2 pitch → assigned oscillator group(s) and pitch destinations`
+
+The audio path must remain independent of note allocation: changing a note channel's key assignment must not overwrite another channel's pitch, envelope, or release lifecycle.
+
+### Initial design invariants
+
+- At most two independently allocated keyboard notes in the duophonic mode.
+- Each note channel has independent pitch, trigger/gate, held-key identity, and release/retrigger state.
+- A Note Off only affects the channel that owns that key; it must never release the other channel by scanning or clearing a shared global note state.
+- Reassignment after Note Off follows an explicitly specified priority policy; it must not be inferred from array order.
+- Every sound path has exactly one well-defined pitch source at a time. If pitch summing or cross-modulation is later supported, it is a separate modulation feature, not implicit allocator behaviour.
+- Trigger routing is many-to-many but bounded; invalid routes and cycles are rejected or explicitly defined.
+- Envelope state belongs to a sound path (or a deliberately shared envelope object), not to a note-channel slot by accident.
+- Path enable/disable and route changes must define what happens to currently sounding notes; no stuck gates, orphaned release tails, or abrupt unintended retriggers.
+- The audio render path performs no dynamic allocation. All note, path, routing and envelope storage is bounded and allocated during initialization.
+- Mono compatibility is a deliberate mode, not a side effect of setting a global polyphony boolean.
+- No eight-note allocator behaviour is part of the v0.1 acceptance contract.
+
+### Decisions deliberately left open
+
+- Exact 952 key-priority algorithm: which physical note drives PITCH 1 and PITCH 2, how channels are promoted/demoted when a key is released, and what happens with three or more held keys.
+- Whether a second note retriggers both channels, only the newly occupied channel, or follows a controller-specific legato rule.
+- Whether the 993's two trigger inputs map directly to the two 952 outputs in every cabinet configuration, and how the 911A coupling mode affects the three normalled envelope branches.
+- Initial number of digital sound paths. The 993 restoration description supports a three-branch normalled block; the System 55 has five 911/902 modules overall. Neither fact alone mandates a fixed digital path count.
+- Whether path-specific filters are available per branch or shared through a routing/mixer topology.
+- MIDI velocity, channel assignment and external controller behaviour beyond the documented CV/S-trigger model. These may be useful digital extensions but must be labelled as such.
+
+### Design and verification sequence
+
+1. **Historical controller contract:** finish tracing the 952 schematic and service procedure; specify key priority, pitch channel mapping, trigger transitions and multi-key edge cases.
+2. **951 baseline contract:** define one-note behaviour and demonstrate that one note can drive multiple independently shaped paths without creating additional note identities.
+3. **Two-channel note model:** specify and test two independent key identities, pitch values, trigger lifecycles, Note Off ownership, reassignment, legato and retrigger behaviour.
+4. **Path/trigger graph:** model the 993's two trigger sources, 911A delay/coupling and three documented normalled branches; keep the graph bounded and configurable.
+5. **Audio-path integration:** connect independent oscillator groups, per-path envelopes/VCAs and mixer contributions; verify no channel bleed or unintended shared state.
+6. **Resource and real-time audit:** measure CPU, RAM and worst-case render cost on the actual target before choosing final path limits. No allocations in the render thread.
+7. **Preset migration and UI mapping:** only after the control contract is stable, define how existing M55 presets map to mono/parallel paths and how duophonic assignments are exposed.
+
+### Acceptance boundary for the next design review
+
+The next review should deliver a written 952 key-priority/state-transition table, a two-channel state diagram, a trigger-routing matrix for the 993-inspired paths, and a bounded memory/CPU estimate. It should not deliver a firmware patch or activate the eight-voice engine.
+
