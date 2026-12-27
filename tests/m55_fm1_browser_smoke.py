@@ -18,12 +18,12 @@ async def press_and_release(page, selector: str) -> None:
     await page.mouse.down()
     await page.wait_for_function(
         "(s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'true'",
-        selector,
+        arg=selector,
     )
     await page.mouse.up()
     await page.wait_for_function(
         "(s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'false'",
-        selector,
+        arg=selector,
     )
 
 
