@@ -869,9 +869,9 @@ expect home_long 1
 wait 600
 expect ble_found 1
 # Local keyboard notes must still acquire/release ownership on the BLE page.
-key 7 down 100
-expect note 60
-key 7 up
+key 0 down 100
+expect note 53
+key 0 up
 wait 30
 expect note -1
 # Regression guard: local key ownership remains live throughout BLE device selection.
