@@ -143,7 +143,7 @@ Reviewed `firmware/app/app.c` at candidate SHA `373528928e3bdb6e2ca0eb0918e711fe
 
 - Per-note ownership is represented as a bitset indexed by note and source ID. `owner_change()` is idempotent for a duplicate Note On from the same source; the engine receives one Note On when the first owner appears and one Note Off when the final owner disappears.
 - Input source namespaces are separated by transport/direction: USB base 0; BLE base 16 or 32 depending on `plat_midi_in_from() & TO_BLE_DEV`; TRS uses `OWNER_TRS_BASE`. The MIDI channel is added to the transport base.
-- Channel 15 (zero-based channel 14) is ignored as reserved outgoing panel traffic. Channel 16 (zero-based channel 15) accepts only the documented CC control map. There is no MIDI-thru in the inspected input path.
+- Channel 15 (zero-based channel 14) is ignored as reserved outgoing panel traffic. Channel 16 (zero-based channel 15) accepts only the documented CC control map. There is no MIDI-thru in the inspected input path. However, musical key Note On/Off output is sent on MIDI channel 1 to both USB and BLE, and inbound channel-1 Note On/Off is accepted. Therefore absence of MIDI-thru does **not** by itself prevent an external DAW/host loopback from re-entering the app.
 - CC123 releases only the current transport/channel source, preserving notes owned by other source IDs.
 - USB ownership is cleared on a changed `plat_midi_out_link()` generation. The code comment explicitly says this is a reconnect boundary, not immediate physical detach.
 - BLE host and BLE device ownership use separate source ranges and debounced falling-edge cleanup.
@@ -151,12 +151,12 @@ Reviewed `firmware/app/app.c` at candidate SHA `373528928e3bdb6e2ca0eb0918e711fe
 
 ### Confirmed gaps / limits
 
-1. **No generic same-source echo identity:** filtering the reserved outgoing panel channel and omitting MIDI-thru is not equivalent to a packet token/cache. An echoed event on a non-reserved channel is not identified by origin metadata in this app layer.
+1. **No generic same-source echo identity:** filtering the reserved outgoing panel channel and omitting MIDI-thru is not equivalent to a packet token/cache. Local musical key events are explicitly transmitted on channel 1 to USB and BLE; an echoed channel-1 event is accepted by the input path and assigned the receiving transport's external source ID. The app layer does not identify it as a return of its own outbound event. Whether a particular host actually loops the packet back is a physical/integration test question, but the code contains no general suppression mechanism.
 2. **No cross-transport deduplication:** the same musical event arriving over USB and BLE is assigned distinct source IDs and therefore becomes two owners/events at the app layer. The source-owner logic intentionally preserves independent ownership; it does not prove that the two packets represent one duplicated upstream event.
 3. **USB detach timing:** because the app observes the USB generation counter on the output-link API, cleanup is guaranteed only when a new generation is observed, not at the instant of physical detach. Current simulator epoch injection is not physical detach evidence.
 4. **No generation-tagged FullState or RESYNC path found in the inspected ingress section:** the existing ownership and panic logic does not establish stale snapshot rejection or transport reconnect reconciliation.
 
-These are not necessarily defects in the existing source-scoped ownership design; they are missing protocol capabilities relative to the broader integrated acceptance contract. Adding a naïve time-window dedup cache would be unsafe: legitimate repeated notes, overlapping sources and rapid retriggers can be suppressed incorrectly. Any future design must define packet identity/origin, transport direction, bounded cache lifetime, channel/note semantics and reconnect generation before implementation.
+These are not necessarily defects in the existing source-scoped ownership design; they are missing protocol capabilities relative to the broader integrated acceptance contract. The channel-1 loopback path is a concrete risk to test: a returned Note On can create a second source owner, so release behavior depends on the corresponding returned Note Off being delivered and cleaned up. Adding a naïve time-window dedup cache would be unsafe: legitimate repeated notes, overlapping sources and rapid retriggers can be suppressed incorrectly. Any future design must define packet identity/origin, transport direction, bounded cache lifetime, channel/note semantics and reconnect generation before implementation.
 
 ### Next implementation prerequisites
 
