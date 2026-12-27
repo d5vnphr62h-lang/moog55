@@ -29,8 +29,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install host build dependencies
-        run: python -m pip install --disable-pip-version-check Pillow uv
+      - name: Install host font-generation dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Set up pinned Emscripten SDK
+        uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: 3.1.74
+      - name: Verify Emscripten
+        run: emcc --version
       - name: Build the same FM-1 app for the browser emulator
         run: sh firmware/build.sh --web
       - name: Verify the WASM app and emulator page exist
