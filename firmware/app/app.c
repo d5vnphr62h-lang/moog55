@@ -95,6 +95,7 @@ static char status_line[24] = "READY";
 static uint8_t home_press_active, home_long_fired;
 static uint32_t home_press_ms;
 static uint8_t ble_menu_open, ble_menu_selected;
+static uint8_t ble_menu_connect_pending, ble_menu_was_connected;
 static char ble_menu_status[24] = "BLE OFF";
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
@@ -1612,11 +1613,15 @@ static void ble_menu_toggle(void)
         if (plat_ble_device() != BLE_DEV_OFF)
             plat_ble_disconnect();
         ble_menu_open = 0;
+        ble_menu_connect_pending = 0u;
+        ble_menu_was_connected = 0u;
         text_copy(ble_menu_status, sizeof ble_menu_status, "BLE OFF");
         text_copy(status_line, sizeof status_line, "BLE OFF");
     } else {
         ble_menu_open = 1;
         ble_menu_selected = 0;
+        ble_menu_connect_pending = 0u;
+        ble_menu_was_connected = 0u;
         plat_ble_scan(1);
         text_copy(ble_menu_status, sizeof ble_menu_status, "SCANNING");
         text_copy(status_line, sizeof status_line, "BLE DEVICE LIST");
@@ -1656,11 +1661,41 @@ static void ble_menu_connect_selected(void)
         return;
     }
     plat_ble_scan(0);
-    if (plat_ble_connect((int)ble_menu_selected) == 0)
+    if (plat_ble_connect((int)ble_menu_selected) == 0) {
+        ble_menu_connect_pending = 1u;
+        ble_menu_was_connected = 0u;
         text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
-    else
+    } else {
+        ble_menu_connect_pending = 0u;
         text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECT FAILED");
+    }
     redraw = 1;
+}
+
+/* The platform state API has no failure enum. A failed asynchronous attempt
+ * therefore returns to OFF; retain the attempt context to report it correctly. */
+static void ble_menu_update_status(int state)
+{
+    if (state == BLE_DEV_READY) {
+        ble_menu_connect_pending = 0u;
+        ble_menu_was_connected = 1u;
+        text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTED");
+    } else if (state == BLE_DEV_CONNECTING) {
+        text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
+    } else if (state == BLE_DEV_SEARCHING) {
+        text_copy(ble_menu_status, sizeof ble_menu_status, "PAIRING");
+    } else if (state == BLE_DEV_SCANNING) {
+        text_copy(ble_menu_status, sizeof ble_menu_status, "SCANNING");
+    } else if (state == BLE_DEV_OFF) {
+        if (ble_menu_connect_pending) {
+            ble_menu_connect_pending = 0u;
+            text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECT FAILED");
+        } else if (ble_menu_was_connected) {
+            ble_menu_was_connected = 0u;
+            text_copy(ble_menu_status, sizeof ble_menu_status, "DISCONNECTED");
+        }
+    }
+    redraw = 1u;
 }
 
 void app_input_only(void)
@@ -1718,12 +1753,7 @@ void app_input_only(void)
         }
         if ((buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL)))
             ble_menu_connect_selected();
-        if (plat_ble_device() == BLE_DEV_READY)
-            text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTED");
-        else if (plat_ble_device() == BLE_DEV_CONNECTING)
-            text_copy(ble_menu_status, sizeof ble_menu_status, "CONNECTING");
-        else if (plat_ble_device() == BLE_DEV_SEARCHING)
-            text_copy(ble_menu_status, sizeof ble_menu_status, "PAIRING");
+        ble_menu_update_status(plat_ble_device());
         /* The menu must not stall sequencer/arp clocks or pending patch handoff. */
         flush_patch_update();
         flush_fx_update();
@@ -2208,7 +2238,19 @@ int app_expect(const char *what, int *got)
         *got = 1;
     } else if (!strcmp(what, "ble_device_ready"))
         *got = plat_ble_device() == BLE_DEV_READY;
-    else if (!strcmp(what, "home_short")) {
+    else if (!strcmp(what, "ble_status_failed")) {
+        ble_menu_connect_pending = 1u;
+        ble_menu_was_connected = 0u;
+        ble_menu_update_status(BLE_DEV_OFF);
+        *got = strcmp(ble_menu_status, "CONNECT FAILED") == 0;
+    } else if (!strcmp(what, "ble_status_connected")) {
+        ble_menu_connect_pending = 1u;
+        ble_menu_update_status(BLE_DEV_READY);
+        *got = strcmp(ble_menu_status, "CONNECTED") == 0;
+    } else if (!strcmp(what, "ble_status_disconnected")) {
+        ble_menu_update_status(BLE_DEV_OFF);
+        *got = strcmp(ble_menu_status, "DISCONNECTED") == 0;
+    } else if (!strcmp(what, "home_short")) {
         home_button_update(1u << B_HOME, 0u, 1000u);
         home_button_update(0u, 1u << B_HOME, 1300u);
         *got = preset_index;
