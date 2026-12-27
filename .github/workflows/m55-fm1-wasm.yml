@@ -8,11 +8,13 @@ on:
     paths:
       - "engine-c/**"
       - "firmware/**"
+      - "tests/m55_fm1_wasm_smoke.mjs"
       - ".github/workflows/m55-fm1-wasm.yml"
   pull_request:
     paths:
       - "engine-c/**"
       - "firmware/**"
+      - "tests/m55_fm1_wasm_smoke.mjs"
       - ".github/workflows/m55-fm1-wasm.yml"
 
 permissions:
@@ -44,6 +46,8 @@ jobs:
           set -eu
           test -s firmware/app/build/emu/app.wasm
           find firmware/app/build/emu -maxdepth 2 -type f -print
+      - name: Execute the WASM app and verify screen/audio
+        run: node tests/m55_fm1_wasm_smoke.mjs
       - name: Upload WASM emulator build
         uses: actions/upload-artifact@v4
         with:
