@@ -879,3 +879,9 @@ expect note -1
 # Regression guard: local key ownership remains live throughout BLE device selection.
 # The same long HOME gesture exits the page and stops the central session.
 expect home_long_exit 1
+
+
+# BLE Central UI status: asynchronous failure, successful connection and disconnect.
+expect ble_status_failed 1
+expect ble_status_connected 1
+expect ble_status_disconnected 1
