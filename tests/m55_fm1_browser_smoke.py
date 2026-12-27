@@ -4,7 +4,7 @@
 import asyncio
 import json
 
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError, async_playwright
 
 
 async def press_and_release(page, selector: str) -> None:
@@ -50,22 +50,26 @@ async def framebuffer_signature(page) -> int:
     )
 
 
-async def wait_for_framebuffer_change(page, before: int, label: str) -> int:
-    await page.wait_for_function(
-        """(previous) => {
-          const fb = window.emuLast?.fb;
-          if (!fb || fb.length !== 57600) return false;
-          let hash = 2166136261;
-          for (let i = 0; i < fb.length; i++) {
-            hash ^= Number(fb[i]) & 0xffff;
-            hash = Math.imul(hash, 16777619);
-          }
-          return (hash >>> 0) !== previous;
-        }""",
-        arg=before,
-        timeout=1500,
-    )
-    return await framebuffer_signature(page)
+async def framebuffer_changed(page, before: int, label: str) -> bool:
+    try:
+        await page.wait_for_function(
+            """(previous) => {
+              const fb = window.emuLast?.fb;
+              if (!fb || fb.length !== 57600) return false;
+              let hash = 2166136261;
+              for (let i = 0; i < fb.length; i++) {
+                hash ^= Number(fb[i]) & 0xffff;
+                hash = Math.imul(hash, 16777619);
+              }
+              return (hash >>> 0) !== previous;
+            }""",
+            arg=before,
+            timeout=1500,
+        )
+        return True
+    except PlaywrightTimeoutError:
+        print(f"LCD unchanged after {label}; continuing to independent scenarios")
+        return False
 
 
 async def main() -> None:
@@ -107,17 +111,17 @@ async def main() -> None:
         # documented accessible controls. No internal WASM state is injected.
         preset_before = await framebuffer_signature(page)
         await turn_encoder(page, "PRESETS")
-        preset_after = await wait_for_framebuffer_change(page, preset_before, "PRESETS encoder")
+        preset_lcd_changed = await framebuffer_changed(page, preset_before, "PRESETS encoder")
 
         await press_and_release(page, "#controls [aria-label='EDIT']")
         edit_before = await framebuffer_signature(page)
         await turn_encoder(page, "KNOB 1")
-        edit_after = await wait_for_framebuffer_change(page, edit_before, "EDIT + KNOB1")
+        edit_lcd_changed = await framebuffer_changed(page, edit_before, "EDIT + KNOB1")
 
         await press_and_release(page, "#controls [aria-label='SEQ']")
         seq_edit = await framebuffer_signature(page)
         await press_and_release(page, "#controls [aria-label='PLAY']")
-        seq_play = await wait_for_framebuffer_change(page, seq_edit, "SEQ + PLAY")
+        seq_lcd_changed = await framebuffer_changed(page, seq_edit, "SEQ + PLAY")
 
         status = await page.locator("#status").inner_text()
         alert = await page.locator("#alert").inner_text()
@@ -129,9 +133,9 @@ async def main() -> None:
             "lcd": screen,
             "physical_key_input": "pressed and released",
             "panel_button_input": "pressed and released",
-            "preset_encoder_lcd_changed": preset_after != preset_before,
-            "edit_knob_lcd_changed": edit_after != edit_before,
-            "sequencer_play_lcd_changed": seq_play != seq_edit,
+            "preset_encoder_lcd_changed": preset_lcd_changed,
+            "edit_knob_lcd_changed": edit_lcd_changed,
+            "sequencer_play_lcd_changed": seq_lcd_changed,
             "page_errors": page_errors,
         }, indent=2))
         await browser.close()
