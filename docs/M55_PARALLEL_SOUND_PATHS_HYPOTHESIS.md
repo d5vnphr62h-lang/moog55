@@ -28,9 +28,11 @@ A restoration reference describes the 951 as a single-note CV keyboard. Taken to
 
 ### Trigger fan-out and parallel envelopes
 
-The 1974 System 55 brochure states that Console Panel 4A can switch the keyboard trigger to any or all envelope generators, and connect envelope-generator outputs to associated amplifier control inputs. It also says the keyboard CV is commonly used to control the pitch of one or more oscillators.
+The 1974 System 55 brochure describes the 993 Trigger and Envelope Voltages panel as routing **two trigger signals** to any or all of the envelope generators to its right, and connecting those envelope-generator outputs to associated amplifier control inputs. The brochure separately states that the 951 keyboard supplies a different voltage level for each key depressed and is commonly used to control the pitch of one or more oscillators.
 
-That is direct evidence for one keyboard event controlling multiple envelopes and multiple oscillator paths in parallel.
+The 1973 Moog catalogue describes the 951 itself as producing a switch trigger and one of 61 discrete voltage levels when a key is depressed. The 993's two routed trigger signals must therefore not be mistaken for two independent keyboard pitch channels or two-note polyphony. They are trigger-routing resources in the console's control architecture.
+
+This is direct evidence that a keyboard trigger can initiate multiple envelope generators, whose outputs can control associated VCA paths and other destinations. The exact source and operational relationship of both 993 trigger buses should be confirmed from the 993 schematic and the full console wiring before modelling them digitally.
 
 ### System 55 module resources
 
