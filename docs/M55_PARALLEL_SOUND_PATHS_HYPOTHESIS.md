@@ -513,3 +513,73 @@ The best current working hypothesis for 952 note selection is therefore **low/hi
 - Firsthand 1974 Model 952 owner discussion, including “Hi/low priority”: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
 - Official Moog 953 Quick Start Guide (later controller; low/high mapping): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
 - Sound On Sound, “Duophony” (general engineering explanation of low/high-note duophonic priority): https://www.soundonsound.com/techniques/duophony
+
+
+## Final historical research closure — Model 952 / Q3 (2026-12-27)
+
+### Scope and conclusion
+
+This closes the present documentation-only research pass. The original Model 952 is a two-note controller with two pitch outputs and two trigger outputs. The service procedure establishes the electrical threshold behaviour of the two triggers and the independent calibration/glide paths. It does **not** specify the complete note-allocation algorithm.
+
+The best working model remains two independently retained pitch-channel states driven from one keyboard resistor string/bus, with TRIG. 1 active for at least one key and TRIG. 2 active from two keys. A 1974-952 owner reports “hi/low priority” and second-channel activation on a second held note. That is useful firsthand evidence, but it does not establish exact PITCH 1/PITCH 2 polarity, single-note duplication, behaviour with more than two held keys, release reassignment, or legato retriggering.
+
+### Final Q3 reassessment
+
+The original drawing 993041832 identifies Q3 as **2N3954**. Its package sketch is a six-terminal dual-JFET pin diagram (S1/D1/G1 and G2/D2/S2); a text description in one schematic extraction incorrectly calls it a “dual transistor”. The device identity is a monolithic matched dual N-channel JFET, not a bipolar dual transistor.
+
+National Semiconductor AN-34, *How to Bias the Monolithic JFET Dual* (March 1970), adds useful device-level context. It identifies FM3954–FM3958 devices as similar to 2N3954–2N3958 and describes a “dual differential analog switch” as an excellent application of the FM3954 family; tying the two diffused gates externally exploits the close match for precision analog switching/multiplexing. This proves that a matched dual JFET can be used in such a topology. It does **not** prove that Moog used that topology for Q3 in the 952.
+
+R22 is labelled FET BAL. The factory service procedure says to measure between KB BUSS and KB GUARD and adjust R22 for zero while alternating HI and LO keys. This establishes a FET-related balance adjustment at those test points. It does not uniquely identify a differential input pair, a dual analog switch, or two sample/hold switches.
+
+The best disciplined conclusion is therefore:
+- Q3 is a matched dual N-channel JFET in the central 952 circuit.
+- Its device properties are compatible with differential/balance and analog-switch applications.
+- Its exact six pin-to-net connections cannot be established from the available text/OCR extraction.
+- Q3 must **not** be labelled as the two pitch sample/hold switches, nor as a proven differential pair, without a readable pin-level schematic trace.
+- C11, C14 and the small capacitors must not be named as pitch storage capacitors from value/transcription alone.
+
+### Evidence ledger
+
+| Claim | Final status | Basis / limitation |
+|---|---|---|
+| Two pitch outputs, PITCH 1 and PITCH 2 | Primary-confirmed | Original 952 drawing and service procedure |
+| TRIG. 1 activates at one key | Primary-confirmed | Factory 952 service test |
+| TRIG. 2 activates at two keys | Primary-confirmed | Factory 952 service test |
+| Separate pitch calibration and glide/portamento controls | Primary-confirmed | Factory 952 drawing and service test |
+| 952 is high/low priority | Firsthand owner report; not factory-spec confirmed | Owner of a stated 1974 unit; assignment details absent |
+| PITCH 1 is low and PITCH 2 is high | Unverified for 952 | Explicitly documented for later 953 only |
+| Both pitch outputs duplicate one held note | Unverified for 952 | Explicitly documented for later 953 only |
+| Third-key and release/reassignment behaviour | Unverified | Not specified by the located 952 service procedure or owner post |
+| Legato trigger/retrigger semantics | Unverified | Forum question was not answered; service test does not specify it |
+| Q3 is a 2N3954 dual N-JFET | Primary drawing + device data confirmed | Corrects “dual transistor” text-extraction error |
+| Q3 is a dual differential switch | Plausible topology, not established in Moog circuit | AN-34 shows device-family capability, not Moog's pin wiring |
+| Q3 is the pair of pitch sample/hold switches | Not established | No pin-to-net or capacitor tracing evidence |
+| Identity of pitch hold capacitors | Not established | Secondary component parser is uncertain; no reliable net trace |
+
+### Architecture disposition for spoor A
+
+Use the following as the **confirmed interface contract** only:
+1. Two independently addressable pitch outputs.
+2. Two independently observable trigger outputs.
+3. TRIG. 1 threshold: at least one held key.
+4. TRIG. 2 threshold: at least two held keys.
+5. Independent pitch calibration and glide/portamento behaviour.
+
+Keep note assignment behind a replaceable policy boundary. Low/high priority may be retained as the leading historical hypothesis for later comparison, but do not freeze it as an exact 952 compatibility requirement yet. Do not invent release, third-note, or retrigger semantics. A future implementation must distinguish confirmed 952 behaviour from inferred/953-derived behaviour.
+
+**Eight-note polyphony remains HOLD** and is not part of this architecture or its acceptance criteria. This research note authorizes no firmware, DSP, source, workflow, or hardware change.
+
+### Why the remaining questions are closed as open items
+
+The remaining uncertainty cannot be responsibly resolved from the currently accessible OCR/text rendition: it does not expose a reliable trace of all six Q3 pins, R22's exact connections, the two pitch-retention nodes, or the complete keyboard-contact priority mechanism. The PDF screenshot path also failed in the available inspection route. Resolving those details requires a readable original drawing at sufficient resolution or direct measurements on an original 952. Neither is claimed here.
+
+Accordingly, this pass is **research-complete with explicit open items**, not a claim that the original circuit has been fully reverse-engineered.
+
+### Primary and supporting references
+
+- Moog System 35/55 Technical Service Manual, Model 952 test procedure and Figure 29: https://synthfool.com/docs/Moog/modular/Moog_Modular_System_Service_Manual.pdf
+- Moog Model 952 schematic, drawing 993041832 (alternate hosted scan): https://anaphonic.com/wp-content/uploads/moog_15_sch.pdf
+- National Semiconductor, *IC Applications Guide*, AN-34, “How to Bias the Monolithic JFET Dual” (March 1970): https://www.scribd.com/document/488870518/1973-National-Linear-Applications
+- National Semiconductor, 1977 FET Databook, 2N3954/2N3955 family: https://bitsavers.trailing-edge.com/components/national/_dataBooks/1977_National_FET_Databook.pdf
+- Firsthand 1974 Model 952 owner discussion: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
+- Official Moog 953 Quick Start Guide (later controller; comparison only): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
