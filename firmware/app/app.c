@@ -1844,12 +1844,17 @@ case PAGE_LFO:
     }
 }
 
-static void draw_parameter(uint32_t x, uint32_t y, uint8_t knob)
+/* One of the four knob boxes, laid out like the strip in web/lcd.js. */
+static void draw_parameter(uint8_t knob)
 {
     char label[8] = "", value[16] = "";
+    const int32_t x = (int32_t)knob * 60 + 1;
+    const uint16_t edge = edit_mode ? C_HI : C_DIM;
     parameter_label_value(edit_page, knob, label, value);
-    cv_text(x, y, &FONT_XS, label, C_GRAY);
-    cv_text(x, y + 16u, &FONT_B, value, C_WHITE);
+    cv_rect(x, 166, 58, 56, edge);
+    cv_rect(x + 1, 167, 56, 54, C_BLACK);
+    cv_text(x + 4, 170, &FONT_XS, label[0] ? label : "-", C_GRAY);
+    cv_text(x + 4, 194, strlen(value) > 5u ? &FONT_XS : &FONT_B, value, C_WHITE);
 }
 
 static void draw_seq(void)
@@ -1898,7 +1903,7 @@ static void draw_seq(void)
                 }
             }
             cv_text(8, 208, &FONT_XS, "N NORMAL  S SKIP  T STOP", C_GRAY);
-            cv_text(8, 222, &FONT_XS, "ALGO ROW SELECT STAGE K1 CV K2 MODE K3 RANGE K4 CHAIN", C_GRAY);
+            cv_text(8, 224, &FONT_XS, "ALGO ROW SELECT STAGE K1 CV K2 MODE K3 RANGE K4 CHAIN", C_GRAY);
             for (i = 0; i < 8u; ++i) {
                 const uint32_t x = 8u + (uint32_t)i * 28u;
                 cv_text(x, 198, &FONT_XS, stage_names[s->stage[i] < 3u ? s->stage[i] : 0u],
@@ -1947,9 +1952,9 @@ static void draw_seq(void)
                 cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
             }
         }
-        cv_text(8, 216, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
-        cv_text(80, 216, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
-        cv_text(8, 232, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
+        cv_text(8, 207, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
+        cv_text(80, 207, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
+        cv_text(8, 224, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
     }
     cv_blit(0, 0);
 }
@@ -1978,13 +1983,13 @@ static void draw_arp(void)
         cv_text(88, 180, &FONT_B, line, C_WHITE);
         cv_text(8, 202, &FONT_XS, "RATE", C_GRAY);
         cv_text(88, 202, &FONT_B, rates[ui_aux.arp.rate < 3u ? ui_aux.arp.rate : 1u], C_WHITE);
-        cv_text(8, 222, &FONT_XS, "K1 BPM K2 RATE K3 GATE K4 SWING", C_GRAY);
+        cv_text(8, 224, &FONT_XS, "K1 BPM K2 RATE K3 GATE K4 SWING", C_GRAY);
     } else {
         int_text(arp_order_count, line);
         cv_text(8, 154, &FONT_XS, "HELD KEYS", C_GRAY);
         cv_text(96, 154, &FONT_B, line, C_WHITE);
         cv_text(8, 198, &FONT_XS, ui_aux.arp.latch ? "LATCH ON" : "LATCH OFF", ui_aux.arp.latch ? C_HI : C_GRAY);
-        cv_text(8, 222, &FONT_XS, "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
+        cv_text(8, 224, &FONT_XS, "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
     }
     cv_blit(0, 0);
 }
@@ -1995,24 +2000,28 @@ static void draw(void)
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
-    cv_text(8, 8, &FONT_B, "M55 POCKET", C_WHITE);
-    cv_text(8, 40, &FONT_B, PRESET_NAMES[preset_index], C_HI);
-    cv_text(8, 68, &FONT_XS, status_line, C_GRAY);
-    cv_text(8, 92, &FONT_B, PAGE_NAMES[edit_page], C_HI);
-    cv_text(164, 94, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
-    draw_parameter(8, 122, 0);
-    draw_parameter(128, 122, 1);
-    draw_parameter(8, 166, 2);
-    draw_parameter(128, 166, 3);
-
-    cv_text(8, 212, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
-    cv_text(124, 212, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
+    /* top bar: preset number and name */
+    cv_rect(0, 0, 240, 24, C_LINE);
+    int_text((int32_t)preset_index + 1, line);
+    cv_text(4, 3, &FONT_B, line, C_WHITE);
+    cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
+    cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
+    cv_text(8, 56, &FONT_B, PAGE_NAMES[edit_page], C_HI);
+    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
+    /* rows 80..118 stay free for the module diagram */
+    cv_text(8, 124, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
+    cv_text(148, 124, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
     int_text((int32_t)plat_cpu_pct(), line);
-    cv_text(8, 228, &FONT_XS, "CPU", C_GRAY);
-    cv_text(40, 228, &FONT_XS, line, C_WHITE);
-    cv_text(64, 228, &FONT_XS, "% XRUN", C_GRAY);
+    cv_text(8, 144, &FONT_XS, "CPU %", C_GRAY);
+    cv_text(56, 144, &FONT_XS, line, C_WHITE);
+    cv_text(96, 144, &FONT_XS, "XRUN", C_GRAY);
     int_text((int32_t)plat_xruns(), line);
-    cv_text(116, 228, &FONT_XS, line, C_WHITE);
+    cv_text(140, 144, &FONT_XS, line, C_WHITE);
+    for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
+    /* bottom bar */
+    cv_rect(0, 224, 240, 16, C_LINE);
+    cv_text(4, 224, &FONT_XS, "M55 POCKET", C_GRAY);
+    cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
     cv_blit(0, 0);
 }
 
@@ -2043,7 +2052,9 @@ int app_expect(const char *what, int *got)
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
-    } else if (!strcmp(what, "note"))
+    } else if (!strcmp(what, "cv_cuts"))
+        *got = (int)cv_cuts; /* canvases cut short by fm1-base: must stay 0 */
+    else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
         *got = preset_index;
