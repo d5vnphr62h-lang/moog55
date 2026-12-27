@@ -885,3 +885,15 @@ expect home_long_exit 1
 expect ble_status_failed 1
 expect ble_status_connected 1
 expect ble_status_disconnected 1
+
+
+# Opening the BLE menu before the radio is ready must retry scanning after startup.
+reboot
+press HOME
+wait 850
+release HOME
+wait 1100
+expect ble_found 1
+expect ble_connect 1
+wait 350
+expect ble_device_ready 1
