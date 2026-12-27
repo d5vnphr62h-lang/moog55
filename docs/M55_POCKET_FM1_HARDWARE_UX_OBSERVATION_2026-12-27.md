@@ -1,0 +1,61 @@
+# M55 Pocket — FM-1 hardware UX observation
+
+- Datum: 27 december 2026
+- Repository: `d5vnphr62h-lang/moog55`
+- Branch: `audit/m55-ble-central-test`
+- Basis-HEAD vóór deze notitie: `484a46bef2e97a3f780567235bc41928ec09e632`
+- Bewijssoort: **HARDWARE-PENDING / USER OBSERVATION**
+- Herkomst: gebruikerswaarneming op een fysiek FM-1 met de recent geïnstalleerde M55-firmware.
+- Dit document legt waargenomen gedrag vast; het is geen diagnose van de onderliggende oorzaak.
+
+## 1. Waargenomen bediening
+
+De gebruiker rapporteert:
+
+1. Module-/paginawissel wordt geactiveerd met de **SELECT-drukknop**.
+2. De gebruiker heeft geen bezwaar tegen deze bediening. Het is dus geen wijzigingsverzoek: SELECT-druk mag module-/paginawissel blijven bedienen.
+3. Na het selecteren van VCO1, VCO2, VCO3 en andere functies reageren de fysieke draaiknoppen/parameterencoders niet zoals de vier parameterknoppen in de WebPlayer. Het draaien resulteert niet in een bruikbare/hoorbare parameterwijziging.
+4. De displayinterface is in de praktijk onvoldoende bruikbaar: een deel van het scherm is niet zichtbaar en de informatiepresentatie is gebrekkig.
+5. Daardoor kan de gebruiker niet betrouwbaar zien welke parameter actief is of welke waarde wordt gewijzigd. Zelfs als een wijziging intern plaatsvindt, kan de gebruiker die niet fysiek verifiëren.
+
+## 2. Belangrijke interpretatiegrenzen
+
+- Dit is **geen** verzoek om SELECT-druk en SELECT-draaifunctie te verwisselen.
+- De observatie bewijst nog niet dat K1–K4 geen encoder-events genereren. De fout kan ook zitten in encoder-toewijzing, actieve pagina-/parameterindex, eventroutering, patchcommit, DSP-update, audio-uitvoer of displayfeedback.
+- "Niet hoorbaar" en "niet zichtbaar" moeten als twee aparte observaties worden onderzocht; geen van beide mag zonder meting worden afgeleid uit de andere.
+- Het deels niet zichtbare scherm is een fysieke layout-/viewport-/renderprobleem totdat het tegendeel is aangetoond.
+
+## 3. Vereiste vervolgdiagnose
+
+### A. Bedieningsinput
+- Test SELECT-druk afzonderlijk: module-/paginawissel moet reproduceerbaar blijven.
+- Test SELECT-rotatie afzonderlijk: leg vast welke functie die in elke modus heeft.
+- Test K1, K2, K3 en K4 elk afzonderlijk op VCO1, VCO2, VCO3, MIX, VCF, EG, LFO, VCA/OUT en FX.
+- Controleer encoder delta, richting, acceleratie, debounce en actieve parameterbinding.
+
+### B. Volledige parameterketen
+Voor elke testparameter registreer:
+`physical encoder → input event → selected page/parameter ID → patch/UI state → queued DSP patch/event → sanitized active DSP value → audible output`
+
+Een encoder telt pas als werkend wanneer de bedoelde parameter-ID en waarde aantoonbaar veranderen én de verandering hoorbaar is waar dat voor die parameter verwacht wordt.
+
+### C. Display en feedback
+- Verifieer de effectieve zichtbare pixelgrenzen op het fysieke 240×240-display.
+- Controleer clipping, overscan, rotatie, scaling, safe margins en redraw.
+- Zorg dat modus, module/pagina, K1–K4 parameterlabels en actuele waarden volledig zichtbaar zijn.
+- Toon editwaarde en actieve DSP-waarde niet als één waarde wanneer een queued update of sanitizer ze tijdelijk uiteen laat lopen.
+- De gebruiker moet zonder externe debugger kunnen vaststellen welke parameter een encoder bestuurt en wat de huidige waarde is.
+
+## 4. Acceptatiecriteria voor de volgende hardwarekandidaat
+
+1. SELECT-druk wisselt reproduceerbaar van module/pagina; bestaand gedrag blijft behouden.
+2. SELECT-rotatie heeft een afzonderlijk gedefinieerde en zichtbare functie en veroorzaakt geen onbedoelde parameterwijzigingen.
+3. K1–K4 wijzigen op iedere ondersteunde editpagina de juiste vier parameters, met correcte richting, bereik en stapgrootte.
+4. Iedere wijziging werkt door naar de actieve native DSP en heeft de verwachte hoorbare uitwerking.
+5. De volledige 240×240-interface is op het fysieke scherm zichtbaar; geen essentiële informatie valt buiten het scherm.
+6. Module, pagina, parameterlabels, actuele waarden en statusfeedback zijn leesbaar tijdens het draaien.
+7. Geen enkele hardwarebedieningsclaim wordt als CI-PROVEN beschouwd: fysieke verificatie blijft een afzonderlijke HARDWARE-PENDING gate totdat de test op het apparaat is uitgevoerd.
+
+## 5. Status en governance
+
+Deze notitie is een gebruikersobservatie, geen implementatieopdracht. Er zijn geen firmware- of broncodewijzigingen uitgevoerd. Geen flash, merge, licentiewijziging of FM-1-platformwijziging. PR #150 blijft Draft/HOLD.
