@@ -50,6 +50,25 @@ async def framebuffer_signature(page) -> int:
     )
 
 
+async def wait_for_framebuffer_change(page, before: int, label: str) -> int:
+    await page.wait_for_function(
+        """(previous) => {
+          const fb = window.emuLast?.fb;
+          if (!fb || fb.length !== 57600) return false;
+          let hash = 2166136261;
+          for (let i = 0; i < fb.length; i++) {
+            hash ^= Number(fb[i]) & 0xffff;
+            hash = Math.imul(hash, 16777619);
+          }
+          return (hash >>> 0) !== previous;
+        }""",
+        arg=before,
+        timeout=1500,
+        message=f"{label} did not produce a changed LCD framebuffer within 1500 ms",
+    )
+    return await framebuffer_signature(page)
+
+
 async def main() -> None:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -89,20 +108,17 @@ async def main() -> None:
         # documented accessible controls. No internal WASM state is injected.
         preset_before = await framebuffer_signature(page)
         await turn_encoder(page, "PRESETS")
-        preset_after = await framebuffer_signature(page)
-        assert preset_after != preset_before, "PRESETS encoder did not change the app LCD"
+        preset_after = await wait_for_framebuffer_change(page, preset_before, "PRESETS encoder")
 
         await press_and_release(page, "#controls [aria-label='EDIT']")
         edit_before = await framebuffer_signature(page)
         await turn_encoder(page, "KNOB 1")
-        edit_after = await framebuffer_signature(page)
-        assert edit_after != edit_before, "EDIT + KNOB1 did not change the app LCD"
+        edit_after = await wait_for_framebuffer_change(page, edit_before, "EDIT + KNOB1")
 
         await press_and_release(page, "#controls [aria-label='SEQ']")
         seq_edit = await framebuffer_signature(page)
         await press_and_release(page, "#controls [aria-label='PLAY']")
-        seq_play = await framebuffer_signature(page)
-        assert seq_play != seq_edit, "SEQ + PLAY did not change the app LCD"
+        seq_play = await wait_for_framebuffer_change(page, seq_edit, "SEQ + PLAY")
 
         status = await page.locator("#status").inner_text()
         alert = await page.locator("#alert").inner_text()
