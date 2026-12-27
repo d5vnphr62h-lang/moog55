@@ -15,6 +15,7 @@ on:
       - audit/m55-user-patch-harness
       - feature/midiweb-ios-webmidi-bridge-2026-12-19
       - claude/m55-fw-candidate-2026-12-27
+      - fix/fm1kit-audit-runner-2026-12-27
     paths:
       - "engine-c/**"
       - "firmware/app/**"
@@ -65,7 +66,7 @@ jobs:
   package-audit:
     name: FM1Kit static package and recovery audit
     needs: target
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - name: Check out M55 Pocket
