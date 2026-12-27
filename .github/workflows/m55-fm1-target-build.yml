@@ -16,6 +16,7 @@ on:
       - feature/midiweb-ios-webmidi-bridge-2026-12-19
       - claude/m55-fw-candidate-2026-12-27
       - fix/fm1kit-audit-runner-2026-12-27
+      - fix/fm1kit-audit-intel-runner-2026-12-27
     paths:
       - "engine-c/**"
       - "firmware/app/**"
