@@ -2038,7 +2038,21 @@ int app_expect(const char *what, int *got)
      * compiling fm1-base's USB-host mode or changing the device configuration.
      * The platform snapshot is restored so the synthetic epoch cannot leak
      * into subsequent simulator frames. */
-    if (!strcmp(what, "usb_epoch_injected_note")) {
+    if (!strcmp(what, "ble_scan_start")) {
+        plat_ble_scan(1);
+        *got = 1;
+    } else if (!strcmp(what, "ble_found")) {
+        char name[24];
+        int rssi = 0;
+        *got = plat_ble_found(0, name, &rssi);
+    } else if (!strcmp(what, "ble_connect")) {
+        *got = plat_ble_connect(0) == 0;
+    } else if (!strcmp(what, "ble_disconnect")) {
+        plat_ble_disconnect();
+        *got = 1;
+    } else if (!strcmp(what, "ble_device_ready"))
+        *got = plat_ble_device() == BLE_DEV_READY;
+    else if (!strcmp(what, "usb_epoch_injected_note")) {
         const uint32_t platform_epoch = plat_midi_out_link();
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
