@@ -313,3 +313,69 @@ Do not implement any of these until the original 952 circuit provides enough evi
 
 - Synthfool technical reference, “Moog Model 952 Keyboard Schematic” and “Moog 952” schematic files: https://synthfool.com/docs/Moog/modular/
 - T. Gillette / ARP keyboard-bus technical overview, contrasting Moog 952's single-bus arrangement with earlier Moog multi-bus keyboards: https://till.com/articles/arp/patents.html
+
+
+## 952 dual-channel capture model — evidence synthesis (2026-12-27)
+
+### Stronger evidence for held pitch channels
+
+The 952 service procedure is more informative when read as a whole:
+
+- The keyboard has a single resistor string and keyboard bus, but two independent pitch output circuits with separate RANGE, SCALE, SCALE COMP, GLIDE and PORTAMENTO controls.
+- The procedure calibrates PITCH 1 by applying middle C, HI C and LO C; it then independently calibrates PITCH 2 using the same keyboard reference points.
+- The procedure separately checks TRIG. 1 and TRIG. 2: one key activates only TRIG. 1; two keys are required to activate TRIG. 2.
+- The keyboard bus is balanced against KB GUARD with the FET BAL adjustment while alternately depressing HI and LO keys.
+
+This is consistent with two independently calibrated pitch-hold channels fed from one keyboard resistor string, with a second channel enabled by a second held key. It is not, by itself, a full description of the channel-assignment algorithm.
+
+### Owner testimony
+
+A 2015 Moog Forum participant who states that they own a 1974 952 reports that the second triggered voice is activated by holding a second note. The same owner describes the analog keyboard CV as being held on a charged capacitor and subject to slow drift.
+
+This is useful firsthand testimony, but it does not identify the exact rule for assigning a first, second, third or subsequent held key to PITCH 1 and PITCH 2. Another participant in the same discussion explicitly raises, but does not resolve, a possible low/high priority rule and legato behaviour.
+
+### Corrected confidence assessment
+
+- **Documented primary:** two separately calibrated pitch outputs; two trigger outputs; TRIG. 1 active for one key; TRIG. 2 requires two keys; separate glide/portamento controls.
+- **Supported by firsthand owner report:** the second triggered channel is activated by holding a second note; analog pitch is retained by charge storage and can drift.
+- **Plausible circuit inference:** two separate analog pitch-hold states are fed from one keyboard CV bus, with channel 2's trigger conditioned on a second held key.
+- **Not established:** whether the second channel captures the second key in chronological order, the higher key, or a key selected by the Pratt-Read contact priority; what happens with a third or later key; whether releasing a key causes recapture or leaves the held pitch unchanged; exact legato/retrigger behaviour.
+
+### Why the 953 must remain separate
+
+The later 953's explicit low-note/high-note priority is not enough to assign that rule to the 952. The 952 is an earlier analog controller and its service manual does not state that algorithm. Treat the 953 as a separate product behaviour, not a backwards-compatible specification for the 952.
+
+### Revised five-key investigation
+
+A five-key study should record both pitch values and both trigger states after every transition, not just the final held-key set. Use these sequences:
+
+1. Ascending: C4 → E4 → G4 → B4 → D5.
+2. Descending: D5 → B4 → G4 → E4 → C4.
+3. Mixed: C4 → G4 → E4 → D5 → B4.
+4. Release lowest, highest, middle, first-pressed, second-pressed, and last-pressed keys separately from the five-key state.
+5. Repeat each sequence with legato overlap (never reaching zero held keys), then with a gap between notes.
+6. Repeat with the first two keys reversed to determine whether channel allocation is chronological or pitch-ranked.
+7. Record whether pitch outputs change, whether either trigger changes state, and whether the remaining key is recaptured after release.
+
+For each transition record: timestamp/order, complete held-key set, PITCH 1, PITCH 2, TRIG. 1, TRIG. 2, and whether the observed pitch change is immediate or follows the independent glide control.
+
+### Digital design consequence
+
+Implement the data model as two independent pitch-hold registers and two independent trigger states, but keep the channel-allocation policy behind a replaceable policy interface. The first implementation contract must not silently choose low/high or first/second priority.
+
+A candidate abstract state is:
+
+- held_keys: bounded set of physically held keys, retaining press order;
+- channel[0..1].key: the key currently captured by that pitch channel, or none;
+- channel[0..1].pitch: retained pitch value, independent of current key-set ordering;
+- channel[0..1].trigger: independently derived trigger state;
+- channel[0..1].glide: independent slew state;
+- allocation_policy: unresolved until primary circuit tracing or direct measurement.
+
+No firmware implementation is authorized by this research note. The eight-voice polyphonic engine remains on HOLD.
+
+### Sources added
+
+- System 35/55 Technical Service Manual, 952 test procedure: https://synthfool.com/docs/Moog/modular/Moog_Modular_System_Service_Manual.pdf
+- Original Model 952 schematic, drawing 993041832: https://anaphonic.com/wp-content/uploads/moog_15_sch.pdf
+- Firsthand 952 owner discussion, including second-note trigger and analog pitch-hold drift: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
