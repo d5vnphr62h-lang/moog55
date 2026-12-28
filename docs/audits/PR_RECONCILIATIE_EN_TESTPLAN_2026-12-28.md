@@ -203,3 +203,25 @@ De patch gate-t erase/program- en updatepaden met `ldr_flash_ok`, probeert JEDEC
 ## 9. Scope- en governancebevestiging
 
 Deze reconciliatie wijzigt geen productcode, merged geen PR, sluit geen PR, wijzigt geen licentie en voert geen flash uit. De enige code die als bestaand bewijs wordt aangehaald is wat op de genoemde commit/branch is waargenomen. Openstaande CI-jobs worden niet als geslaagd voorgesteld. Fysieke FM-1-validatie blijft HARDWARE-PENDING.
+
+
+## 10. Uitvoering na de reconciliatie — PR #82 S960 (28-12-2026)
+
+De eerste gerichte overname is uitgevoerd op de #169-basistak als één afzonderlijk onderwerp.
+
+- Commit met de integratie en workflowtest: `5700603d6b088635283a9c84d12eac103e522905`.
+- `firmware/app/s960_scheduler.h`: bounded re-anchor helper en dispatch-based gate deadline.
+- `firmware/app/tests/s960_scheduler_test.c`: zeven assertions voor exact deadline, kleine jitter, late re-anchor, wrap-around en gate-deadline wrap.
+- `firmware/app/app.c`: S960 gebruikt nu `m55_s960_schedule_start()`; de gate-off deadline wordt vanaf de werkelijke dispatch berekend.
+- `.github/workflows/m55-fm1-host.yml`: de scheduler-unit-test is toegevoegd aan host-CI.
+
+**Lokale exacte unit-test:** `cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror` en de zeven assertions zijn uitgevoerd: **PASS**.
+
+**GitHub CI op commit 5700603:** gestart:
+- push host validation run 52391812708: IN_PROGRESS;
+- pull-request host validation run 52391818011: QUEUED;
+- target package run 52391818114: QUEUED;
+- persistence harness run 52391818113: QUEUED;
+- pull-request host run 52391818011 is de volledige host gate inclusief nieuwe scheduler test.
+
+De lokale unit-test is geen vervanging voor de volledige host-/target-CI. De PR #82-fix is daarom pas CI-PROVEN als de relevante GitHub-jobs op deze exacte commit slagen. Geen hardwarevalidatie.
