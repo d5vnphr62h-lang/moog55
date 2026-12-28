@@ -73,7 +73,7 @@ Gate 0 is owner-approved:
 - retrigger: `M55_952_RETRIG_ANY_NEW_KEY`;
 - all 13 factory patches remain `M55_952_OFF`.
 
-Gate 1 is complete for the two normal Note Off transition cases; no `m55_911.c` production fix was required. Draft PR [#165](https://github.com/d5vnphr62h-lang/moog55/pull/165) contains the standalone `m55_952_ctrl.[hc]` helper, six controller host tests, and both permanent P1-1 911 regressions. Exact PR #165 head `98c6d3b8bd5d1fb59a9a1c4b481f4eee11ff7f9a` passed host validation runs #1150 and #1151; the canonical C suite and the 911/952 ASan+UBSan test runs passed. No app/render-adapter integration is included yet. Level 2 remains optional research; full duophonic audio and eight-voice v1 operation remain on HOLD.
+Gate 1 is complete for the two normal Note Off transition cases; no `m55_911.c` production fix was required. Draft PR [#165](https://github.com/d5vnphr62h-lang/moog55/pull/165) contains the standalone `m55_952_ctrl.[hc]` helper, seven controller host tests, and both permanent P1-1 911 regressions. Exact PR #165 head `98c6d3b8bd5d1fb59a9a1c4b481f4eee11ff7f9a` passed host validation runs #1150 and #1151; the canonical C suite and the 911/952 ASan+UBSan test runs passed. The controller capacity was subsequently raised to 32 tuples to cover the 27-key panel plus external notes; the latest 32-slot capacity/duplicate test is awaiting CI. No app/render-adapter integration is included yet. Level 2 remains optional research; full duophonic audio and eight-voice v1 operation remain on HOLD.
 
 ## 7. Recommended next actions
 
