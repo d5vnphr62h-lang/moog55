@@ -168,6 +168,7 @@ static int run_case(int reset_before_audio)
 static int test_952_app_owner_routing(void)
 {
     unsigned tail;
+    unsigned head;
     m55_event_t event;
     memset(note_owners, 0, sizeof note_owners);
     memset(midi_output_owners, 0, sizeof midi_output_owners);
@@ -226,8 +227,9 @@ static int test_952_app_owner_routing(void)
         !owner_change(60u, 16u, 1, 100u))
         return fail("same-pitch owners from separate transports were not admitted");
     tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
     if (engine.evt_ring[tail].type != M55_EVT_NOTE_ON ||
-        engine.evt_ring[(tail + 1u) % M55_EVENT_QUEUE_CAP].type == M55_EVT_NOTE_ON)
+        head != (tail + 1u) % M55_EVENT_QUEUE_CAP)
         return fail("second source holding the same pitch created a duplicate/retrigger event");
     if (!owner_change(60u, 0u, 0, 0u))
         return fail("first transport owner release failed");
