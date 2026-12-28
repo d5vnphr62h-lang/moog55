@@ -11,6 +11,7 @@ on:
       - "firmware/build.sh"
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
+      - "firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md"
       - ".github/workflows/m55-fm1-target-build.yml"
   push:
     branches:
@@ -32,6 +33,7 @@ on:
       - "firmware/build.sh"
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
+      - "firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md"
       - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:
