@@ -63,7 +63,7 @@ The proposed routing contract requires Note Off to release only the matching own
 - channel 15 reserved for the M55 panel-output subset and ignored as musical input;
 - channel 16 carries absolute CC 40–54 only;
 - CC123 releases notes owned by the exact input transport+channel token;
-- the event ring reserves its final 16 usable entries for Note Off; if even that region fills, an audio panic flag is raised;
+- the event ring is a 128-slot SPSC ring with 127 usable entries (one slot distinguishes full from empty); non-critical events are rejected once only the final 16 usable entries remain, and Note Off may consume that reserve; if the ring is completely full and a critical Note Off cannot be enqueued, a global audio-panic request is raised;
 - incoming events are not MIDI-thru'd;
 - parameter updates are coalesced in the main loop and published through a bounded SPSC patch queue for audio-boundary consumption.
 
@@ -145,7 +145,7 @@ A follow-up source inspection was performed after the first project note. These 
 | Source | Blob | Source-observed detail |
 |---|---|---|
 | `firmware/app/app.c` | `59c1f641b71b822273624c90b92add067101f951` | Per-note source-owner bitsets; owner mutation and event publication coordinated under `plat_lock`; Note Off uses critical enqueue; panic has main-loop ownership reset and audio-thread queue-flush halves |
-| `engine-c/m55_dsp.h` | `5451318e9a9fa940e6a0b0729e50f45285f4334f` | Event ring capacity 128, critical reserve 16; target queue explicitly assumes single-core PI32v2 SPSC and warns not to enable CPU2/add another producer without replacing this path |
+| `engine-c/m55_dsp.h` | `10ba93e534d9150ddd09805102c70cb01e9e64b5` (PR #165 branch, includes additive `M55_EVT_NOTE_PITCH`) | 128-slot ring / 127 usable entries, 16-entry critical Note Off reserve; target queue explicitly assumes single-core PI32v2 SPSC and warns not to enable CPU2/add another producer without replacing this path |
 | `engine-c/m55_dsp.c` | `429a17fc857c641547cfbd383d84dd7da05ce94b` | Non-critical events are rejected when free slots reach the critical reserve; critical API accepts Note Off only; dropped counters are producer-owned |
 | `engine-c/test_spsc_threads.c` | `9f22042df5b837cf4da6f07ff80a101bca71e51d` | Host pthread stress test exercises 50,000 events and 50,000 patch updates |
 
@@ -159,3 +159,57 @@ A follow-up source inspection was performed after the first project note. These 
 
 The first note's proposed shared principles remain valid, with this added qualification: **queue concurrency topology and synchronization must be proven per target**. A common SPSC label is not sufficient if producer count, ISR priority, CPU count or memory model differs.
 
+
+
+## 10. Follow-up review against the PR #165 source head
+
+The owner supplied the reconciliation conclusions above and selected **M55_952_MONO_RETRIG as a per-patch setting**. This section records the source re-check and the resulting implementation boundary.
+
+### 10.1 Exact current source blobs reviewed
+
+| File | Blob on PR #165 branch | Confirmation |
+|---|---|---|
+| `firmware/app/app.c` | `59c1f641b71b822273624c90b92add067101f951` | 96 source tokens in `note_owners[128][12]`; owner mutation and event publication under `plat_lock`; Note Off uses critical enqueue; two-sided panic barrier |
+| `engine-c/m55_dsp.c` | `1a4180b906b275e132e88cdedb39dd6edfe6c298` | non-critical admission stops at 16 free entries; critical API only accepts Note Off; queue discard is audio-consumer-only |
+| `engine-c/m55_dsp.h` | `10ba93e534d9150ddd09805102c70cb01e9e64b5` | ring constants, SPSC comment, panic-discard contract, and additive mono pitch-only event |
+| `engine-c/modules/m55_952_ctrl.c` | `9a4ea1e6afd9f9fb9060764d78fc36ddeeeb320c` | current standalone helper API; not yet app-integrated |
+
+### 10.2 Queue capacity wording
+
+`M55_EVENT_QUEUE_CAP = 128` describes the ring array size. The head/tail sentinel implementation leaves **127 usable entries**. Of those usable entries, the non-critical path refuses admission when 16 or fewer free entries remain. The critical Note Off path can consume those 16 reserved entries. A further Note Off that finds the ring completely full cannot be queued and requests global panic through the app layer.
+
+Do not describe this as 128 simultaneously queued events.
+
+### 10.3 Panic barrier — both sides confirmed
+
+- **Main-loop half:** `reset_note_ownership_after_panic()` snapshots which external output notes require release, clears `note_owners`, `midi_output_owners`, `arp_midi_owners` and `arp_note_refcount`, stops sequencer/arpeggiator state, clears the ownership-reset barrier, then sends external Note Off messages from main-loop context.
+- **Audio half:** `app_render()` consumes the panic request; `panic_audio_thread()` discards pending engine events before closing every voice gate and entering release where needed. It then clears the audio-pending barrier.
+- **Admission barrier:** `owner_change()` rejects new ownership while either side remains pending.
+
+This is a coordinated global recovery boundary, not a per-source recovery coordinator and not FM Tune pitch recovery.
+
+### 10.4 Source identity mismatch found in the standalone 952 helper
+
+The app's current source token space is wider than the helper's initial `(four source kinds, 0..15 channel)` model. The app allocates USB tokens 0–15, BLE tokens 16–47 (two BLE directions/profiles), TRS tokens from 48, local key tokens from 64, plus sequencer/arpeggiator tokens 91 and 92. A helper that only accepts KBD27/USB/BLE/TRS plus a 0–15 channel cannot faithfully represent all of those identities.
+
+Before adapter integration, the helper must use the app's stable owner-token identity (or a rigorously specified lossless mapping) and be cleared in the main-loop panic ownership-reset half. It must not create a second conflicting ownership authority. CC123 must release only the exact owner token for the source/channel; disconnect cleanup must release only the corresponding transport token range.
+
+### 10.5 Owner decision — patch-local 952 configuration
+
+The owner selected **per-patch** configuration. The intended contract is:
+
+- Each patch carries `mode`, `priority` and `retrigger rule`.
+- Factory patches remain `M55_952_OFF` individually.
+- INIT/default patch remains OFF.
+- User patches can opt in and persist the choice with their DSP patch state.
+- Loading a patch activates only that patch's settings; changing the global settings object must not silently affect all patches.
+- Existing schema-1/2/3 user patch records must migrate in RAM with 952 OFF defaults; the next explicit user SAVE writes the new schema. No automatic storage rewrite.
+- The feature remains monophonic. This is not authorization for polyphony or duophonic audio.
+
+The UI must expose these settings on the physical panel's patch-edit flow, with clear OFF/ON and priority/retrigger values. Do not claim the feature is usable until the adapter, UI and persistence paths are wired and host-tested.
+
+### 10.6 Evidence and implementation status
+
+At this document update, the standalone controller and pitch-only engine event exist in Draft PR #165. The controller is not yet linked into `firmware/app/app.c`; the patch structure and persistence schema do not yet carry the selected per-patch settings. Therefore the owner decision is accepted, but per-patch configuration is **not yet implemented**.
+
+No FM Tune pitch-recovery code or detector concepts are to be imported. The next code change must reconcile the helper with the app's existing owner-token and panic model before enabling it in the runtime.
