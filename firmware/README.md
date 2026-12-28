@@ -120,3 +120,12 @@ Added `tests/c_perf_fx.c` and wired it into the PR106 host workflow. The benchma
 - `sizeof(m55_engine_t)` on the host ABI: 151,764 bytes.
 
 This confirms the benchmark harness runs and gives a reproducible host baseline. It is not a PI32v2 timing result and must not be used as evidence that the physical FM-1 can sustain eight voices or worst-case FX. Target CPU cycles, stack high-water and audio underruns remain unmeasured.
+
+
+## BLE diagnostic integration reconciliation — 2026-12-28
+
+The BLE diagnostic source changes from PR #163 are already present in this baseline; the two commits missing from PR #169 relative to PR #163 change documentation only: firmware/README.md and firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md. No additional BLE firmware source patch is required for this reconciliation.
+
+PR #163 exact head cdd111b9448f14f954c3eb6604f304fc12190df9 passed host validation (run https://github.com/d5vnphr62h-lang/moog55/actions/runs/52397390598), PI32v2 target package build and FM1Kit static package/recovery audit (run https://github.com/d5vnphr62h-lang/moog55/actions/runs/52397390599). The audit job completed successfully. Its audit report is artifact 18090959732; the target package artifact is 18093565862, SHA-256 digest e0e9132db82834d36cf5293c4f60ceeddc38d81b1f8aeee1b93e8f850c6eb7b3.
+
+This is evidence for PR #163's exact head, not for the combined integration branch. The integrated candidate must independently pass host, persistence, target-package and FM1Kit checks on its final exact HEAD. Physical installation, boot, BLE stress/reconnect, audio/MIDI runtime and CPU timing remain HARDWARE-PENDING. No flash or merge is authorized by this evidence.
