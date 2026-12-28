@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define M55_952_MAX_HELD 16u
+#define M55_952_MAX_HELD 32u
 
 typedef enum {
     M55_MIDI_SRC_KBD27 = 0,
