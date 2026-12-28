@@ -127,10 +127,11 @@
      }
  }
  
-@@ -163,13 +192,14 @@
+@@ -163,13 +192,15 @@
  void ldr_cstart(void)
  {
      uint32_t *p;
++    uint32_t jedec;
 -    ldr_record_clear();                             /* first thing: a crash below cannot loop through a
 -                                                     * warm reset; resume after power loss uses the flash record */
      FM1_FLASH_ICFG_WRITE(FM1_FLASH_ICFG_READ() & ~0x100u);   /* crt0_ldr.S's cli cleared bit 9; bit 8 too, whatever
