@@ -62,3 +62,103 @@ This document integrates the independent Gemini audit into the existing M55 firm
 - Host validation passed the canvas guard and full M55 acceptance script on `68f33a67a200ee213575d99e316b234daf5da547`; host validation passed the added idle-zero/inactive-cable DSP contracts on `918a712d41880720217d6eaa562a88926a3008b3`; host validation passed the four-row/bar/960-footer UI on `db35e4d10f424bb347250cecada2bea36f5275ee`; host validation passed K3 bar values 0/500/1000 on `15863b6017481f13cd82bf91cf0c707308cebe09` and the status-header correction on `d10b56e412ad2883ba880b6a67c10c0015647964`.
 - Target builds succeeded on `db35e4d10f424bb347250cecada2bea36f5275ee`, `d10b56e412ad2883ba880b6a67c10c0015647964` and patched-loader SHA `65b35cca618d86477f47d67ef6350900eb6d3998`. Latest build sizes: flash 182,544 B; RAM 40,204 B; pool 273,752 B; app slot 581,564 B. Against the 336 KiB pool budget, pool use leaves 70,312 B. Package manifest lists both flash IDs `856014` and `B36014`; latest package SHA-256: `76ae21df60ed7085613db7ef1c16dc0c96b6e1fbaa96525ca468ff2dea74068f`. The patched loader disassembly contains one JEDEC read and both allowlist comparisons. This is target-build/disassembly evidence, not physical flash validation. The separate FM1Kit package/recovery audit was still queued at the time of this note.
 - No changes were made to PR #150, PR #160, their branches, firmware on the user's device, or licenses.
+
+
+---
+
+## Independent audit integration — native WebPlayer-to-FM-1 transition (2026-12-28)
+
+### Source identity and scope
+
+This report is integrated into the same M55 feature branch. Its inventory is treated as a source-audit checklist, not as proof that every named module is already implemented or that the live Pages deployment matches the inspected source.
+
+The current branch is based on the PR #150 candidate and is intentionally not merged with PR #134. PR #134's head is 88 commits ahead of the current integration HEAD but 778 commits behind it; the histories are divergent. Only the isolated, owner-approved PatchGraph contract/planner artifacts were ported. No PR was merged or modified.
+
+### Native source-of-truth confirmation
+
+- `firmware/sync_engine.py` copies the canonical `engine-c/` C renderer and module sources into the FM-1 app build directory. This is the intended C11 source-of-truth direction.
+- The browser AudioWorklet remains a companion implementation and parity target; DOM, CSS, SVG, Web Audio, Web MIDI, localStorage and Service Worker behavior remain host-only.
+- The current native firmware build does not use a separate JavaScript engine as its DSP source.
+
+### PatchGraph v1.1 planner restored to this branch
+
+The current integration branch previously lacked the graph validator/planner files that exist on the separate PR #134 branch. The following isolated artifacts have now been ported without merging or changing PR #134:
+
+- `engine-c/m55_graph.h` / `engine-c/m55_graph.c`
+- `engine-c/test_m55_graph.c`
+- `web/m55-graph.js`
+- `tests/fixtures/patchgraph_v1_1.json`
+- `tests/generate_patchgraph_fixtures.js`
+- `tests/graph.test.js`
+- `docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`
+- `docs/architecture/PATCHGRAPH_RUNTIME_INTEGRATION_PROPOSAL_2026-12-23.md`
+- `docs/architecture/PATCHGRAPH_ENDPOINT_REGISTRY_REVIEW_2026-12-24.md`
+
+The C planner uses caller-owned workspace and no heap allocation. C fixtures are generated from the same JSON fixture file used by JavaScript. The existing build/test scripts now invoke the C11 and JS contract tests.
+
+The graph planner is **only a validator/topology planner**. It is not the DSP render graph and does not change audio routing. The latest host run at the time of this note is still pending; therefore the port is **DESIGN PROPOSAL** until the exact-HEAD host run passes, then it may be labelled **CI-PROVEN** for the validator/planner only.
+
+### Critical renderer finding: PatchGraph is not yet the production audio path
+
+Direct inspection of `engine-c/m55_dsp.c:m55_engine_render_f32()` confirms the current renderer still executes a fixed path:
+
+1. Generate VCO1–3 and noise.
+2. Sum through the 984 mixer.
+3. Process through the 904A filter.
+4. Apply the 902 VCA.
+5. Apply master gain and existing FX return.
+
+The JS AudioWorklet has the same fixed mixer → filter → VCA topology. Neither renderer consumes `m55_graph_plan_t`. The current UI/model must therefore not imply that arbitrary visible audio cables already control the production DSP path.
+
+The owner-approved Option 2 design remains authoritative: no hidden/normalized connections; an unconnected audio input is zero; an unconnected OUT is silent. The actual C/JS render graph remains **UNVERIFIED / NOT IMPLEMENTED**.
+
+Runtime decisions R-01 through R-04 are owner-approved: connected-input attenuator semantics for `mix[]`/`noiseMix`, retain the 984 `sum / 3` factor for initial parity, preserve existing CV/GATE/TRIGGER semantics, and exclude FX until equivalent C/JS DSP exists. R-05 remains pending: numeric module IDs and the typed endpoint registry are not frozen. Therefore do not implement a production renderer against guessed IDs or alter the 12-cable limit.
+
+### 911 contour correction
+
+Source inspection found that the C11 and JS 911 contour implementations both entered RELEASE from the non-zero-decay completion branch without explicitly capturing `release_start` / `releaseStart` when `gate == false`. The ordinary gate-fall path already captures the current level; the correction hardens the separate DECAY-completion fallback/restore-state path.
+
+Changes on this branch:
+- C11 now captures the sustain level before the ungated DECAY → RELEASE transition.
+- The AudioWorklet mirrors the same behavior.
+- C regression and JS/C parity fixtures exercise the transition and verify a smooth first release sample.
+- The host workflow now runs the parity trace.
+
+An initial JS regression attempt used mixed JS double precision and Float32 fixture values that did not actually reach the decay boundary. The fixture was corrected to use consistent Float32 values and a boundary interval that crosses the threshold. No parity pass is claimed until the corrected exact-HEAD run succeeds.
+
+### 904A ladder-filter cost correction
+
+The Gemini estimate correctly identifies a substantial target-performance risk but undercounts the transcendental calls. The current 904A implementation performs 10 `tanhf` evaluations per input sample (two internal substeps, five evaluations each). At eight voices and 48 kHz that is:
+
+- 3.84 million per-voice input samples per second;
+- approximately 38.4 million `tanhf` evaluations per second;
+- plus per-call coefficient calculations (`logf/expf` in calibrated mode or `atanf/tanf` in legacy mode).
+
+These are source-derived operation counts, not a measured pi32v2 execution time. Do not introduce an approximation/LUT or change filter semantics solely from this count. First measure the exact target build with 1, 4 and 8 voices, both calibration modes and worst-case cutoff/resonance modulation. Any optimization requires C/JS parity and filter-stability regression.
+
+### Memory and concurrency corrections
+
+- The Gemini 905 estimate of two 2048-float buffers (16 KiB) does not describe the current M55 reverb implementation. The current renderer uses four comb buffers and two all-pass buffers, plus a separate 1.2 s int16 delay buffer. Use the actual linker map and `sizeof`/static array accounting; do not substitute the audit's estimate.
+- The pi32v2 engine header deliberately uses a single-core SPSC volatile/barrier implementation because the target toolchain lacks the required lock-free C11 atomic runtime. Host builds use C11 atomics; C++ consumers use `std::atomic`. This is not a general SMP-safe atomic implementation. Enabling CPU2 or adding another producer requires a separately validated queue implementation.
+- No malloc/free/new, TFT SPI, flash erase/program, snprintf or blocking operations may be added to the audio IRQ. UI and flash operations remain main/control-thread responsibilities.
+
+### Module inventory disposition
+
+- Existing native C primitives/render path: 921 oscillator kernel, 903A-style white/pink noise source, 984 mixer, 904A ladder filter, 902 VCA, 911 dual-envelope primitive, LFO, 960 sequencing and current FX implementation.
+- Not present as native M55 modules in the inspected branch and therefore **DEFERRED**: 904B, 914 fixed filter bank, 911A, 961, 962 and 995. Do not claim these are portable implementations merely because their high-level behavior is simple.
+- The current 905-style reverb is a Schroeder-like comb/all-pass implementation; do not describe it as a validated physical spring-reverb model.
+- The 13 factory patches remain protected. Candidate audio-cable migration is blocked until the typed registry is reviewed, all 13 candidates fit the frozen 12-cable limit, and trace parity is proven. No factory source or hash manifest was changed.
+
+### Current evidence labels and next gates
+
+| Item | Evidence |
+|---|---|
+| PatchGraph v1.1 C/JS validator port | **DESIGN PROPOSAL** until exact-HEAD CI succeeds; then **CI-PROVEN** for validator/planner only |
+| PatchGraph connected to production C/JS renderer | **UNVERIFIED / NOT IMPLEMENTED** |
+| 911 ungated decay-completion fix | Source change present; exact-HEAD host parity pending |
+| 904A target execution budget | **HARDWARE-PENDING** |
+| 904B / 914 / 911A / 961 / 962 / 995 | **DEFERRED** |
+| Factory audio-path migration | **HARDWARE-PENDING / blocked on R-05 registry and trace acceptance** |
+| User's physical flash JEDEC | **HARDWARE-PENDING**; remains UNKNOWN |
+
+No firmware flash, merge, PR #150/#160 mutation, factory-preset change, license change or hardware action was performed for this audit integration.
