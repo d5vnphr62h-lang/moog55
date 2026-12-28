@@ -43,3 +43,26 @@ This guard verifies pin and patch application. It is not a dynamic stress test o
 1. Re-run the PI32v2 target package build and FM1Kit package/recovery audit on the final PR HEAD, so the exact-commit evidence gate is satisfied.
 2. Keep the PR Draft / HOLD for review; do not merge or flash.
 3. Before hardware acceptance, run sustained BLE MIDI traffic long enough to advance the diagnostic counters, verify stable MASTER/parameter state, confirm clean reconnect and no reset/crash, and record the exact firmware identity and test duration.
+
+
+## PR #163 → #169 reconciliation addendum — 2026-12-28
+
+### Scope result
+
+The comparison from merge base 2cac52e8f04b13afb2f4336f97abd450e0bdc771 shows PR #163 is two commits ahead of PR #169. Those two commits change only firmware/README.md and this document. The BLE firmware implementation, dependency pin and local log_frame() buffer patch are already in the #169 baseline. Therefore this reconciliation is documentation/evidence alignment, not a second firmware implementation.
+
+### New exact-head evidence for PR #163
+
+PR #163 head cdd111b9448f14f954c3eb6604f304fc12190df9 has now completed:
+
+- Host validation: run #52397390598, host job — SUCCESS.
+- PI32v2 target package: run #52397390599, target job — SUCCESS.
+- FM1Kit static package/recovery audit: same run, job — SUCCESS.
+- Target artifact #18093565862, SHA-256 e0e9132db82834d36cf5293c4f60ceeddc38d81b1f8aeee1b93e8f850c6eb7b3.
+- Audit report artifact #18090959732.
+
+These results close the exact-head CI/static-audit gate for PR #163. They do not establish equivalent evidence for the combined #169 integration candidate. The integration branch must rerun host validation, persistence validation, target packaging and FM1Kit audit on its final exact HEAD.
+
+### Evidence boundary
+
+The FM1Kit job is a static package/recovery audit. It does not prove physical installation, boot, BLE stress/reconnect, audio/MIDI runtime, or PI32v2 worst-case CPU performance. Those remain HARDWARE-PENDING. No firmware has been flashed and no PR has been merged.
