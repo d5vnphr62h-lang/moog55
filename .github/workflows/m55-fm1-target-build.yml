@@ -6,6 +6,7 @@ on:
     branches:
       - claude/m55-fw-candidate-2026-12-27
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
+      - feat/m55-952-mono-retrigger-controller-2026-12-28
     paths:
       - "engine-c/**"
       - "firmware/app/**"
