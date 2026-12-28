@@ -1,0 +1,136 @@
+# Overdracht aan ChatGPT — van losse voorstellen naar één firmware
+
+Datum: 28-12-2026. Van: Claude, in opdracht van de eigenaar. Roadmap: issue #168.
+
+## Opdracht van de eigenaar
+Voeg alles wat waarde heeft samen en ga verder richting firmware die de Moog System 55 zo dicht mogelijk benadert: alle FM-1-bediening benutten, zoveel mogelijk modules, de twee nieuwe patches, minstens 2 stemmen via de 952.
+Voorstellen die eerder opzij zijn gelegd zijn het onderzoeken waard. **Geen voorstel mag nog stil verdwijnen.**
+
+## Startpunt
+`claude/m55-base-2026-12-28` (draft #169). Code-HEAD e46f8db: host-CI, opslagharness en targetbuild geslaagd (zie #168). Niet op hardware getest.
+
+## Werkregels
+1. Werk op #169 of een tak daarvan. Eén PR/onderwerp per stap; na elke stap tests + notitie in #168.
+2. Elke open PR uit de bijlage krijgt een vonnis: **OVERNEMEN**, **TESTEN**, **AL AANWEZIG** of **AFWIJZEN** — met reden en bewijs (SHA, bestand, test). "Niet van toepassing", "HOLD" of "later" zonder reden telt niet.
+3. "Conflict" betekent: handmatig overzetten, niet overslaan. Controleer eerst of de inhoud al via een andere route aanwezig is.
+4. Niet "alles blind mergen": niets naar `main`, niets verwijderen, geen licentiewijziging en geen flash zonder akkoord van de eigenaar.
+5. Geen nieuwe audit of nieuw voorsteldocument zolang een bestaand voorstel over hetzelfde onderwerp geen vonnis heeft.
+
+## Eerst beoordelen (in deze volgorde)
+| # | Onderwerp | Waar | Wat moet er gebeuren |
+|---|---|---|---|
+| 1 | Tweede stem via 952 (DUO) | #165, #162 notitie 3 | #165 is alleen mono-retrigger. Bouw laag→stem 1, hoog→stem 2; meet CPU. |
+| 2 | Dubbele audio bij USB-hostweergave | #116 | Niet in #169. Controleer of de fout nog bestaat en neem de fix over. |
+| 3 | Panic-replay en patchbereiken / CC / StateSync | #110–#112, #115, #117 | #109 en #106 zitten erin; de rest niet. Vonnis per PR. |
+| 4 | Scherm zoals de webplayer (modulediagram, grafieken) | #160, #162 INT-2 | Knopvakken zitten erin; diagram ontbreekt. |
+| 5 | Loader met dual-JEDEC-controle | integrate/gemini-audit-2026-12-28, #162 INT-3 | Eerst herstellen: UBOOT nooit blokkeren, JEDEC herlezen. |
+| 6 | Vrij patchbare geluidsweg | #134, #139, PatchGraph-planner op integratietak | Planner stuurt de audio nog niet aan; module-ID's vastleggen. |
+| 7 | Ontbrekende modules 911A, 995, 994, 904B, 914, 961, 962, 921A/B | #167, #17, #16 | Eén module per keer, met bedieningsschema (alle knoppen zijn al in gebruik: pagina's/SEL). |
+| 8 | 64-staps meersporige sequencer, CI-opsplitsing | #167 | Vonnis; na eerste flash. |
+| 9 | Webemulator-test faalt | #162 WP1-1 t/m 4 | Test bewaart laatste framebuffer; EDIT ≥80 ms. |
+| 10 | Bluetooth, CPU, geheugen, scherm op echte FM-1 | — | Nooit bewezen. Meten bij eerste flash, niet opnieuw onderzoeken op papier. |
+
+Eerste flash: pas met computer als vangnet, chip-ID en volledige back-up (#162 notities 7 en 8).
+
+## Bijlage: open PR's t.o.v. e46f8db
+Bepaald met git (volledige geschiedenis). "Al aanwezig" = head-commit zit in #169. "Schoon/conflict" = proefmerge; zegt niets over kwaliteit.
+
+| PR | Stand | Titel | Vonnis |
+|---|---|---|---|
+| #167 | conflict | [Draft] Reconcile prior M55 proposals and add missing research plans | |
+| #166 | conflict | Add PULSE VAR and SOLAR BRASS VAR patches | |
+| #165 | al aanwezig | [Draft] Add bounded 952-inspired mono retrigger controller | |
+| #164 | schoon | [Draft] Docs: Moog55 repository cleanup and cross-project audit | |
+| #163 | al aanwezig | Draft: bound fm1-base BLE diagnostic formatting | |
+| #161 | schoon | [Draft] Docs: shared FM-1 verification method for M55 | |
+| #160 | al aanwezig | FM1: volledig scherm en knopvakken zoals de webplayer | |
+| #158 | schoon | [Draft] Docs: define MIDI event identity and state reconciliation revi | |
+| #157 | schoon | [Draft] Test: harden S960 boundary and stereo clipping regressions | |
+| #156 | schoon | [Draft] Docs: map PR #150 host evidence and remaining gates | |
+| #153 | conflict | [Draft] CI: use Intel macOS runner for FM1Kit audit | |
+| #150 | al aanwezig | [Draft] M55 firmwarekandidaat: #149 + #103 + #105 + #93 | |
+| #149 | al aanwezig | [DRAFT] Add isolated M55 user-patch persistence audit harness | |
+| #145 | conflict | draft: RemoteFM1 production opt-in with release safety | |
+| #144 | conflict | draft: add isolated RemoteFM1 runtime adapter | |
+| #143 | conflict | draft: selectively port RemoteFM1 protocol modules | |
+| #142 | conflict | Document M55 boundary to generic FM-1 interop proposal | |
+| #141 | conflict | [Draft] docs: Moog Modeler 55 project status and handover | |
+| #140 | conflict | [Draft] fix: protect RemoteFM1's 27 musical keys from MIDI Learn | |
+| #139 | conflict | [Draft] test: PatchGraph R-05 legacy adapter fixture parity | |
+| #137 | conflict | [Draft] Prepare independent Gemini second-pass audit package | |
+| #135 | conflict | [Draft] Document Roland audit applicability for Moog55 | |
+| #134 | conflict | [Draft] Ontwerp: vrij patchbare geluidsweg (mixer, VCF, VCA) | |
+| #133 | conflict | [Draft] Kabinetscherm: stijlen toepassen en kabels zichtbaar maken (op | |
+| #132 | conflict | [Draft] #131 met herbouwde standalone bundel (27-toetsenbeveiliging) | |
+| #130 | conflict | [Draft] FM-1 automatic MIDI identification and control-map contract | |
+| #129 | conflict | [Draft] integration: PR #125 PWM parity + PR #128 DSP readiness | |
+| #128 | conflict | [Draft] audit: enforce M55 v2 DSP readiness checks (#127) | |
+| #126 | conflict | [Draft] Werklog en kleine correcties op PR #120 | |
+| #125 | conflict | [Draft] firmware: close C/JS PWM patch-cable parity gap | |
+| #124 | conflict | [Draft] webplayer: interactive System 55 cabinet and patch cables | |
+| #122 | conflict | [Draft] M55 v1.2 general architecture and integration contract | |
+| #120 | conflict | [Draft] M55 v1.2 A2 + strict JSON validator reconciliation | |
+| #118 | conflict | [Draft] M55 v1.2 isolated A+C registry and simulator prototype | |
+| #117 | conflict | fix(build): fetch pinned AC79 SDK commit from stable mirror | |
+| #116 | conflict | fix(firmware): prevent double audio during USB host playback | |
+| #115 | conflict | fix(firmware): enforce 16 total M55 preset positions | |
+| #114 | conflict | Document FM-1 BLE platform findings relevant to Moog55 | |
+| #113 | conflict | docs: record Harbor Android audio real-time lessons | |
+| #112 | conflict | feat(web-midi): integrate M55 parameter StateSync and reconnect flow | |
+| #111 | conflict | feat(firmware): add transactional MIDI parameter state sync | |
+| #110 | schoon | feat(midi): add versioned M55 parameter snapshot codec | |
+| #109 | al aanwezig | Fix P1 panic queue replay and DSP patch range truncation | |
+| #108 | conflict | docs: record stock V16 one-way FM-1 MIDI finding | |
+| #107 | conflict | fix(webplayer): hint when custom FM-1 panel traffic uses STOCK profile | |
+| #106 | al aanwezig | Add bounded MIDI CC control input and prioritized note releases | |
+| #105 | al aanwezig | Clarify M55 preset bank: 16 stored patches plus INIT working buffer | |
+| #104 | al aanwezig | FM-1 panel MIDI control output | |
+| #103 | al aanwezig | feat(dsp): add ordered 921B hard sync between oscillators | |
+| #102 | al aanwezig | feat(dsp): integrate dual 911 envelope parity in webplayer | |
+| #93 | al aanwezig | feat(webplayer): prioritize Android and desktop MIDI compatibility | |
+| #92 | al aanwezig | feat(dsp): extract 921A/921B oscillator waveform core | |
+| #91 | al aanwezig | feat(dsp): extract 904A ladder filter into a tested module | |
+| #89 | conflict | fix: align web FX time controls with FM-1 firmware | |
+| #88 | conflict | fix: preserve dual 911 retriggers inside active trigger pulse | |
+| #87 | conflict | feat: expose dual 911 envelopes in the FM-1 web editor | |
+| #82 | conflict | fix: prevent late Moog 960 catch-up bursts and short gates | |
+| #81 | al aanwezig | feat: integrate dual 911 envelopes into native M55 Pocket firmware | |
+| #80 | conflict | test: verify dual 911 C and AudioWorklet sample parity | |
+| #79 | al aanwezig | ci: add iPhone FM-1 package audit and install path | |
+| #78 | al aanwezig | dsp: add stereo render path and webplayer parity | |
+| #77 | al aanwezig | firmware: native Moog 960 sequencer and FM-1 editor | |
+| #75 | conflict | Fix RemoteFM1 panel CC channel decoding | |
+| #74 | schoon | Architecture: universal FM-1 MIDI control paths | |
+| #72 | al aanwezig | firmware: first native M55 FM-1 prototype | |
+| #67 | conflict | M55 Pocket: integrate PR #56/#59/#60 and add editable patch graph | |
+| #60 | conflict | Fix MIDI channel ownership, C/JS parity and implement the patch bank | |
+| #59 | conflict | M55 Pocket: iOS-safe diagnostics, opt-in telemetry and FM-1 plug-and-p | |
+| #58 | conflict | M55 Pocket: add passive iPhone diagnostics to the live webplayer | |
+| #57 | conflict | M55 Pocket: opt-in diagnostics telemetry and runtime-aware FM-1 MIDI p | |
+| #56 | conflict | Audit remediation: fail-closed tests, dual 911 and note ownership | |
+| #50 | conflict | Issue #46: define independent EG-A / EG-B integration contract | |
+| #43 | conflict | Apply Moog black, silver, orange and ochre LCD palette | |
+| #35 | schoon | Fix POSIX clock declarations in host benchmark | |
+| #34 | schoon | Add complete M55 Pocket conversation handoff | |
+| #33 | conflict | Apply Moog-inspired palette to FM-1 LCD | |
+| #32 | schoon | audit: evaluate Gemini C11 repair report and define implementation gat | |
+| #31 | schoon | docs: audit FM-1 public API and Gemini repair ZIP | |
+| #30 | schoon | docs: focused Claude handoff for real System 55 implementation | |
+| #29 | schoon | Review Gemini C11 engine candidate and prepare focused follow-up audit | |
+| #25 | schoon | Add concrete Gemini M55 engine implementation task | |
+| #24 | schoon | docs: Gemini review brief for M55 Pocket architecture contract | |
+| #23 | schoon | docs: focused Gemini second-pass audit brief | |
+| #22 | schoon | docs: maintainer cross-check of fm1-base audit | |
+| #21 | schoon | docs: add Gemini fm1-base firmware audit brief | |
+| #20 | schoon | docs: triage Gemini review for firmware path | |
+| #19 | schoon | docs: complete M55 Pocket handoff for Claude and Gemini | |
+| #18 | schoon | docs: organise repository map and set licensing policy | |
+| #17 | conflict | docs: Gemini collaboration guide and source-checked 1974 System 55 cat | |
+| #16 | conflict | feat: first executable System 55 module graph DSP slice | |
+| #15 | conflict | audit: verify Claude handover, upstream licenses and C engine | |
+| #14 | schoon | docs: code- en licentie-audit M55 Pocket / RemoteFM1 | |
+| #13 | conflict | test: add RemoteFM1 MIDI and AudioWorklet test page | |
+| #12 | schoon | docs: RemoteFM1, volledige Moog-modulatie en flashbare firmware | |
+| #9 | schoon | docs: note that Bluetooth has not been tested | |
+| #8 | schoon | docs: voeg Gemini-projectinstructies toe | |
+| #3 | schoon | docs: audit M55 Pocket repository and platform feasibility | |
