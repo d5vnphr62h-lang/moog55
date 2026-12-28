@@ -232,3 +232,10 @@ A separate source-backed audit now covers the exact PR #160 firmware candidate, 
 Read: [M55 FM-1 physical panel, display and update/recovery audit](M55_FM1_PHYSICAL_PANEL_DISPLAY_AND_RECOVERY_AUDIT_2026-12-28.md).
 
 Key disposition: PR #160 host validation, target package and FM1Kit static audit passed on exact head `41f2c698b9383a6c71ee22580fae4a737efef751`; this remains package/CI evidence, not physical hardware proof. The two rotary roles ALGORITHM and SELECT have no ordinary patch-edit reads in the inspected source. Physical TFT revisions, both flash variants, actual persistence, bootloader/update and recovery behavior remain HARDWARE-PENDING. No code, PR, firmware or hardware was changed.
+
+
+## 9. Pinned BLE-stack dependency risk
+
+The physical-interface follow-on audit also records an upstream fm1-base own-BLE diagnostic buffer-overflow report against the exact dependency SHA `aa9042691c1a51c9c0360a708e9f94196cbd4e8b` used by the M55 candidate. The issue reports a long-duration `own_diag_line()` stack-buffer overrun after sustained received BLE traffic; the maintainer says a bounded fix was applied to upstream main, but the M55 build remains pinned to the older SHA. This is classified as an upstream-issue-reported dependency risk, not as a confirmed M55 hardware failure. Exact fixed-commit comparison and M55 long-duration BLE validation remain pending.
+
+See [M55 FM-1 physical panel, display and update/recovery audit](M55_FM1_PHYSICAL_PANEL_DISPLAY_AND_RECOVERY_AUDIT_2026-12-28.md), section 8. No dependency update or product code change was made.
