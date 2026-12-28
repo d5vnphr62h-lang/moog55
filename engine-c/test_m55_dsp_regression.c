@@ -638,7 +638,50 @@ static void test_stereo_render_mono_mode_is_centered(void)
     for (size_t i = 0; i < 256; ++i)
         assert(fabsf(left[i] - right[i]) < 1.0e-7f);
 }
+static void test_idle_engine_outputs_exact_zero(void)
+{
+    m55_engine_t e;
+    float out[256];
+    m55_engine_init(&e, 48000.0f);
+    m55_engine_render_f32(&e, out, 256);
+    for (size_t i = 0; i < 256; ++i)
+        assert(out[i] == 0.0f);
+}
+
+static void test_unused_cable_slots_are_bit_exactly_inert(void)
+{
+    m55_engine_t plain, with_stale_slots;
+    m55_patch_t a, b;
+    float out_a[1024], out_b[1024];
+
+    setup_vertical_slice(&plain, &a);
+    setup_vertical_slice(&with_stale_slots, &b);
+    a.noise_mix = b.noise_mix = 0.0f;
+    a.cable_count = b.cable_count = 0u;
+
+    /* Data beyond cable_count is not part of the active signal graph. */
+    b.cables[0] = (m55_cable_t){
+        M55_SRC_LFO_OUT, M55_DST_VCO1_PWM, M55_SIG_CV, 1.0f, true
+    };
+    b.cables[M55_MAX_CABLES - 1u] = (m55_cable_t){
+        M55_SRC_VCO3_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 1.0f, true
+    };
+
+    assert(m55_engine_try_set_patch(&plain, &a));
+    assert(m55_engine_try_set_patch(&with_stale_slots, &b));
+    render(&plain, 1);
+    render(&with_stale_slots, 1);
+    note_on(&plain, 60);
+    note_on(&with_stale_slots, 60);
+    m55_engine_render_f32(&plain, out_a, 1024);
+    m55_engine_render_f32(&with_stale_slots, out_b, 1024);
+
+    assert(memcmp(out_a, out_b, sizeof out_a) == 0);
+}
+
 int main(void) {
+    test_idle_engine_outputs_exact_zero();
+    test_unused_cable_slots_are_bit_exactly_inert();
     test_panic_discards_pending_note_ons();
     test_patch_sanitization_preserves_ui_ranges();
     test_native_dual_911_engine();
