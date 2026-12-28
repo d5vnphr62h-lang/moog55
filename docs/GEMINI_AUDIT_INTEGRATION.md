@@ -134,7 +134,7 @@ The Gemini estimate correctly identifies a substantial target-performance risk b
 - approximately 38.4 million `tanhf` evaluations per second;
 - plus per-call coefficient calculations (`logf/expf` in calibrated mode or `atanf/tanf` in legacy mode).
 
-These are source-derived operation counts, not a measured pi32v2 execution time. Do not introduce an approximation/LUT or change filter semantics solely from this count. First measure the exact target build with 1, 4 and 8 voices, both calibration modes and worst-case cutoff/resonance modulation. Any optimization requires C/JS parity and filter-stability regression.
+These are source-derived operation counts, not a measured pi32v2 execution time. Do not introduce an approximation/LUT or change filter semantics solely from this count. The eight-voice calculation is only a stress bound for the current source, not a product acceptance target: the approved M55 direction keeps eight-voice polyphony on HOLD while the System 55 architecture moves toward independently shaped parallel sound paths and duophonic control. Do not extend or optimize the eight-voice mode as part of this audit. First measure the exact target build with 1, 4 and 8 voices, both calibration modes and worst-case cutoff/resonance modulation. Any optimization requires C/JS parity and filter-stability regression.
 
 ### Memory and concurrency corrections
 
