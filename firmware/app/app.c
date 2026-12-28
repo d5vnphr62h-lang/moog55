@@ -2128,6 +2128,14 @@ int app_expect(const char *what, int *got)
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     } else if (!strcmp(what, "cv_cuts"))
         *got = (int)cv_cuts;
+    else if (!strcmp(what, "bar_k1"))
+        *got = (int)(parameter_bar_value(edit_page, 0u) * 1000.0f + 0.5f);
+    else if (!strcmp(what, "bar_k2"))
+        *got = (int)(parameter_bar_value(edit_page, 1u) * 1000.0f + 0.5f);
+    else if (!strcmp(what, "bar_k3"))
+        *got = (int)(parameter_bar_value(edit_page, 2u) * 1000.0f + 0.5f);
+    else if (!strcmp(what, "bar_k4"))
+        *got = (int)(parameter_bar_value(edit_page, 3u) * 1000.0f + 0.5f);
     else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
