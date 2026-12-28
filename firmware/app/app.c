@@ -2,6 +2,7 @@
  * The M55 renderer remains canonical in ../../engine-c and is synchronized at build time. */
 #include "app.h"
 #include "m55_dsp.h"
+#include "m55_952_ctrl.h"
 #include "factory_patches.h"
 #include "factory_aux.h"
 #include "user_patches.h"
@@ -23,6 +24,11 @@ typedef struct {
 } settings_t;
 
 static m55_engine_t engine PLAT_POOL;
+static m55_952_ctrl_t m55_952_ctrl;
+static uint8_t m55_952_runtime_active;
+static uint8_t m55_952_config_pending;
+static uint8_t m55_952_runtime_gate;
+static uint8_t m55_952_runtime_note;
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -117,6 +123,50 @@ static int owner_any(uint8_t note)
     return 0;
 }
 
+
+static int any_note_owner(void)
+{
+    uint32_t note;
+    for (note = 0u; note < 128u; ++note)
+        if (owner_any((uint8_t)note)) return 1;
+    return 0;
+}
+
+static void apply_952_patch_config(void)
+{
+    m55_952_ctrl_reset(&m55_952_ctrl);
+    (void)m55_952_ctrl_configure(&m55_952_ctrl,
+        ui_patch.m55_952_mode, ui_patch.m55_952_priority,
+        ui_patch.m55_952_retrig_rule);
+    m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_MONO_RETRIG);
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
+    m55_952_config_pending = 0u;
+}
+
+static void request_952_patch_config(void)
+{
+    if (any_note_owner()) {
+        /* Do not reinterpret a live held-note set midway through a patch change. */
+        m55_952_config_pending = 1u;
+        return;
+    }
+    apply_952_patch_config();
+}
+
+static int queue_pitch_only(uint8_t note)
+{
+    m55_event_t event;
+    memset(&event, 0, sizeof event);
+    event.type = M55_EVT_NOTE_PITCH;
+    event.note = note;
+    if (m55_engine_push_event(&engine, event)) return 1;
+    /* A dropped pitch handoff would leave the sounding voice inconsistent
+     * with the authoritative owner table. Recover through the existing panic. */
+    request_audio_panic();
+    return 0;
+}
+
 static void owner_set(uint8_t note, uint8_t source, int on)
 {
     const uint8_t byte = (uint8_t)(source >> 3);
@@ -207,7 +257,52 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
         if (!(note_owners[note][byte] & bit)) goto done;
         owner_set(note, source, 0);
     }
-    {
+    if (m55_952_runtime_active) {
+        m55_952_output_t output;
+        const uint8_t old_gate = m55_952_runtime_gate;
+        const uint8_t old_note = m55_952_runtime_note;
+        const int accepted = on
+            ? m55_952_ctrl_note_on(&m55_952_ctrl, note)
+            : m55_952_ctrl_note_off(&m55_952_ctrl, note);
+        if (!accepted) {
+            owner_set(note, source, on ? 0 : 1);
+            result = 0;
+            goto done;
+        }
+        m55_952_ctrl_take_output(&m55_952_ctrl, &output);
+        if (!old_gate && output.gate) {
+            if (!queue_note(output.active_note, velocity ? velocity : 100u, 1)) {
+                (void)m55_952_ctrl_note_off(&m55_952_ctrl, note);
+                owner_set(note, source, 0);
+                result = 0;
+                goto done;
+            }
+            last_note = output.active_note;
+            last_velocity = velocity ? velocity : 100u;
+        } else if (old_gate && !output.gate) {
+            if (!queue_note(old_note, 0u, 0)) {
+                result = 0;
+                goto done;
+            }
+            if (last_note == old_note) last_note = -1;
+        } else if (output.gate && output.trigger_rise) {
+            if (!queue_note(output.active_note, velocity ? velocity : last_velocity, 1)) {
+                (void)m55_952_ctrl_note_off(&m55_952_ctrl, note);
+                owner_set(note, source, 0);
+                result = 0;
+                goto done;
+            }
+            last_note = output.active_note;
+        } else if (output.gate && output.active_note != old_note) {
+            if (!queue_pitch_only(output.active_note)) {
+                result = 0;
+                goto done;
+            }
+            last_note = output.active_note;
+        }
+        m55_952_runtime_gate = output.gate;
+        m55_952_runtime_note = output.active_note;
+    } else {
         const int after = owner_any(note);
         if (!before && after) {
             if (!queue_note(note, velocity ? velocity : 100u, 1)) {
@@ -225,6 +320,8 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             if (last_note == note) last_note = -1;
         }
     }
+    if (m55_952_config_pending && !any_note_owner())
+        apply_952_patch_config();
 done:
     plat_unlock(irq);
     return result;
@@ -367,6 +464,8 @@ static void reset_note_ownership_after_panic(void)
 
     memset(note_owners, 0, sizeof note_owners);
     memset(midi_output_owners, 0, sizeof midi_output_owners);
+    m55_952_ctrl_reset(&m55_952_ctrl);
+    m55_952_config_pending = 1u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
     arp_order_count = 0u;
@@ -386,6 +485,7 @@ static void reset_note_ownership_after_panic(void)
     last_note = -1;
     keys_prev = touch_keys();
     panic_ownership_reset_pending = 0u;
+    apply_952_patch_config();
     plat_unlock(irq);
 
     for (note = 0; note < 128u; ++note) {
@@ -475,6 +575,7 @@ static void commit_ui_fx(void)
 static void commit_ui_patch(const m55_patch_t *candidate)
 {
     ui_patch = *candidate;
+    request_952_patch_config();
     if (preset_index == M55_INIT_PATCH_INDEX)
         base_patch = ui_patch;
     patch_pending = 1u;
@@ -1281,6 +1382,7 @@ static void select_preset(int index, int initial)
     preset_index = (uint8_t)index;
     ui_patch = p;
     ui_aux = aux;
+    request_952_patch_config();
     edit_page = PAGE_VCO1;
     patch_pending = 0u;
     fx_pending = 1u;
@@ -1537,6 +1639,11 @@ static void change_octave(int delta)
 void app_init(void)
 {
     memset(note_owners, 0, sizeof note_owners);
+    m55_952_ctrl_init(&m55_952_ctrl);
+    m55_952_runtime_active = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
     memset(key_note, 0, sizeof key_note);
