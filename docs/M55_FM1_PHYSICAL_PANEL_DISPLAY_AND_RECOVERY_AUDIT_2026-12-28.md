@@ -53,7 +53,7 @@ Inspected candidate files:
 
 Source-confirmed behavior:
 
-- `touch_keys()` is polled in `app_input_only()`. The 27 key bits become note numbers `53 + key_index + 12 * octave_shift`; velocity comes from `touch_vel()`. Press and release are tracked separately and routed through source/note ownership.
+- `touch_keys()` is polled in `app_input_only()`. The 27 key bits become note numbers `53 + key_index + 12 * octave_shift`; the app calls `touch_vel()` for each pressed key. The platform reference distinguishes 20 analog-row keys (velocity plus per-key pressure/aftertouch) from seven top-row digital keys (velocity inferred through the LED line; no pressure sensor). Press and release are tracked separately and routed through source/note ownership.
 - The 14 buttons are read through `plat_buttons()`. Their order in the panel MIDI map is OCT−, OCT+, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC. Button transitions are mirrored as channel-15 MIDI note-style messages.
 - `EN_PRESET` is read in the normal input loop and selects the preset.
 - `EN_K1`–`EN_K4` are read for patch editing when EDIT is enabled; while EDIT is locked, these four accumulators are explicitly drained.
@@ -195,3 +195,45 @@ No flashing, restore, erase, firmware deployment or physical-device operation wa
 5. Audit the complete update/rescue path against V15, V16 and m-bootloader states, including boot-area preservation and the fallback route if the app no longer starts.
 
 This document is a source-backed audit and test backlog, not owner approval to implement, merge, flash, deploy or alter licenses.
+
+
+## 8. Pinned fm1-base own-BLE diagnostic buffer-overflow report
+
+This follow-on check found a dependency-level risk that is directly relevant to the M55 candidate's selected BLE configuration.
+
+### Exact M55 dependency configuration
+
+- `firmware/build.sh` pins fm1-base to `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`.
+- `firmware/app/fm1.toml` enables `ble = true` and `ble_stack = "own"`.
+- The M55 app does not set an explicit override for the upstream `BLE_DIAG` diagnostic path.
+- The upstream issue says BLE diagnostics are enabled by default with the own stack.
+
+### Upstream report
+
+Issue [fm1-base #131](https://githubhelp.com/charlesvestal/fm1-base/issues/131) cites the exact pinned source location `device/bt_own.c` at commit `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`, lines 306–308. The report states:
+
+- `own_diag_line()` formats eleven traffic counters into `char b[40]`.
+- Under sustained received BLE traffic, the line can exceed 40 bytes after roughly 30,000 packets; the diagnostic is emitted every 10 seconds.
+- The write overruns the stack buffer in `ble_poll()`. The reported build corrupted the saved `r4`, which happened to hold a smoothed MASTER-pot value. The exact symptom depends on compiler/register allocation in each application.
+- A related second line in `own_cal_log()` was also reported to have unbounded number/separator writes.
+- The proposed correction adds bounded `put_dec_n()` and `put_c()` helpers and uses them in both output paths. The issue's maintainer comment says the bounded correction was applied to upstream main.
+
+The M55 build remains pinned to the exact SHA named by the report. The issue's upstream-main correction does not automatically alter this immutable dependency pin. I could not independently fetch the upstream source file through the connected GitHub source reader in this audit, so this is classified as **UPSTREAM-ISSUE-REPORTED against the exact pinned SHA**, not as a fresh line-by-line source inspection of fm1-base.
+
+### M55 risk and disposition
+
+<badge>DEPENDENCY RISK — UNRESOLVED</badge>
+
+The exact PR #160 host validation, target build and package audit are successful, but none is a long-duration physical BLE-MIDI stress test that demonstrates the diagnostic path remains safe after the reported traffic threshold. This report is not proof that the M55 device has reproduced the corruption; it is sufficient to block treating the pinned own-BLE stack as fully cleared.
+
+Do not silently update the dependency pin, disable diagnostics or patch the vendored dependency. Those are implementation/configuration changes and require owner approval.
+
+### Required follow-up proposal
+
+1. Obtain and record the exact upstream commit containing the bounded fix; compare its `device/bt_own.c` and `device/radio.c` with the M55-pinned SHA.
+2. Decide, with owner approval, whether the M55 candidate should move to a fixed immutable dependency SHA or explicitly disable the affected diagnostics.
+3. Add a sustained BLE-MIDI traffic regression beyond 30,000 received packets, plus a bounded-format unit test for the maximum counter values and separators.
+4. Run a physical long-duration BLE-MIDI test on the exact candidate package, monitoring MASTER, audio output, reconnects and crashes.
+5. Keep the M55 source, dependency SHA, target artifact SHA and hardware result tied together in the evidence record.
+
+References: [fm1-base issue #131](https://githubhelp.com/charlesvestal/fm1-base/issues/131), [M55 pinned platform build script](https://github.com/d5vnphr62h-lang/moog55/blob/claude/m55-screen-2026-12-27/firmware/build.sh), [M55 platform configuration](https://github.com/d5vnphr62h-lang/moog55/blob/claude/m55-screen-2026-12-27/firmware/app/fm1.toml).
