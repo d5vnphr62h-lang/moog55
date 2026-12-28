@@ -109,12 +109,24 @@
 +                fm1_enter_uboot();
 +            }
          }
-@@
+         if (ota_service() == 10u && ota_dec[2] == LDR_FAST_CMD)   /* handshake; the fast install's word */
+             ldr_fast_hello();
          if (usb.ota_req) {
              usb.ota_req = 0;
 +            if (!ldr_flash_ok)
 +                continue;                           /* read-only diagnostics; no install or record mutation */
              ldr_screen_progress(0, 1);              /* an install: from here a silent host is a lost cable */
+             if (ldr_session() == 0) {
+                 ldr_screen_done();                  /* "DONE", "RESTARTING" */
+                 fm1_delay_ms(200);                  /* the "success" reply leaves */
+                 usb_detach();
+                 fm1_delay_ms(30);
+                 fm1_core_reset();                   /* the SPL boots the new app */
+             }
+         }
+     }
+ }
+ 
 @@ -163,13 +192,14 @@
  void ldr_cstart(void)
  {
