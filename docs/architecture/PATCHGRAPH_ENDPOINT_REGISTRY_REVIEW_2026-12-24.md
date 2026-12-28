@@ -32,12 +32,13 @@ The following IDs are read from `engine-c/m55_dsp.h` on PR #129's integration br
 | 1 | VCO2.OUT | Per-voice oscillator tap |
 | 2 | VCO3.OUT | Per-voice oscillator tap |
 | 3 | LFO.OUT | Global LFO |
-| 4 | EG1.OUT | Per-voice envelope |
+| 4 | EG1.OUT | Per-voice envelope A |
 | 5 | NOISE.OUT | Global noise generator |
 | 6 | VCF.OUT | Per-voice filter output |
 | 7 | TRIG1 | Voice trigger source |
 | 8 | EXT1 | Global external CV |
 | 9 | EXT2 | Global external CV |
+| 10 | EG2.OUT | Per-voice envelope B; appended in the current M55 engine |
 
 ### 2.2 Destinations
 
@@ -51,11 +52,14 @@ The following IDs are read from `engine-c/m55_dsp.h` on PR #129's integration br
 | 5 | VCF.CUTOFF | CV and existing AUDIO/GATE/TRIGGER modulation rules |
 | 6 | VCA.GAIN | CV and existing AUDIO/GATE/TRIGGER modulation rules |
 | 7 | LFO.RATE | Global rate control; existing voice-derived sources use voice 0 |
-| 8 | VCO1.PWM | CV; appended by the PR #125 work |
-| 9 | VCO2.PWM | CV; appended by the PR #125 work |
-| 10 | VCO3.PWM | CV; appended by the PR #125 work |
+| 8 | VCO1.PWM | CV |
+| 9 | VCO2.PWM | CV |
+| 10 | VCO3.PWM | CV |
+| 11 | VCO3.LIN.FM | AUDIO-rate modulation; appended |
+| 12 | VCO2.SYNC | TRIGGER; VCO1 is the only source |
+| 13 | VCO3.SYNC | TRIGGER; VCO1 or VCO2 is the source |
 
-PR #125 remains Draft and unmerged. PR #129 contains its integration candidate; the Option 2 renderer must be based on the exact accepted dependency commit, not assume the current PR #134 branch already includes it.
+PR #125 remains Draft and unmerged. PR #129 contains its integration candidate; the Option 2 renderer must be based on the exact accepted dependency commit, not assume the current PR #134 branch already includes it. The current M55 integration branch's exact `m55_dsp.h` and AudioWorklet enums were rechecked on 2026-12-28; the table above includes the appended EG2, VCO3 LIN-FM and VCO2/VCO3 sync identifiers. These are legacy cable IDs, not graph port IDs.
 
 ## 3. Separate the main audio bus from legacy modulation
 
