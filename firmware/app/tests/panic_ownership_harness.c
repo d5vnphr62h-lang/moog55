@@ -21,6 +21,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t co
 
 #include "gfx.c"
 #include "../app.c"
+#include "../../../engine-c/modules/m55_952_ctrl.c"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -163,8 +164,65 @@ static int run_case(int reset_before_audio)
     return 0;
 }
 
+
+static int test_952_app_owner_routing(void)
+{
+    unsigned tail;
+    m55_event_t event;
+    memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
+    m55_engine_init(&engine, 44100.0f);
+    engine.current_patch.poly_mode = false;
+    ui_patch = engine.current_patch;
+    ui_patch.m55_952_mode = M55_952_MONO_RETRIG;
+    ui_patch.m55_952_priority = M55_952_PRIO_LOW;
+    ui_patch.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+    m55_952_ctrl_init(&m55_952_ctrl);
+    m55_952_runtime_active = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
+    request_952_patch_config();
+    if (!m55_952_runtime_active) return fail("patch-local 952 config did not activate without held owners");
+
+    if (!owner_change(60u, 0u, 1, 100u)) return fail("952 first owner Note On failed");
+    if (!owner_change(64u, 1u, 1, 100u)) return fail("952 second owner Note On failed");
+    if (!owner_change(60u, 0u, 0, 0u)) return fail("952 active-priority Note Off failed");
+    if (!owner_change(64u, 1u, 0, 0u)) return fail("952 final Note Off failed");
+
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_ON || engine.evt_ring[tail].note != 60u)
+        return fail("952 first gate did not queue selected Note On");
+    tail = (tail + 1u) % M55_EVENT_QUEUE_CAP;
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_ON || engine.evt_ring[tail].note != 60u)
+        return fail("ANY_NEW_KEY did not queue retrigger for the selected LOW-priority note");
+    tail = (tail + 1u) % M55_EVENT_QUEUE_CAP;
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_PITCH || engine.evt_ring[tail].note != 64u)
+        return fail("priority handoff did not queue pitch-only update");
+    tail = (tail + 1u) % M55_EVENT_QUEUE_CAP;
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_OFF || engine.evt_ring[tail].note != 64u)
+        return fail("final owner release did not queue critical Note Off");
+    if (m55_952_runtime_gate || m55_952_ctrl.held_owner_count)
+        return fail("952 controller retained stale gate/owner count");
+
+    /* A patch change while notes are held is deferred until the old owners end. */
+    ui_patch.m55_952_mode = M55_952_OFF;
+    if (!owner_change(67u, 2u, 1, 100u)) return fail("legacy Note On before deferred config failed");
+    request_952_patch_config();
+    if (!m55_952_config_pending || !m55_952_runtime_active)
+        return fail("patch-local 952 config was not deferred while a note was held");
+    if (!owner_change(67u, 2u, 0, 0u)) return fail("legacy Note Off before deferred config failed");
+    if (m55_952_config_pending || m55_952_runtime_active)
+        return fail("deferred OFF config did not activate after final release");
+
+    (void)event;
+    printf("PASS M55-952-APP-01: patch-local config, owner aggregation, retrigger, pitch-only handoff, final release and deferred patch change.\n");
+    return 0;
+}
+
 int main(void)
 {
+    if (test_952_app_owner_routing() != 0) return 1;
     if (run_case(0) != 0) return 1;
     if (run_case(1) != 0) return 1;
     printf("LIMITATION: deterministic single-thread host ordering tests only; "
