@@ -236,3 +236,10 @@ WP1-smoketest bevat nog de vier bekende gaten: framebuffer overschrijven na 120 
 ### Hardware- en packagegates
 
 FM1Kit package/recovery audit blijft QUEUED op recente #169/#170 targetruns. Geen fysieke flash of hardwaretest. JEDEC is niet gemeten; Android readback is geen bewezen restore. Eerste flash blijft geblokkeerd totdat een computer of onafhankelijke bewezen rescue/restore-route beschikbaar is. DUO via 952 en PatchGraph-productierenderer blijven open.
+
+
+### Actuele HEAD en PR #170-basiscontrole
+
+Actuele #169 HEAD: `43068fecb72158d9f2cca13f35757fe77904c0f1`. De laatste codewijziging is #80 op `9b2069a`; latere commits wijzigen alleen audit-/handoffdocumentatie. Alle host/persistence/targetjobs op 9b2069a zijn groen; FM1Kit-audit blijft QUEUED.
+
+PR #170 staat nog op loadercommit `1aad321`, met merge-base `706a7b44`; tegenover de actuele #169 branch is #170 **1 ahead / 35 behind**. De eerdere #170 target/host PASS geldt alleen op die oude basis. Loaderpatch moet na akkoord gericht op de actuele #169 HEAD worden overgezet en opnieuw getest. Geen branchmerge zonder die stap; mask-ROM/rescue blijft HARDWARE-PENDING.
