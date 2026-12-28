@@ -583,3 +583,36 @@ Accordingly, this pass is **research-complete with explicit open items**, not a 
 - National Semiconductor, 1977 FET Databook, 2N3954/2N3955 family: https://bitsavers.trailing-edge.com/components/national/_dataBooks/1977_National_FET_Databook.pdf
 - Firsthand 1974 Model 952 owner discussion: https://forum.moogmusic.com/t/moog-modular-keyboard-inquiry/15804
 - Official Moog 953 Quick Start Guide (later controller; comparison only): https://api.moogmusic.com/sites/default/files/2018-09/953_quickstart_10_27%5B1%5D.pdf
+
+
+## Owner-requested follow-up — investigate Model 952 retrigger/duophonic behaviour (2026-12-28)
+
+**Status:** OWNER-REQUESTED INVESTIGATION; implementation is conditional on technical feasibility and verification. This addition does not authorize an immediate firmware change, merge, or flash.
+
+The owner explicitly requests that the original Model 952's trigger/retrigger behaviour be investigated and implemented if feasible. This request is additional to the v1 baseline decision **D3 = A (monophonic, `poly_mode = false`)**; it does not silently change that baseline or approve conventional eight-voice polyphony.
+
+### Terminology and compatibility boundary
+
+Do not reduce the Model 952 to a generic single-voice retrigger switch. The documented 952 interface has **two pitch outputs (PITCH 1/PITCH 2) and two trigger outputs (TRIG. 1/TRIG. 2)**. The service procedure confirms TRIG. 1 at one held key and TRIG. 2 at two held keys. The exact note-priority, pitch assignment, release/reassignment and legato/retrigger transitions remain incompletely established.
+
+Keep these capability levels separate:
+
+1. **Mono retrigger-compatible behaviour:** one active DSP pitch/voice; a second-key or controller trigger event may retrigger a defined envelope/trigger path without allocating a second independent pitch voice. This may produce a duophonic-like articulation, but it is not full 952 duophony.
+2. **Two-channel 952-compatible control:** two separately tracked pitch and trigger channels, with their own key ownership and transition state. This is the historically relevant duophonic controller model and is not equivalent to toggling `poly_mode`.
+3. **Two independently sounding pitches:** requires two concurrent pitch/audio lifecycles in the DSP. This is outside the approved monophonic v1 baseline and must remain a separately gated extension unless the owner explicitly revises D3.
+
+### Required investigation
+
+- Trace the 952 service procedure and schematic for one-key, second-key, third-key, key-release, key-reassignment, legato and repeated-key transitions. Distinguish factory-confirmed behaviour from owner reports, inference and later 953 comparison.
+- Establish whether TRIG. 2 is a level/gate, an edge/retrigger event, or has both relevant behaviours in each transition. Do not infer edge semantics from the service test's threshold check alone.
+- Define a transition table for 0→1, 1→2, 2→1, 1→0 held keys, repeated notes, same-key retrigger, and three-or-more held keys. Mark unresolved transitions explicitly.
+- Determine which subset can be represented safely with the current monophonic DSP while preserving `poly_mode = false`, and which behaviours require a second independent pitch/audio state.
+- Prototype and test any mono-compatible retrigger path behind an explicit mode/feature boundary. Verify envelope restart/legato behaviour, Note Off ownership, no stuck gates, no unintended retrigger, and deterministic recovery after source disconnect.
+- Do not claim “952-compatible” for a partial mono retrigger implementation. Label it “952-inspired mono retrigger” until the two-channel controller contract is proven.
+- If full two-channel 952 behaviour requires two sounding pitches, report the RAM/CPU/WCET cost and request a separate owner decision before changing the v1 monophonic baseline.
+
+### Acceptance and evidence
+
+A minimum host test suite must cover the transition table, including second-key trigger activation and deactivation, note-release ordering, repeated-key events, and third-key policy. Tests must distinguish trigger level from trigger edge and must verify that one channel's Note Off cannot clear the other channel's state. Hardware validation on an original 952 or a sufficiently faithful controller trace is required before claiming exact historical compatibility.
+
+**Decision:** Investigate now as a first-class M55 follow-up. Implement the feasible mono-compatible retrigger subset without changing D3; hold any implementation that needs two simultaneous independent pitches for a separate owner decision. No change to the eight-voice HOLD.
