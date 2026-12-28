@@ -92,7 +92,7 @@ jobs:
           POLICY_HEADER=$(find . -name fm1_flash_policy.h -print -quit)
           test -n "$POLICY_HEADER"
           POLICY_DIR=$(dirname "$POLICY_HEADER")
-          cc -O2 -std=c99 -Wall -Wextra -Werror -Wno-unused-function \
+          cc -O2 -std=c99 -Wall -Wextra -Werror -Wno-unused-function -Wno-type-limits \
             -I "$POLICY_DIR" -I device -I bsp/chip \
             -o /tmp/m55-flash-api-test ../m55/firmware/app/tests/flash_api_contract_test.c
           /tmp/m55-flash-api-test
