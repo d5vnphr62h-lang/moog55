@@ -59,3 +59,13 @@ The native engine accepts CV patch cables to `M55_DST_VCO1_PWM`, `M55_DST_VCO2_P
 - A sync event is generated from the master's phase wrap, not from a waveform zero-crossing. The slave phase is reset immediately before its sample is generated.
 - The C renderer and JS AudioWorklet use the same per-sample ordering. A 12,000-sample C/JS trace regression is part of `tests/run_all.sh`; the hard-sync scenario passed with a maximum absolute difference of 3.37e-3 against the suite's 5e-3 tolerance. Destination IDs are appended after existing IDs; prior patch destination IDs remain unchanged.
 - This is a deterministic hard-sync behavior model, not a claim of component-level 921A/921B circuit emulation. Target timing and physical FM-1 listening remain outstanding.
+
+
+## PatchGraph v1.1 validator/planner (not a DSP renderer)
+
+- `m55_graph.c/.h` implements the owner-approved v1.1 graph validation and deterministic topology planner.
+- The planner is control-thread only, uses caller-owned workspace and performs no heap allocation.
+- C11 tests generate their fixture header from `tests/fixtures/patchgraph_v1_1.json`; JavaScript tests consume that same JSON file.
+- The planner preserves source cable indices, ignores disabled cables for topology while retaining their storage slots, retains zero-amount edges, enforces fan-in/scope/capacity and uses numeric uint16 module ordering.
+- Host CI on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` passed 21 C11 graph cases and 27 JavaScript graph-contract tests.
+- This planner is not connected to `m55_engine_render_f32()` or the AudioWorklet renderer. The production audio route remains fixed until the typed endpoint registry (R-05) and compiled-plan ownership are reviewed and the actual C/JS render graph is implemented.
