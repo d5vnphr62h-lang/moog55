@@ -413,11 +413,11 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MONO"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -571,6 +571,18 @@ p = ui_patch;
         case 1: p.vca_base_gain = fclamp(p.vca_base_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
         case 2: p.glide_s = adjust_relative(p.glide_s, turns, 0.0f, 5.0f); break;
         case 3: p.master_gain = fclamp(p.master_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.5f); break;
+        }
+    } else if (edit_page == PAGE_952) {
+        if (knob == 0u && (turns & 1)) {
+            p.m55_952_mode = p.m55_952_mode == M55_952_OFF ? M55_952_MONO_RETRIG : M55_952_OFF;
+        } else if (knob == 1u) {
+            int32_t next = ((int32_t)p.m55_952_priority + turns) % 3;
+            if (next < 0) next += 3;
+            p.m55_952_priority = (m55_952_priority_t)next;
+        } else if (knob == 2u) {
+            int32_t next = ((int32_t)p.m55_952_retrig_rule + turns) % 3;
+            if (next < 0) next += 3;
+            p.m55_952_retrig_rule = (m55_952_retrig_rule_t)next;
         }
     }
     commit_ui_patch(&p);
