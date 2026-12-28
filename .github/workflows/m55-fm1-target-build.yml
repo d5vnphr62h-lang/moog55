@@ -47,6 +47,22 @@ jobs:
         run: |
           find firmware/app/build -maxdepth 2 -type f -print
           test -n "$(find firmware/app/build -maxdepth 2 -type f -name '*.fwsc' -print -quit)"
+      - name: Verify both approved flash IDs remain in one package
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("firmware/app/build/firmware.json").read_text())
+          hardware = manifest.get("hardware", {})
+          actual = set(hardware.get("flash", []))
+          expected = {"856014", "B36014"}
+          missing = sorted(expected - actual)
+          if manifest.get("id") != "m55pocket" or "FM-1" not in hardware.get("models", []):
+              raise SystemExit("package identity/model does not match M55 FM-1")
+          if missing:
+              raise SystemExit("package dropped approved flash IDs: " + ", ".join(missing))
+          print("PASS: one M55 FM-1 package declares both approved 1 MiB flash IDs")
+          PY
       - name: Write SHA-256 package manifest
         run: |
           cd firmware/app/build
