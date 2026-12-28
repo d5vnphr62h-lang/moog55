@@ -22,6 +22,12 @@ git -C "$BASE_DIR" submodule update --init --recursive
 git -C "$BASE_DIR" apply "$FW_DIR/patches/fm1-base-main-log-buffer.patch"
 sh "$FW_DIR/tests/check_fm1_base_patch.sh" "$BASE_DIR"
 
+# Dual-JEDEC gate in the SPL-started update loader (pinned BSP submodule only). Mask-ROM UBOOT stays reachable.
+LOADER_PATCH="$FW_DIR/patches/fm1-base-loader-dual-jedec.patch"
+if ! git -C "$BASE_DIR/bsp" apply --reverse --check "$LOADER_PATCH" >/dev/null 2>&1; then
+  git -C "$BASE_DIR/bsp" apply "$LOADER_PATCH"
+fi
+
 python3 "$FW_DIR/sync_engine.py"
 python3 "$FW_DIR/generate_factory_patches.py"
 
