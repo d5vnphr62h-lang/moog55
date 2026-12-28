@@ -574,7 +574,13 @@ p = ui_patch;
         }
     } else if (edit_page == PAGE_952) {
         if (knob == 0u && (turns & 1)) {
-            p.m55_952_mode = p.m55_952_mode == M55_952_OFF ? M55_952_MONO_RETRIG : M55_952_OFF;
+            if (p.m55_952_mode == M55_952_OFF) {
+                p.m55_952_mode = M55_952_MONO_RETRIG;
+                p.m55_952_priority = M55_952_PRIO_LOW;
+                p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+            } else {
+                p.m55_952_mode = M55_952_OFF;
+            }
         } else if (knob == 1u) {
             int32_t next = ((int32_t)p.m55_952_priority + turns) % 3;
             if (next < 0) next += 3;
