@@ -1,5 +1,7 @@
 # M55 Pocket host-simulator acceptance tests.
 wait 100
+# Every rendered screen must fit the configured 240x240 canvas.
+expect cv_cuts 0
 
 # Native panel MIDI protocol: buttons are momentary notes on channel 15.
 # The octave buttons remain panel events while the 27-key keyboard remains channel-1 notes.
@@ -811,3 +813,6 @@ wait 30
 expect preset 16
 expect user_loaded 1
 expect vcf_cutoff 4586
+
+# No screen drawn during this script may be cut short.
+expect cv_cuts 0
