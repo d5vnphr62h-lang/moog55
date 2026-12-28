@@ -174,8 +174,10 @@ The integration branch now has an explicit CI workflow section for:
 
 These tests are wired into `.github/workflows/m55-storage-harness.yml`. The separate storage workflow passed on exact SHA `fe5813e138d48f8af4722aca020ff05d61f11cac` (run `52330656184`): F-01 printed `flash jedec ok`, F-02 printed `flash policy bounds passed`, and F-06 printed `flash_wait: all checks passed` after 233,663,833 simulated status reads. Those three host tests are **CI-PROVEN** on that SHA. The M55 app-level persistence harness and existing storage/pool regression tests also passed in the same run.
 
+**F-03 has a partial host-simulator check, not the requested raw-NOR test.** The M55 host workflow on exact SHA `15f8263713b086e3e0d4bd14efae74dafe102360` runs a 1 MiB whole-image dump → `device/storage.c` load/save → reload → byte-for-byte image comparison. Its fixture confirms A/B sequence 1→2, a 4-byte data-area marker at `0x97000`, selected erased ranges and boot-time persistence. This is **CI-PROVEN** as a simulator whole-image/A-B round-trip, but it does not randomize the 1 MiB contents, exercise raw SPI page-program across page boundaries or prove electrical NOR behavior. The full Gemini F-03 requirement remains **UNVERIFIED**.
+
 Still missing as explicit tests:
-- **F-03**: randomized full-capacity 1 MiB raw-NOR readback across page boundaries.
+- **F-03 full form**: randomized full-capacity 1 MiB raw-NOR readback across page boundaries.
 - **F-04**: raw program tests for one byte, last-byte/page crossing, 300-byte split writes and a full page, with readback comparison.
 - **F-05**: erase one sector and prove adjacent sectors unchanged, on both exact flash profiles.
 - **F-07**: power-loss injection at multiple write/CRC/commit phases, proving the previous valid A/B record survives.
