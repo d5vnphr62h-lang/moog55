@@ -27,10 +27,10 @@ static void test_952_off_noop(void)
 
 static void test_952_priority_low_high_last(void)
 {
-    const uint8_t notes[] = {60u, 64u, 67u};
+    const uint8_t notes[] = {60u, 67u, 64u};
     const uint8_t low_after[] = {60u, 60u, 60u, 60u, 60u, 60u};
-    const uint8_t high_after[] = {60u, 64u, 67u, 67u, 64u, 60u};
-    const uint8_t last_after[] = {60u, 64u, 67u, 64u, 60u, 60u};
+    const uint8_t high_after[] = {60u, 67u, 67u, 64u, 60u, 60u};
+    const uint8_t last_after[] = {60u, 67u, 64u, 64u, 60u, 60u};
     const m55_952_priority_t priorities[] = {
         M55_952_PRIO_LOW, M55_952_PRIO_HIGH, M55_952_PRIO_LAST
     };
