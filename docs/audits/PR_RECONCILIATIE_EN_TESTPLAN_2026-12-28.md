@@ -345,3 +345,17 @@ Issue #162's WP1 notes were re-read. The existing experiment branch is `experime
 - **Physical audio/MIDI/display:** no physical FM-1 validation. Host and target builds do not prove LCD, key/encoder, USB, BLE, CPU/XRUN, stack or WCET behaviour.
 - **PatchGraph production renderer:** no current proof that the graph planner controls the production renderer. The empty-graph silence and VCO→VCA→OUT runtime tests remain open.
 - **952 DUO:** owner requirement remains open. Existing #165 is mono-retrigger; no second voice assignment is implemented by this reconciliation.
+
+
+## 17. PR #170 loaderbranch na latere #169-teststappen
+
+Na de S960-, DSP-readiness-, #157-, #88- en #80-stappen is de huidige #169 HEAD `43068fecb72158d9f2cca13f35757fe77904c0f1`. De laatste codewijziging is #80 op `9b2069a000c9126d84644dc729c8506180343b84`; de commits daarna wijzigen alleen deze overdracht/auditdocumenten.
+
+PR #170 / `claude/m55-loader-2026-12-28` staat nog op zijn oorspronkelijke loadercommit `1aad321bb9c343398f04f8d6e1345e8bf0db9494` en is nu **1 commit ahead / 35 commits behind** de actuele #169 branch, met merge-base `706a7b4454a662ea35825089286d8e19989b33e8`.
+
+De loaderpatch is inhoudelijk een aparte drie-bestandenwijziging:
+- `.github/workflows/m55-fm1-target-build.yml`
+- `firmware/build.sh`
+- `firmware/patches/fm1-base-loader-dual-jedec.patch`
+
+PR #170's eerdere targetbuild- en host-PASS blijven bewijs op zijn eigen oude basis. Ze bewijzen niet dat de loaderpatch op de latere #169 HEAD toepast. De loaderpatch moet daarom na akkoord gericht op de actuele #169 HEAD worden gerebased/overgezet en opnieuw host/target/package getest. Niet de volledige #170-branch samenvoegen en niet als onderdeel van #169 beschouwen voordat dat gebeurd is. Mask-ROM/rescue blijft HARDWARE-PENDING.
