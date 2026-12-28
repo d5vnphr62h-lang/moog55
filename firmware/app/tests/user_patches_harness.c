@@ -220,6 +220,44 @@ static void test_schema2_migration_and_resave(void)
     assert(upgraded.state_bytes==sizeof(m55_saved_patch_t));
 }
 
+/* Build a structurally valid schema-2 record with a selected S960 clock.
+ * This keeps the boundary tests on the real production loader/migration path. */
+static void write_schema2_legacy_s960_record(float clock)
+{
+    m55_saved_patch_t source;
+    init_saved(&source, "S960-LEGACY-CLOCK");
+    source.aux.s960.clock = clock;
+    user_patch_record_v2_t old;
+    memset(&old, 0, sizeof old);
+    old.magic = USER_PATCH_MAGIC;
+    old.schema = USER_PATCH_SCHEMA_2;
+    old.state_bytes = (uint16_t)sizeof(m55_saved_patch_v2_t);
+    patch_to_v2(&old.state.dsp, &source.dsp);
+    old.state.aux = source.aux;
+    raw_write(0, &old, sizeof old);
+}
+
+/* 20 Hz is inclusive; the next representable float and 25 Hz are rejected. */
+static void test_schema2_legacy_s960_clock_boundary(void)
+{
+    m55_saved_patch_t loaded;
+    reset_store();
+    write_schema2_legacy_s960_record(20.0f);
+    memset(&loaded, 0, sizeof loaded);
+    assert(m55_user_patch_load(0, &loaded) == 1);
+    assert(loaded.aux.s960.clock == 20.0f);
+
+    reset_store();
+    write_schema2_legacy_s960_record(nextafterf(20.0f, INFINITY));
+    memset(&loaded, 0xA5, sizeof loaded);
+    assert(m55_user_patch_load(0, &loaded) == 0);
+
+    reset_store();
+    write_schema2_legacy_s960_record(25.0f);
+    memset(&loaded, 0xA5, sizeof loaded);
+    assert(m55_user_patch_load(0, &loaded) == 0);
+}
+
 static void test_schema1_migration_and_resave(void)
 {
     reset_store();
@@ -324,6 +362,8 @@ int main(void)
     puts("PASS M55-MIG-03");
     test_schema2_migration_and_resave();
     puts("PASS M55-MIG-02");
+    test_schema2_legacy_s960_clock_boundary();
+    puts("PASS M55-S960-LEGACY-CLOCK-BOUNDARY");
     test_schema1_migration_and_resave();
     puts("PASS M55-MIG-01");
     test_corrupt_records_rejected();
