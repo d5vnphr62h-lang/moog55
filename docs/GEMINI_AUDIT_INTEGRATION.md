@@ -128,7 +128,7 @@ An initial JS regression attempt used mixed JS double precision and Float32 fixt
 
 ### 904A ladder-filter cost correction
 
-The Gemini estimate correctly identifies a substantial target-performance risk but undercounts the transcendental calls. The current 904A implementation performs 10 `tanhf` evaluations per input sample (two internal substeps, five evaluations each). At eight voices and 48 kHz that is:
+The Gemini estimate correctly identifies a substantial target-performance risk but undercounts the transcendental calls. The current 904A implementation performs 10 `tanhf` evaluations per input sample (two internal substeps, five evaluations each). At eight simultaneously rendered voices and 48 kHz (a source-level stress calculation, not the current product acceptance target) that is:
 
 - 3.84 million per-voice input samples per second;
 - approximately 38.4 million `tanhf` evaluations per second;
@@ -144,9 +144,9 @@ These are source-derived operation counts, not a measured pi32v2 execution time.
 
 ### Module inventory disposition
 
-- Existing native C primitives/render path: 921 oscillator kernel, 903A-style white/pink noise source, 984 mixer, 904A ladder filter, 902 VCA, 911 dual-envelope primitive, LFO, 960 sequencing and current FX implementation.
+- Existing native C primitives/render path: 921 oscillator kernel, xorshift32 white-noise source with Paul-Kellet-style pink-noise filtering, 984 mixer, 904A ladder filter, 902 VCA, 911 dual-envelope primitive, LFO, 960 sequencing and current FX implementation.
 - Not present as native M55 modules in the inspected branch and therefore **DEFERRED**: 904B, 914 fixed filter bank, 911A, 961, 962 and 995. Do not claim these are portable implementations merely because their high-level behavior is simple.
-- The current 905-style reverb is a Schroeder-like comb/all-pass implementation; do not describe it as a validated physical spring-reverb model.
+- The current reverb is a Schroeder-like comb/all-pass implementation, not a validated physical spring-reverb model. Its fixed arrays are 6,708 comb floats + 781 all-pass floats (29,956 bytes at 4 bytes/float), plus the separate 57,601-sample int16 delay buffer (115,202 bytes). This is materially different from the audit's 16 KiB two-buffer estimate.
 - The 13 factory patches remain protected. Candidate audio-cable migration is blocked until the typed registry is reviewed, all 13 candidates fit the frozen 12-cable limit, and trace parity is proven. No factory source or hash manifest was changed.
 
 ### Current evidence labels and next gates
