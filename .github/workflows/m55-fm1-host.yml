@@ -51,7 +51,7 @@ jobs:
           H=template/build/host
           OUT=template/build/tests
           mkdir -p "$OUT"
-          printf '\\022\\064\\126\\170' > "$OUT/data4.bin"
+          printf '\022\064\126\170' > "$OUT/data4.bin"
           "$H/template_host" tests/flash_dump.txt "$H"
           cc -std=c99 -Wall -Wextra -Werror -Wno-unused-function -O2 \
             -o "$OUT/flash_image_test" tests/flash_image_test.c
