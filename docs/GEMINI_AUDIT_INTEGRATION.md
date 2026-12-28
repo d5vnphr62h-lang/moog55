@@ -142,6 +142,29 @@ These are source-derived operation counts, not a measured pi32v2 execution time.
 - The pi32v2 engine header deliberately uses a single-core SPSC volatile/barrier implementation because the target toolchain lacks the required lock-free C11 atomic runtime. Host builds use C11 atomics; C++ consumers use `std::atomic`. This is not a general SMP-safe atomic implementation. Enabling CPU2 or adding another producer requires a separately validated queue implementation.
 - No malloc/free/new, TFT SPI, flash erase/program, snprintf or blocking operations may be added to the audio IRQ. UI and flash operations remain main/control-thread responsibilities.
 
+
+
+### Physical input and TFT source inspection
+
+The current native app source (`firmware/app/app.c`) gives a more precise status than the general Gemini proposal:
+
+- The app scans `NKEYS` physical key bits through `touch_keys()`. Each rising edge creates a note using `53 + key_index + 12 * octave_shift`; the falling edge releases the same note. Physical key ownership is tracked separately per key, and local key events are sent through the MIDI output ownership path. The current octave range is clamped to -2…+2.
+- This is evidence of a direct physical-key Note On/Off path in the app, but the definition and physical scan wiring of `NKEYS` live in the pinned external fm1-base/BSP dependency. The exact dependency source was not retrievable in this pass, so a source-level 27-key matrix proof and hardware validation remain **UNVERIFIED / HARDWARE-PENDING**. Do not equate the app's `NKEYS` loop with a measured diode-matrix scan.
+- Panel input is abstracted through `plat_buttons()`, `read_panel_encoder()`, and symbolic `B_*`/`EN_*` identifiers from the platform include. The app maps preset selection, four edit encoders, sequencer/arpeggiator, octave up/down, home, save, play/panic, envelope, LFO, global/VCA and FX page actions. The physical encoder/button-to-symbol mapping is owned by the external platform layer; it must be inspected at the exact pinned dependency before declaring every chassis control covered.
+- The current screen is a fixed `240 × 240` canvas (`cv_begin(240, 240, ...)`, `lcd_fill(0, 0, 240, 240, ...)`, `cv_blit(0, 0)`). The main page already has a four-row parameter view and an eight-step 960 footer, matching the broad information hierarchy in Gemini's proposal.
+- The app uses a single `redraw` flag and redraws/blits the whole canvas when the flag is set; it does not yet implement per-row parameter dirty flags or a separate sequencer-footer dirty region. There is no app-level `fm1_display_cfg_t` abstraction for width, offsets, rotation or RGB/BGR order in the inspected source. The proposed border test and display configuration therefore remain **DESIGN PROPOSAL** pending BSP/controller inspection and target validation.
+- Sequencer and arpeggiator pages are separate full-screen modes; they are not constrained to the four-row main-page layout. The 960 page renders three rows × eight values and stage markers.
+
+### Actual native audio callback contract
+
+The current firmware app initializes the engine at `44100.0f`, defines `APP_BLOCK = 256`, allocates two 256-float render scratch buffers and documents the current platform callback as 256-frame blocks. That is a nominal `256 / 44100 = 5.805 ms` block interval. Gemini's 128-frame / 48 kHz example (2.667 ms) is a possible stricter future target, not the current source contract. The target's real callback scheduling, interrupt overhead and worst-case execution still require measurements. Do not change sample rate or callback block size as part of this audit without a separate acceptance decision.
+
+### Dual-flash update-chain status refinement
+
+The M55 repository contains `firmware/patches/fm1-base-loader-dual-jedec.patch`. It adds an independent JEDEC read (`FL_FAR(fl_jedec_ram)()`) in the SPL-started loader and gates erase, program, erase-begin/end, update-record clearing and UBOOT entry on `FM1B_FLASH_JEDEC_OK(jedec)`. This addresses the loader's stale-record/reset boundary and is stronger than relying only on the app's `flash_ok` state.
+
+The build script pins fm1-base to `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`, initializes its BSP submodule and applies this patch to the BSP before building. The host workflow does not execute this target dependency build. A target package build passed on source SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427189`), which is evidence that the pinned build and patch applied at that SHA. However, the exact BSP gitlink/source and the separate rescue, installer/updater and auxiliary-loader code paths have not yet been exhaustively enumerated. The complete all-layers JEDEC-table requirement remains **UNVERIFIED**; physical dual-chip validation remains **HARDWARE-PENDING**.
+
 ### Module inventory disposition
 
 - Existing native C primitives/render path: 921 oscillator kernel, xorshift32 white-noise source with Paul-Kellet-style pink-noise filtering, 984 mixer, 904A ladder filter, 902 VCA, 911 dual-envelope primitive, LFO, 960 sequencing and current FX implementation.
