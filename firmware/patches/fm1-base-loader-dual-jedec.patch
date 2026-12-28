@@ -87,7 +87,7 @@
 -    if (!ldr_er_on)
 +    if (!ldr_flash_ok || !ldr_er_on)
          return -1;
-@@ -135,28 +157,35 @@
+@@ -135,27 +157,34 @@
      fm1_wdt_arm(0x0D);                              /* ~8 s, fed by ldr_poll */
      fm1_time_init();
      ldr_screen_init();                              /* "UPDATING", "DO NOT UNPLUG", the bar, "0%" (~0.4 s) */
