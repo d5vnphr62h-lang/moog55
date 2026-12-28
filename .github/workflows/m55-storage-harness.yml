@@ -11,6 +11,7 @@ on:
       - "firmware/app/patch_state.h"
       - "firmware/app/tests/user_patches_harness.c"
       - "firmware/app/tests/flash_policy_contract_test.c"
+      - "firmware/app/tests/flash_api_contract_test.c"
       - "firmware/app/tests/mocks/plat.h"
       - ".github/workflows/m55-storage-harness.yml"
       - "engine-c/m55_dsp.h"
@@ -21,6 +22,7 @@ on:
       - "firmware/app/patch_state.h"
       - "firmware/app/tests/user_patches_harness.c"
       - "firmware/app/tests/flash_policy_contract_test.c"
+      - "firmware/app/tests/flash_api_contract_test.c"
       - "firmware/app/tests/mocks/plat.h"
       - ".github/workflows/m55-storage-harness.yml"
       - "engine-c/m55_dsp.h"
@@ -83,6 +85,17 @@ jobs:
           cc -O2 -std=c99 -Wall -Wextra -Werror -I bsp/chip \
             -o /tmp/m55-flash-wait-test bsp/tests/flash_wait_test.c
           /tmp/m55-flash-wait-test
+      - name: Run pinned flash API page, read and sector contracts (Gemini F-03/F-04/F-05)
+        working-directory: fm1-base
+        run: |
+          set -eu
+          POLICY_HEADER=$(find . -name fm1_flash_policy.h -print -quit)
+          test -n "$POLICY_HEADER"
+          POLICY_DIR=$(dirname "$POLICY_HEADER")
+          cc -O2 -std=c99 -Wall -Wextra -Werror -Wno-unused-function \
+            -I "$POLICY_DIR" -I device -I bsp/chip \
+            -o /tmp/m55-flash-api-test ../m55/firmware/app/tests/flash_api_contract_test.c
+          /tmp/m55-flash-api-test
       - name: Run pinned NOR storage and pool regression tests
         working-directory: fm1-base
         run: |
