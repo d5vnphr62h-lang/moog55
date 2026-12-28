@@ -173,6 +173,8 @@ A candidate first-renderer route counts one cable per active VCO into its own 98
 
 This is a cable-capacity preflight only. It does not validate sound equivalence, finalize endpoint IDs, or authorize changing factory data. All 13 current files match the protected Git blob SHA-1 baseline recorded in `docs/architecture/FACTORY_PRESET_BASELINE.md`. A CI integrity check now guards the exact file set, blob hashes, IDs, slots and names; a separate dry-DSP baseline is retained as a review artifact and is not yet a golden acceptance baseline.
 
+The current dry-DSP artifact was generated on exact SHA `eea12db10db6fa65add546556d4ddd5a94f8ae60` in host run `52329065916`. It matches the earlier PR #134 baseline render hashes for 12 of 13 patches. Slot 3 (`FRANKEN SWOOSH`) has a different SHA-256 (`357aa88d3cb665f62f779b2786164579964d112cdb726e323cecee969ee0d180` versus the earlier `13cbdbcaa874a3fa1b45452477bf596e053721ef347bbe535e83fce0f55dced5`), while the recorded RMS and peak metrics are identical to the displayed precision. The cause is **UNVERIFIED**; the old render hashes were explicitly not approved as golden. Do not update or bless either hash until the slot-3 trace difference is explained and reviewed.
+
 
 ### Current evidence labels and next gates
 
