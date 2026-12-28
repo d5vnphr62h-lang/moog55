@@ -37,7 +37,7 @@ int main(void) {
                 for (unsigned block_index = 0u; block_index < 200u; ++block_index) {
                     m55_engine_render_f32(&engine, block, 64u);
                     for (unsigned stage = 0u; stage < 4u; ++stage) {
-                        const float state = fabsf(engine.voices[0].vcf_s[stage]);
+                        const float state = fabsf(engine.voices[0].vcf.stage[stage]);
                         if (!isfinite(state)) {
                             fprintf(stderr, "FILTER_NONFINITE fs=%.0f cutoff=%.0f resonance=%.2f stage=%u\n",
                                     rates[r], cutoff[c], resonance[q], stage);
