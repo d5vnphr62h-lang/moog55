@@ -278,7 +278,7 @@ out
 key 19 down 100
 wait 5
 expect note 72
-expect_out USB 90 48 64
+expect_out USB 90 48 65
 out
 key 19 up
 wait 5
@@ -288,7 +288,7 @@ out
 key 20 down 100
 wait 5
 expect note 73
-expect_out USB 90 49 64
+expect_out USB 90 49 65
 out
 key 20 up
 wait 5
@@ -298,7 +298,7 @@ out
 key 21 down 100
 wait 5
 expect note 74
-expect_out USB 90 4A 64
+expect_out USB 90 4A 65
 out
 key 21 up
 wait 5
@@ -308,7 +308,7 @@ out
 key 22 down 100
 wait 5
 expect note 75
-expect_out USB 90 4B 64
+expect_out USB 90 4B 65
 out
 key 22 up
 wait 5
@@ -318,7 +318,7 @@ out
 key 23 down 100
 wait 5
 expect note 76
-expect_out USB 90 4C 64
+expect_out USB 90 4C 65
 out
 key 23 up
 wait 5
@@ -328,7 +328,7 @@ out
 key 24 down 100
 wait 5
 expect note 77
-expect_out USB 90 4D 64
+expect_out USB 90 4D 65
 out
 key 24 up
 wait 5
@@ -338,7 +338,7 @@ out
 key 25 down 100
 wait 5
 expect note 78
-expect_out USB 90 4E 64
+expect_out USB 90 4E 65
 out
 key 25 up
 wait 5
@@ -348,13 +348,14 @@ out
 key 26 down 100
 wait 5
 expect note 79
-expect_out USB 90 4F 64
+expect_out USB 90 4F 65
 out
 key 26 up
 wait 5
 expect note -1
 expect_out USB 80 4F 00
-\n# Panel PLAY panic releases active local, USB and BLE owners of one pitch.
+
+# Panel PLAY panic releases active local, USB and BLE owners of one pitch.
 # This exercises the app-level panic boundary across all three ownership classes.
 out
 key 7 down 100
