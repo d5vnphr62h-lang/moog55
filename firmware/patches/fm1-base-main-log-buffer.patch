@@ -1,7 +1,7 @@
 diff --git a/device/main_fm1.c b/device/main_fm1.c
 --- a/device/main_fm1.c
 +++ b/device/main_fm1.c
-@@ -621,4 +621,6 @@ static int log_frame(const uint8_t *p, uint32_t n)
+@@ -622,3 +622,5 @@ static int log_frame(const uint8_t *p, uint32_t n)
  {
 -    char b[48], *q;
 +    /* BT diagnostic counters can each reach ten decimal digits. The longest
