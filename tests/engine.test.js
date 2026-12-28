@@ -1,5 +1,5 @@
 // Behaviour tests for the JS engine incl. the four deliberate deviations D1-D4 from the C reference.
-const M = require('../web/m55-worklet.js'); const assert = require('assert');
+const M = require('../web/m55-worklet.js'); const assert = require('assert'); const fs = require('node:fs'); const path = require('node:path');
 const { SRC, DST, SIG, WAVE, ENV } = M;
 function mk(fs = 48000, patch) { const e = new M.Engine(fs); const p = Object.assign(M.defaultPatch(), patch || {}); e.setPatch(p); return e; }
 function run(e, n) { const o = new Float32Array(n); e.render(o, n); return o; }
@@ -368,4 +368,11 @@ t('911 cancels an empty delay on gate-off and shortens retrigger attack from cur
   assert.strictEqual(x.stage, M.ENV911.ATTACK);
   M.process911(x, q, true, false, 0.001);
   assert.strictEqual(x.stage, M.ENV911.DECAY);
+});
+
+
+t('standalone bundle embeds the current dual 911 retrigger worklet twice', () => {
+  const dist = fs.readFileSync(path.join(__dirname, '../dist/m55-pocket.html'), 'utf8');
+  const current = 'if (p.envModel === ENV_MODEL.DUAL_911) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }';
+  assert.strictEqual(dist.split(current).length - 1, 2, 'both embedded worklet copies must match the source fix');
 });
