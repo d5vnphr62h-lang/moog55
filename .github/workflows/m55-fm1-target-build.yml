@@ -15,6 +15,7 @@ on:
       - audit/m55-user-patch-harness
       - feature/midiweb-ios-webmidi-bridge-2026-12-19
       - claude/m55-fw-candidate-2026-12-27
+      - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
     paths:
       - "engine-c/**"
       - "firmware/app/**"
