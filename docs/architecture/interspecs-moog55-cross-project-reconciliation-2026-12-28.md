@@ -136,3 +136,26 @@ Keep these M55-only in this repository:
 ## 8. Governance
 
 Documentation-only. No M55 source, DSP baseline, preset, tests, PR metadata, firmware package, hardware or license changed. PR #150 remains Draft/HOLD; no merge or flash is performed or authorized by this note.
+
+
+## 9. Source-level confirmation — native M55 event queue and panic path
+
+A follow-up source inspection was performed after the first project note. These findings refine the architecture-document reading.
+
+| Source | Blob | Source-observed detail |
+|---|---|---|
+| `firmware/app/app.c` | `59c1f641b71b822273624c90b92add067101f951` | Per-note source-owner bitsets; owner mutation and event publication coordinated under `plat_lock`; Note Off uses critical enqueue; panic has main-loop ownership reset and audio-thread queue-flush halves |
+| `engine-c/m55_dsp.h` | `5451318e9a9fa940e6a0b0729e50f45285f4334f` | Event ring capacity 128, critical reserve 16; target queue explicitly assumes single-core PI32v2 SPSC and warns not to enable CPU2/add another producer without replacing this path |
+| `engine-c/m55_dsp.c` | `429a17fc857c641547cfbd383d84dd7da05ce94b` | Non-critical events are rejected when free slots reach the critical reserve; critical API accepts Note Off only; dropped counters are producer-owned |
+| `engine-c/test_spsc_threads.c` | `9f22042df5b837cf4da6f07ff80a101bca71e51d` | Host pthread stress test exercises 50,000 events and 50,000 patch updates |
+
+### Refined conclusions
+
+1. The 16-entry reserve is a real engine-level admission rule, not just documentation. It is implemented in the queue push path.
+2. The firmware app adds source ownership above the engine queue. One engine gate is maintained per pitch while multiple local/external owners can hold it. This is different from Roland's per-activation voice handles.
+3. When even critical Note Off enqueue fails, the app requests a global panic. The audio side discards stale queued events before closing voice gates; the main-loop side clears ownership and emits external releases. This is a two-sided recovery barrier, but it is not the FM Tune session-generation recovery coordinator.
+4. The PI32v2 SPSC implementation is explicitly single-core. The header warns that adding CPU2 or another producer requires replacing the synchronization path. Interspecs must not prescribe one lock-free queue recipe for all projects.
+5. The host pthread SPSC test is concurrency stress on the host implementation. It does not prove the PI32v2 interrupt/critical-section behavior or physical USB/BLE timing.
+
+The first note's proposed shared principles remain valid, with this added qualification: **queue concurrency topology and synchronization must be proven per target**. A common SPSC label is not sufficient if producer count, ISR priority, CPU count or memory model differs.
+
