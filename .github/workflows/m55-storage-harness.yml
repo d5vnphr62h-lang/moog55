@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - audit/m55-user-patch-harness
+      - integrate/gemini-audit-2026-12-28
     paths:
       - "firmware/app/user_patches.c"
       - "firmware/app/patch_state.h"
