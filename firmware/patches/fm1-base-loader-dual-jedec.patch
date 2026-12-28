@@ -140,7 +140,8 @@
      fm1_cpu1_stop();                                /* also cover direct SPL/ROM entry */
      for (p = _bss_start; p < _bss_end; p++)
          *p = 0;
-+    ldr_flash_ok = (uint8_t)FM1B_FLASH_JEDEC_OK(FL_FAR(fl_jedec_ram)());
++    jedec = FL_FAR(fl_jedec_ram)();
++    ldr_flash_ok = (uint8_t)FM1B_FLASH_JEDEC_OK(jedec);
 +    if (ldr_flash_ok)
 +        ldr_record_clear();                         /* do not mutate a record on an unknown part */
      ldr_main();
