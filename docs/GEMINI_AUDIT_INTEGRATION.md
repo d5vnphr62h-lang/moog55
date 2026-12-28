@@ -165,6 +165,25 @@ The M55 repository contains `firmware/patches/fm1-base-loader-dual-jedec.patch`.
 
 The build script pins fm1-base to `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`, initializes its BSP submodule and applies this patch to the BSP before building. The host workflow does not execute this target dependency build. A target package build passed on source SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427189`), which is evidence that the pinned build and patch applied at that SHA. However, the exact BSP gitlink/source and the separate rescue, installer/updater and auxiliary-loader code paths have not yet been exhaustively enumerated. The complete all-layers JEDEC-table requirement remains **UNVERIFIED**; physical dual-chip validation remains **HARDWARE-PENDING**.
 
+#### Gemini flash test matrix — coverage audit
+
+The integration branch now has an explicit CI workflow section for:
+- **F-01**: the pinned fm1-base `flash_ok_test.c` checks both accepted JEDEC IDs and unknown/near-miss IDs.
+- **F-02**: a host contract test exercises first/last-byte bounds, capacity crossing, uint32 overflow and writable-region boundaries using the pinned flash-policy macros.
+- **F-06**: the pinned BSP's bounded WIP-wait model test is compiled and run.
+
+These tests are wired into `.github/workflows/m55-storage-harness.yml`, but no completed run for that workflow on the current integration branch was located during this pass. They are therefore **UNVERIFIED**, not **CI-PROVEN**. The successful M55 host workflow does not execute this separate storage harness.
+
+Still missing as explicit tests:
+- **F-03**: randomized full-capacity 1 MiB raw-NOR readback across page boundaries.
+- **F-04**: raw program tests for one byte, last-byte/page crossing, 300-byte split writes and a full page, with readback comparison.
+- **F-05**: erase one sector and prove adjacent sectors unchanged, on both exact flash profiles.
+- **F-07**: power-loss injection at multiple write/CRC/commit phases, proving the previous valid A/B record survives.
+- **F-08**: a single generated/verified profile definition consumed by runtime, SPL loader, rescue, installer/updater and auxiliary loader. Current runtime and SPL-loader use the shared allowlist macro, but the complete component inventory is not yet proven.
+
+The existing A/B storage/pool regression tests are useful but do not replace raw NOR geometry, page-program, sector-erase or power-interruption tests. Do not mark F-03..F-08 complete based on generic storage tests.
+
+
 ### Module inventory disposition
 
 - Existing native C primitives/render path: 921 oscillator kernel, xorshift32 white-noise source with Paul-Kellet-style pink-noise filtering, 984 mixer, 904A ladder filter, 902 VCA, 911 dual-envelope primitive, LFO, 960 sequencing and current FX implementation.
