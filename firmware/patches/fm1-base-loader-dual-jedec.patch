@@ -69,7 +69,7 @@
  }
  /* the erase while the sector comes in (ldr_core.c, the fast install): nothing touches the flash in between. Begin goes
   * through fm1_flash.h's checks (regions, flash gate); end never gives the XIP back while the part is busy */
-@@ -108,14 +127,17 @@
+@@ -108,12 +127,15 @@
  static uint8_t ldr_er_on;
  static int ldr_erase_begin(uint32_t off)
  {
@@ -87,7 +87,7 @@
 -    if (!ldr_er_on)
 +    if (!ldr_flash_ok || !ldr_er_on)
          return -1;
-@@ -135,19 +157,26 @@
+@@ -135,28 +157,35 @@
      fm1_wdt_arm(0x0D);                              /* ~8 s, fed by ldr_poll */
      fm1_time_init();
      ldr_screen_init();                              /* "UPDATING", "DO NOT UNPLUG", the bar, "0%" (~0.4 s) */
