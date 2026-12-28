@@ -78,7 +78,7 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.env_sustain = clamp_finite(p.env_sustain, 0.0f, 1.0f, 0.0f);
     p.env_release_s = clamp_finite(p.env_release_s, 0.001f, 10.0f, 0.25f);
     if (p.env_model != M55_ENV_MODEL_911_DUAL) p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
-    if (p.m55_952_mode != M55_952_MONO_RETRIG) p.m55_952_mode = M55_952_OFF;
+    if (p.m55_952_mode < M55_952_OFF || p.m55_952_mode > M55_952_DUO) p.m55_952_mode = M55_952_OFF;
     if (p.m55_952_priority < M55_952_PRIO_LOW || p.m55_952_priority > M55_952_PRIO_LAST)
         p.m55_952_priority = M55_952_PRIO_LOW;
     if (p.m55_952_retrig_rule < M55_952_RETRIG_NONE ||
@@ -156,21 +156,27 @@ static bool age_is_older(uint32_t a, uint32_t b) {
     /* Serial-number arithmetic: valid while compared ages differ by less than 2^31 events. */
     return a != b && (uint32_t)(b - a) < 0x80000000u;
 }
+static int patch_voice_limit(const m55_patch_t *p)
+{
+    if (p->m55_952_mode == M55_952_DUO) return 2;
+    return p->poly_mode ? M55_MAX_VOICES : 1;
+}
 static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t velocity) {
     int index = 0;
-    if (p->poly_mode) {
+    const int voice_limit = patch_voice_limit(p);
+    if (voice_limit > 1) {
         index = -1;
-        for (int i = 0; i < M55_MAX_VOICES; ++i) {
+        for (int i = 0; i < voice_limit; ++i) {
             if (!e->voices[i].gate && (p->env_model == M55_ENV_MODEL_911_DUAL
                 ? (e->voices[i].eg_a_state.stage == M55_911_IDLE && e->voices[i].eg_b_state.stage == M55_911_IDLE)
                 : e->voices[i].env_stage == M55_ENV_IDLE)) { index = i; break; }
         }
         if (index < 0) { /* prefer the oldest voice that is already releasing, else the oldest held one */
-            for (int i = 0; i < M55_MAX_VOICES; ++i)
+            for (int i = 0; i < voice_limit; ++i)
                 if (!e->voices[i].gate && (index < 0 || age_is_older(e->voices[i].age, e->voices[index].age))) index = i;
             if (index < 0) {
                 index = 0;
-                for (int i = 1; i < M55_MAX_VOICES; ++i) if (age_is_older(e->voices[i].age, e->voices[index].age)) index = i;
+                for (int i = 1; i < voice_limit; ++i) if (age_is_older(e->voices[i].age, e->voices[index].age)) index = i;
             }
         }
     }
@@ -205,7 +211,7 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->age = ++e->voice_clock;
 }
 static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note) {
-    const int count = p->poly_mode ? M55_MAX_VOICES : 1;
+    const int count = patch_voice_limit(p);
     for (int i = 0; i < count; ++i) {
         m55_voice_t *v = &e->voices[i];
         if (v->gate && v->active_note == note) {
@@ -431,8 +437,13 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             else if (event.type == M55_EVT_NOTE_PITCH) {
                 /* A priority handoff changes mono pitch without dropping gate
                  * or manufacturing a new envelope trigger edge. */
-                if (!p->poly_mode && e->voices[0].gate)
+                if (p->m55_952_mode == M55_952_DUO) {
+                    const unsigned channel = event.param_id;
+                    if (channel < 2u && e->voices[channel].gate)
+                        e->voices[channel].active_note = event.note;
+                } else if (!p->poly_mode && e->voices[0].gate) {
                     e->voices[0].active_note = event.note;
+                }
             }
             else if (event.type == M55_EVT_BEND) e->bend = clamp_finite(event.value, -24.0f, 24.0f, 0.0f);
             else if (event.type == M55_EVT_EXT) e->ext[event.param_id & 1u] = clamp_finite(event.value, -1.0f, 1.0f, 0.0f);
@@ -469,7 +480,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         const float noise = noise_sample(e, p->noise_mode);
         float mix = 0.0f, mix_left = 0.0f, mix_right = 0.0f;
         int active = 0;
-        const int voice_limit = p->poly_mode ? M55_MAX_VOICES : 1;
+        const int voice_limit = patch_voice_limit(p);
 
         for (int vi = 0; vi < voice_limit; ++vi) {
             m55_voice_t *v = &e->voices[vi];
