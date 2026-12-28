@@ -109,6 +109,23 @@ int main(void) {
 
     test_911_mid_decay_note_off();
     test_911_decay_end_without_gate_state_injection();
+    /* Defensive state-recovery path: a restored DECAY state with gate low
+     * must capture the sustain level before entering RELEASE. */
+    m55_911_init(&a);
+    a.level = 1.0f;
+    a.stage = M55_911_DECAY;
+    a.elapsed_s = 0.029f;
+    a.gate_prev = false;
+    const m55_911_params_t decay_release = {
+        .delay_s = 0.0f, .attack_s = 0.01f, .decay_s = 0.03f,
+        .sustain = 0.4f, .release_s = 0.05f
+    };
+    (void)m55_911_process(&a, &decay_release, false, false, dt);
+    assert(a.stage == M55_911_RELEASE);
+    assert(fabsf(a.release_start - 0.4f) < 1e-6f);
+    const float release_sample = m55_911_process(&a, &decay_release, false, false, dt);
+    assert(release_sample > 0.38f && release_sample < 0.40f);
+
     puts("911 contour tests passed");
     return 0;
 }
