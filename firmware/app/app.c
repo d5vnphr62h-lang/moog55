@@ -1854,7 +1854,7 @@ static void draw_parameter(uint8_t knob)
     cv_rect(x, 166, 58, 56, edge);
     cv_rect(x + 1, 167, 56, 54, C_BLACK);
     cv_text(x + 4, 170, &FONT_XS, label[0] ? label : "-", C_GRAY);
-    cv_text(x + 4, 194, strlen(value) > 5u ? &FONT_XS : &FONT_B, value, C_WHITE);
+    cv_text(x + 4, 194, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
 }
 
 static void draw_seq(void)
