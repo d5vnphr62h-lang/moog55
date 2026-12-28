@@ -624,6 +624,58 @@ static void test_stereo_render_pitch_spread_and_mono_fold_down(void)
     }
     assert(side_difference > 0.01);
 }
+/* High-polyphony clipping regression for the production stereo renderer.
+ * The centre may saturate, but the stereo fold-down must remain identical to
+ * the mono API because only the side component is limited. */
+static void test_stereo_render_high_poly_clipping_preserves_mono_fold_down(void)
+{
+    m55_engine_t mono, stereo;
+    m55_patch_t p;
+    float reference[2048], left[2048], right[2048];
+    setup_vertical_slice(&mono, &p);
+    p.poly_mode = true;
+    p.master_gain = 2.0f;
+    p.vca_base_gain = 2.0f;
+    p.vca_exponential = false;
+    p.vcf_cutoff_hz = 18000.0f;
+    p.vcf_resonance = 0.0f;
+    p.env_attack_s = 0.001f;
+    p.env_decay_s = 0.001f;
+    p.env_sustain = 1.0f;
+    p.mix[0] = 2.0f;
+    p.mix[1] = 2.0f;
+    p.mix[2] = 2.0f;
+    assert(m55_engine_try_set_patch(&mono, &p));
+    m55_engine_init(&stereo, 48000.0f);
+    assert(m55_engine_try_set_patch(&stereo, &p));
+    render(&mono, 1);
+    render(&stereo, 1);
+
+    const uint8_t notes[] = { 36, 43, 48, 55, 60, 67, 72, 84 };
+    for (size_t i = 0; i < sizeof notes / sizeof notes[0]; ++i) {
+        const m55_event_t event = { .type=M55_EVT_NOTE_ON, .note=notes[i], .velocity=127 };
+        assert(m55_engine_push_event(&mono, event));
+        assert(m55_engine_push_event(&stereo, event));
+    }
+    m55_engine_render_f32(&mono, reference, 2048);
+    m55_engine_render_stereo_f32(&stereo, left, right, 2048);
+
+    size_t clipped_centres = 0;
+    size_t near_clipped_centres_with_side = 0;
+    for (size_t i = 0; i < 2048; ++i) {
+        assert(isfinite(reference[i]) && isfinite(left[i]) && isfinite(right[i]));
+        assert(fabsf(reference[i]) <= 1.0f);
+        assert(fabsf(left[i]) <= 1.0f && fabsf(right[i]) <= 1.0f);
+        if (fabsf(reference[i]) >= 0.9999f) ++clipped_centres;
+        if (fabsf(reference[i]) >= 0.95f && fabsf(left[i] - right[i]) > 1.0e-5f)
+            ++near_clipped_centres_with_side;
+        const float folded = 0.5f * (left[i] + right[i]);
+        assert(fabsf(folded - reference[i]) < 2.0e-5f);
+    }
+    assert(clipped_centres > 0u);
+    assert(near_clipped_centres_with_side > 0u);
+}
+
 static void test_stereo_render_mono_mode_is_centered(void)
 {
     m55_engine_t e;
@@ -690,6 +742,7 @@ int main(void) {
     test_fixed_delay_line();
     test_schroeder_reverb();
     test_stereo_render_pitch_spread_and_mono_fold_down();
+    test_stereo_render_high_poly_clipping_preserves_mono_fold_down();
     test_stereo_render_mono_mode_is_centered();
     test_event_queue_overflow();
     test_mono_pitch_only_event_preserves_gate_and_envelope();
