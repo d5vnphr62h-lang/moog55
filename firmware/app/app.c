@@ -1908,7 +1908,7 @@ static float parameter_bar_value(uint8_t page, uint8_t knob)
 static void draw_parameter(uint8_t knob)
 {
     char label[8] = "", value[16] = "";
-    const uint32_t y = 44u + (uint32_t)knob * 38u;
+    const uint32_t y = 52u + (uint32_t)knob * 36u;
     const float normalized = parameter_bar_value(edit_page, knob);
     const uint32_t fill = (uint32_t)(normalized * 88.0f + 0.5f);
     parameter_label_value(edit_page, knob, label, value);
@@ -1916,7 +1916,7 @@ static void draw_parameter(uint8_t knob)
     cv_text(76, y + 3u, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
     cv_rect(144, y + 14u, 88, 6, C_DIM);
     if (fill) cv_rect(144, y + 14u, fill, 6, edit_mode ? C_HI : C_WHITE);
-    cv_rect(0, y + 36u, 240, 1, C_LINE);
+    cv_rect(0, y + 34u, 240, 1, C_LINE);
 }
 
 static void draw_seq(void)
@@ -2065,12 +2065,13 @@ static void draw(void)
     cv_begin(240, 240, C_BLACK);
 
     /* Header: preset identity and selected module/page. */
-    cv_rect(0, 0, 240, 40, C_LINE);
+    cv_rect(0, 0, 240, 48, C_LINE);
     int_text((int32_t)preset_index + 1, line);
     cv_text(4, 3, &FONT_B, line, C_WHITE);
     cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
     cv_text(8, 22, &FONT_XS, PAGE_NAMES[edit_page], C_HI);
     cv_text(168, 22, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT LOCK", edit_mode ? C_HI : C_DIM);
+    cv_text(8, 36, &FONT_XS, status_line, C_GRAY);
 
     /* Body: four labelled values and proportional bars, one per encoder. */
     for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
