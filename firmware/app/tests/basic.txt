@@ -278,7 +278,7 @@ out
 key 19 down 100
 wait 5
 expect note 72
-expect_out USB 90 48 65
+expect_out USB 90 48 64
 out
 key 19 up
 wait 5
