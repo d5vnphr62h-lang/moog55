@@ -59,4 +59,18 @@ if (maxA > 1.5e-4 || maxB > 1.5e-4 || rms > 2e-5) {
 }
 if (maxSeparation < 0.2) throw new Error('EG-A and EG-B did not demonstrate independent contour timing');
 if (lastA > 1e-6 || lastB > 1e-6) throw new Error('both contours should have completed release by the end of the 10-second trace');
+/* Match the defensive DECAY -> RELEASE recovery case in the C module test. */
+const edge = M55.new911State();
+edge.level = 1;
+edge.stage = M55.ENV911.DECAY;
+edge.elapsed = Math.fround(0.029);
+const edgeParams = { delay: 0, attack: 0.01, decay: 0.03, sustain: 0.4, release: 0.05 };
+M55.process911(edge, edgeParams, false, false, Math.fround(0.001));
+if (edge.stage !== M55.ENV911.RELEASE || Math.abs(edge.releaseStart - 0.4) > 1e-6) {
+  throw new Error('911 DECAY -> RELEASE did not capture the sustain level');
+}
+const edgeRelease = M55.process911(edge, edgeParams, false, false, Math.fround(0.001));
+if (!(edgeRelease > 0.38 && edgeRelease < 0.40)) {
+  throw new Error('911 release did not descend smoothly from the captured sustain level');
+}
 console.log('DUAL 911 PARITY OK');
