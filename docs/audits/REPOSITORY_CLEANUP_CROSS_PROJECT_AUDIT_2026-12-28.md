@@ -73,13 +73,13 @@ Gate 0 is owner-approved:
 - retrigger: `M55_952_RETRIG_ANY_NEW_KEY`;
 - all 13 factory patches remain `M55_952_OFF`.
 
-Gate 1 is complete for the two normal Note Off transition cases; no `m55_911.c` production fix was required. Draft PR [#165](https://github.com/d5vnphr62h-lang/moog55/pull/165) now contains the standalone `m55_952_ctrl.[hc]` helper, six host tests, and the two permanent P1-1 911 regressions. The helper is host-CI-tested on commit `016b83dd564866232086dfc5492c65a534f14241`; the later commit adding the permanent P1-1 tests is awaiting its own CI run. No app/render-adapter integration is included yet. Level 2 remains optional research; full duophonic audio and eight-voice v1 operation remain on HOLD.
+Gate 1 is complete for the two normal Note Off transition cases; no `m55_911.c` production fix was required. Draft PR [#165](https://github.com/d5vnphr62h-lang/moog55/pull/165) contains the standalone `m55_952_ctrl.[hc]` helper, six controller host tests, and both permanent P1-1 911 regressions. Exact PR #165 head `98c6d3b8bd5d1fb59a9a1c4b481f4eee11ff7f9a` passed host validation runs #1150 and #1151; the canonical C suite and the 911/952 ASan+UBSan test runs passed. No app/render-adapter integration is included yet. Level 2 remains optional research; full duophonic audio and eight-voice v1 operation remain on HOLD.
 
 ## 7. Recommended next actions
 
 1. Complete the queued FM1Kit static package/recovery audit for PR #163's exact package.
-2. Obtain CI on the latest PR #165 head, including the permanent P1-1 regression tests and the six 952 controller tests.
-3. Review the controller's pitch-only transition semantics before app integration; the current engine event API has Note On/Off but no explicit pitch-only update, so priority changes on Note Off must not be implemented by an unintended retrigger.
+2. Review the controller's pitch-only transition semantics before app integration; the current engine event API has Note On/Off but no explicit pitch-only update, so priority changes on Note Off must not be implemented by an unintended retrigger.
+3. Decide and document the opt-in configuration surface for MONO_RETRIG; factory patches remain OFF.
 4. Continue the PR inventory by dependency/unique-content analysis, prioritizing older Moog handoff/audit branches, without mass-closing stacked work.
 5. Maintain Interspecs PR #20 as the shared research index; update downstream project documentation only where a finding affects that project's own design or acceptance contract.
 
