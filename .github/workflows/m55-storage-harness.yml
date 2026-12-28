@@ -68,7 +68,7 @@ jobs:
         working-directory: fm1-base
         run: |
           set -eu
-          cc -O2 -std=c99 -Wall -Wextra -Werror -I bsp/chip \
+          cc -O2 -std=c99 -Wall -Wextra -Werror -I bsp/chip -I device \
             -o /tmp/m55-flash-policy-test ../m55/firmware/app/tests/flash_policy_contract_test.c
           /tmp/m55-flash-policy-test
       - name: Run bounded flash WIP timeout model (Gemini F-06)
