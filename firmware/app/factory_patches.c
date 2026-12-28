@@ -143,6 +143,9 @@ bool m55_factory_patch_get(unsigned index, m55_patch_t *out)
 {
     if (!out || index >= M55_FACTORY_PATCH_COUNT) return false;
     *out = FACTORY[index];
+    out->m55_952_mode = M55_952_OFF;
+    out->m55_952_priority = M55_952_PRIO_LOW;
+    out->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     return true;
 }
 const char *m55_factory_patch_name(unsigned index)
