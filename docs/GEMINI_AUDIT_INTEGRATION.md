@@ -185,7 +185,7 @@ The current dry-DSP artifact was generated on exact SHA `eea12db10db6fa65add5465
 | 911 ungated decay-completion fix | **CI-PROVEN** on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427067`), C and AudioWorklet parity regression passed; target package succeeded in run `52328427189` |
 | 904A target execution budget | **HARDWARE-PENDING** |
 | 904B / 914 / 911A / 961 / 962 / 995 | **DEFERRED** |
-| Factory audio-path migration | **HARDWARE-PENDING / blocked on R-05 registry and trace acceptance** |
+| Protected factory source files | **CI-PROVEN** on exact SHA `eea12db10db6fa65add546556d4ddd5a94f8ae60` (host run `52329065916`): all 13/13 Git blob SHA-1 values, IDs, slots and names match the frozen baseline. |\n| Current dry-DSP fingerprint artifact | Generated for 13/13 patches on exact SHA `eea12db10db6fa65add546556d4ddd5a94f8ae60` (run `52329065916`); review artifact only, not an approved golden baseline. One slot-3 hash difference versus the earlier unapproved artifact remains **UNVERIFIED**. |\n| Factory audio-path migration | **HARDWARE-PENDING / blocked on R-05 registry and trace acceptance** |
 | User's physical flash JEDEC | **HARDWARE-PENDING**; remains UNKNOWN |
 
 No firmware flash, merge, PR #150/#160 mutation, factory-preset change, license change or hardware action was performed for this audit integration.
