@@ -11,7 +11,6 @@ on:
       - "firmware/app/patch_state.h"
       - "firmware/app/tests/user_patches_harness.c"
       - "firmware/app/tests/flash_policy_contract_test.c"
-      - "firmware/app/tests/flash_policy_contract_test.c"
       - "firmware/app/tests/mocks/plat.h"
       - ".github/workflows/m55-storage-harness.yml"
       - "engine-c/m55_dsp.h"
