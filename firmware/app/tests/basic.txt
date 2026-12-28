@@ -84,7 +84,277 @@ key 7 up
 wait 250
 expect note -1
 
-# Panel PLAY panic releases active local, USB and BLE owners of one pitch.
+# Full keyboard contract: all 27 physical key indices produce channel-1 Note On and matching Note Off.\nout
+key 0 down 100
+wait 5
+expect note 53
+expect_out USB 90 35 64
+out
+key 0 up
+wait 5
+expect note -1
+expect_out USB 80 35 00
+out
+key 1 down 100
+wait 5
+expect note 54
+expect_out USB 90 36 64
+out
+key 1 up
+wait 5
+expect note -1
+expect_out USB 80 36 00
+out
+key 2 down 100
+wait 5
+expect note 55
+expect_out USB 90 37 64
+out
+key 2 up
+wait 5
+expect note -1
+expect_out USB 80 37 00
+out
+key 3 down 100
+wait 5
+expect note 56
+expect_out USB 90 38 64
+out
+key 3 up
+wait 5
+expect note -1
+expect_out USB 80 38 00
+out
+key 4 down 100
+wait 5
+expect note 57
+expect_out USB 90 39 64
+out
+key 4 up
+wait 5
+expect note -1
+expect_out USB 80 39 00
+out
+key 5 down 100
+wait 5
+expect note 58
+expect_out USB 90 3A 64
+out
+key 5 up
+wait 5
+expect note -1
+expect_out USB 80 3A 00
+out
+key 6 down 100
+wait 5
+expect note 59
+expect_out USB 90 3B 64
+out
+key 6 up
+wait 5
+expect note -1
+expect_out USB 80 3B 00
+out
+key 7 down 100
+wait 5
+expect note 60
+expect_out USB 90 3C 64
+out
+key 7 up
+wait 5
+expect note -1
+expect_out USB 80 3C 00
+out
+key 8 down 100
+wait 5
+expect note 61
+expect_out USB 90 3D 64
+out
+key 8 up
+wait 5
+expect note -1
+expect_out USB 80 3D 00
+out
+key 9 down 100
+wait 5
+expect note 62
+expect_out USB 90 3E 64
+out
+key 9 up
+wait 5
+expect note -1
+expect_out USB 80 3E 00
+out
+key 10 down 100
+wait 5
+expect note 63
+expect_out USB 90 3F 64
+out
+key 10 up
+wait 5
+expect note -1
+expect_out USB 80 3F 00
+out
+key 11 down 100
+wait 5
+expect note 64
+expect_out USB 90 40 64
+out
+key 11 up
+wait 5
+expect note -1
+expect_out USB 80 40 00
+out
+key 12 down 100
+wait 5
+expect note 65
+expect_out USB 90 41 64
+out
+key 12 up
+wait 5
+expect note -1
+expect_out USB 80 41 00
+out
+key 13 down 100
+wait 5
+expect note 66
+expect_out USB 90 42 64
+out
+key 13 up
+wait 5
+expect note -1
+expect_out USB 80 42 00
+out
+key 14 down 100
+wait 5
+expect note 67
+expect_out USB 90 43 64
+out
+key 14 up
+wait 5
+expect note -1
+expect_out USB 80 43 00
+out
+key 15 down 100
+wait 5
+expect note 68
+expect_out USB 90 44 64
+out
+key 15 up
+wait 5
+expect note -1
+expect_out USB 80 44 00
+out
+key 16 down 100
+wait 5
+expect note 69
+expect_out USB 90 45 64
+out
+key 16 up
+wait 5
+expect note -1
+expect_out USB 80 45 00
+out
+key 17 down 100
+wait 5
+expect note 70
+expect_out USB 90 46 64
+out
+key 17 up
+wait 5
+expect note -1
+expect_out USB 80 46 00
+out
+key 18 down 100
+wait 5
+expect note 71
+expect_out USB 90 47 64
+out
+key 18 up
+wait 5
+expect note -1
+expect_out USB 80 47 00
+out
+key 19 down 100
+wait 5
+expect note 72
+expect_out USB 90 48 64
+out
+key 19 up
+wait 5
+expect note -1
+expect_out USB 80 48 00
+out
+key 20 down 100
+wait 5
+expect note 73
+expect_out USB 90 49 64
+out
+key 20 up
+wait 5
+expect note -1
+expect_out USB 80 49 00
+out
+key 21 down 100
+wait 5
+expect note 74
+expect_out USB 90 4A 64
+out
+key 21 up
+wait 5
+expect note -1
+expect_out USB 80 4A 00
+out
+key 22 down 100
+wait 5
+expect note 75
+expect_out USB 90 4B 64
+out
+key 22 up
+wait 5
+expect note -1
+expect_out USB 80 4B 00
+out
+key 23 down 100
+wait 5
+expect note 76
+expect_out USB 90 4C 64
+out
+key 23 up
+wait 5
+expect note -1
+expect_out USB 80 4C 00
+out
+key 24 down 100
+wait 5
+expect note 77
+expect_out USB 90 4D 64
+out
+key 24 up
+wait 5
+expect note -1
+expect_out USB 80 4D 00
+out
+key 25 down 100
+wait 5
+expect note 78
+expect_out USB 90 4E 64
+out
+key 25 up
+wait 5
+expect note -1
+expect_out USB 80 4E 00
+out
+key 26 down 100
+wait 5
+expect note 79
+expect_out USB 90 4F 64
+out
+key 26 up
+wait 5
+expect note -1
+expect_out USB 80 4F 00
+\n# Panel PLAY panic releases active local, USB and BLE owners of one pitch.
 # This exercises the app-level panic boundary across all three ownership classes.
 out
 key 7 down 100
