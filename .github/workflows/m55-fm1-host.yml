@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "engine-c/**"
+      - "web/m55-worklet.js"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
       - "scripts/test_validate_pr106_log.py"
@@ -11,10 +12,12 @@ on:
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
+      - "tests/911_parity.js"
       - ".github/workflows/m55-fm1-host.yml"
   pull_request:
     paths:
       - "engine-c/**"
+      - "web/m55-worklet.js"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
       - "scripts/test_validate_pr106_log.py"
@@ -22,6 +25,7 @@ on:
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
+      - "tests/911_parity.js"
       - ".github/workflows/m55-fm1-host.yml"
   workflow_dispatch:
 
@@ -70,6 +74,16 @@ jobs:
           cmp "$H/flash.bin" "$H/flash3.bin"
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
+
+      - name: Run native C / AudioWorklet 911 parity regression
+        run: |
+          set -eu
+          mkdir -p tests/build
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
+            -Iengine-c/modules tests/911_parity_dump.c \
+            engine-c/modules/m55_911.c -lm -o tests/build/911_parity_dump
+          tests/build/911_parity_dump > tests/build/911_dual_c.txt
+          node tests/911_parity.js
 
       - name: Run app-level queue-exhaustion panic ownership characterization
         run: |
