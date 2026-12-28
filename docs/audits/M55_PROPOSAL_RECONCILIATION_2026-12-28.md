@@ -56,13 +56,13 @@ This is a proposal/status audit, not a fresh line-by-line audit of every open PR
 | Earlier 16-total-preset interpretation | PR #115 conflicts with the later owner-approved contract of 16 persistent patches plus INIT as a RAM-only working buffer. | Superseded by #105 and later persistence work. Do not revive the 16-total interpretation. |
 | Older module-graph prototype as production engine | PR #16 and the graph-runtime document explicitly label it host-side/experimental, with per-sample allocation and non-RT limitations. Later PR #134 is the current graph design direction. | Prototype remains research material, not production-ready. Preserve its useful tests; do not promote its interpreter into the audio callback. |
 
-## 4. Existing Drafts that should remain separate
+## 4. Existing open PRs (Draft and non-Draft) that should remain separate
 
-The following PRs already contain distinct research or implementation proposals and should not be duplicated by this audit:
+The following open PRs already contain distinct research or implementation proposals and should not be duplicated by this audit:
 
 - Graph and DSP: #16, #118, #120, #122, #125, #128, #129, #134, #139.
-- Historical modules / sequencer: #20, #77, #81, #87, #88, #91, #92, #102, #103.
-- MIDI and state convergence: #106, #109–#112, #114, #140, #143–#145, #158.
+- Historical modules / sequencer: #17 (catalogue/backlog), #20, #77, #81, #87, #88, #91, #92, #102, #103.
+- MIDI and state convergence: #104, #106, #109–#112, #114, #140, #143–#145, #158.
 - Firmware, persistence and verification: #117, #149–#150, #153, #156–#157, #160–#161, #163–#165.
 - Patches: #166.
 
