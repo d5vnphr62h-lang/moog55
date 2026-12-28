@@ -215,3 +215,13 @@ DSP-readiness #128 is now CI-PROVEN on corrected HEAD `947ea8fcaed22ddaa2ccb4dfc
 ### PR #88 dual-911 retriggerfix — CI-PROVEN op 7a1a8743
 
 C-engine en AudioWorklet resetten nu beide `trigger_prev`-flags bij iedere Note On in dual-911 mode. C- en JS-regressietests bewijzen retrigger binnen de actieve 1 ms triggerpuls. Host validation run 52392785324 **SUCCESS**, inclusief C-engine suite, JavaScript AudioWorklet tests en overige hostchecks. Targetjob run 52392785260 **SUCCESS**; FM1Kit-audit QUEUED. Persistence run 52392785205 was nog IN_PROGRESS bij de laatste check (fm1-base storage job SUCCESS).
+
+
+### PR #88 / #80 dual-911 regressies — CI-PROVEN
+
+Op #88 HEAD `7a1a8743`: C- en JS-retriggertests geslaagd in host run 52392785324; persistence run 52392785205 inmiddels SUCCESS; targetjob run 52392785260 SUCCESS; FM1Kit-audit QUEUED.
+
+Op #80 parity HEAD `9b2069a000c9126d84644dc729c8506180343b84`:
+- 10-seconden C/AudioWorklet paritytest (480.000 samples per EG) toegevoegd en in hostworkflow uitgevoerd.
+- Host run 52393071244 SUCCESS; persistence run 52393071315 SUCCESS; targetjob run 52393071258 SUCCESS.
+- FM1Kit package/recovery audit blijft QUEUED.
