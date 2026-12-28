@@ -2,7 +2,7 @@
  * The M55 renderer remains canonical in ../../engine-c and is synchronized at build time. */
 #include "app.h"
 #include "m55_dsp.h"
-#include "m55_952_ctrl.h"
+#include "modules/m55_952_ctrl.h"
 #include "factory_patches.h"
 #include "factory_aux.h"
 #include "user_patches.h"
