@@ -1,0 +1,21 @@
+diff --git a/tests/flash_image_test.c b/tests/flash_image_test.c
+index 0000000..0000000 100644
+--- a/tests/flash_image_test.c
++++ b/tests/flash_image_test.c
+@@ -45,6 +45,11 @@ int main(int argc, char **argv)
+     bad += check("  copy B erased", nor[0xFD000] == 0xFF && !memcmp(nor + 0xFD000, nor + 0xFD001, 4095));
+     bad += check("no other object (none was saved)", st_load(OBJ_PANEL, again, sizeof again) < 0 &&
+                                                      st_load(OBJ_BLE, again, sizeof again) < 0);
++    /* Guard both sides of the target copy-B sector before the next save.
++     * The storage layer may erase FD000 only; FC000 is copy A and FE000
++     * belongs to the next sector. This is host-model evidence, not a
++     * physical SPI-NOR erase-isolation measurement. */
++    nor[0xFCFFF] = 0xA5;
++    nor[0xFE000] = 0x5A;
+     bad += check("the data area's bytes at 0x97000 (12 34 56 78)",
+                  nor[0x97000] == 0x12 && nor[0x97001] == 0x34 && nor[0x97002] == 0x56 && nor[0x97003] == 0x78);
+@@ -56,6 +61,8 @@ int main(int argc, char **argv)
+     bad += check("storage.c saves them again", n > 0 && st_save(OBJ_SETTINGS, set, (uint32_t)n) == 0);
++    bad += check("copy-A sector sentinel survives copy-B erase/program", nor[0xFCFFF] == 0xA5);
++    bad += check("following-sector sentinel survives copy-B erase/program", nor[0xFE000] == 0x5A);
+     m = st_load(OBJ_SETTINGS, again, sizeof again);
