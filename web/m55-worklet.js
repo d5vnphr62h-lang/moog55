@@ -143,7 +143,7 @@ const M55 = (() => {
         break;
       case ENV911.DECAY:
         if (dc <= 0) { s.level = sus; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; s.elapsed = 0; if (!gate) s.releaseStart = s.level; }
-        else { s.elapsed += step; const t = clampF(s.elapsed / dc, 0, 1, 1); s.level = 1 + (sus - 1) * t; if (t >= 1) { s.level = sus; s.elapsed = 0; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; } }
+        else { s.elapsed += step; const t = clampF(s.elapsed / dc, 0, 1, 1); s.level = 1 + (sus - 1) * t; if (t >= 1) { s.level = sus; s.elapsed = 0; s.stage = gate ? ENV911.SUSTAIN : ENV911.RELEASE; if (!gate) s.releaseStart = s.level; } }
         break;
       case ENV911.SUSTAIN:
         if (gate) s.level = sus; else { s.releaseStart = s.level; s.elapsed = 0; s.stage = ENV911.RELEASE; }
