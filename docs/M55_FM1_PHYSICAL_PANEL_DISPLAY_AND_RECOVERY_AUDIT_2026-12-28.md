@@ -237,3 +237,40 @@ Do not silently update the dependency pin, disable diagnostics or patch the vend
 5. Keep the M55 source, dependency SHA, target artifact SHA and hardware result tied together in the evidence record.
 
 References: [fm1-base issue #131](https://githubhelp.com/charlesvestal/fm1-base/issues/131), [M55 pinned platform build script](https://github.com/d5vnphr62h-lang/moog55/blob/claude/m55-screen-2026-12-27/firmware/build.sh), [M55 platform configuration](https://github.com/d5vnphr62h-lang/moog55/blob/claude/m55-screen-2026-12-27/firmware/app/fm1.toml).
+
+
+## 9. Upstream fix reconciliation — issue #131
+
+The issue's complete discussion provides a more precise status than the initial report summary.
+
+### Fix evolution
+
+1. The first contributor workaround enlarged `own_diag_line()`'s buffer from 40 to 128 bytes (commit [6e3bddf](https://github.com/yodalf/erik37/commit/6e3bddff6e8fc86f603992c0c268c2f58cbd63c6)). It was subsequently run on that contributor's FM-1 beyond the earlier failure point.
+2. The contributor then replaced the workaround with bounded formatting (commit [6755d1f](https://github.com/yodalf/erik37/commit/6755d1f302f2cee6455ab0ff8c13c7e82e4afabd)). It adds `put_dec_n(buffer, end, value)` and `put_c(buffer, end, character)` in `device/radio.c`, and uses both for `own_diag_line()` and `own_cal_log()`'s second line. Both numeric output and separator/character writes are bounded; the buffer remains 40 bytes. The contributor reports host AddressSanitizer coverage for maximum uint32 values and a device run with the long line truncated to the 39 characters that `shim_log` already retains.
+3. In the final comment on [fm1-base issue #131](https://githubhelp.com/charlesvestal/fm1-base/issues/131), maintainer Charles Vestal explicitly confirms that he applied the bounded patch as posted to upstream `main`, covering both `own_diag_line` and `own_cal_log`'s second line, while keeping the 40-byte buffer. The issue is closed.
+
+### What this proves — and what it does not
+
+- **MAINTAINER-CONFIRMED UPSTREAM FIX:** the upstream maintainer states that the bounded patch was applied to `main`.
+- **PATCH-DIFF-INSPECTED:** the contributor's exact bounded patch is available at commit `6755d1f302f2cee6455ab0ff8c13c7e82e4afabd`. It bounds separators as well as decimal formatting; merely bounding `put_dec` would not have fixed the individual `*q++` writes.
+- **HARDWARE-TEST REPORTED BY CONTRIBUTOR:** the bounded version ran on that contributor's FM-1 beyond the previous traffic threshold, with MASTER stable and no reported noise.
+- **NOT YET PROVEN FOR M55:** the exact upstream merge commit SHA and current upstream source tree could not be independently retrieved through the connected GitHub source reader in this audit. Therefore no exact fixed upstream SHA is yet recorded as the M55 dependency candidate.
+- **M55 PIN STILL AFFECTED BY THE REPORTED BASELINE:** M55's `firmware/build.sh` still pins `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`, the exact pre-fix SHA named in issue #131. No dependency update has been made.
+
+### Updated risk classification
+
+The risk is no longer “upstream fix status unknown.” It is now:
+
+**UPSTREAM FIX CONFIRMED BY MAINTAINER; M55'S PINNED DEPENDENCY REMAINS PRE-FIX; M55 INTEGRATION AND HARDWARE VALIDATION PENDING.**
+
+Do not cherry-pick the contributor's fork commit or change the M55 pin based only on the issue comment. Before proposing an update, retrieve the exact upstream commit SHA, inspect the upstream diff against the pinned source, and check the dependency's full submodule closure. Then separately assess the M55 build/package deltas and long-duration BLE test requirements.
+
+### Test proposal refinement
+
+- Host ASan: `own_diag_line` with ordinary long counters and eleven `UINT32_MAX` fields; verify all writes including separators remain within 40 bytes and output is NUL-terminated.
+- Host ASan: `own_cal_log` second line with five `UINT32_MAX` values; verify bounded truncation and termination.
+- Regression: ensure the retained 39-character log output matches the existing visible prefix, since `shim_log` already discards later characters.
+- Target stress: exceed 30,000 received BLE packets and observe multiple 10-second diagnostic intervals; monitor MASTER, audio, reconnect and crash state.
+- M55 acceptance: run the above on the exact candidate package and record package SHA, dependency SHA, hardware identity and raw log evidence.
+
+No upstream repository, M55 dependency, product source, PR, firmware or hardware was changed by this audit.
