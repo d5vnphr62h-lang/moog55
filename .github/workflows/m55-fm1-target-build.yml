@@ -2,6 +2,17 @@ name: M55 FM-1 target package
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - claude/m55-fw-candidate-2026-12-27
+    paths:
+      - "engine-c/**"
+      - "firmware/app/**"
+      - "firmware/build.sh"
+      - "firmware/sync_engine.py"
+      - "firmware/generate_factory_patches.py"
+      - "firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md"
+      - ".github/workflows/m55-fm1-target-build.yml"
   push:
     branches:
       - firmware/first-flashable-mvp-plan-2026-12-18
@@ -15,12 +26,14 @@ on:
       - audit/m55-user-patch-harness
       - feature/midiweb-ios-webmidi-bridge-2026-12-19
       - claude/m55-fw-candidate-2026-12-27
+      - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
     paths:
       - "engine-c/**"
       - "firmware/app/**"
       - "firmware/build.sh"
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
+      - "firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md"
       - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:

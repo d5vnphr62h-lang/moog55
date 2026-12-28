@@ -1,10 +1,12 @@
 # M55 Pocket — first FM-1 firmware prototype
 
-This folder contains the first native FM-1 app scaffold. The selected platform is [fm1-base](https://github.com/charlesvestal/fm1-base), pinned to:
+This folder contains the first native FM-1 app scaffold. The selected platform is [fm1-base](https://github.com/tidelands/fm1-base), pinned to:
 
-`aa9042691c1a51c9c0360a708e9f94196cbd4e8b`
+`e635cda7a27e30d6d20876a5ae2eefac511e4705`
 
-The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied into this repository. Its own `felucca-bsp` submodule is fetched recursively at the pinned base commit.
+This pin includes the upstream bounded BLE diagnostic formatting fix (upstream commit #131). The M55 build then applies the version-controlled patch in `firmware/patches/fm1-base-main-log-buffer.patch`: it enlarges the independent `log_frame()` scratch buffer from 48 to 96 bytes. The BT link-layer readout can contain eight 32-bit decimal counters; the worst-case line is 93 characters plus its NUL terminator. The 48-byte buffer could therefore be overrun.
+
+The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied into this repository. Its own `felucca-bsp` submodule is fetched recursively at the pinned base commit. The build verifies that the local patch applied before compiling.
 
 ## Build
 
@@ -118,3 +120,14 @@ Added `tests/c_perf_fx.c` and wired it into the PR106 host workflow. The benchma
 - `sizeof(m55_engine_t)` on the host ABI: 151,764 bytes.
 
 This confirms the benchmark harness runs and gives a reproducible host baseline. It is not a PI32v2 timing result and must not be used as evidence that the physical FM-1 can sustain eight voices or worst-case FX. Target CPU cycles, stack high-water and audio underruns remain unmeasured.
+
+
+## BLE diagnostic package/recovery audit — 2026-12-28
+
+The BLE diagnostic buffer fix has a successful host validation, PI32v2 target package build and FM1Kit 0.8.0 static package/recovery audit. The FM1Kit report from [Actions run #279, artifact 18068442165](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52339758164/artifacts/18068442165) reports `passes: true`, `worst: note`: **10 checks passed and one non-failing compatibility note**.
+
+The audit checked package identity `FM-1_1200`, chip key `0x980F`, application checksum, both known FM-1 flash-chip variants, VM/BTIF/USR saved-data separation, documented Felucca updater/install variants, and the Transporter recovery boundary (image ends before `0x93000`). The package is 616,895 bytes; the application image is 581,564 bytes. Package SHA-256: `3639a2703831460f8e986587f7fdb9f142329aca0aebdbfcbc3020df0ef00391`.
+
+The one note warns that onward firmware installation uses Felucca's fixed update check; a subsequent firmware package that still uses the original, unfixed check may not install. This is a compatibility caveat, not a failed audit.
+
+**Evidence boundary:** this proves target compilation/packaging and static package/recovery analysis. It does not prove physical installation, boot, BLE stress/reconnect, audio, MIDI, or runtime performance. No physical FM-1 has been flashed or tested. See [BLE diagnostic buffer bounds and evidence](docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md) for the full evidence ledger and exact-HEAD rerun requirement.
