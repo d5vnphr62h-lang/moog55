@@ -276,6 +276,9 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     p.lfo_rate_hz = 4.0f; p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = 0.01f; p.env_decay_s = 0.2f; p.env_sustain = 0.7f; p.env_release_s = 0.25f;
     p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    p.m55_952_mode = M55_952_OFF;
+    p.m55_952_priority = M55_952_PRIO_LOW;
+    p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     p.eg_a_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.01f, .decay_s=0.2f, .sustain=0.7f, .release_s=0.25f };
     p.eg_b_params = p.eg_a_params;
     p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f;
