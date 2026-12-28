@@ -21,6 +21,9 @@ int main(void)
     /* Writable regions are half-open and each request must fit wholly in one
      * region; a gap or a cross-region span is not implicitly writable. */
     assert(FL_WRITE_OK(0x00097000u, 1u));
+    assert(FL_WRITE_OK(0x000DFFFFu, 1u));
+    assert(!FL_WRITE_OK(0x000DFFFFu, 2u));
+    assert(FL_WRITE_OK(0x000FEFFFu, 1u));
     assert(FL_WRITE_OK(0x000FFFFFu, 1u) == 0);
     assert(!FL_WRITE_OK(0x000E0000u - 1u, 2u));
     assert(!FL_WRITE_OK(0x000FF000u, 1u));
