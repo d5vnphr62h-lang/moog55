@@ -261,3 +261,19 @@ The current dry-DSP artifact was generated on exact SHA `eea12db10db6fa65add5465
 | User's physical flash JEDEC | **HARDWARE-PENDING**; remains UNKNOWN |
 
 No firmware flash, merge, PR #150/#160 mutation, factory-preset change, license change or hardware action was performed for this audit integration.
+
+
+
+### Claude INT-3 — preserve mask-ROM recovery when JEDEC is unknown
+
+Claude's source-review warning was valid for the previous loader patch: when the single JEDEC read did not match the allowlist, both software OTA and the loader's soft-key transition to mask-ROM UBOOT were suppressed. Those operations have different safety properties.
+
+The loader patch has now been revised on this integration branch:
+- Software OTA, erase/program, update-record clearing and other flash-mutating loader operations remain fail-closed unless `FM1B_FLASH_JEDEC_OK(jedec)` succeeds.
+- The explicit `usb.uboot_req` request now enters mask-ROM UBOOT regardless of `ldr_flash_ok`. Entering ROM UBOOT is a handoff, not a flash write; the ROM/updater remains a separate recovery operation and must perform its own compatibility checks before writing.
+- A failed or unknown JEDEC read still does **not** authorize OTA. The current patch still makes one JEDEC read; retry/consistency sampling is not implemented and is not required to preserve the ROM handoff.
+
+This is a deliberate correction to the previous “block UBOOT for unknown JEDEC” behavior. It narrows the write gate to operations that actually mutate flash while retaining the recovery route. It does not prove that every external ROM/updater/rescue path supports both approved flash parts.
+
+**Evidence:** source change on integration branch commit `dd0dd77a7adcef9a3821e22a5315ff86b9651178`, followed by patch-hunk correction `7bf9525ec10fae9c5ba00248c1f5c878b2bc33f9`. Target build and loader-disassembly verification for these exact commits are **NOT YET RUN**. Therefore the change is **DESIGN PROPOSAL / SOURCE-CHANGED, CI-PENDING**, not CI-PROVEN. Required next checks: apply the patch to the exact pinned BSP; compile/package the target; inspect disassembly/control flow to prove unknown JEDEC still reaches the ROM handoff while OTA remains blocked; run a loader-level host test if the loader can be isolated without inventing a simulator contract. Physical recovery remains **HARDWARE-PENDING** and must not be tested by flashing this candidate.
+
