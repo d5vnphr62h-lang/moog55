@@ -225,3 +225,14 @@ De eerste gerichte overname is uitgevoerd op de #169-basistak als één afzonder
 - pull-request host run 52391818011 is de volledige host gate inclusief nieuwe scheduler test.
 
 De lokale unit-test is geen vervanging voor de volledige host-/target-CI. De PR #82-fix is daarom pas CI-PROVEN als de relevante GitHub-jobs op deze exacte commit slagen. Geen hardwarevalidatie.
+
+
+### Definitieve CI-uitkomst S960-fix op commit 5700603
+
+- Push host validation run 52391812708: **SUCCESS**; stap “Test Moog 960 scheduler deadline arithmetic” SUCCESS.
+- PR host validation run 52391818011: **SUCCESS**; dezelfde schedulerstap SUCCESS.
+- Persistence harness run 52391818113: **SUCCESS** (persistence en fm1-base storage jobs).
+- Target package run 52391818114: targetjob **SUCCESS**; artifact upload voltooid.
+- Afhankelijke FM1Kit package/recovery audit van run 52391818114: **QUEUED**.
+
+Daarmee is de #82 schedulerfix **CI-PROVEN op commit 5700603** voor host, persistence en targetbuild. FM1Kit package audit blijft open; fysieke sequencer timing/gate-output blijft HARDWARE-PENDING.
