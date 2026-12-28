@@ -1,0 +1,38 @@
+# M55 firmware: BLE diagnostic buffer bounds (2026-12-28)
+
+## Scope
+
+Project-specific firmware dependency finding for M55 Pocket. This note does not change the interop protocol, BLE transport semantics, firmware release state, or hardware-validation checklist.
+
+## Finding A — upstream own-BLE diagnostic formatting
+
+The M55 firmware build previously pinned fm1-base at `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`. The next relevant upstream fix is `e635cda7a27e30d6d20876a5ae2eefac511e4705` (upstream commit #131, “bt_own: the diagnostic lines stop at their buffer's end”). It introduces bounded decimal/character append helpers and uses them in `own_diag_line()` and the second line of `own_cal_log()`.
+
+The defect description in that upstream commit reports that the 40-byte `own_diag_line()` buffer could be exceeded after the counters grew during sustained BLE traffic. This is a source-level finding, not proof of a reproduction on the M55 device.
+
+## Finding B — independent `log_frame()` buffer capacity
+
+At the same upstream revision, `device/main_fm1.c` still formats the optional `BT ll` readout into `char b[48]`. The line contains eight uint32 decimal counters and seven separators after the six-character prefix. With each counter at ten digits, the upper bound is 93 payload characters plus NUL (94 bytes). The 48-byte local array is therefore insufficient. The same 48-byte scratch buffer is used for other readout lines; increasing it to 96 bytes covers the calculated current maximum while retaining the existing 48-byte SysEx line transmission cap in `log_line_send()`.
+
+The M55 build applies the small patch in `patches/fm1-base-main-log-buffer.patch` after checking out the exact upstream pin. It does not modify the external repository.
+
+## Build-time regression guard
+
+`tests/check_fm1_base_patch.sh` checks:
+- exact fm1-base commit identity;
+- presence of the 96-byte `log_frame()` buffer;
+- presence of the upstream bounded formatter.
+
+This guard verifies pin and patch application. It is not a dynamic stress test of BLE counters or a sanitizer run.
+
+## Evidence status
+
+- **SOURCE-VERIFIED:** upstream commit diff and source at the pinned revision show the bounded `own_diag_line()` / `own_cal_log()` formatter and the independent `log_frame()` buffer.
+- **IMPLEMENTED IN DRAFT:** dependency pin, local source patch, and build-time guard are included in this branch.
+- **NOT YET CI-PROVEN:** host build, target build, and the repository's full test suite have not been run on this branch at the time this note was authored.
+- **HARDWARE-PENDING:** no physical FM-1 BLE stress test, 30,000+ packet run, long-duration run, or reconnect/crash test has been performed here.
+- No firmware was flashed; no PR was merged; no license or product configuration was changed.
+
+## Review and follow-up
+
+Review the pin change and local patch together. Before hardware acceptance, run sustained BLE MIDI traffic long enough to advance the diagnostic counters, verify stable MASTER/parameter state, confirm clean reconnect and no reset/crash, and record the exact firmware identity and test duration.
