@@ -320,3 +320,28 @@ CI op exacte HEAD:
 - Target run 52393071258: targetjob **SUCCESS**; FM1Kit package/recovery audit **QUEUED**.
 
 De #80 sample-paritygate is CI-PROVEN op 9b2069a. Dit bewijst de 911 primitive parity in de hostomgeving, niet de volledige audio graph of fysieke FM-1.
+
+
+## 15. WP1 WASM-emulator gate — separate and currently blocked
+
+Issue #162's WP1 notes were re-read. The existing experiment branch is `experiment/m55-wp1-wasm-emulator-2026-12-27`, HEAD `c6a68ed934d970c5396326601e1c6ce26e574513`.
+
+- The branch is **diverged** from the current #169 base: compare reports 22 commits ahead, 108 behind, merge-base `d6c66756e63133505a45dc9b60c69d10efd5dcc3`.
+- Its earlier WASM/browser success was run #9 / ID `52180277163` on older candidate HEAD `60f39ee6b386afc2fd96f53111cfce7d35bd2124`; that does not validate current #169 or current WP1 HEAD.
+- The latest smoke test still contains the four documented weaknesses:
+  1. reads only the latest `window.emuLast.fb` after 120 ms rather than retaining the latest non-empty framebuffer;
+  2. allows a missing pre-framebuffer signature (`-1`) to make any later frame count as a change;
+  3. releases pointer buttons immediately after `aria-pressed` instead of holding ≥80 ms;
+  4. presses only White key 1 and OCT+ and checks `aria-pressed`, not all 27 keys or actual app response.
+- The current WP1 head `c6a68ed` changes the Playwright init hook to an immediately invoked function, but no matching current-head workflow run was returned by the run lookup. Issue #162 records the PRESETS/EDIT/KNOB1 failures and the four test corrections.
+- The WP1 workflow builds a WASM emulator with Emscripten 3.1.74 and pinned fm1-base `aa904269...`. It is not the native `.fwsc` target package and cannot be treated as target or hardware evidence.
+
+**Disposition:** do not merge the diverged WP1 branch into #169. The four smoke-test corrections must be made on an isolated WP1 experiment branch and the WASM workflow rerun on its exact new HEAD. A later source/fixture reconciliation is needed before claiming WP1 applies to the current #169 candidate. The existing browser test cannot be represented as passing on current #169.
+
+## 16. Remaining non-CI gates
+
+- **FM1Kit package/recovery:** queued on the current target workflow runs for #169 and #170. No completed result at last check. PR #153's Intel runner proposal has no demonstrated successful run; do not switch runner labels on assumption.
+- **Physical flash/recovery:** no flash. The device's JEDEC is not measured; suspected chip identity is not evidence. Android-only readback is not a proven restore path. No first flash until a computer or independently proven restore/rescue path is available.
+- **Physical audio/MIDI/display:** no physical FM-1 validation. Host and target builds do not prove LCD, key/encoder, USB, BLE, CPU/XRUN, stack or WCET behaviour.
+- **PatchGraph production renderer:** no current proof that the graph planner controls the production renderer. The empty-graph silence and VCO→VCA→OUT runtime tests remain open.
+- **952 DUO:** owner requirement remains open. Existing #165 is mono-retrigger; no second voice assignment is implemented by this reconciliation.
