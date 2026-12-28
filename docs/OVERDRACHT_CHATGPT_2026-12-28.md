@@ -243,3 +243,16 @@ FM1Kit package/recovery audit blijft QUEUED op recente #169/#170 targetruns. Gee
 Actuele #169 HEAD: `43068fecb72158d9f2cca13f35757fe77904c0f1`. De laatste codewijziging is #80 op `9b2069a`; latere commits wijzigen alleen audit-/handoffdocumentatie. Alle host/persistence/targetjobs op 9b2069a zijn groen; FM1Kit-audit blijft QUEUED.
 
 PR #170 staat nog op loadercommit `1aad321`, met merge-base `706a7b44`; tegenover de actuele #169 branch is #170 **1 ahead / 35 behind**. De eerdere #170 target/host PASS geldt alleen op die oude basis. Loaderpatch moet na akkoord gericht op de actuele #169 HEAD worden overgezet en opnieuw getest. Geen branchmerge zonder die stap; mask-ROM/rescue blijft HARDWARE-PENDING.
+
+
+### Standalone bundle en laatste testbasis
+
+De dual-911 retriggerfix is ook bijgewerkt in beide ingebedde workletkopieën van `dist/m55-pocket.html`. Host-CI controleert nu de standalone bundle en volgt wijzigingen aan de JS-worklet, engine-tests, parityfixtures en dist-bundle.
+
+Laatste code-/workflowtest-HEAD: `df5c61a01059d505db0bde59620b30af4b06f4cd`:
+- Host validation run 52393766669: **SUCCESS** (C, JS, standalone bundle consistency, dual-911 parity, S960, app harnesses, benchmark, firmware acceptance, USB-host-audio).
+- Persistence run 52393766665: **SUCCESS**.
+- Target run 52393766650: targetjob **SUCCESS**.
+- FM1Kit package/recovery audit: **QUEUED**.
+
+De latere commits tot de huidige branch HEAD wijzigen alleen documentatie. Geen fysieke hardwarevalidatie.
