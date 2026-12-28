@@ -109,7 +109,7 @@ int main(void)
     reset_counts();
     assert(fl_write(0xFEFFFu, src, 2u) == FL_ERR_RANGE);
     assert(prog_calls == 0u);
-    assert(fl_write(0x96000u, src, 1u) == FL_ERR_RANGE);
+    assert(fl_write(0x92000u, src, 1u) == FL_ERR_RANGE);
     assert(prog_calls == 0u);
     assert(fl_write(0xFFFFFFFFu, src, 2u) == FL_ERR_RANGE);
     assert(prog_calls == 0u);
