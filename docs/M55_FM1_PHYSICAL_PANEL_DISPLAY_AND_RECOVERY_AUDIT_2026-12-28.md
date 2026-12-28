@@ -222,7 +222,7 @@ The M55 build remains pinned to the exact SHA named by the report. The issue's u
 
 ### M55 risk and disposition
 
-<badge>DEPENDENCY RISK — UNRESOLVED</badge>
+**Dependency risk — unresolved.**
 
 The exact PR #160 host validation, target build and package audit are successful, but none is a long-duration physical BLE-MIDI stress test that demonstrates the diagnostic path remains safe after the reported traffic threshold. This report is not proof that the M55 device has reproduced the corruption; it is sufficient to block treating the pinned own-BLE stack as fully cleared.
 
