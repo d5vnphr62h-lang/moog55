@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - "engine-c/**"
+      - "web/m55-graph.js"
+      - "tests/graph.test.js"
+      - "tests/fixtures/patchgraph_v1_1.json"
+      - "tests/generate_patchgraph_fixtures.js"
       - "web/m55-worklet.js"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
@@ -17,6 +21,10 @@ on:
   pull_request:
     paths:
       - "engine-c/**"
+      - "web/m55-graph.js"
+      - "tests/graph.test.js"
+      - "tests/fixtures/patchgraph_v1_1.json"
+      - "tests/generate_patchgraph_fixtures.js"
       - "web/m55-worklet.js"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
@@ -74,6 +82,8 @@ jobs:
           cmp "$H/flash.bin" "$H/flash3.bin"
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
+      - name: Run PatchGraph v1.1 JavaScript contract fixtures
+        run: node tests/graph.test.js
 
       - name: Run native C / AudioWorklet 911 parity regression
         run: |
