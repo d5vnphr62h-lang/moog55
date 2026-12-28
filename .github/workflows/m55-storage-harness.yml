@@ -10,6 +10,7 @@ on:
       - "firmware/app/user_patches.c"
       - "firmware/app/patch_state.h"
       - "firmware/app/tests/user_patches_harness.c"
+      - "firmware/app/tests/flash_policy_contract_test.c"
       - "firmware/app/tests/mocks/plat.h"
       - ".github/workflows/m55-storage-harness.yml"
       - "engine-c/m55_dsp.h"
@@ -57,6 +58,20 @@ jobs:
           set -eu
           cc -O2 -std=c99 -Wall -Wextra -Werror -o /tmp/m55-flash-ok-test tests/flash_ok_test.c
           /tmp/m55-flash-ok-test
+      - name: Run overflow-safe flash policy contract (Gemini F-02)
+        working-directory: fm1-base
+        run: |
+          set -eu
+          cc -O2 -std=c99 -Wall -Wextra -Werror -I bsp/chip \
+            -o /tmp/m55-flash-policy-test ../firmware/app/tests/flash_policy_contract_test.c
+          /tmp/m55-flash-policy-test
+      - name: Run bounded flash WIP timeout model (Gemini F-06)
+        working-directory: fm1-base
+        run: |
+          set -eu
+          cc -O2 -std=c99 -Wall -Wextra -Werror -I bsp/chip \
+            -o /tmp/m55-flash-wait-test tests/flash_wait_test.c
+          /tmp/m55-flash-wait-test
       - name: Run pinned NOR storage and pool regression tests
         working-directory: fm1-base
         run: |
