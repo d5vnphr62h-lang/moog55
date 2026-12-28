@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: MPL-2.0
+# M55 local patch against the pinned Felucca BSP loader.
+# The shared allowlist remains fm1-base/device/fm1_flash_ok.h.
+diff --git a/loader/loader.c b/loader/loader.c
+--- a/loader/loader.c
++++ b/loader/loader.c
+@@ -24,6 +24,7 @@
+ #include "fm1_time.h"
+ #include "fm1_sys.h"
+@@
+ #include "fm1_flash.h"
++#include "../../device/fm1_flash_ok.h"
+ #include "../chip/libc.c"
+ #include "../chip/usb.c"
+@@
+ #include "ldr_screen.c"
+ 
++/* Independent guard for the SPL-started loader: the app's flash_ok state is
++ * not carried across reset. Never let a stale update record authorize writes. */
++static uint8_t ldr_flash_ok;
++
++static void ldr_screen_unsupported(void)
++{
++    scr_lines("UNSUPPORTED", "NO FLASH WRITES", 1u);
++    scr_fill(SCR_BAR_X, SCR_BAR_Y, SCR_BAR_W, SCR_BAR_H, SCR_TRACK);
++    scr_percent(0u);
++}
++
+ static uint32_t ldr_ms(void)   /* monotonic ms; survives the TIMER4 wrap (178.9 s) */
+ {
+@@
+-        if (sx_made != sx_taken || usb.ota_req)     /* (a frame waits in usb.c's queue) */
+-            ldr_screen_heard();
+-        else
+-            ldr_screen_tick();
++        if (ldr_flash_ok) {
++            if (sx_made != sx_taken || usb.ota_req) /* (a frame waits in usb.c's queue) */
++                ldr_screen_heard();
++            else
++                ldr_screen_tick();
++        }
+@@
+ static int ldr_erase(uint32_t off)
+ {
+     uint32_t took;
++    if (!ldr_flash_ok)
++        return -1;
+     return fl_erase4k_ram(off, &took);
+ }
+ static int ldr_prog(uint32_t off, const void *p, uint32_t n)
+ {
+     uint32_t took;
++    if (!ldr_flash_ok)
++        return -1;
+     return fl_prog_ram(off, p, n, &took);
+ }
+ static void ldr_record_clear(void)
+ {
+-    fm1_updata_parm_clear();                        /* CRC 0: the SPL ignores it on a warm reset */
++    if (ldr_flash_ok)
++        fm1_updata_parm_clear();                    /* CRC 0: the SPL ignores it on a warm reset */
+@@
+ static int ldr_erase_begin(uint32_t off)
+ {
++    if (!ldr_flash_ok)
++        return -1;
+     int rc = fl_erase4k_begin_ram(off, &ldr_er_saved, &ldr_er_issued);
+@@
+ static int ldr_erase_end(void)
+ {
+     uint32_t took;
+-    if (!ldr_er_on)
++    if (!ldr_flash_ok || !ldr_er_on)
+         return -1;
+@@
+ static void ldr_main(void)
+ {
+     fm1_wdt_arm(0x0D);                              /* ~8 s, fed by ldr_poll */
+     fm1_time_init();
+     ldr_screen_init();                              /* "UPDATING", "DO NOT UNPLUG", the bar, "0%" (~0.4 s) */
++    if (!ldr_flash_ok)
++        ldr_screen_unsupported();
+     usb_start();
+     for (;;) {
+         ldr_poll();
+         usb_retry(ldr_ms());
+-        if (usb.uboot_req) {                        /* soft key: mask-ROM UBOOT, as in Felucca */
+-            usb_detach();
+-            fm1_delay_ms(30);
+-            fm1_enter_uboot();
++        if (usb.uboot_req) {
++            usb.uboot_req = 0;
++            if (ldr_flash_ok) {                     /* soft key: mask-ROM UBOOT, as in Felucca */
++                usb_detach();
++                fm1_delay_ms(30);
++                fm1_enter_uboot();
++            }
+         }
+@@
+         if (usb.ota_req) {
+             usb.ota_req = 0;
++            if (!ldr_flash_ok)
++                continue;                           /* read-only diagnostics; no install or record mutation */
+             ldr_screen_progress(0, 1);              /* an install: from here a silent host is a lost cable */
+@@
+ void ldr_cstart(void)
+ {
+     uint32_t *p;
+-    ldr_record_clear();                             /* first thing: a crash below cannot loop through a
+-                                                     * warm reset; resume after power loss uses the flash record */
+     FM1_FLASH_ICFG_WRITE(FM1_FLASH_ICFG_READ() & ~0x100u);   /* crt0_ldr.S's cli cleared bit 9; bit 8 too, whatever
+                                                      * the SPL left: the flash gate (fm1_flash_access.h) and the
+                                                      * loader's direct fl_*_ram calls, interrupts off throughout */
+     fm1_cpu1_stop();                                /* also cover direct SPL/ROM entry */
+     for (p = _bss_start; p < _bss_end; p++)
+         *p = 0;
++    ldr_flash_ok = (uint8_t)FM1B_FLASH_JEDEC_OK(FL_FAR(fl_jedec_ram)());
++    if (ldr_flash_ok)
++        ldr_record_clear();                         /* do not mutate a record on an unknown part */
+     ldr_main();
+ }
