@@ -16,3 +16,6 @@ $CC $CFLAGS -Imodules modules/m55_904a.c modules/test_m55_904a.c -lm -o test_m55
 
 $CC $CFLAGS -Imodules modules/m55_921.c modules/test_m55_921.c -lm -o test_m55_921
 ./test_m55_921
+
+$CC $CFLAGS -Imodules modules/m55_911.c modules/m55_952_ctrl.c modules/test_m55_952_ctrl.c -lm -o test_m55_952_ctrl
+./test_m55_952_ctrl
