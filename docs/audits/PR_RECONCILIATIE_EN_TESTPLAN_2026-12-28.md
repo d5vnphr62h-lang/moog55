@@ -267,3 +267,20 @@ Op gecorrigeerde HEAD `947ea8fcaed22ddaa2ccb4dfcd7742c42df80262`:
 - Afhankelijke FM1Kit package/recovery audit: **QUEUED**.
 
 De #128-filter- en voice-steal-testgates zijn nu CI-PROVEN op 947ea8f voor host. Targetbuild is eveneens CI-PROVEN op dezelfde HEAD. FM1Kit en fysieke hardware blijven afzonderlijke open gates.
+
+
+## 12. Uitvoering — PR #157 boundary- en stereo-clippingregressies
+
+Op #169 is PR #157 inhoudelijk geport naar de huidige teststructuur, niet als volledige branchmerge.
+
+- `engine-c/test_m55_dsp_regression.c`: high-polyphony stereo clipping/fold-down test toegevoegd. Hij controleert finite/range, dat center clipping optreedt, dat side-informatie nabij clipping actief blijft en dat fold-down mono-equivalent blijft.
+- `firmware/app/tests/user_patches_harness.c`: schema-2 legacy S960 clock boundary test toegevoegd: 20.0 Hz accepted, `nextafterf(20.0f, INFINITY)` rejected, 25.0 Hz rejected.
+- HEAD: `707ee52e1e00f2da73af27219effb70abc6770d1`.
+
+CI:
+- Persistence run 52392501607: **SUCCESS**, log toont `PASS M55-S960-LEGACY-CLOCK-BOUNDARY`.
+- Host run 52392501701: de canonical engine suite en alle daaropvolgende hoststappen zijn **SUCCESS**; de nieuwe stereo-clipping test is in die suite opgenomen.
+- Target run 52392501728: targetjob **SUCCESS**.
+- Afhankelijke FM1Kit package/recovery audit: **QUEUED**.
+
+De #157-regressies zijn CI-PROVEN op host/persistence; de targetbuild op dezelfde HEAD is geslaagd. Geen hardware stereo-/displayclaim.
