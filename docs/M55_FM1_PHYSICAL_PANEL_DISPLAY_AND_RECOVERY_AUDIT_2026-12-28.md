@@ -274,3 +274,12 @@ Do not cherry-pick the contributor's fork commit or change the M55 pin based onl
 - M55 acceptance: run the above on the exact candidate package and record package SHA, dependency SHA, hardware identity and raw log evidence.
 
 No upstream repository, M55 dependency, product source, PR, firmware or hardware was changed by this audit.
+
+
+## 10. BLE diagnostics are enabled by the M55 configuration
+
+The M55 candidate's `firmware/app/fm1.toml` enables `ble = true` and `ble_stack = "own"`, but does not set `ble_diag = false`. fm1-base's upstream README says diagnostics are retained by default and that `ble_diag = false` removes them. Therefore, for the pinned pre-fix dependency, the affected diagnostic path is **CONFIGURATION-RELEVANT**, not merely an optional code path that M55 has disabled.
+
+The same upstream README documents the option and default behavior: [fm1-base README — own Bluetooth stack](https://github.com/charlesvestal/fm1-base#two-bluetooth-stacks). This conclusion combines the inspected M55 config with the upstream documented default; the exact pinned source remains the definitive implementation boundary.
+
+No configuration change was made. Disabling diagnostics could be a temporary mitigation proposal, but it would remove link-layer counters and must not be applied without owner approval. Prefer moving to an immutable upstream commit containing the maintainer-confirmed bounded fix, after the exact diff and dependency closure are verified.
