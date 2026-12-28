@@ -205,6 +205,39 @@ static int test_952_app_owner_routing(void)
     if (m55_952_runtime_gate || m55_952_ctrl.held_owner_count)
         return fail("952 controller retained stale gate/owner count");
 
+
+    /* Two different transport/source tokens hold the same pitch. Releasing
+     * one token (the app's CC123/disconnect cleanup primitive) must not cut
+     * the other source's still-held pitch. */
+    memset(note_owners, 0, sizeof note_owners);
+    m55_engine_init(&engine, 44100.0f);
+    engine.current_patch.poly_mode = false;
+    ui_patch = engine.current_patch;
+    ui_patch.m55_952_mode = M55_952_MONO_RETRIG;
+    ui_patch.m55_952_priority = M55_952_PRIO_LOW;
+    ui_patch.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+    m55_952_ctrl_init(&m55_952_ctrl);
+    m55_952_runtime_active = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
+    request_952_patch_config();
+    if (!owner_change(60u, 0u, 1, 100u) ||
+        !owner_change(60u, 16u, 1, 100u))
+        return fail("same-pitch owners from separate transports were not admitted");
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_ON ||
+        engine.evt_ring[(tail + 1u) % M55_EVENT_QUEUE_CAP].type == M55_EVT_NOTE_ON)
+        return fail("second source holding the same pitch created a duplicate/retrigger event");
+    if (!owner_change(60u, 0u, 0, 0u))
+        return fail("first transport owner release failed");
+    if (!m55_952_runtime_gate || m55_952_ctrl.held_owner_count != 1u || !owner_any(60u))
+        return fail("releasing one transport incorrectly cleared the other source's note");
+    if (!owner_change(60u, 16u, 0, 0u))
+        return fail("second transport owner release failed");
+    if (m55_952_runtime_gate || m55_952_ctrl.held_owner_count || owner_any(60u))
+        return fail("final transport release did not close the 952 gate");
+
     /* A patch change while notes are held is deferred until the old owners end. */
     ui_patch.m55_952_mode = M55_952_OFF;
     if (!owner_change(67u, 2u, 1, 100u)) return fail("legacy Note On before deferred config failed");
