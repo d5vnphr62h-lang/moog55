@@ -149,6 +149,7 @@ static void test_all_four_slots_roundtrip(void)
         m55_saved_patch_t in;
         char name[16]; snprintf(name,sizeof name,"SLOT-%u",i+1u);
         init_saved(&in,name); in.dsp.master_gain=0.25f+(float)i*0.25f;
+        if (i == 2u) { in.dsp.m55_952_mode=M55_952_MONO_RETRIG; in.dsp.m55_952_priority=M55_952_PRIO_HIGH; in.dsp.m55_952_retrig_rule=M55_952_RETRIG_NEW_EXTREME; }
         in.aux.seq.bpm=(uint16_t)(100u+i*10u);
         assert(m55_user_patch_save((uint8_t)i,&in)==0);
     }
@@ -159,7 +160,35 @@ static void test_all_four_slots_roundtrip(void)
         assert(strcmp(out.dsp.name, (const char[16]){ 'S','L','O','T','-',(char)('1'+i),0 })==0);
         assert(fabsf(out.dsp.master_gain-(0.25f+(float)i*0.25f))<1e-6f);
         assert(out.aux.seq.bpm==100u+i*10u);
+        if (i == 2u) { assert(out.dsp.m55_952_mode==M55_952_MONO_RETRIG); assert(out.dsp.m55_952_priority==M55_952_PRIO_HIGH); assert(out.dsp.m55_952_retrig_rule==M55_952_RETRIG_NEW_EXTREME); }
+        else { assert(out.dsp.m55_952_mode==M55_952_OFF); }
     }
+}
+
+
+static void test_schema3_migration_defaults_952_off(void)
+{
+    reset_store();
+    m55_saved_patch_t source, loaded; init_saved(&source,"SCHEMA3");
+    source.dsp.env_model=M55_ENV_MODEL_911_DUAL;
+    source.dsp.eg_a_params=(m55_911_params_t){0.01f,0.02f,0.3f,0.4f,0.5f};
+    source.dsp.eg_b_params=(m55_911_params_t){0.02f,0.03f,0.4f,0.5f,0.6f};
+    user_patch_record_v3_t old; memset(&old,0,sizeof old);
+    old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_PREVIOUS_SCHEMA;
+    old.state_bytes=(uint16_t)sizeof(m55_saved_patch_v3_t);
+    memcpy(&old.state.dsp,&source.dsp,sizeof old.state.dsp);
+    old.state.aux=source.aux;
+    raw_write(0,&old,sizeof old);
+    assert(m55_user_patch_load(0,&loaded)==1);
+    assert(loaded.dsp.env_model==M55_ENV_MODEL_911_DUAL);
+    assert(fabsf(loaded.dsp.eg_a_params.attack_s-0.02f)<1e-6f);
+    assert(loaded.dsp.m55_952_mode==M55_952_OFF);
+    assert(loaded.dsp.m55_952_priority==M55_952_PRIO_LOW);
+    assert(loaded.dsp.m55_952_retrig_rule==M55_952_RETRIG_ANY_NEW_KEY);
+    assert(m55_user_patch_save(0,&loaded)==0);
+    user_patch_record_t upgraded;
+    memcpy(&upgraded,store_bytes[object_for_slot(0)],sizeof upgraded);
+    assert(upgraded.schema==USER_PATCH_SCHEMA);
 }
 
 static void test_schema2_migration_and_resave(void)
@@ -171,7 +200,7 @@ static void test_schema2_migration_and_resave(void)
     source.aux.seq.bpm=137; source.aux.arp.octaves=3;
     source.aux.s960.root=67; source.aux.fx.drive=0.71f;
     user_patch_record_v2_t old; memset(&old,0,sizeof old);
-    old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_PREVIOUS_SCHEMA;
+    old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_SCHEMA_2;
     old.state_bytes=(uint16_t)sizeof(m55_saved_patch_v2_t);
     patch_to_v2(&old.state.dsp,&source.dsp); old.state.aux=source.aux;
     raw_write(1,&old,sizeof old);
@@ -282,6 +311,8 @@ int main(void)
 {
     test_all_four_slots_roundtrip();
     puts("PASS M55-SLOT-01");
+    test_schema3_migration_defaults_952_off();
+    puts("PASS M55-MIG-03");
     test_schema2_migration_and_resave();
     puts("PASS M55-MIG-02");
     test_schema1_migration_and_resave();
