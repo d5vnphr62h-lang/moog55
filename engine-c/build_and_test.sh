@@ -19,3 +19,11 @@ $CC $CFLAGS -Imodules modules/m55_921.c modules/test_m55_921.c -lm -o test_m55_9
 
 $CC $CFLAGS -Imodules modules/m55_911.c modules/m55_952_ctrl.c modules/test_m55_952_ctrl.c -lm -o test_m55_952_ctrl
 ./test_m55_952_ctrl
+
+# Run the focused 911/952 state-machine regressions under memory and UB sanitizers.
+SAN_CFLAGS="$CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer"
+$CC $SAN_CFLAGS -Imodules modules/m55_911.c modules/test_m55_911.c -lm -o test_m55_911_san
+./test_m55_911_san
+
+$CC $SAN_CFLAGS -Imodules modules/m55_911.c modules/m55_952_ctrl.c modules/test_m55_952_ctrl.c -lm -o test_m55_952_ctrl_san
+./test_m55_952_ctrl_san
