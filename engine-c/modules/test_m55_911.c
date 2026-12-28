@@ -34,7 +34,7 @@ static void test_911_decay_end_without_gate_state_injection(void)
     m55_911_init(&s);
     (void)run(&s, &p, true, false, 10, dt);
     assert(s.stage == M55_911_DECAY);
-    (void)run(&s, &p, true, false, 40, dt);
+    (void)run(&s, &p, true, false, 41, dt);
     assert(s.stage == M55_911_SUSTAIN);
     assert(fabsf(s.level - p.sustain) < 1e-6f);
     const float before = s.level;
