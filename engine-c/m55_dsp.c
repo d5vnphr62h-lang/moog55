@@ -78,6 +78,12 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.env_sustain = clamp_finite(p.env_sustain, 0.0f, 1.0f, 0.0f);
     p.env_release_s = clamp_finite(p.env_release_s, 0.001f, 10.0f, 0.25f);
     if (p.env_model != M55_ENV_MODEL_911_DUAL) p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    if (p.m55_952_mode != M55_952_MONO_RETRIG) p.m55_952_mode = M55_952_OFF;
+    if (p.m55_952_priority < M55_952_PRIO_LOW || p.m55_952_priority > M55_952_PRIO_LAST)
+        p.m55_952_priority = M55_952_PRIO_LOW;
+    if (p.m55_952_retrig_rule < M55_952_RETRIG_NONE ||
+        p.m55_952_retrig_rule > M55_952_RETRIG_NEW_EXTREME)
+        p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     p.eg_a_params.delay_s = clamp_finite(p.eg_a_params.delay_s, 0.0f, 10.0f, 0.0f);
     p.eg_a_params.attack_s = clamp_finite(p.eg_a_params.attack_s, 0.0f, 10.0f, p.env_attack_s);
     p.eg_a_params.decay_s = clamp_finite(p.eg_a_params.decay_s, 0.0f, 10.0f, p.env_decay_s);
