@@ -15,6 +15,7 @@ on:
       - "tests/generate_patchgraph_fixtures.js"
       - "web/m55-worklet.js"
       - "firmware/**"
+      - "firmware/patches/fm1-base-flash-image-isolation-test.patch"
       - "scripts/validate_pr106_log.py"
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
@@ -37,6 +38,7 @@ on:
       - "tests/generate_patchgraph_fixtures.js"
       - "web/m55-worklet.js"
       - "firmware/**"
+      - "firmware/patches/fm1-base-flash-image-isolation-test.patch"
       - "scripts/validate_pr106_log.py"
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
@@ -65,6 +67,11 @@ jobs:
         run: python scripts/validate_pr106_log.py --mode v16-baseline
       - name: Build pinned fm1-base host simulator
         run: sh firmware/build.sh --host
+      - name: Apply host-only neighboring-sector sentinels to pinned flash image test (Gemini F-05)
+        run: |
+          set -eu
+          git -C firmware/.deps/fm1-base apply --check firmware/patches/fm1-base-flash-image-isolation-test.patch
+          git -C firmware/.deps/fm1-base apply firmware/patches/fm1-base-flash-image-isolation-test.patch
       - name: Retain pinned flash image test fixtures
         uses: actions/upload-artifact@v4
         with:
