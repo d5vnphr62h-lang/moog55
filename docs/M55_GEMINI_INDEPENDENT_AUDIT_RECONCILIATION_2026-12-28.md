@@ -110,7 +110,7 @@ The following is a proposed order, not a declaration that these tests have passe
 
 ## 4. Claims requiring special caution
 
-- The 10 × `tanhf` per sample and 3.84M calls/s estimate assumes an eight-voice configuration. It is not a valid M55 acceptance number while eight-voice polyphony is on HOLD.
+- In the inspected engine-c/m55_dsp.c at PR #134 head, ladder_filter() contains 16 source-level tanhf evaluations per input sample per active voice (two internal substeps, eight evaluations each). This is a source-derived operation count, not a measured machine-call count or CPU cost: 0.768M evaluations/s per active voice at 48 kHz, or 6.144M/s for eight simultaneously active voices. Gemini's 10× / 3.84M estimate undercounts this source path. Eight-voice polyphony remains HOLD, so the eight-voice figure is not an M55 acceptance target.
 - A reported 16 KiB reverb footprint is not a linker-map measurement.
 - The reported `m55_911.c` release bug must be confirmed against current source and state-transition tests before repair.
 - Presence of `m55_graph` or passing graph fixtures does not prove that the production renderer consumes the graph plan.
@@ -128,3 +128,98 @@ This document records an independent audit reconciliation and a verification bac
 - authorize firmware flashing, deployment, flash writes, hardware modification or license changes.
 
 All implementation decisions remain subject to explicit project-owner approval after source-backed review.
+
+
+## 6. Source-backed reconciliation — exact branch and commit checks
+
+**Inspection date:** 2026-12-28  
+**Scope:** read-only inspection of main, PR #129 head, PR #134 head and the cited dual-flash handover commit. No PR or source branch was changed.
+
+### 6.1 Exact PR baselines and divergence
+
+| Reference | Exact head | State / evidence |
+|---|---|---|
+| main | 1d26a9df839d86fc3f7d576098d504b62ca99c76 | Current default-branch head at inspection |
+| PR #129 | b3e14778434032dc74e7657f7f670bc6166ebb93 | Draft / open; host validation run 51108237292 succeeded on this exact SHA |
+| PR #134 | c690baad7584a5115fa545b20e92e2f86f097eb0 | Draft / open; host validation run 51834574160 succeeded on this exact SHA |
+
+PR #134's Pages workflow run 51834574131 completed its build successfully, but its deploy job was **skipped** because the run was a pull-request event. PR #129's Pages workflow 51108237300 likewise had a successful build and skipped deploy. These workflow results do not prove that the live GitHub Pages deployment changed.
+
+The exact PR heads are not one integrated baseline: GitHub's compare result reports the branches as **diverged, 57 commits ahead and 10 behind** when comparing PR #129 to PR #134. PR #129's C engine contains the PWM destinations; PR #134's graph branch is based on the older main baseline and does not contain those PR #129 PWM changes. Do not treat the graph branch as already integrated with the DSP/PWM readiness branch.
+
+PR #134's internal architecture notes contain earlier head references (7dd4c2a... and deef27e...). Those are historical review snapshots, not the current PR #134 head at this inspection. The exact current head is the SHA in the table above.
+
+### 6.2 UI module catalogue is not the DSP implementation inventory
+
+At PR #134 head, web/model.js (blob 310e2358df7cbfaaf37870cf6e696bdfb683ab59) defines a UI/model catalogue with:
+- 921B VCO1–3 and 903A noise;
+- 984 mixer, 904A filter and 902 VCA;
+- LFO labelled 921LF, explicitly described in source as a 921 in its low range, not a separate System 55 module;
+- EG labelled 911*, explicitly described as an ADSR model, not the 911 contour generator;
+- S960, plus FM-1-specific pattern sequencer and arpeggiator entries;
+- FX* as a generic reverb/FX model entry, not proof of a faithful 905 spring-reverb implementation.
+
+The same catalogue comments identify the pattern sequencer and arpeggiator as FM-1 additions. The S960 model includes 3×8 stages and “962-style chaining”; this does not establish a separate 962 module implementation.
+
+The inspected UI module catalogue does not contain separate entries for 921A, 904B, 914, 911A, 961, 962 or 995. The inspected engine-c/modules directory contains dedicated C module files for 902, 911 and 984; oscillator, noise and ladder-filter processing are implemented in the core engine-c/m55_dsp.c, not as separate 921B/903A/904A module files. Treat other historical module descriptions as reference-model scope or UNRESOLVED until their actual implementation and route are located.
+
+### 6.3 Corrections to specific DSP claims
+
+- The C noise generator in engine-c/m55_dsp.c uses a **xorshift32** PRNG (random_u32()), not an LCG. Pink noise is produced by a multi-state filter following the white-noise sample. The “LCG” description in the independent audit does not match this inspected C source.
+- The C oscillator path contains PolyBLEP and a higher-quality BLEP/BLAMP path. The inspected oscillator function does not establish hard-sync behavior; do not include sync in a firmware feature inventory without locating and testing the actual sync implementation.
+- The 904A-labelled filter path is a four-stage ladder function with two internal substeps. Its source contains 16 tanhf evaluations per input sample per active voice, plus coefficient/math work. This count is not a target benchmark. Actual CPU cost depends on compiler, libm implementation, optimization and the approved number of active sound paths.
+- The C pitch conversion path uses exp2f in the inspected implementation; a generic powf cost claim should not be assigned to this path without a specific call site.
+
+### 6.4 PatchGraph: validator/planner exists; production audio graph does not
+
+At PR #134 head:
+- C planner: engine-c/m55_graph.c blob 5369d5fd091e1855bc3e02e7796a303a64130c58;
+- C API: engine-c/m55_graph.h blob 8bd7c9cb44dc3f782b0eddaeff7fe4976979c6d4;
+- JS validator/planner: web/m55-graph.js blob 1da7988fcda8feeaba7a4f7e9064d6cf21af01e;
+- shared graph fixtures and C/JS tests are present in that PR branch.
+
+This confirms a real graph validation/planning implementation, with caller-owned C workspace and a 12-cable limit. It does **not** confirm graph-driven sound rendering. engine-c/m55_dsp.c blob dbe4d3ba3a9c9ae1b3ef4b513b6d07a0112119fa still renders a fixed path: 984 mix → ladder filter → 902 gain, without consuming a compiled m55_graph_plan_t. The PR #134 PATCHGRAPH_RUNTIME_INTEGRATION_PROPOSAL explicitly records that neither production renderer consumes the planner and that the JS worklet keeps the equivalent fixed route. web/model.js connections() also synthesizes visible audio connections from mix/noise parameters and fixed links; those are not equivalent to saved PatchGraph audio edges.
+
+Therefore:
+- “PatchGraph v1.1 implemented” is accurate for validator/planner and fixtures;
+- “PatchGraph drives production audio” is **not established and is contradicted by the inspected render path**;
+- empty graph → exact silence and VCO1 → VCA → OUT bypass remain production-renderer gates, not passed graph-validator tests.
+
+### 6.5 911 contour primitive versus production envelope
+
+The standalone engine-c/modules/m55_911.c blob a0efd5e8493c2f12351491e9695e263f3972a28f and its test test_m55_911.c blob c183a36d1c6cc10b3a6576c76557f9865179b4c3 are present at PR #134 head.
+
+The production m55_engine_render_f32() path in engine-c/m55_dsp.c calls the separate legacy envelope_step() implementation. The inspected production renderer does not call m55_911_process(). Consequently, a correction to the standalone 911 primitive would not by itself alter the production envelope behavior.
+
+The standalone 911 source captures release_start on a gate-fall before its stage switch, and also in its zero-decay path. Its current test covers release from sustain and cancellation during initial delay, but does not include a dedicated note-off-during-positive-decay regression. The Gemini-reported bug is therefore **not confirmed as a production defect** by this inspection. Add a focused mid-decay release fixture before proposing a code fix; separately decide whether/when the 911 contour primitive is integrated into the product route.
+
+### 6.6 Factory baseline and explicit-audio migration
+
+The PR #134 factory baseline document records 13 protected factory presets and 16 existing saved cables: two AUDIO-typed oscillator-FM connections and 14 CV connections. It explicitly states that none is a complete main audio route through MIX → VCF → VCA → OUT. The current audible path is supplied by the fixed renderer and parameter arrays.
+
+The seven-link example route is only one possible full route. Existing modulation cables also count toward the total 12-cable patch capacity. The same baseline's read-only migration preflight estimates 5–9 total cables for the 13 specific factory candidates; that does not prove that arbitrary user-created patches fit within 12.
+
+### 6.7 Dual-flash handover provenance
+
+The cited docs/FLASH_COMPATIBILITY_HANDOVER.md exists at the separate commit 1688695489f2d66df4e8e5f2e24a43af919391c3 (file blob 92a5e7707843da7c3ad1793b573d35fcd0df22f1). It records the same-release requirement for both JEDEC IDs 0x856014 and 0xB36014, chip key 0x980F, unknown-ID fail-closed behavior and the owner's device identity as **UNKNOWN — MEASUREMENT PENDING**.
+
+This corroborates the handover as a documented compatibility requirement. It remains a design/handover artifact, not proof that all runtime, bootloader, rescue, installer and updater components have been validated on both physical chips. The handover file is not present in the inspected PR #134 tree or main head; retain its separate commit provenance when citing it.
+
+### 6.8 Evidence disposition after source inspection
+
+| Claim | Current disposition |
+|---|---|
+| UI catalogue includes 921B/903A/984/904A/902/S960 and modelled 911* ADSR | SOURCE-CONFIRMED at PR #134 head |
+| C oscillator/noise/ladder DSP code exists | SOURCE-CONFIRMED at PR #129 and #134 heads, with different blob SHAs |
+| Noise PRNG is LCG | NOT CONFIRMED; inspected C source uses xorshift32 |
+| Separate 904B/914/911A/961/962/995 modules in current UI catalogue | NOT FOUND in inspected MODULES registry |
+| Standalone 911 contour primitive exists | SOURCE-CONFIRMED |
+| Standalone 911 primitive is the production render envelope | CONTRADICTED by inspected render call path |
+| PatchGraph v1.1 C/JS validator/planner and fixtures exist | SOURCE-CONFIRMED at PR #134 head |
+| Production renderers execute PatchGraph audio edges | NOT IMPLEMENTED in inspected PR #134 candidate |
+| PR #129 host validation | CI-PROVEN on exact PR #129 head |
+| PR #134 host validation | CI-PROVEN on exact PR #134 head |
+| PR #134 Pages deployment to live site | NOT PROVEN; PR workflow deploy job skipped |
+| Both flash variants work end-to-end on physical FM-1 | HARDWARE-PENDING |
+
+No product code, tests, PRs, branch heads, firmware or hardware were modified during this source inspection.
