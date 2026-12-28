@@ -71,6 +71,8 @@ int main(void) {
     (void)m55_911_process(&a, &retrig, true, false, dt);
     assert(a.stage == M55_911_DECAY && fabsf(a.level - 1.0f) < 1e-6f);
 
+    test_911_mid_decay_note_off();
+    test_911_decay_end_without_gate_state_injection();
     puts("911 contour tests passed");
     return 0;
 }
