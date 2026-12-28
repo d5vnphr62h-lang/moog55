@@ -96,7 +96,7 @@ The current integration branch previously lacked the graph validator/planner fil
 
 The C planner uses caller-owned workspace and no heap allocation. C fixtures are generated from the same JSON fixture file used by JavaScript. The existing build/test scripts now invoke the C11 and JS contract tests.
 
-The graph planner is **only a validator/topology planner**. It is not the DSP render graph and does not change audio routing. The latest host run at the time of this note is still pending; therefore the port is **DESIGN PROPOSAL** until the exact-HEAD host run passes, then it may be labelled **CI-PROVEN** for the validator/planner only.
+The graph planner is **only a validator/topology planner**. It is not the DSP render graph and does not change audio routing. The port is **CI-PROVEN** for the validator/planner on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (host run `52328427067`): 21 C11 graph cases and 27 JavaScript contract tests passed. This does not prove a production DSP graph.
 
 ### Critical renderer finding: PatchGraph is not yet the production audio path
 
@@ -124,15 +124,15 @@ Changes on this branch:
 - C regression and JS/C parity fixtures exercise the transition and verify a smooth first release sample.
 - The host workflow now runs the parity trace.
 
-An initial JS regression attempt used mixed JS double precision and Float32 fixture values that did not actually reach the decay boundary. The fixture was corrected to use consistent Float32 values and a boundary interval that crosses the threshold. No parity pass is claimed until the corrected exact-HEAD run succeeds.
+An initial JS regression attempt used mixed JS double precision and Float32 fixture values that did not actually reach the decay boundary. The fixture was corrected to use consistent Float32 values and a boundary interval that crosses the threshold. The corrected C/AudioWorklet parity regression is **CI-PROVEN** on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (host run `52328427067`). The FM-1 target package also succeeded on that exact SHA (run `52328427189`); this is a target build, not hardware validation.
 
 ### 904A ladder-filter cost correction
 
-The Gemini estimate correctly identifies a substantial target-performance risk but undercounts the transcendental calls. The current 904A implementation performs 10 `tanhf` evaluations per input sample (two internal substeps, five evaluations each). At eight simultaneously rendered voices and 48 kHz (a source-level stress calculation, not the current product acceptance target) that is:
+The Gemini estimate correctly identifies a substantial target-performance risk but undercounts the transcendental calls. The current 904A implementation performs 16 `tanhf` evaluations per input sample: each of the two internal substeps uses one input saturation, one stage-0 saturation, and two saturations for each of the remaining three stages. At eight simultaneously rendered voices and 48 kHz (a source-level stress calculation, not the current product acceptance target) that is:
 
 - 3.84 million per-voice input samples per second;
-- approximately 38.4 million `tanhf` evaluations per second;
-- plus per-call coefficient calculations (`logf/expf` in calibrated mode or `atanf/tanf` in legacy mode).
+- approximately 61.44 million `tanhf` evaluations per second;
+- plus approximately 3.84 million `logf` and 3.84 million `expf` evaluations per second in calibrated mode, or `atanf`/`tanf` in legacy mode.
 
 These are source-derived operation counts, not a measured pi32v2 execution time. Do not introduce an approximation/LUT or change filter semantics solely from this count. The eight-voice calculation is only a stress bound for the current source, not a product acceptance target: the approved M55 direction keeps eight-voice polyphony on HOLD while the System 55 architecture moves toward independently shaped parallel sound paths and duophonic control. Do not extend or optimize the eight-voice mode as part of this audit. First measure the exact target build with 1, 4 and 8 voices, both calibration modes and worst-case cutoff/resonance modulation. Any optimization requires C/JS parity and filter-stability regression.
 
@@ -153,9 +153,9 @@ These are source-derived operation counts, not a measured pi32v2 execution time.
 
 | Item | Evidence |
 |---|---|
-| PatchGraph v1.1 C/JS validator port | **DESIGN PROPOSAL** until exact-HEAD CI succeeds; then **CI-PROVEN** for validator/planner only |
+| PatchGraph v1.1 C/JS validator port | **CI-PROVEN** on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427067`): 21 C11 cases and 27 JS tests |
 | PatchGraph connected to production C/JS renderer | **UNVERIFIED / NOT IMPLEMENTED** |
-| 911 ungated decay-completion fix | Source change present; exact-HEAD host parity pending |
+| 911 ungated decay-completion fix | **CI-PROVEN** on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427067`), C and AudioWorklet parity regression passed; target package succeeded in run `52328427189` |
 | 904A target execution budget | **HARDWARE-PENDING** |
 | 904B / 914 / 911A / 961 / 962 / 995 | **DEFERRED** |
 | Factory audio-path migration | **HARDWARE-PENDING / blocked on R-05 registry and trace acceptance** |
