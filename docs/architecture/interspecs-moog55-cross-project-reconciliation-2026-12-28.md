@@ -213,3 +213,59 @@ The UI must expose these settings on the physical panel's patch-edit flow, with 
 At this document update, the standalone controller and pitch-only engine event exist in Draft PR #165. The controller is not yet linked into `firmware/app/app.c`; the patch structure and persistence schema do not yet carry the selected per-patch settings. Therefore the owner decision is accepted, but per-patch configuration is **not yet implemented**.
 
 No FM Tune pitch-recovery code or detector concepts are to be imported. The next code change must reconcile the helper with the app's existing owner-token and panic model before enabling it in the runtime.
+
+
+## 10. Current project-status comparison — exact PR heads (2026-12-28)
+
+This later pass supersedes any earlier statement that the exact-head FM1Kit audit is merely queued. It also distinguishes the current PR #150 head from the base snapshot used by stacked PR #163.
+
+### 10.1 Current branch and PR graph
+
+| Item | Exact head / base | State | Interpretation |
+|---|---|---|---|
+| `main` | `1d26a9df839d86fc3f7d576098d504b62ca99c76` | Current default branch | Contains later WebPlayer/MIDI auto-selection and bundle updates |
+| PR #150 | head `8d22de188c2a014ef45703990b289ca45b04b434`; base `audit/m55-user-patch-harness` | Draft/open | Firmware integration candidate; latest head has host and persistence runs, but no exact-head target run was returned |
+| PR #163 | head `2cac52e8f04b13afb2f4336f97abd450e0bdc771`; base SHA `d6c66756e63133505a45dc9b60c69d10efd5dcc3` on PR #150 candidate line | Draft/open | BLE diagnostic formatting fix stacked on an earlier PR #150 snapshot |
+| PR #165 | head `cb5c1a568ba79fda11b37b8fd6b179dce8cd79ce`; base PR #163 head `2cac52e8f04b13afb2f4336f97abd450e0bdc771` | Draft/open | Adds standalone 952 controller and engine pitch-only handoff; app adapter remains absent |
+
+PR #150's current head is one documentation commit ahead of the SHA used as PR #163's base. The functional candidate lineage is therefore related, but the latest branch heads are not identical.
+
+### 10.2 Exact-head CI status
+
+| Candidate | Workflow/run | Result | What it proves |
+|---|---|---|---|
+| PR #150 head `8d22de1...` | host validation #52350698198 | PASS | Host validation on PR #150 exact head |
+| PR #150 head `8d22de1...` | user-patch persistence #52350698124 | PASS | Storage/persistence harness on PR #150 exact head |
+| PR #163 head `2cac52e...` | host validation #52343193408 | PASS | Host validation on exact PR #163 head |
+| PR #163 head `2cac52e...` | target workflow #52343193467 | target job PASS; FM1Kit audit job CANCELLED | Target package built; complete package/recovery audit is not proven on this exact head |
+| PR #165 head `cb5c1a5...` | host validation #52355139135 | PASS | Host validation on exact PR #165 head |
+| PR #165 head `cb5c1a5...` | user-patch persistence #52355139033 | PASS | Persistence harness on exact PR #165 head |
+| PR #165 head `cb5c1a5...` | target workflow #52355139103 | target job PASS; FM1Kit audit job CANCELLED | Target package built on exact PR #165 head; full package/recovery audit not proven |
+
+The PR #165 target package is recorded as 616,895 bytes with SHA-256 `223e28a1ebc15cb37036327fa65396328fe0a94b20721b1543f4d6be4a8ace69`. The workflow's overall conclusion is failure because the separate FM1Kit audit job was cancelled; do not describe the complete workflow as green. The earlier PR #163 body references a successful FM1Kit audit for older commit `c34bc3a9574aeda7fa826898dac6ed3a1d7c1c96`; that older result is not exact-head evidence for `2cac52e...` or `cb5c1a5...`.
+
+### 10.3 Branch divergence from current main
+
+GitHub compare results:
+- PR #150 head vs current `main`: candidate has 725 commits not in main; current main has 31 commits not in the candidate.
+- PR #165 head vs current `main`: candidate has 766 commits not in main; current main has 31 commits not in the candidate.
+
+The 31 main-side commits include later FM1LINK sole-input auto-selection, preservation/migration of explicit no-input selection, and standalone WebPlayer source/bundle updates. These are not merely irrelevant metadata: they affect the current WebPlayer/MIDI user path and need a deliberate source-level reconciliation before any final candidate integration. Do not solve this by blind merge or assume the older candidate branch is current.
+
+### 10.4 Engineering conclusion and next gate
+
+The 952 controller has advanced:
+- permanent P1-1 911 regressions are in the canonical suite;
+- the 952 helper is host-tested, including source/channel ownership and capacity cases;
+- `M55_EVT_NOTE_PITCH` is present in the target-built engine and preserves the 911 envelope during mono pitch handoff.
+
+But the standalone `m55_952_ctrl.c` is not linked into the app firmware. The opt-in configuration surface and app/MIDI adapter are still missing. Therefore this is **engine/host-tested plus target-package-built**, not a completed FM-1 mono-retrigger feature.
+
+Next order:
+1. reconcile the 31 main-side commits against the PR #150/#163/#165 candidate line, especially FM1LINK auto-selection and WebPlayer bundle parity;
+2. run the FM1Kit package/recovery audit to completion on exact PR #165 head;
+3. only then design and test the app/MIDI adapter and opt-in config, preserving default OFF and all factory patch OFF states;
+4. run host and target evidence again on the resulting exact head;
+5. keep physical mapping, hardware audio and flash gates separate.
+
+No code, tests, PR metadata, firmware, hardware or license changed in this status audit. No merge or flash is performed or authorized.
