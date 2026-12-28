@@ -172,3 +172,14 @@ Op HEAD `706a7b4454a662ea35825089286d8e19989b33e8`:
 6. PatchGraph productie-renderer en modulediagram blijven open; de huidige graph-planner is geen audiograph.
 
 Geen merge naar main, geen flash, geen licentiewijziging en geen PR's gesloten.
+
+
+### Uitvoering na de reconciliatie — S960 (#82)
+
+De gerichte schedulerfix uit #82 is toegevoegd aan deze basistak in commit `5700603d6b088635283a9c84d12eac103e522905`:
+- helper `firmware/app/s960_scheduler.h`;
+- zeven unit assertions in `firmware/app/tests/s960_scheduler_test.c`;
+- `app.c` gebruikt re-anchor na halve stage en berekent gate-off vanaf dispatch;
+- hostworkflow voert de nieuwe unit-test uit.
+
+Lokale strikte C11-unit-test: **PASS**. GitHub CI op exacte commit: push-host run 52391812708 IN_PROGRESS; PR-host run 52391818011 QUEUED; target run 52391818114 QUEUED; persistence run 52391818113 QUEUED. De fix blijft CI-PENDING tot die jobs eindigen. Zie het auditrapport voor de volledige teststatus.
