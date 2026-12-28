@@ -17,6 +17,7 @@ FILES = (
     "modules/m55_911.h",
     "modules/m55_904a.h",
     "modules/m55_921.h",
+    "modules/m55_952_ctrl.h",
 )
 
 def main() -> None:
@@ -56,7 +57,17 @@ def main() -> None:
     )
     module_921_dst.write_text(module_921_text, encoding="utf-8")
 
-    print(f"synchronized {len(FILES) + 3} canonical M55 DSP files from {SOURCE}")
+
+    module_952_src = SOURCE / "modules" / "m55_952_ctrl.c"
+    module_952_dst = DEST / "m55_952_ctrl.c"
+    if not module_952_src.is_file():
+        raise SystemExit(f"missing canonical M55 952 control module: {module_952_src}")
+    module_952_text = module_952_src.read_text(encoding="utf-8").replace(
+        '#include "m55_952_ctrl.h"', '#include "modules/m55_952_ctrl.h"'
+    )
+    module_952_dst.write_text(module_952_text, encoding="utf-8")
+
+    print(f"synchronized {len(FILES) + 4} canonical M55 DSP files from {SOURCE}")
 
 if __name__ == "__main__":
     main()
