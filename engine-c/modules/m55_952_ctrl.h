@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "m55_dsp.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,22 +19,6 @@ typedef enum {
     M55_MIDI_SRC_TRS = 3
 } m55_midi_source_id_t;
 
-typedef enum {
-    M55_952_OFF = 0,
-    M55_952_MONO_RETRIG = 1
-} m55_952_mode_t;
-
-typedef enum {
-    M55_952_PRIO_LOW = 0,
-    M55_952_PRIO_HIGH = 1,
-    M55_952_PRIO_LAST = 2
-} m55_952_priority_t;
-
-typedef enum {
-    M55_952_RETRIG_NONE = 0,
-    M55_952_RETRIG_ANY_NEW_KEY = 1,
-    M55_952_RETRIG_NEW_EXTREME = 2
-} m55_952_retrig_rule_t;
 
 typedef struct {
     uint8_t source_id;
