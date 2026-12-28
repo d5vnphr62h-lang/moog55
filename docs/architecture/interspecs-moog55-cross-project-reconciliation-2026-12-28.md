@@ -192,27 +192,24 @@ This is a coordinated global recovery boundary, not a per-source recovery coordi
 
 The app's current source token space is wider than the helper's initial `(four source kinds, 0..15 channel)` model. The app allocates USB tokens 0–15, BLE tokens 16–47 (two BLE directions/profiles), TRS tokens from 48, local key tokens from 64, plus sequencer/arpeggiator tokens 91 and 92. A helper that only accepts KBD27/USB/BLE/TRS plus a 0–15 channel cannot faithfully represent all of those identities.
 
-Before adapter integration, the helper must use the app's stable owner-token identity (or a rigorously specified lossless mapping) and be cleared in the main-loop panic ownership-reset half. It must not create a second conflicting ownership authority. CC123 must release only the exact owner token for the source/channel; disconnect cleanup must release only the corresponding transport token range.
+The helper must not duplicate the app's 96-token source identity space. The PR #165 implementation now keeps `note_owners[128][12]` as the sole authoritative source-owner table and feeds only accepted `owner_change()` transitions into a per-pitch refcount/priority selector. Thus CC123 and disconnect cleanup remain scoped by the app's exact source token before the helper sees a decrement. The helper is reset in the main-loop panic ownership-reset half.
 
 ### 10.5 Owner decision — patch-local 952 configuration
 
-The owner selected **per-patch** configuration. The intended contract is:
+The owner selected **per-patch** configuration. The intended contract is now implemented on Draft PR #165:
 
-- Each patch carries `mode`, `priority` and `retrigger rule`.
-- Factory patches remain `M55_952_OFF` individually.
-- INIT/default patch remains OFF.
-- User patches can opt in and persist the choice with their DSP patch state.
-- Loading a patch activates only that patch's settings; changing the global settings object must not silently affect all patches.
-- Existing schema-1/2/3 user patch records must migrate in RAM with 952 OFF defaults; the next explicit user SAVE writes the new schema. No automatic storage rewrite.
+- Each patch carries `mode`, `priority` and `retrigger rule` in `m55_patch_t`.
+- Factory patch retrieval explicitly initializes all 12 factory patches to OFF / LOW / ANY_NEW_KEY, and the 952 edit page locks factory patch controls OFF.
+- INIT and user patch slots expose the settings on the existing SELECT page cycle while EDIT is enabled.
+- User patch persistence is schema 4. Schemas 1/2/3 migrate in RAM with 952 OFF / LOW / ANY_NEW_KEY defaults; no automatic flash rewrite. The next explicit SAVE writes schema 4.
+- A patch-local setting change while notes are held is deferred until the existing owner table is empty.
 - The feature remains monophonic. This is not authorization for polyphony or duophonic audio.
-
-The UI must expose these settings on the physical panel's patch-edit flow, with clear OFF/ON and priority/retrigger values. Do not claim the feature is usable until the adapter, UI and persistence paths are wired and host-tested.
 
 ### 10.6 Evidence and implementation status
 
-At this document update, the standalone controller and pitch-only engine event exist in Draft PR #165. The controller is not yet linked into `firmware/app/app.c`; the patch structure and persistence schema do not yet carry the selected per-patch settings. Therefore the owner decision is accepted, but per-patch configuration is **not yet implemented**.
+Draft PR #165 now links the controller into `firmware/app/app.c`, stages it through `firmware/sync_engine.py`, and lists it in `firmware/app/fm1.toml`. The helper receives accepted app owner transitions and is not a second owner table. The patch model, schema-4 persistence and panel edit page carry the per-patch configuration. Exact-head host validation, persistence tests and PI32v2 target package build have passed; FM1Kit package/recovery audit remains queued. No physical FM-1 validation or target WCET claim is made.
 
-No FM Tune pitch-recovery code or detector concepts are to be imported. The next code change must reconcile the helper with the app's existing owner-token and panic model before enabling it in the runtime.
+No FM Tune pitch-recovery code or detector concepts are imported.
 
 
 ## 10. Current project-status comparison — exact PR heads (2026-12-28)
@@ -269,3 +266,59 @@ Next order:
 5. keep physical mapping, hardware audio and flash gates separate.
 
 No code, tests, PR metadata, firmware, hardware or license changed in this status audit. No merge or flash is performed or authorized.
+
+
+## 11. Follow-up implementation evidence — per-patch 952 mode and app ownership integration
+
+**Exact PR #165 head:** `74722afaab4b1e35baa325d35a5102d9c1a3e476`  
+**Status:** Draft; host and target build proven on this exact head; FM1Kit static package/recovery audit queued.
+
+### 11.1 Current source blobs
+
+| File | Blob | Role |
+|---|---|---|
+| `firmware/app/app.c` | `6e5b3b68a0aab434a9031d7748754b5a93e61933` | Patch-local config activation, owner transition routing, pitch-only handoff, deferred config and panic reset |
+| `engine-c/m55_dsp.h` | `4afce553259cb7b024a50655f93927de15d39146` | Patch-level 952 enums/fields and mono pitch event |
+| `engine-c/m55_dsp.c` | `3db0fd61c5204c5a464c0476fdedb723af3c0e66` | Patch sanitization and pitch-only event handling |
+| `engine-c/modules/m55_952_ctrl.h` | `8752a37743039205c092dc3bbf88668126b10ce4` | Bounded priority selector interface |
+| `engine-c/modules/m55_952_ctrl.c` | `3a21710a1cc17451affcbd365e8bef133335df43` | Per-pitch owner refcounts, priority and retrigger selection |
+| `firmware/app/user_patches.c` | `7327ccc5780fa90c17da468554b1b0b3fe634f35` | Schema-4 save/load and schema-1/2/3 migration |
+| `firmware/app/factory_patches.c` | `9d5ee59efd430d8c2a8d16d28e9d85d5f26b2406` | Factory OFF defaults |
+| `firmware/sync_engine.py` | `4f4be2e700ead686082d0f3ff4bc3bfb1c7a4e93` | Stages 952 module and header for target build |
+| `firmware/app/fm1.toml` | `46cc2ccec07ca6f208c97283a4861bfa28edd860` | Links `dsp/m55_952_ctrl.c` into native app |
+| `firmware/app/tests/panic_ownership_harness.c` | `b8accca0d904d824c8fa219556d031d2db8a35d8` | App-level 952 routing plus both panic orderings |
+| `firmware/app/tests/cc_handoff_harness.c` | `d2bda2a49a680980ae977ab122ea7d974b01df34` | Links helper while testing app CC handoff |
+| `firmware/app/tests/user_patches_harness.c` | `474a205d6f67524bc980f96fa390651ac6726fdc` | Schema-4 round-trip and schema migration tests |
+
+### 11.2 Ownership integration
+
+- `note_owners[128][12]` remains the source of truth for 96 app owner tokens.
+- The helper stores only per-pitch reference counts and last-note ordering. It receives one increment/decrement only after the app has accepted the corresponding source-owner transition.
+- The helper therefore does not attempt to reinterpret USB/BLE/TRS/local/sequencer/arpeggiator source identities.
+- A patch configuration change is deferred while any owner remains held; it is applied only after the old owner set is empty.
+- A final gate release uses the existing critical Note Off path. A pitch-only handoff uses the non-critical event path; if that event cannot be queued, the app requests the existing global panic rather than leaving the engine voice inconsistent with the owner table.
+- The panic reset clears the helper alongside the app ownership tables. The existing two-sided main-loop/audio panic barrier remains in force.
+
+### 11.3 Per-patch configuration and storage
+
+- Patch fields: `m55_952_mode`, `m55_952_priority`, `m55_952_retrig_rule`.
+- Factory slots are explicitly OFF and locked OFF in the 952 panel page.
+- INIT and user slots expose OFF/MONO RETRIG, LOW/HIGH/LAST and NONE/ANY NEW KEY/NEW EXTREME.
+- Schema 4 stores the settings. Schema 3/2/1 migration defaults all old patches to OFF / LOW / ANY_NEW_KEY in RAM. Migration does not write flash until an explicit SAVE.
+- No global settings object controls this feature.
+
+### 11.4 Exact-head evidence
+
+- Host validation run `52360826031`: PASS.
+- Persistence/storage run `52360825870`: PASS, including schema-4 round-trip, schema-3, schema-2 and schema-1 migration, corrupt-record rejection and fail-closed behavior.
+- PI32v2 target package run `52360825861`: target build PASS.
+- App-level `M55-952-APP-01`: PASS for first gate, ANY_NEW_KEY retrigger, LOW priority, pitch-only handoff, final release and deferred patch-setting change.
+- App-level panic ownership tests: both reset-before-audio and audio-before-reset orderings PASS.
+- Canonical 911 and 952 C suites PASS.
+
+Target package:
+- `m55pocket.fwsc`: 616,895 bytes.
+- SHA-256: `99379e3ea31be65e7fe5350f95e5dc06b12a74b7388dd621162e59162e7ef1bc`.
+- Image: 183,124 B; RAM code: 3,752 / 32,768 B; RAM `.data+.bss`: 40,924 / 98,304 B; pool: 227,780 / 344,064 B.
+
+The separate FM1Kit static package/recovery audit remains queued. No hardware flash, physical validation or PI32v2 WCET proof is claimed.
