@@ -175,13 +175,13 @@ static void test_952_capacity_and_duplicate(void)
     assert(m55_952_ctrl_configure(&c, M55_952_MONO_RETRIG, M55_952_PRIO_LOW,
                                   M55_952_RETRIG_ANY_NEW_KEY));
     for (uint8_t i = 0u; i < M55_952_MAX_HELD; ++i) {
-        assert(m55_952_ctrl_note_on(&c, M55_MIDI_SRC_USB, (uint8_t)(i / 16u),
-                                    (uint8_t)(40u + i)));
+        const m55_midi_source_id_t source = i < 27u ? M55_MIDI_SRC_KBD27 : M55_MIDI_SRC_USB;
+        assert(m55_952_ctrl_note_on(&c, source, 0u, (uint8_t)(40u + i)));
         (void)take(&c);
     }
     out = take(&c);
     assert(out.held_count == M55_952_MAX_HELD && out.gate == 1u);
-    assert(m55_952_ctrl_note_on(&c, M55_MIDI_SRC_USB, 0u, 40u));
+    assert(m55_952_ctrl_note_on(&c, M55_MIDI_SRC_KBD27, 0u, 40u));
     out = take(&c);
     assert(out.held_count == M55_952_MAX_HELD && out.trigger_rise == 0u);
     assert(!m55_952_ctrl_note_on(&c, M55_MIDI_SRC_TRS, 0u, 100u));
