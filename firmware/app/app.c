@@ -27,9 +27,12 @@ typedef struct {
 static m55_engine_t engine PLAT_POOL;
 static m55_952_ctrl_t m55_952_ctrl;
 static uint8_t m55_952_runtime_active;
+static uint8_t m55_952_runtime_duo_active;
 static uint8_t m55_952_config_pending;
 static uint8_t m55_952_runtime_gate;
 static uint8_t m55_952_runtime_note;
+static uint8_t m55_952_duo_gate[2];
+static uint8_t m55_952_duo_note[2];
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -159,12 +162,16 @@ static int any_note_owner(void)
 static void apply_952_patch_config(void)
 {
     m55_952_ctrl_reset(&m55_952_ctrl);
-    (void)m55_952_ctrl_configure(&m55_952_ctrl,
-        ui_patch.m55_952_mode, ui_patch.m55_952_priority,
-        ui_patch.m55_952_retrig_rule);
+    if (ui_patch.m55_952_mode == M55_952_MONO_RETRIG)
+        (void)m55_952_ctrl_configure(&m55_952_ctrl,
+            M55_952_MONO_RETRIG, ui_patch.m55_952_priority,
+            ui_patch.m55_952_retrig_rule);
     m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_MONO_RETRIG);
+    m55_952_runtime_duo_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_DUO);
     m55_952_runtime_gate = 0u;
     m55_952_runtime_note = 0u;
+    m55_952_duo_gate[0] = m55_952_duo_gate[1] = 0u;
+    m55_952_duo_note[0] = m55_952_duo_note[1] = 0u;
     m55_952_config_pending = 0u;
 }
 
@@ -178,12 +185,13 @@ static void request_952_patch_config(void)
     apply_952_patch_config();
 }
 
-static int queue_pitch_only(uint8_t note)
+static int queue_pitch_only(uint8_t note, uint16_t channel)
 {
     m55_event_t event;
     memset(&event, 0, sizeof event);
     event.type = M55_EVT_NOTE_PITCH;
     event.note = note;
+    event.param_id = channel;
     if (m55_engine_push_event(&engine, event)) return 1;
     /* A dropped pitch handoff would leave the sounding voice inconsistent
      * with the authoritative owner table. Recover through the existing panic. */
@@ -318,7 +326,7 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             }
             last_note = output.active_note;
         } else if (output.gate && output.active_note != old_note) {
-            if (!queue_pitch_only(output.active_note)) {
+            if (!queue_pitch_only(output.active_note, 0u)) {
                 result = 0;
                 goto done;
             }
@@ -326,6 +334,43 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
         }
         m55_952_runtime_gate = output.gate;
         m55_952_runtime_note = output.active_note;
+    } else if (m55_952_runtime_duo_active) {
+        uint8_t low = 0u, high = 0u;
+        uint8_t count = 0u;
+        uint32_t candidate;
+        for (candidate = 0u; candidate < 128u; ++candidate) {
+            if (!owner_any((uint8_t)candidate)) continue;
+            if (count == 0u) low = (uint8_t)candidate;
+            high = (uint8_t)candidate;
+            if (count < 255u) ++count;
+        }
+        {
+            const uint8_t next_gate[2] = {(uint8_t)(count >= 1u), (uint8_t)(count >= 2u)};
+            const uint8_t next_note[2] = {low, high};
+            uint8_t channel;
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (!m55_952_duo_gate[channel] && next_gate[channel]) {
+                    if (!queue_note(next_note[channel], velocity ? velocity : 100u, 1)) {
+                        request_audio_panic();
+                        result = 0;
+                        goto done;
+                    }
+                } else if (m55_952_duo_gate[channel] && !next_gate[channel]) {
+                    if (!queue_note(m55_952_duo_note[channel], 0u, 0)) {
+                        result = 0;
+                        goto done;
+                    }
+                } else if (m55_952_duo_gate[channel] && next_gate[channel] &&
+                           m55_952_duo_note[channel] != next_note[channel]) {
+                    if (!queue_pitch_only(next_note[channel], channel)) {
+                        result = 0;
+                        goto done;
+                    }
+                }
+                m55_952_duo_gate[channel] = next_gate[channel];
+                m55_952_duo_note[channel] = next_note[channel];
+            }
+        }
     } else {
         const int after = owner_any(note);
         if (!before && after) {
@@ -541,7 +586,7 @@ enum {
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MONO"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -703,6 +748,8 @@ p = ui_patch;
                 p.m55_952_mode = M55_952_MONO_RETRIG;
                 p.m55_952_priority = M55_952_PRIO_LOW;
                 p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+            } else if (p.m55_952_mode == M55_952_MONO_RETRIG) {
+                p.m55_952_mode = M55_952_DUO;
             } else {
                 p.m55_952_mode = M55_952_OFF;
             }
