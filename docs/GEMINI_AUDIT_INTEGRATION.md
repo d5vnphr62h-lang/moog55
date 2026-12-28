@@ -172,7 +172,7 @@ The integration branch now has an explicit CI workflow section for:
 - **F-02**: a host contract test exercises first/last-byte bounds, capacity crossing, uint32 overflow and writable-region boundaries using the pinned flash-policy macros.
 - **F-06**: the pinned BSP's bounded WIP-wait model test is compiled and run.
 
-These tests are wired into `.github/workflows/m55-storage-harness.yml`, but no completed run for that workflow on the current integration branch was located during this pass. They are therefore **UNVERIFIED**, not **CI-PROVEN**. The successful M55 host workflow does not execute this separate storage harness.
+These tests are wired into `.github/workflows/m55-storage-harness.yml`. The separate storage workflow passed on exact SHA `fe5813e138d48f8af4722aca020ff05d61f11cac` (run `52330656184`): F-01 printed `flash jedec ok`, F-02 printed `flash policy bounds passed`, and F-06 printed `flash_wait: all checks passed` after 233,663,833 simulated status reads. Those three host tests are **CI-PROVEN** on that SHA. The M55 app-level persistence harness and existing storage/pool regression tests also passed in the same run.
 
 Still missing as explicit tests:
 - **F-03**: randomized full-capacity 1 MiB raw-NOR readback across page boundaries.
@@ -227,7 +227,7 @@ The current dry-DSP artifact was generated on exact SHA `eea12db10db6fa65add5465
 | 911 ungated decay-completion fix | **CI-PROVEN** on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427067`), C and AudioWorklet parity regression passed; target package succeeded in run `52328427189` |
 | 904A target execution budget | **HARDWARE-PENDING** |
 | 904B / 914 / 911A / 961 / 962 / 995 | **DEFERRED** |
-| Full M55 host validation after adding graph and factory guards | **CI-PROVEN** on exact SHA `15f8263713b086e3e0d4bd14efae74dafe102360` (run `52329818608`): canonical C engine suite, 911 parity, 21 C11 graph cases, 27 JS graph cases, 13/13 factory source checks and dry-DSP artifact generation passed. |
+| Full M55 host validation after adding graph and factory guards | **CI-PROVEN** on exact SHA `15f8263713b086e3e0d4bd14efae74dafe102360` (run `52329818608`): canonical C engine suite, 911 parity, 21 C11 graph cases, 27 JS graph cases, 13/13 factory source checks and dry-DSP artifact generation passed. |\n| Flash F-01 JEDEC allowlist, F-02 bounds, F-06 WIP timeout model | **CI-PROVEN** on exact SHA `fe5813e138d48f8af4722aca020ff05d61f11cac` (storage run `52330656184`): all three explicit checks passed against pinned fm1-base/BSP source. Host model only; no physical NOR timing. |
 | FM-1 target package for the code-bearing graph/911 candidate | **CI-PROVEN** on exact SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427189`): target build job succeeded. This is not a hardware test and does not include later docs-only commits. |
 | Main TFT page / input behavior | Source inspected in `firmware/app/app.c`: 240×240 fixed canvas, four parameter rows, 960 footer, physical key-bit Note On/Off path and symbolic panel controls. 27-key scan wiring, physical symbol mapping, display offsets/rotation and hardware operation remain **UNVERIFIED / HARDWARE-PENDING**. |
 | Per-row / footer dirty redraw and display configuration | Not implemented in the inspected app source; current redraw is whole-canvas via one `redraw` flag. **DESIGN PROPOSAL**. |
