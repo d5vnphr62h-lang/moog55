@@ -70,8 +70,9 @@ jobs:
       - name: Apply host-only neighboring-sector sentinels to pinned flash image test (Gemini F-05)
         run: |
           set -eu
-          git -C firmware/.deps/fm1-base apply --check firmware/patches/fm1-base-flash-image-isolation-test.patch
-          git -C firmware/.deps/fm1-base apply firmware/patches/fm1-base-flash-image-isolation-test.patch
+          PATCH="$GITHUB_WORKSPACE/firmware/patches/fm1-base-flash-image-isolation-test.patch"
+          git -C firmware/.deps/fm1-base apply --check "$PATCH"
+          git -C firmware/.deps/fm1-base apply "$PATCH"
       - name: Retain pinned flash image test fixtures
         uses: actions/upload-artifact@v4
         with:
