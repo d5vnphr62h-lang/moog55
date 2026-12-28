@@ -95,6 +95,23 @@ static void test_note_off_is_channel_independent(void)
     assert(e.voices[1].gate && e.voices[1].active_note == 72u);
 }
 
+static void test_survivor_handoff_after_channel_release(void)
+{
+    m55_engine_t e;
+    m55_patch_t p = duo_patch();
+    m55_engine_init(&e, 48000.0f);
+    m55_engine_set_patch(&e, &p);
+    send(&e, M55_EVT_NOTE_ON, 60u, 100u, 0u);
+    send(&e, M55_EVT_NOTE_ON, 72u, 100u, 0u);
+
+    /* Release channel B before handing its surviving pitch to channel A.
+     * A Note Off keyed only by pitch would otherwise close both channels. */
+    send(&e, M55_EVT_NOTE_OFF, 72u, 0u, 0u);
+    send(&e, M55_EVT_NOTE_PITCH, 72u, 0u, 0u);
+    assert(e.voices[0].gate && e.voices[0].active_note == 72u);
+    assert(!e.voices[1].gate);
+}
+
 static void test_voice_record_size_and_engine_bound(void)
 {
     /* The eight slots are pre-existing storage; DUO uses only the first two. */
@@ -109,6 +126,7 @@ int main(void)
     test_two_independent_voice_slots_with_poly_mode_off();
     test_channel_addressed_pitch_handoff_isolated();
     test_note_off_is_channel_independent();
+    test_survivor_handoff_after_channel_release();
     test_voice_record_size_and_engine_bound();
     puts("952 DUO DSP tests passed");
     return 0;
