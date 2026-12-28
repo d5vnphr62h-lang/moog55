@@ -239,3 +239,12 @@ Key disposition: PR #160 host validation, target package and FM1Kit static audit
 The physical-interface follow-on audit also records an upstream fm1-base own-BLE diagnostic buffer-overflow report against the exact dependency SHA `aa9042691c1a51c9c0360a708e9f94196cbd4e8b` used by the M55 candidate. The issue reports a long-duration `own_diag_line()` stack-buffer overrun after sustained received BLE traffic; the maintainer says a bounded fix was applied to upstream main, but the M55 build remains pinned to the older SHA. This is classified as an upstream-issue-reported dependency risk, not as a confirmed M55 hardware failure. Exact fixed-commit comparison and M55 long-duration BLE validation remain pending.
 
 See [M55 FM-1 physical panel, display and update/recovery audit](M55_FM1_PHYSICAL_PANEL_DISPLAY_AND_RECOVERY_AUDIT_2026-12-28.md), section 8. No dependency update or product code change was made.
+
+
+## 10. Issue #131 fix-status correction
+
+The complete issue discussion now establishes that maintainer Charles Vestal confirmed applying the contributor's bounded formatter patch to upstream `main`. The upstream correction uses `put_dec_n` and `put_c` to bound both numbers and separators in `own_diag_line()` and `own_cal_log()`'s second line, retaining the 40-byte buffers. The contributor's patch is inspectable at [6755d1f](https://github.com/yodalf/erik37/commit/6755d1f302f2cee6455ab0ff8c13c7e82e4afabd); the maintainer confirmation is in [fm1-base issue #131](https://githubhelp.com/charlesvestal/fm1-base/issues/131).
+
+This improves the evidence status from “fix reported upstream” to **MAINTAINER-CONFIRMED UPSTREAM FIX**. It does not repair M55's immutable dependency pin `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`, which is the pre-fix SHA named in the issue. The exact upstream fix commit SHA has not yet been independently recovered and pinned for M55. No cherry-pick, dependency update, or product modification is authorized or performed.
+
+See section 9 of [M55 FM-1 physical panel, display and update/recovery audit](M55_FM1_PHYSICAL_PANEL_DISPLAY_AND_RECOVERY_AUDIT_2026-12-28.md) for the refined evidence and test proposal.
