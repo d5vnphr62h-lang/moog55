@@ -46,6 +46,8 @@ jobs:
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
+      - name: Run JavaScript AudioWorklet engine regressions
+        run: node tests/engine.test.js
       - name: Run app-level queue-exhaustion panic ownership characterization
         run: |
           cc -O0 -g -ffp-contract=off -std=c11 -Wall -Wextra \
