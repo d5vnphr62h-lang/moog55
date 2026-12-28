@@ -82,6 +82,14 @@ jobs:
             firmware/.deps/fm1-base/bsp/loader/ldr_screen.c
             firmware/.deps/fm1-base/bsp/chip/fm1_flash.h
             firmware/.deps/fm1-base/bsp/chip/fm1_flash_access.h
+            firmware/.deps/fm1-base/bsp/chip/fm1_flash_policy.h
+            firmware/.deps/fm1-base/bsp/chip/fm1_flash_wait.h
+            firmware/.deps/fm1-base/tests/flash_ok_test.c
+            firmware/.deps/fm1-base/tests/storage_test.c
+            firmware/.deps/fm1-base/tests/storage_bounce_test.c
+            firmware/.deps/fm1-base/tests/storage_pool_test.c
+            firmware/.deps/fm1-base/tests/storage_pool_bounce_test.c
+            firmware/.deps/fm1-base/tests/run_tests.sh
             firmware/.deps/fm1-base/device/fm1_flash_ok.h
             firmware/.deps/fm1-base/device/main_fm1.c
             firmware/.deps/fm1-base/device/plat_fm1.c
