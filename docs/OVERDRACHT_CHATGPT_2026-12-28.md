@@ -186,3 +186,14 @@ Lokale strikte C11-unit-test: **PASS**. GitHub CI op exacte commit: push-host ru
 
 
 S960-testresultaat op commit `5700603d6b088635283a9c84d12eac103e522905`: push-host run 52391812708 **SUCCESS** (schedulerstap SUCCESS), PR-host run 52391818011 **SUCCESS**, persistence run 52391818113 **SUCCESS**, targetjob van run 52391818114 **SUCCESS**. De afhankelijke FM1Kit-audit staat nog **QUEUED**. De schedulerfix is CI-PROVEN voor deze host/persistence/target gates; hardware timing blijft open.
+
+
+### DSP-readiness #128 — testuitbreiding gestart
+
+De volgende stap is toegevoegd zonder productie-DSP te wijzigen:
+- `engine-c/test_m55_filter_stability.c`: 60 filtercombinaties met finite/saturation assertions.
+- `engine-c/test_m55_voice_steal.c`: release-first en oldest-held fallback.
+- Beide tests toegevoegd aan strict-C11 `build_and_test.sh` en ASan/UBSan-tests; ook opgenomen in `run_sanitizers.sh`.
+- HEAD: `ce95efde5183e3fab0008bff89d888c8e635d356`.
+
+CI: host run 52392064363 QUEUED; target run 52392064462 QUEUED; persistence run 52392064364 QUEUED. Deze testuitbreiding blijft CI-PENDING tot exacte runs slagen.
