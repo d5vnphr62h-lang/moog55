@@ -348,21 +348,31 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             const uint8_t next_gate[2] = {(uint8_t)(count >= 1u), (uint8_t)(count >= 2u)};
             const uint8_t next_note[2] = {low, high};
             uint8_t channel;
+            /* Release disappearing channels first. This ordering is essential
+             * when a one-note remainder moves from channel B to channel A:
+             * the pitch handoff must not make both voices share one MIDI note
+             * before the old B Note Off is consumed by the note-based engine. */
             for (channel = 0u; channel < 2u; ++channel) {
-                if (!m55_952_duo_gate[channel] && next_gate[channel]) {
-                    if (!queue_note(next_note[channel], velocity ? velocity : 100u, 1)) {
-                        request_audio_panic();
-                        result = 0;
-                        goto done;
-                    }
-                } else if (m55_952_duo_gate[channel] && !next_gate[channel]) {
+                if (m55_952_duo_gate[channel] && !next_gate[channel]) {
                     if (!queue_note(m55_952_duo_note[channel], 0u, 0)) {
                         result = 0;
                         goto done;
                     }
-                } else if (m55_952_duo_gate[channel] && next_gate[channel] &&
-                           m55_952_duo_note[channel] != next_note[channel]) {
+                }
+            }
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (m55_952_duo_gate[channel] && next_gate[channel] &&
+                    m55_952_duo_note[channel] != next_note[channel]) {
                     if (!queue_pitch_only(next_note[channel], channel)) {
+                        result = 0;
+                        goto done;
+                    }
+                }
+            }
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (!m55_952_duo_gate[channel] && next_gate[channel]) {
+                    if (!queue_note(next_note[channel], velocity ? velocity : 100u, 1)) {
+                        request_audio_panic();
                         result = 0;
                         goto done;
                     }
