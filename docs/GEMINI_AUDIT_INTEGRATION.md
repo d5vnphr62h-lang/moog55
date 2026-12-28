@@ -53,5 +53,7 @@ This document integrates the independent Gemini audit into the existing M55 firm
 ## Branch activity
 
 - This branch was created from PR #150 HEAD `d6c66756e63133505a45dc9b60c69d10efd5dcc3`.
-- First change: add the pinned fm1-base JEDEC allowlist test to the existing storage workflow.
+- Added the pinned fm1-base JEDEC allowlist test to the existing storage workflow; exact CI run `52290343537` passed both the persistence harness and `Gemini F-01` on commit `41db5302c4887e59c8e96089f338f62d17917d60`.
+- Host validation passed the canvas guard and full M55 acceptance script on `68f33a67a200ee213575d99e316b234daf5da547`; host validation passed the added idle-zero/inactive-cable DSP contracts on `918a712d41880720217d6eaa562a88926a3008b3`; host validation passed the four-row/bar/960-footer UI on `db35e4d10f424bb347250cecada2bea36f5275ee`.
+- Target build on `db35e4d10f424bb347250cecada2bea36f5275ee` succeeded and produced a dev package. Build sizes: flash 182,528 B; RAM 40,204 B; pool 273,752 B; app slot 581,564 B. Against the 336 KiB pool budget, the reported pool use leaves 70,312 B. Package manifest lists both flash IDs `856014` and `B36014`; package SHA-256: `4f68a417aab3daa51e27517f776df0772b08203cb897c169812147de6be692c3`. This is target-build evidence, not physical flash validation. The separate FM1Kit package/recovery audit was still queued at the time of this note.
 - No changes were made to PR #150, PR #160, their branches, firmware on the user's device, or licenses.
