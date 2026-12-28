@@ -254,3 +254,16 @@ GitHub Actions op deze commit:
 - Persistence harness run 52392064364: QUEUED.
 
 De #128-testuitbreiding is daarom **CI-PENDING**. Er is nog geen resultaat voor de 60 filtercombinaties of voice-steal assertions op de actuele #169-HEAD. Geen implementatiecode is gewijzigd in deze stap; als een test faalt, eerst de failure isoleren voordat een DSP-fix wordt voorgesteld.
+
+
+### Definitieve #128-uitkomst op commit 947ea8f
+
+De eerste hostrun 52392064363 faalde tijdens compile van `test_m55_filter_stability.c`: het upstream-testbestand gebruikte `vcf_s`, terwijl de actuele #169-engine `m55_voice_t.vcf.stage[4]` gebruikt. De testport is gecorrigeerd naar `vcf.stage`; de eerste failure blijft als historische testadaptatiefout geregistreerd.
+
+Op gecorrigeerde HEAD `947ea8fcaed22ddaa2ccb4dfcd7742c42df80262`:
+- Host validation run 52392213604: **SUCCESS**. Canonical engine suite, 60 filtercombinaties, voice-steal assertions, ASan/UBSan, S960 helper, panic/CC harnesses, benchmark, firmware acceptance en USB-host-audio stap zijn geslaagd.
+- Persistence run 52392213544: **SUCCESS**.
+- Target package run 52392213590: targetjob **SUCCESS**.
+- Afhankelijke FM1Kit package/recovery audit: **QUEUED**.
+
+De #128-filter- en voice-steal-testgates zijn nu CI-PROVEN op 947ea8f voor host. Targetbuild is eveneens CI-PROVEN op dezelfde HEAD. FM1Kit en fysieke hardware blijven afzonderlijke open gates.
