@@ -48,6 +48,17 @@ jobs:
 
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
+      - name: Verify standalone bundle contains current dual 911 worklet
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          dist = Path("dist/m55-pocket.html").read_text()
+          current = "if (p.envModel === ENV_MODEL.DUAL_911) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }"
+          stale = "v.trigRem = Math.max(1, Math.floor(0.001 * this.fs + 0.5));"
+          assert dist.count(current) == 2, "standalone bundle must contain both current worklet copies"
+          assert "if (p.envModel === ENV_MODEL.DUAL_911 && wasIdle) { v.egAState = new911State(); v.egBState = new911State(); v.egALevel = v.egBLevel = 0; }" in dist
+          print("standalone dual-911 worklet copies: PASS")
+          PY
       - name: Run native dual 911 C / AudioWorklet sample parity
         run: |
           cd tests
