@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include "m55_dsp.h"
+#include "../m55_dsp.h"
 
 #ifdef __cplusplus
 extern "C" {
