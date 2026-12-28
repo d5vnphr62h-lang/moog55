@@ -324,3 +324,19 @@ Target package:
 - Image: 183,136 B; RAM code: 3,752 / 32,768 B; RAM `.data+.bss`: 40,924 / 98,304 B; pool: 227,780 / 344,064 B.
 
 The separate FM1Kit static package/recovery audit remains queued (latest job #161954636634). No hardware flash, physical validation or PI32v2 WCET proof is claimed.
+
+
+## 12. Superseding exact-head audit status — 2026-12-28
+
+The earlier statement in §11.4 that the FM1Kit audit remained queued is superseded by the completed exact-head run.
+
+- PR #165 exact head: `388bb1459ca39ce25eb2c099101752692856f95c`.
+- Host validation #52361435895: PASS.
+- User-patch persistence #52361435894: PASS.
+- Target package job #161954119808 in run #52361435959: PASS.
+- FM1Kit static package/recovery audit job #161954636634 in the same run: PASS.
+- Target package SHA-256: `b38f16b402378c721928c70fed70477e2ecc3842865111bea518a0cec6908ce9` (616,895 bytes).
+
+The current PR #165 head includes the app-level 952 owner routing, pitch-only handoff, panic ownership tests and schema-4 persistence path. This supersedes older PR #165 snapshots that described the helper as not yet linked into the app. The remaining evidence boundary is unchanged: target-toolchain and static audit evidence are not physical FM-1 validation, WCET proof or authorization to flash.
+
+Central evidence records are indexed in Interspecs under `M55-952-001`, `M55-PERSIST-001`, `M55-FWBUILD-001` and `M55-AUDIT-001`.
