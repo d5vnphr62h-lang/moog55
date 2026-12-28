@@ -20,6 +20,7 @@ on:
       - "engine-c/**"
       - "firmware/app/**"
       - "firmware/build.sh"
+      - "firmware/patches/**"
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
       - ".github/workflows/m55-fm1-target-build.yml"
