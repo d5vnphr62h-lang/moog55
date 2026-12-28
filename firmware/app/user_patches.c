@@ -245,7 +245,8 @@ static int patch_valid(const m55_patch_t *p)
         p->lfo_wave > 3u || p->cable_count > M55_MAX_CABLES ||
         (p->env_model != M55_ENV_MODEL_LEGACY_ADSR && p->env_model != M55_ENV_MODEL_911_DUAL) ||
         (p->m55_952_mode != M55_952_OFF && p->m55_952_mode != M55_952_MONO_RETRIG) ||
-        p->m55_952_priority > M55_952_PRIO_LAST ||
+        p->m55_952_priority < M55_952_PRIO_LOW || p->m55_952_priority > M55_952_PRIO_LAST ||
+        p->m55_952_retrig_rule < M55_952_RETRIG_NONE ||
         p->m55_952_retrig_rule > M55_952_RETRIG_NEW_EXTREME)
         return 0;
     if (!in_range(p->master_gain, 0.0f, 2.0f) ||
