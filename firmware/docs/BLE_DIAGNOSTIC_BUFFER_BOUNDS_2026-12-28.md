@@ -29,7 +29,8 @@ This guard verifies pin and patch application. It is not a dynamic stress test o
 
 - **SOURCE-VERIFIED:** upstream commit diff and source at the pinned revision show the bounded `own_diag_line()` / `own_cal_log()` formatter and the independent `log_frame()` buffer.
 - **IMPLEMENTED IN DRAFT:** dependency pin, local source patch, and build-time guard are included in this branch.
-- **NOT YET CI-PROVEN:** host build, target build, and the repository's full test suite have not been run on this branch at the time this note was authored.
+- **CI-PROVEN — host validation:** GitHub Actions run [#1116](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52336666782), on branch commit `d8e3e86286014c6cd0efbed84499902fec5fc5e4`, completed successfully on 2026-12-28. Its log confirms checkout of fm1-base `e635cda7a27e30d6d20876a5ae2eefac511e4705`, recursive BSP checkout `e8258822aea502324422b74e9984f8bfce76ac35`, and output `fm1-base pin and M55 bounded-log patch: OK`. The workflow also completed the host simulator build, canonical engine C regression suite, app-level queue/CC characterization, host benchmark, and M55 firmware acceptance script. This is host CI evidence only; it is not target-build or hardware evidence.
+- **TARGET-BUILD-PENDING:** no PI32v2 target package build is claimed by this host workflow.
 - **HARDWARE-PENDING:** no physical FM-1 BLE stress test, 30,000+ packet run, long-duration run, or reconnect/crash test has been performed here.
 - No firmware was flashed; no PR was merged; no license or product configuration was changed.
 
