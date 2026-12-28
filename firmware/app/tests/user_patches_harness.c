@@ -103,6 +103,9 @@ static void init_valid_patch(m55_patch_t *p, const char *name)
     p->env_model = M55_ENV_MODEL_LEGACY_ADSR;
     p->eg_a_params = (m55_911_params_t){0.0f, 0.01f, 0.2f, 0.7f, 0.3f};
     p->eg_b_params = p->eg_a_params;
+    p->m55_952_mode = M55_952_OFF;
+    p->m55_952_priority = M55_952_PRIO_LOW;
+    p->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
 }
 
 static void init_saved(m55_saved_patch_t *s, const char *name)
@@ -255,6 +258,12 @@ static void test_corrupt_records_rejected(void)
     bad=good; bad.state_bytes--; raw_write(0,&bad,sizeof bad);
     assert(m55_user_patch_load(0,&out)==0);
     bad=good; bad.state.dsp.master_gain=NAN; raw_write(0,&bad,sizeof bad);
+    assert(m55_user_patch_load(0,&out)==0);
+    bad=good; bad.state.dsp.m55_952_mode=(m55_952_mode_t)99; raw_write(0,&bad,sizeof bad);
+    assert(m55_user_patch_load(0,&out)==0);
+    bad=good; bad.state.dsp.m55_952_priority=(m55_952_priority_t)99; raw_write(0,&bad,sizeof bad);
+    assert(m55_user_patch_load(0,&out)==0);
+    bad=good; bad.state.dsp.m55_952_retrig_rule=(m55_952_retrig_rule_t)99; raw_write(0,&bad,sizeof bad);
     assert(m55_user_patch_load(0,&out)==0);
     bad=good; bad.state.aux.seq.bpm=0; raw_write(0,&bad,sizeof bad);
     assert(m55_user_patch_load(0,&out)==0);
