@@ -149,6 +149,31 @@ These are source-derived operation counts, not a measured pi32v2 execution time.
 - The current reverb is a Schroeder-like comb/all-pass implementation, not a validated physical spring-reverb model. Its fixed arrays are 6,708 comb floats + 781 all-pass floats (29,956 bytes at 4 bytes/float), plus the separate 57,601-sample int16 delay buffer (115,202 bytes). This is materially different from the audit's 16 KiB two-buffer estimate.
 - The 13 factory patches remain protected. Candidate audio-cable migration is blocked until the typed registry is reviewed, all 13 candidates fit the frozen 12-cable limit, and trace parity is proven. No factory source or hash manifest was changed.
 
+#### Factory-patch capacity preflight (read-only)
+
+The 13 current factory JSON files on this branch were inspected directly. Their existing cable arrays contain 16 records total: 14 CV and 2 AUDIO-rate oscillator-FM modulation records. Those two AUDIO records are not main-bus routes.
+
+A candidate first-renderer route counts one cable per active VCO into its own 984 channel, one noise cable only when `noiseMix > 0`, then MIX.OUT → VCF.IN, VCF.OUT → VCA.IN and VCA.OUT → OUT.IN. FX is excluded per approved R-04. The candidate cable gain is independent of the existing channel attenuators.
+
+| Slot | Factory patch | Existing records | Candidate main-audio links | Candidate total | Spare under 12 |
+|---:|---|---:|---:|---:|---:|
+| 1 | LUCKY MAN | 0 | 6 | 6 | 6 |
+| 2 | TOMITA CHOIR | 1 | 5 | 6 | 6 |
+| 3 | FRANKEN SWOOSH | 1 | 5 | 6 | 6 |
+| 4 | POP CORN | 1 | 4 | 5 | 7 |
+| 5 | ALIEN DRONE | 2 | 7 | 9 | 3 |
+| 6 | MONO GLIDE | 1 | 5 | 6 | 6 |
+| 7 | MODULAR FX | 3 | 6 | 9 | 3 |
+| 8 | ENGINE IN G | 0 | 6 | 6 | 6 |
+| 9 | LEAD SEQ | 1 | 5 | 6 | 6 |
+| 10 | EPIC BRASS | 1 | 6 | 7 | 5 |
+| 11 | KARN EVIL 9 SEQ | 2 | 5 | 7 | 5 |
+| 12 | TD SCHULZE SEQ | 2 | 6 | 8 | 4 |
+| 13 | M55 INIT | 1 | 6 | 7 | 5 |
+
+This is a cable-capacity preflight only. It does not validate sound equivalence, finalize endpoint IDs, or authorize changing factory data. All 13 current files match the protected Git blob SHA-1 baseline recorded in `docs/architecture/FACTORY_PRESET_BASELINE.md`. A CI integrity check now guards the exact file set, blob hashes, IDs, slots and names; a separate dry-DSP baseline is retained as a review artifact and is not yet a golden acceptance baseline.
+
+
 ### Current evidence labels and next gates
 
 | Item | Evidence |
