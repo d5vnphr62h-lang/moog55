@@ -48,6 +48,14 @@ jobs:
 
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
+      - name: Run native dual 911 C / AudioWorklet sample parity
+        run: |
+          cd tests
+          mkdir -p build
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I../engine-c/modules \
+            911_parity_dump.c ../engine-c/modules/m55_911.c -lm -o build/911_parity_dump
+          build/911_parity_dump > build/911_dual_c.txt
+          node 911_parity.js
       - name: Run app-level queue-exhaustion panic ownership characterization
         run: |
           cc -O0 -g -ffp-contract=off -std=c11 -Wall -Wextra \
