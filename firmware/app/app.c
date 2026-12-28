@@ -124,6 +124,8 @@ static int owner_any(uint8_t note)
 }
 
 
+static void request_audio_panic(void);
+
 static int any_note_owner(void)
 {
     uint32_t note;
