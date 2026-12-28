@@ -195,7 +195,7 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
         }
     }
     /* glide: mono glides from the last pitch, poly only when a voice is stolen */
-    if (!(p->glide_s > 0.0f) || !v->pitch_set || (p->poly_mode && was_idle)) v->pitch = (float)note;
+    if (!(p->glide_s > 0.0f) || !v->pitch_set || (voice_limit > 1 && was_idle)) v->pitch = (float)note;
     v->pitch_set = true;
     v->active_note = note;
     v->velocity = (float)velocity / 127.0f;
