@@ -76,7 +76,7 @@ int main(void) {
     m55_911_init(&a);
     a.level = 1.0f;
     a.stage = M55_911_DECAY;
-    a.elapsed_s = 0.029f;
+    a.elapsed_s = 0.0295f;
     a.gate_prev = false;
     const m55_911_params_t decay_release = {
         .delay_s = 0.0f, .attack_s = 0.01f, .decay_s = 0.03f,
