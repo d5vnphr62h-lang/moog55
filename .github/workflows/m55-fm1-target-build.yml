@@ -61,6 +61,10 @@ jobs:
             firmware/app/build/sizes.json
             firmware/app/build/m55pocket.dis
             firmware/app/build/loader/loader.dis
+            firmware/.deps/fm1-base/bsp/loader/loader.c
+            firmware/.deps/fm1-base/device/fm1_flash_ok.h
+            firmware/.deps/fm1-base/device/main_fm1.c
+            firmware/.deps/fm1-base/device/plat_fm1.c
           if-no-files-found: error
           retention-days: 14
 
