@@ -87,7 +87,7 @@
 -    if (!ldr_er_on)
 +    if (!ldr_flash_ok || !ldr_er_on)
          return -1;
-@@ -135,28 +157,40 @@
+@@ -135,28 +157,35 @@
      fm1_wdt_arm(0x0D);                              /* ~8 s, fed by ldr_poll */
      fm1_time_init();
      ldr_screen_init();                              /* "UPDATING", "DO NOT UNPLUG", the bar, "0%" (~0.4 s) */
@@ -103,9 +103,7 @@
 -            fm1_enter_uboot();
 +        if (usb.uboot_req) {
 +            usb.uboot_req = 0;
-+            /* Entering mask-ROM UBOOT does not write flash. Keep this recovery
-+             * route available even when JEDEC is unknown or its read failed;
-+             * only the software OTA path is gated by ldr_flash_ok. */
++            /* Mask-ROM handoff writes no flash; preserve recovery on unknown JEDEC. */
 +            usb_detach();
 +            fm1_delay_ms(30);
 +            fm1_enter_uboot();
