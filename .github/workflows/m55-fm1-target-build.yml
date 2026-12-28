@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - claude/m55-fw-candidate-2026-12-27
+      - claude/m55-base-2026-12-28
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
       - feat/m55-952-mono-retrigger-controller-2026-12-28
     paths:
