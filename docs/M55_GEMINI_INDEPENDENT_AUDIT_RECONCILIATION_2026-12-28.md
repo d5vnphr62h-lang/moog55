@@ -223,3 +223,12 @@ This corroborates the handover as a documented compatibility requirement. It rem
 | Both flash variants work end-to-end on physical FM-1 | HARDWARE-PENDING |
 
 No product code, tests, PRs, branch heads, firmware or hardware were modified during this source inspection.
+
+
+## 8. Follow-on audit — physical panel, display and recovery chain
+
+A separate source-backed audit now covers the exact PR #160 firmware candidate, all 27 keys / 14 buttons / seven encoders / MASTER, the ALGORITHM and SELECT ordinary-mode mapping gap, 240×240 TFT canvas allocation, exact host/target/package-audit evidence, storage-map boundary, dual-flash package checks and the inherited fm1-base update/recovery chain.
+
+Read: [M55 FM-1 physical panel, display and update/recovery audit](M55_FM1_PHYSICAL_PANEL_DISPLAY_AND_RECOVERY_AUDIT_2026-12-28.md).
+
+Key disposition: PR #160 host validation, target package and FM1Kit static audit passed on exact head `41f2c698b9383a6c71ee22580fae4a737efef751`; this remains package/CI evidence, not physical hardware proof. The two rotary roles ALGORITHM and SELECT have no ordinary patch-edit reads in the inspected source. Physical TFT revisions, both flash variants, actual persistence, bootloader/update and recovery behavior remain HARDWARE-PENDING. No code, PR, firmware or hardware was changed.
