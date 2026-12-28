@@ -11,6 +11,11 @@ on:
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
+      - "tests/engine.test.js"
+      - "tests/911_parity.js"
+      - "tests/911_parity_dump.c"
+      - "web/m55-worklet.js"
+      - "dist/m55-pocket.html"
       - ".github/workflows/m55-fm1-host.yml"
   pull_request:
     paths:
@@ -22,6 +27,11 @@ on:
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
+      - "tests/engine.test.js"
+      - "tests/911_parity.js"
+      - "tests/911_parity_dump.c"
+      - "web/m55-worklet.js"
+      - "dist/m55-pocket.html"
       - ".github/workflows/m55-fm1-host.yml"
   workflow_dispatch:
 
