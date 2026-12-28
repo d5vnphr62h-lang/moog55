@@ -69,6 +69,9 @@ typedef enum { M55_WAVE_SINE, M55_WAVE_TRIANGLE, M55_WAVE_SAW, M55_WAVE_RECT, M5
 typedef enum { M55_NOISE_WHITE, M55_NOISE_PINK, M55_NOISE_COUNT } m55_noise_mode_t;
 typedef enum { M55_ENV_IDLE, M55_ENV_ATTACK, M55_ENV_DECAY, M55_ENV_SUSTAIN, M55_ENV_RELEASE } m55_env_stage_t;
 typedef enum { M55_ENV_MODEL_LEGACY_ADSR = 0, M55_ENV_MODEL_911_DUAL = 1 } m55_env_model_t;
+typedef enum { M55_952_OFF = 0, M55_952_MONO_RETRIG = 1 } m55_952_mode_t;
+typedef enum { M55_952_PRIO_LOW = 0, M55_952_PRIO_HIGH = 1, M55_952_PRIO_LAST = 2 } m55_952_priority_t;
+typedef enum { M55_952_RETRIG_NONE = 0, M55_952_RETRIG_ANY_NEW_KEY = 1, M55_952_RETRIG_NEW_EXTREME = 2 } m55_952_retrig_rule_t;
 typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_EXT1, M55_SRC_EXT2, M55_SRC_EG2_OUT, M55_SRC_COUNT } m55_src_t;
 typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_VCO1_PWM, M55_DST_VCO2_PWM, M55_DST_VCO3_PWM, M55_DST_VCO3_LIN_FM, M55_DST_VCO2_SYNC, M55_DST_VCO3_SYNC, M55_DST_COUNT } m55_dst_t;
 typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
@@ -100,6 +103,10 @@ typedef struct {
     m55_env_model_t env_model;       /* zero preserves schema-1 legacy ADSR */
     m55_911_params_t eg_a_params;    /* EG-A: filter contour */
     m55_911_params_t eg_b_params;    /* EG-B: amplitude contour */
+    /* Per-patch 952-inspired monophonic priority/retrigger configuration. */
+    m55_952_mode_t m55_952_mode;
+    m55_952_priority_t m55_952_priority;
+    m55_952_retrig_rule_t m55_952_retrig_rule;
 } m55_patch_t;
 typedef struct {
     float phase[3], prev_osc_sample[3], env_level, release_start_level, pitch; bool pitch_set;
