@@ -12,6 +12,7 @@ if [ ! -d "$BASE_DIR/.git" ]; then
   git clone --no-checkout "$BASE_REPO" "$BASE_DIR"
 fi
 
+git -C "$BASE_DIR" remote set-url origin "$BASE_REPO"
 git -C "$BASE_DIR" fetch --depth 1 origin "$BASE_SHA"
 git -C "$BASE_DIR" checkout --detach "$BASE_SHA"
 git -C "$BASE_DIR" submodule update --init --recursive
