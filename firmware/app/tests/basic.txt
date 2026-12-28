@@ -355,6 +355,73 @@ wait 5
 expect note -1
 expect_out USB 80 4F 00
 
+# Octave-shift edge contract: a held physical key is transferred, not stranded.
+out
+key 0 down 100
+wait 5
+expect note 53
+tap OCT+
+wait 5
+expect octave 1
+expect note 65
+expect_out USB 80 35 00
+expect_out USB 90 41 64
+key 0 up
+wait 5
+expect note -1
+expect_out USB 80 41 00
+out
+
+# Both 27-key endpoints stay inside MIDI range at the clamped octave limits.
+tap OCT+
+wait 5
+expect octave 2
+key 0 down 100
+wait 5
+expect note 77
+expect_out USB 90 4D 64
+key 0 up
+wait 5
+expect note -1
+key 26 down 100
+wait 5
+expect note 103
+expect_out USB 90 67 65
+key 26 up
+wait 5
+expect note -1
+tap OCT+
+wait 5
+expect octave 2
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+wait 5
+expect octave -2
+key 0 down 100
+wait 5
+expect note 29
+expect_out USB 90 1D 64
+key 0 up
+wait 5
+expect note -1
+key 26 down 100
+wait 5
+expect note 55
+expect_out USB 90 37 65
+key 26 up
+wait 5
+expect note -1
+tap OCT-
+wait 5
+expect octave -2
+tap OCT+
+tap OCT+
+wait 5
+expect octave 0
+out
+
 # Panel PLAY panic releases active local, USB and BLE owners of one pitch.
 # This exercises the app-level panic boundary across all three ownership classes.
 out
