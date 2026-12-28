@@ -199,9 +199,9 @@ These tests are wired into `.github/workflows/m55-storage-harness.yml`. The sepa
 
 Still missing as explicit tests:
 - **F-03 full form**: randomized full-capacity 1 MiB raw-NOR readback across page boundaries.
-- **F-04**: raw program tests for one byte, last-byte/page crossing, 300-byte split writes and a full page, with readback comparison.
-- **F-05**: erase one sector and prove adjacent sectors unchanged, on both exact flash profiles.
-- **F-07**: power-loss injection at multiple write/CRC/commit phases, proving the previous valid A/B record survives.
+- **F-04**: the pinned `fl_write()` wrapper page-split/readback test has been added in `firmware/app/tests/flash_api_contract_test.c` (1 byte, page-end crossing, 300 bytes from offset 0x80, full page, and full-request preflight). It is awaiting its first successful CI run. The existing storage model also covers payload lengths around 255/256-byte boundaries.
+- **F-05**: the same new API test includes a 4 KiB erase model that checks both neighboring sectors remain unchanged; awaiting CI. The low-level RAM SFC erase routine itself remains hardware-dependent.
+- **F-07**: partially covered and **CI-PROVEN** at the A/B storage-model level. `storage_test.c` injects torn saves after payload-page and header writes and verifies the previous valid copy remains loadable; `storage_pool_test.c` runs 4,000 randomized saves with cut points and periodic reboots. Both passed in storage run `52332334980`. The exact Gemini 0/10/50/99% phase matrix and physical power-cut test are still missing.
 - **F-08**: a single generated/verified profile definition consumed by runtime, SPL loader, rescue, installer/updater and auxiliary loader. Current runtime and SPL-loader use the shared allowlist macro, but the complete component inventory is not yet proven.
 
 The existing A/B storage/pool regression tests are useful but do not replace raw NOR geometry, page-program, sector-erase or power-interruption tests. Do not mark F-03..F-08 complete based on generic storage tests.
