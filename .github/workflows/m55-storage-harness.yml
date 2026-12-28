@@ -82,7 +82,7 @@ jobs:
         run: |
           set -eu
           cc -O2 -std=c99 -Wall -Wextra -Werror -I bsp/chip \
-            -o /tmp/m55-flash-wait-test tests/flash_wait_test.c
+            -o /tmp/m55-flash-wait-test bsp/tests/flash_wait_test.c
           /tmp/m55-flash-wait-test
       - name: Run pinned NOR storage and pool regression tests
         working-directory: fm1-base
