@@ -58,6 +58,9 @@ jobs:
           repository: charlesvestal/fm1-base
           ref: aa9042691c1a51c9c0360a708e9f94196cbd4e8b
           path: fm1-base
+      - name: Initialize exact pinned BSP submodules
+        working-directory: fm1-base
+        run: git submodule update --init --recursive
       - name: Run pinned JEDEC allowlist test (Gemini F-01)
         working-directory: fm1-base
         run: |
