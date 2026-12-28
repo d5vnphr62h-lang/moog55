@@ -270,7 +270,7 @@ No code, tests, PR metadata, firmware, hardware or license changed in this statu
 
 ## 11. Follow-up implementation evidence — per-patch 952 mode and app ownership integration
 
-**Exact PR #165 head:** `74722afaab4b1e35baa325d35a5102d9c1a3e476`  
+**Latest exact PR #165 head:** `388bb1459ca39ce25eb2c099101752692856f95c`  
 **Status:** Draft; host and target build proven on this exact head; FM1Kit static package/recovery audit queued.
 
 ### 11.1 Current source blobs
@@ -286,9 +286,10 @@ No code, tests, PR metadata, firmware, hardware or license changed in this statu
 | `firmware/app/factory_patches.c` | `9d5ee59efd430d8c2a8d16d28e9d85d5f26b2406` | Factory OFF defaults |
 | `firmware/sync_engine.py` | `4f4be2e700ead686082d0f3ff4bc3bfb1c7a4e93` | Stages 952 module and header for target build |
 | `firmware/app/fm1.toml` | `46cc2ccec07ca6f208c97283a4861bfa28edd860` | Links `dsp/m55_952_ctrl.c` into native app |
-| `firmware/app/tests/panic_ownership_harness.c` | `b8accca0d904d824c8fa219556d031d2db8a35d8` | App-level 952 routing plus both panic orderings |
+| `firmware/app/tests/panic_ownership_harness.c` | `9aec9b4f9e93a8dedc33326ae4270f9f25366289` | App-level 952 routing, same-pitch transport owner isolation and both panic orderings |
 | `firmware/app/tests/cc_handoff_harness.c` | `d2bda2a49a680980ae977ab122ea7d974b01df34` | Links helper while testing app CC handoff |
 | `firmware/app/tests/user_patches_harness.c` | `474a205d6f67524bc980f96fa390651ac6726fdc` | Schema-4 round-trip and schema migration tests |
+| `firmware/generate_factory_patches.py` | `bb8e8e2e38cf357c03771817cd88fbfcc20cbc1d` | Regenerated factory output preserves OFF / LOW / ANY_NEW_KEY defaults |
 
 ### 11.2 Ownership integration
 
@@ -309,16 +310,17 @@ No code, tests, PR metadata, firmware, hardware or license changed in this statu
 
 ### 11.4 Exact-head evidence
 
-- Host validation run `52360826031`: PASS.
-- Persistence/storage run `52360825870`: PASS, including schema-4 round-trip, schema-3, schema-2 and schema-1 migration, corrupt-record rejection and fail-closed behavior.
-- PI32v2 target package run `52360825861`: target build PASS.
+- Host validation run `52361435895`: PASS.
+- Persistence/storage run `52361435894`: PASS, including schema-4 round-trip, schema-3, schema-2 and schema-1 migration, corrupt-record rejection and fail-closed behavior.
+- PI32v2 target package run `52361435959`: target build PASS.
 - App-level `M55-952-APP-01`: PASS for first gate, ANY_NEW_KEY retrigger, LOW priority, pitch-only handoff, final release and deferred patch-setting change.
+- Additional app-level same-pitch transport-owner test: PASS; releasing one of two source tokens does not release the other source's still-held pitch.
 - App-level panic ownership tests: both reset-before-audio and audio-before-reset orderings PASS.
 - Canonical 911 and 952 C suites PASS.
 
 Target package:
 - `m55pocket.fwsc`: 616,895 bytes.
-- SHA-256: `99379e3ea31be65e7fe5350f95e5dc06b12a74b7388dd621162e59162e7ef1bc`.
-- Image: 183,124 B; RAM code: 3,752 / 32,768 B; RAM `.data+.bss`: 40,924 / 98,304 B; pool: 227,780 / 344,064 B.
+- SHA-256: `b38f16b402378c721928c70fed70477e2ecc3842865111bea518a0cec6908ce9`.
+- Image: 183,136 B; RAM code: 3,752 / 32,768 B; RAM `.data+.bss`: 40,924 / 98,304 B; pool: 227,780 / 344,064 B.
 
-The separate FM1Kit static package/recovery audit remains queued. No hardware flash, physical validation or PI32v2 WCET proof is claimed.
+The separate FM1Kit static package/recovery audit remains queued (latest job #161954636634). No hardware flash, physical validation or PI32v2 WCET proof is claimed.
