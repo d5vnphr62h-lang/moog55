@@ -313,7 +313,8 @@ static bool engine_push_event_with_priority(m55_engine_t *e, m55_event_t event, 
     if (event.type == M55_EVT_BEND) { if (!isfinite(event.value)) return false; }
     else if (event.type == M55_EVT_EXT) { if (event.param_id > 1u || !isfinite(event.value)) return false; }
     else {
-        if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF) return false;
+        if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF &&
+            event.type != M55_EVT_NOTE_PITCH) return false;
         if (event.note > 127u || (event.type == M55_EVT_NOTE_ON && event.velocity > 127u)) return false;
     }
     if (critical_release && event.type != M55_EVT_NOTE_OFF) return false;
@@ -413,6 +414,12 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 if (event.velocity == 0u) note_off(e, p, event.note);
                 else note_on(e, p, event.note, event.velocity);
             } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note);
+            else if (event.type == M55_EVT_NOTE_PITCH) {
+                /* A priority handoff changes mono pitch without dropping gate
+                 * or manufacturing a new envelope trigger edge. */
+                if (!p->poly_mode && e->voices[0].gate)
+                    e->voices[0].active_note = event.note;
+            }
             else if (event.type == M55_EVT_BEND) e->bend = clamp_finite(event.value, -24.0f, 24.0f, 0.0f);
             else if (event.type == M55_EVT_EXT) e->ext[event.param_id & 1u] = clamp_finite(event.value, -1.0f, 1.0f, 0.0f);
         }
