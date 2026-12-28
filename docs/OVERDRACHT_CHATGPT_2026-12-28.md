@@ -134,3 +134,41 @@ Bepaald met git (volledige geschiedenis). "Al aanwezig" = head-commit zit in #16
 | #9 | schoon | docs: note that Bluetooth has not been tested | |
 | #8 | schoon | docs: voeg Gemini-projectinstructies toe | |
 | #3 | schoon | docs: audit M55 Pocket repository and platform feasibility | |
+
+
+---
+
+## ChatGPT-reconciliatie en teststatus — 28-12-2026
+
+De volledige inhoudelijke motivering van de 97 PR-vonnissen staat in [docs/audits/PR_RECONCILIATIE_EN_TESTPLAN_2026-12-28.md](audits/PR_RECONCILIATIE_EN_TESTPLAN_2026-12-28.md). De tabel hierboven is alleen de index; de nieuwe audit werkt per PR de inhoud, bewijsgrens en resterende actie uit.
+
+Samenvatting vonnissen: **24 AL AANWEZIG, 11 OVERNEMEN, 41 TESTEN, 21 AFWIJZEN**. PR #166 is gecorrigeerd: de twee patchbestanden zijn in #169 opgenomen met dezelfde Git blob-SHA; de eerdere uitspraak dat er geen gemeenschappelijke basis was, was onjuist. De volledige merge van #166 is niet nodig om die twee bestanden te behouden.
+
+### Nieuwe Claude-input: PR #170 loader
+
+Claude heeft PR #170 geopend vanaf #169 HEAD `706a7b44`, op branch `claude/m55-loader-2026-12-28`, commit `1aad321bb9c343398f04f8d6e1345e8bf0db9494`.
+
+- Targetjob run 52389557776: SUCCESS, inclusief loaderpatch-toepassing en package generation.
+- Hostvalidatie run 52391133309: SUCCESS.
+- FM1Kit static package/recovery audit: QUEUED.
+- Geen fysieke JEDEC-, loader-, UBOOT- of rescue-test. De statische grep-check is geen runtimebewijs.
+- PR #170 blijft een afzonderlijke Draft; niet stilzwijgend opnemen in #169.
+
+### Huidige #169 CI
+
+Op HEAD `706a7b4454a662ea35825089286d8e19989b33e8`:
+- Hostvalidatie run 52389382632: SUCCESS.
+- User-patch persistence run 52389382646: SUCCESS.
+- Targetjob run 52389382706: SUCCESS.
+- Afhankelijke FM1Kit package/recovery audit: QUEUED.
+
+### Volgende gerichte teststappen
+
+1. Definitieve status van beide queued FM1Kit-jobs verkrijgen; #153's Intel-runner alleen overnemen na bevestiging dat runnerlabel en capaciteit beschikbaar zijn.
+2. #82 S960 schedulerfix gericht porten en host + target testen.
+3. #128 filterstabiliteits- en voice-steal-gates toevoegen aan de huidige engine-testketen.
+4. #157 persistence- en #88/#80 dual-911 regressies apart porten en testen.
+5. DUO via #165 als expliciete eigenaarseis ontwerpen en testen; #165 zelf blijft mono-retrigger.
+6. PatchGraph productie-renderer en modulediagram blijven open; de huidige graph-planner is geen audiograph.
+
+Geen merge naar main, geen flash, geen licentiewijziging en geen PR's gesloten.
