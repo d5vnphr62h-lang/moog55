@@ -33,10 +33,46 @@ This guard verifies pin and patch application. It is not a dynamic stress test o
 - **CI-PROVEN — PI32v2 target package build:** GitHub Actions run [#279](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52339758164), on commit `c34bc3a9574aeda7fa826898dac6ed3a1d7c1c96`, completed its target job successfully on 2026-12-28. Logs confirm the fm1-base pin and local patch guard, package identity `FM-1_1200`, package size 616,895 bytes, image size 181,204 bytes, RAM `.data+.bss` 40,204 / 98,304 bytes, RAM code 3,752 / 32,768 bytes, and pool 227,672 / 344,064 bytes. The generated package SHA-256 is `3639a2703831460f8e986587f7fdb9f142329aca0aebdbfcbc3020df0ef00391`. This is a successful compile/package result, not a physical flash or runtime test.
 - **CI-PROVEN — FM1Kit static package/recovery audit:** the second job in run [#279](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52339758164) completed successfully. It downloaded the target artifact and verified its SHA-256 against the package hash above. FM1Kit 0.8.0 (`80c27b9a53ca604917bc93eb23d53c7edc01c666`) reported `passes: true`, `worst: note`, and pass findings for identity (`FM-1_1200`), chip key `0x980F` and app checksum, both FM-1 flash chip variants, saved-data region separation, install compatibility, and recovery image bounds. One non-failing note states that after installation, onward installation of other firmware depends on that firmware's fixed Felucca update check. Audit report artifact: [M55-Pocket-FM1-package-audit](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52339758164/artifacts/18068442165). This is a static package/recovery audit, not a physical installation or device test.
 - **CI-PROVEN — host validation rerun:** GitHub Actions run [#1128](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52341526022) completed successfully. The host benchmark and M55 firmware acceptance script both passed. This remains host validation and does not replace the exact-HEAD PI32v2 target package plus FM1Kit audit.
-- **CURRENT BRANCH HEAD:** documentation/workflow-only commit `399ee4fc5a329493a59a8159d3c809f3c4b6679a` adds this diagnostic document to the target workflow path filters so evidence updates can trigger the target workflow. A target run for this exact head has not yet been observed; do not infer one from the host run.
-- **COMMIT-IDENTITY LIMITATION:** run #279's target and audit jobs checked commit `c34bc3a9574aeda7fa826898dac6ed3a1d7c1c96`; the current PR head is `970cf2fba4be8d08d47e94e4eaa207fb320050d6`. Later changes were documentation/workflow-trigger changes, not firmware source or build-script changes. Nevertheless, strict exact-HEAD target evidence is not yet established; rerun the target workflow on the final PR head before treating that gate as closed.
+- **CURRENT BRANCH HEAD:** documentation/workflow-only commit `399ee4fc5a329493a59a8159d3c809f3c4b6679a` adds this diagnostic document to the target workflow path filters so evidence updates can trigger the target workflow. The target build and audit described above apply to the package-producing commit recorded in run #279. A fresh exact-HEAD target run is still required after this documentation update.
+- **COMMIT-IDENTITY LIMITATION:** run #279's target and audit jobs checked commit `c34bc3a9574aeda7fa826898dac6ed3a1d7c1c96`; the PR head at the time of that note was `970cf2fba4be8d08d47e94e4eaa207fb320050d6`. Later changes were documentation/workflow-trigger changes, not firmware source or build-script changes. Nevertheless, strict exact-HEAD target evidence is not yet established; rerun the target workflow on the final PR head before treating that gate as closed.
 - **HARDWARE-PENDING:** no physical FM-1 BLE stress test, 30,000+ packet run, long-duration run, or reconnect/crash test has been performed here.
 - No firmware was flashed; no PR was merged; no license or product configuration was changed.
+
+## FM1Kit report detail — extracted audit result (2026-12-28)
+
+The JSON report from artifact [18068442165](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52339758164/artifacts/18068442165) was inspected, not inferred from the workflow's green status alone.
+
+- Overall result: `passes: true`; `worst: note`.
+- **10 checks passed; 1 non-failing note.**
+- Package identity: `FM-1_1200`.
+- Chip-key identity: `0x980F`; application checksum validated.
+- Application image: 581,564 bytes. Package size: 616,895 bytes. The target job's package manifest SHA-256 is `3639a2703831460f8e986587f7fdb9f142329aca0aebdbfcbc3020df0ef00391`.
+- Both known FM-1 flash-chip variants were checked.
+- VM, BTIF and USR saved-data regions were checked as separate from the firmware image.
+- Install compatibility was checked for the documented Felucca update variants and V15, V16 and m-bootloader install paths.
+- Recovery bound: the image ends before `0x93000`, preserving the documented Transporter recovery route.
+
+The single note is:
+
+> Once installed, it installs other firmwares with Felucca's fixed update check.
+
+Interpretation: this package's updated Felucca update-check path can install subsequent firmware packages that use the fixed update check. A later package that still relies on the original, unfixed check may fail to install. This is a compatibility caveat for onward updates, not a failed audit check.
+
+### Evidence classification
+
+| Evidence class | Status | What is established |
+|---|---|---|
+| Source/build integrity | CI-PROVEN | Pinned dependency, local patch guard and host validation |
+| PI32v2 target compilation | CI-PROVEN | Target build produced the package |
+| Package integrity | CI-PROVEN | Identity, app checksum and package SHA-256 checked |
+| Static hardware compatibility | CI-PROVEN | FM-1_1200 identity, chip key and both flash-chip variants |
+| Static saved-data separation | CI-PROVEN | VM / BTIF / USR regions lie outside the firmware image |
+| Static install/recovery layout | CI-PROVEN | Documented updater paths and image end before 0x93000 |
+| Physical installation / boot | HARDWARE-PENDING | No physical FM-1 installation or boot test |
+| BLE stress / reconnect | HARDWARE-PENDING | No device-side sustained traffic or reconnect test |
+| Audio / MIDI / runtime | HARDWARE-PENDING | No physical runtime or performance test |
+
+The package/recovery audit is stronger evidence than a successful compiler invocation: FM1Kit processed the exact generated artifact and produced a positive report. It remains a **static** audit and must not be described as proof of physical device behaviour.
 
 ## Review and follow-up
 
