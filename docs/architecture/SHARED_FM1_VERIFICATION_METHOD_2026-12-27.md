@@ -38,7 +38,7 @@ V3 remains **BLOCKED / NOT SUPPORTED** until an emulator demonstrably accepts an
 ## Project boundaries
 
 - **FM Tune:** use the firmware-first feature/parameter model and its own F0–F8 roadmap. This method does not alter F0/F1 exit gates or authorize DSP integration/flash.
-- **M55:** preserve the approved System 55-oriented parallel sound-path direction and duophonic/Two Note Keyboard target. Eight-voice polyphony remains HOLD and is not an acceptance target.
+- **M55:** the approved v1 runtime baseline is monophonic (`poly_mode = false`). The System 55 parallel sound-path / Model 952 duophonic architecture remains a research/design proposal; owner approval for full two-pitch duophonic audio is not established. The owner has separately requested investigation and feasible implementation of 952-inspired mono retrigger behaviour. Eight-voice polyphony remains HOLD and is not an acceptance target.
 - **Roland S-760 × FM-1:** preserve Volume → Performance → Patch → Partial → Sample, sample-host constraints and Roland-specific sound/streaming criteria. Do not reduce the project to a WAV player.
 
 ## Governance
@@ -57,7 +57,7 @@ Documentation and test infrastructure do not authorize product-code changes, bra
 
 This method is additive to the existing M55 firmware roadmap at docs/FIRMWARE_ROADMAP.md and current candidate/evidence records. It does not replace M55's project-specific acceptance matrix.
 
-- Preserve the approved System 55-oriented architecture: parallel, independently shaped sound paths, progressing toward duophonic control modelled on the optional Moog 952 Two Note Keyboard.
+- Preserve the approved v1 monophonic runtime baseline (`poly_mode = false`). Continue the owner-requested investigation of Model 952 trigger/retrigger behaviour and independently shaped parallel paths as research/design work. Implement only a mono-compatible retrigger subset without changing the v1 baseline; any two-independent-pitch audio implementation requires a separate owner decision. Full duophonic audio is not currently an approved product target.
 - Eight-voice polyphony remains HOLD; it is not the target for new implementation or acceptance work.
 - V0/V1 parity must compare the same M55 C engine and deterministic vectors; the browser/WASM build must not be treated as evidence of PI32v2 timing.
 - V2 must report the complete M55 target package, static memory/stack and target build checks. The current isolated FM Tune B1 probe is not M55 evidence.
