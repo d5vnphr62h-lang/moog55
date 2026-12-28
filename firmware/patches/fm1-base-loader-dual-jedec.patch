@@ -94,7 +94,9 @@
 +    if (!ldr_flash_ok)
 +        ldr_screen_unsupported();
      usb_start();
-@@ -155,10 +184,13 @@
+     for (;;) {
+         ldr_poll();
+         usb_retry(ldr_ms());
 -        if (usb.uboot_req) {                        /* soft key: mask-ROM UBOOT, as in Felucca */
 -            usb_detach();
 -            fm1_delay_ms(30);
@@ -107,23 +109,26 @@
 +                fm1_enter_uboot();
 +            }
          }
-@@ -167,6 +199,8 @@
+@@
          if (usb.ota_req) {
              usb.ota_req = 0;
 +            if (!ldr_flash_ok)
 +                continue;                           /* read-only diagnostics; no install or record mutation */
              ldr_screen_progress(0, 1);              /* an install: from here a silent host is a lost cable */
-@@ -192,10 +226,8 @@
+@@ -163,13 +192,14 @@
  void ldr_cstart(void)
  {
      uint32_t *p;
 -    ldr_record_clear();                             /* first thing: a crash below cannot loop through a
 -                                                     * warm reset; resume after power loss uses the flash record */
      FM1_FLASH_ICFG_WRITE(FM1_FLASH_ICFG_READ() & ~0x100u);   /* crt0_ldr.S's cli cleared bit 9; bit 8 too, whatever
-@@ -204,5 +236,8 @@
+                                                      * the SPL left: the flash gate (fm1_flash_access.h) and the
+                                                      * loader's direct fl_*_ram calls, interrupts off throughout */
+     fm1_cpu1_stop();                                /* also cover direct SPL/ROM entry */
      for (p = _bss_start; p < _bss_end; p++)
          *p = 0;
 +    ldr_flash_ok = (uint8_t)FM1B_FLASH_JEDEC_OK(FL_FAR(fl_jedec_ram)());
 +    if (ldr_flash_ok)
 +        ldr_record_clear();                         /* do not mutate a record on an unknown part */
      ldr_main();
+ }
