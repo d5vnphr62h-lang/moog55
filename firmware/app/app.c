@@ -1844,17 +1844,79 @@ case PAGE_LFO:
     }
 }
 
-/* One of the four physical encoder cards. Kept in the 240x240 panel canvas. */
+static float parameter_bar_value(uint8_t page, uint8_t knob)
+{
+    const m55_patch_t *p = &ui_patch;
+    const uint8_t vco = page <= PAGE_VCO3 ? page : 0u;
+    float value = 0.0f;
+    switch (page) {
+    case PAGE_VCO1: case PAGE_VCO2: case PAGE_VCO3:
+        if (knob == 0u) value = (float)p->vco_wave[vco] / 3.0f;
+        else if (knob == 1u) value = (p->vco_base_hz[vco] - 20.0f) / 1980.0f;
+        else if (knob == 2u) value = (p->vco_pw[vco] - 0.05f) / 0.90f;
+        else value = p->vco_fm_index[vco] / 8.0f;
+        break;
+    case PAGE_MIX:
+        value = (knob == 3u ? p->noise_mix : p->mix[knob]) / 2.0f;
+        break;
+    case PAGE_VCF:
+        if (knob == 0u) value = (p->vcf_cutoff_hz - 20.0f) / 17980.0f;
+        else if (knob == 1u) value = p->vcf_resonance / 0.98f;
+        break;
+    case PAGE_EG:
+        if (knob == 0u) value = p->env_attack_s / 10.0f;
+        else if (knob == 1u) value = p->env_decay_s / 10.0f;
+        else if (knob == 2u) value = p->env_sustain;
+        else value = p->env_release_s / 10.0f;
+        break;
+    case PAGE_EG_A: case PAGE_EG_B: {
+        const m55_911_params_t *eg = page == PAGE_EG_A ? &p->eg_a_params : &p->eg_b_params;
+        if (knob == 0u) value = eg->attack_s / 10.0f;
+        else if (knob == 1u) value = eg->decay_s / 10.0f;
+        else if (knob == 2u) value = eg->sustain;
+        else value = eg->release_s / 10.0f;
+        break;
+    }
+    case PAGE_FX:
+        if (knob == 0u) value = ui_aux.fx.drive;
+        else if (knob == 1u) value = ui_aux.fx.delay_mix;
+        else if (knob == 2u) value = ui_aux.fx.delay_time / 1.2f;
+        else value = ui_aux.fx.delay_feedback / 0.9f;
+        break;
+    case PAGE_REVERB:
+        if (knob == 0u) value = ui_aux.fx.reverb_mix;
+        else if (knob == 1u) value = ui_aux.fx.reverb_decay / 6.0f;
+        break;
+    case PAGE_LFO:
+        if (knob == 0u) value = (float)p->lfo_wave / 3.0f;
+        else if (knob == 1u) value = (p->lfo_rate_hz - 0.01f) / 29.99f;
+        else if (knob == 2u) value = p->lfo_pitch / 2.0f;
+        else value = p->lfo_amp / 2.0f;
+        break;
+    default:
+        if (knob == 0u) value = p->vca_exponential ? 1.0f : 0.0f;
+        else if (knob == 1u) value = p->vca_base_gain / 2.0f;
+        else if (knob == 2u) value = p->glide_s / 5.0f;
+        else value = p->master_gain / 2.0f;
+        break;
+    }
+    return fclamp(value, 0.0f, 1.0f);
+}
+
+/* Four full-width rows map directly to K1..K4; the bar is a normalized view
+ * of the same parameter, never a second source of parameter state. */
 static void draw_parameter(uint8_t knob)
 {
     char label[8] = "", value[16] = "";
-    const int32_t x = (int32_t)knob * 60 + 1;
-    const uint16_t edge = edit_mode ? C_HI : C_DIM;
+    const uint32_t y = 44u + (uint32_t)knob * 38u;
+    const float normalized = parameter_bar_value(edit_page, knob);
+    const uint32_t fill = (uint32_t)(normalized * 88.0f + 0.5f);
     parameter_label_value(edit_page, knob, label, value);
-    cv_rect(x, 166, 58, 56, edge);
-    cv_rect(x + 1, 167, 56, 54, C_BLACK);
-    cv_text(x + 4, 170, &FONT_XS, label[0] ? label : "-", C_GRAY);
-    cv_text(x + 4, 194, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
+    cv_text(6, y + 4u, &FONT_XS, label[0] ? label : "-", C_GRAY);
+    cv_text(76, y + 3u, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
+    cv_rect(144, y + 14u, 88, 6, C_DIM);
+    if (fill) cv_rect(144, y + 14u, fill, 6, edit_mode ? C_HI : C_WHITE);
+    cv_rect(0, y + 36u, 240, 1, C_LINE);
 }
 
 static void draw_seq(void)
@@ -1997,31 +2059,43 @@ static void draw_arp(void)
 static void draw(void)
 {
     char line[24];
+    uint8_t step;
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
-    /* Top strip: stable preset identity. */
-    cv_rect(0, 0, 240, 24, C_LINE);
+
+    /* Header: preset identity and selected module/page. */
+    cv_rect(0, 0, 240, 40, C_LINE);
     int_text((int32_t)preset_index + 1, line);
     cv_text(4, 3, &FONT_B, line, C_WHITE);
     cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
-    cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
-    cv_text(8, 56, &FONT_B, PAGE_NAMES[edit_page], C_HI);
-    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
-    /* Runtime diagnostics occupy their own row; encoder cards remain aligned. */
-    cv_text(8, 124, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
-    cv_text(148, 124, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
-    int_text((int32_t)plat_cpu_pct(), line);
-    cv_text(8, 144, &FONT_XS, "CPU %", C_GRAY);
-    cv_text(56, 144, &FONT_XS, line, C_WHITE);
-    cv_text(96, 144, &FONT_XS, "XRUN", C_GRAY);
-    int_text((int32_t)plat_xruns(), line);
-    cv_text(140, 144, &FONT_XS, line, C_WHITE);
+    cv_text(8, 22, &FONT_XS, PAGE_NAMES[edit_page], C_HI);
+    cv_text(168, 22, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT LOCK", edit_mode ? C_HI : C_DIM);
+
+    /* Body: four labelled values and proportional bars, one per encoder. */
     for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
-    /* Bottom strip. */
-    cv_rect(0, 224, 240, 16, C_LINE);
-    cv_text(4, 224, &FONT_XS, "M55 POCKET", C_GRAY);
-    cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
+
+    /* Footer: eight-stage 960 position, then transport/diagnostics. */
+    cv_rect(0, 200, 240, 1, C_LINE);
+    if (ui_aux.seq.kind == M55_SEQ_960) {
+        step = seq_playing ? (uint8_t)(seq_play_step & 7u) : (uint8_t)(s960_cursor & 7u);
+        cv_text(4, 204, &FONT_XS, "960", C_GRAY);
+        for (uint8_t i = 0u; i < 8u; ++i) {
+            const uint32_t x = 30u + (uint32_t)i * 25u;
+            cv_rect(x, 205, 21, 12, i == step ? C_HI : C_DIM);
+        }
+    } else {
+        cv_text(4, 204, &FONT_XS, "M55", C_GRAY);
+        cv_text(30, 204, &FONT_XS, seq_playing ? "SEQ RUN" : "SEQ STOP", seq_playing ? C_HI : C_DIM);
+    }
+    cv_text(4, 226, &FONT_XS, "USB MIDI", C_GRAY);
+    cv_text(68, 226, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
+    cv_text(142, 226, &FONT_XS, "CPU", C_GRAY);
+    int_text((int32_t)plat_cpu_pct(), line);
+    cv_text(164, 226, &FONT_XS, line, C_WHITE);
+    cv_text(188, 226, &FONT_XS, "X", C_GRAY);
+    int_text((int32_t)plat_xruns(), line);
+    cv_text(202, 226, &FONT_XS, line, C_WHITE);
     cv_blit(0, 0);
 }
 
