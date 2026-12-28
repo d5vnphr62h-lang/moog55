@@ -6,6 +6,8 @@
 #define APP_NAME "M55 POCKET"
 #define APP_SPLASH_RGB RGB(112, 42, 68)
 #define APP_BLOCK 256u
+/* Full 240x240 canvas; host tests assert fm1-base does not clip the panel. */
+#define APP_CANVAS_PX (240u * 240u)
 #define APP_TOUCH
 #define APP_HOST_EXPECT
 
