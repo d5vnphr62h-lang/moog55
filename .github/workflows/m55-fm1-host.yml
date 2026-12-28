@@ -43,6 +43,15 @@ jobs:
         run: python scripts/validate_pr106_log.py --mode v16-baseline
       - name: Build pinned fm1-base host simulator
         run: sh firmware/build.sh --host
+      - name: Retain pinned flash image test fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-base-flash-image-fixtures
+          path: |
+            firmware/.deps/fm1-base/tests/flash_image_test.c
+            firmware/.deps/fm1-base/tests/flash_dump.txt
+            firmware/.deps/fm1-base/tests/flash_load.txt
+            firmware/.deps/fm1-base/tests/flash_boot.txt
       - name: Verify 1 MiB flash image round-trip (Gemini F-03)
         run: |
           set -eu
