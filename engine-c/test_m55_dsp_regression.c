@@ -638,6 +638,37 @@ static void test_stereo_render_mono_mode_is_centered(void)
     for (size_t i = 0; i < 256; ++i)
         assert(fabsf(left[i] - right[i]) < 1.0e-7f);
 }
+
+static void test_mono_pitch_only_event_preserves_gate_and_envelope(void)
+{
+    m55_engine_t e;
+    m55_patch_t p;
+    setup_vertical_slice(&e, &p);
+    p.poly_mode = false;
+    p.glide_s = 0.0f;
+    p.env_model = M55_ENV_MODEL_911_DUAL;
+    p.eg_a_params = (m55_911_params_t){0.0f, 0.001f, 0.001f, 0.5f, 0.05f};
+    p.eg_b_params = p.eg_a_params;
+    assert(m55_engine_try_set_patch(&e, &p));
+    render(&e, 1);
+    note_on(&e, 60u);
+    render(&e, 128u);
+    assert(e.voices[0].gate);
+    assert(e.voices[0].active_note == 60u);
+    assert(e.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(e.voices[0].trig_samples_rem == 0u);
+
+    assert(m55_engine_push_event(&e, (m55_event_t){
+        .type = M55_EVT_NOTE_PITCH, .note = 64u
+    }));
+    render(&e, 1u);
+    assert(e.voices[0].gate);
+    assert(e.voices[0].active_note == 64u);
+    assert(fabsf(e.voices[0].pitch - 64.0f) < 1e-6f);
+    assert(e.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(e.voices[0].trig_samples_rem == 0u);
+}
+
 int main(void) {
     test_panic_discards_pending_note_ons();
     test_patch_sanitization_preserves_ui_ranges();
@@ -661,6 +692,7 @@ int main(void) {
     test_stereo_render_pitch_spread_and_mono_fold_down();
     test_stereo_render_mono_mode_is_centered();
     test_event_queue_overflow();
+    test_mono_pitch_only_event_preserves_gate_and_envelope();
     puts("PASS: M55 DSP regression tests");
     return 0;
 }
