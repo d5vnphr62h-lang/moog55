@@ -225,3 +225,14 @@ Op #80 parity HEAD `9b2069a000c9126d84644dc729c8506180343b84`:
 - 10-seconden C/AudioWorklet paritytest (480.000 samples per EG) toegevoegd en in hostworkflow uitgevoerd.
 - Host run 52393071244 SUCCESS; persistence run 52393071315 SUCCESS; targetjob run 52393071258 SUCCESS.
 - FM1Kit package/recovery audit blijft QUEUED.
+
+
+### WP1 WASM-emulator — apart houden van #169
+
+De bestaande branch `experiment/m55-wp1-wasm-emulator-2026-12-27` is HEAD `c6a68ed` en is 22 commits ahead / 108 behind de actuele #169-basistak (merge-base `d6c6675`). De eerdere WASM/browser PASS (run 52180277163) hoort bij oudere HEAD `60f39ee`, niet bij de huidige branch of #169.
+
+WP1-smoketest bevat nog de vier bekende gaten: framebuffer overschrijven na 120 ms, ongeldige -1-baseline, pointerpress korter dan 80 ms en slechts één toets/OCT+ met alleen aria-statecontrole. De laatste WP1-head heeft geen aangetoonde nieuwe geslaagde workflowrun. Niet samenvoegen met #169; eerst testfixes en een nieuwe exacte-HEAD WASM-run op de aparte branch.
+
+### Hardware- en packagegates
+
+FM1Kit package/recovery audit blijft QUEUED op recente #169/#170 targetruns. Geen fysieke flash of hardwaretest. JEDEC is niet gemeten; Android readback is geen bewezen restore. Eerste flash blijft geblokkeerd totdat een computer of onafhankelijke bewezen rescue/restore-route beschikbaar is. DUO via 952 en PatchGraph-productierenderer blijven open.
