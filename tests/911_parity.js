@@ -63,8 +63,8 @@ if (lastA > 1e-6 || lastB > 1e-6) throw new Error('both contours should have com
 const edge = M55.new911State();
 edge.level = 1;
 edge.stage = M55.ENV911.DECAY;
-edge.elapsed = Math.fround(0.029);
-const edgeParams = { delay: 0, attack: 0.01, decay: 0.03, sustain: 0.4, release: 0.05 };
+edge.elapsed = Math.fround(0.0295);
+const edgeParams = { delay: Math.fround(0), attack: Math.fround(0.01), decay: Math.fround(0.03), sustain: Math.fround(0.4), release: Math.fround(0.05) };
 M55.process911(edge, edgeParams, false, false, Math.fround(0.001));
 if (edge.stage !== M55.ENV911.RELEASE || Math.abs(edge.releaseStart - 0.4) > 1e-6) {
   throw new Error('911 DECAY -> RELEASE did not capture the sustain level');
