@@ -85,3 +85,8 @@ jobs:
 
       - name: Run M55 firmware acceptance script
         run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
+
+      - name: Run USB host audio routing test
+        run: |
+          python3 -c "import wave; w=wave.open('firmware/app/build/host/host-silence.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(44100*4)); w.close()"
+          firmware/app/build/host/m55pocket_host firmware/app/tests/usb_host_audio.txt firmware/app/build/host

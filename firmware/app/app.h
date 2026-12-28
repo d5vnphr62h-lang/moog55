@@ -10,6 +10,7 @@
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_TOUCH
 #define APP_HOST_EXPECT
+#define APP_USB_STATS
 
 /* Keep the first three object IDs stable: settings, panel calibration, BLE bonds.
  * Four independent A/B pairs occupy the checked 0x97000..0x9EFFF user-data window. */
