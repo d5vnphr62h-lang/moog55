@@ -34,7 +34,7 @@ It does **not** contain the two specifically required P1-1 tests by name or equi
 
 In `m55_911_process()`, the ordinary `gate_fall` path sets `release_start` from the current level and switches to RELEASE before the DECAY switch. The DECAY end branch does not set `release_start` on its normal positive-decay completion path. This makes the reachability distinction material: the normal gate-fall path appears to handle the expected Note Off transition, but a state-injected or otherwise non-edge path may expose stale `release_start`.
 
-**Disposition:** Gate 1 remains OPEN until both explicit tests execute against the exact source. No 911 fix and no `m55_952_ctrl` implementation is included in this audit branch.
+**Disposition:** Gate 1 is complete for the two normal transition cases. The source and header blobs were verified against PR #163; a temporary C11 harness passed with `-Wall -Wextra -Werror`, AddressSanitizer and UndefinedBehaviorSanitizer. No 911 production fix was indicated. The two explicit regression tests have since been added to the canonical `engine-c/modules/test_m55_911.c` suite on Draft PR #165 for durable CI coverage.
 
 ## 4. Moog PR inventory and cleanup decisions
 
@@ -73,14 +73,14 @@ Gate 0 is owner-approved:
 - retrigger: `M55_952_RETRIG_ANY_NEW_KEY`;
 - all 13 factory patches remain `M55_952_OFF`.
 
-Gate 1 is not yet complete. Until both P1-1 tests are executed, no `m55_952_ctrl.[hc]` code or render-adapter integration may be added. Level 2 remains optional research; full duophonic audio and eight-voice v1 operation remain on HOLD.
+Gate 1 is complete for the two normal Note Off transition cases; no `m55_911.c` production fix was required. Draft PR [#165](https://github.com/d5vnphr62h-lang/moog55/pull/165) now contains the standalone `m55_952_ctrl.[hc]` helper, six host tests, and the two permanent P1-1 911 regressions. The helper is host-CI-tested on commit `016b83dd564866232086dfc5492c65a534f14241`; the later commit adding the permanent P1-1 tests is awaiting its own CI run. No app/render-adapter integration is included yet. Level 2 remains optional research; full duophonic audio and eight-voice v1 operation remain on HOLD.
 
 ## 7. Recommended next actions
 
 1. Complete the queued FM1Kit static package/recovery audit for PR #163's exact package.
-2. Run the two explicit P1-1 tests against the exact PR #163 source and record whether the suspected DECAY path is reachable under normal gate transitions.
-3. Keep the 911 correction minimal and conditional on test evidence; do not broaden the DSP change.
-4. Continue the PR inventory by dependency/unique-content analysis, prioritizing the older Moog handoff and audit branches, without mass-closing stacked work.
-5. Maintain the Interspecs cross-project note as the shared research index; update downstream project documentation only where a finding affects that project's own design or acceptance contract.
+2. Obtain CI on the latest PR #165 head, including the permanent P1-1 regression tests and the six 952 controller tests.
+3. Review the controller's pitch-only transition semantics before app integration; the current engine event API has Note On/Off but no explicit pitch-only update, so priority changes on Note Off must not be implemented by an unintended retrigger.
+4. Continue the PR inventory by dependency/unique-content analysis, prioritizing older Moog handoff/audit branches, without mass-closing stacked work.
+5. Maintain Interspecs PR #20 as the shared research index; update downstream project documentation only where a finding affects that project's own design or acceptance contract.
 
 **Evidence labels:** CI-PROVEN applies only to the exact host/target jobs above; FM1Kit audit is pending; P1-1 is not yet HOST-TEST-PROVEN; physical hardware remains HARDWARE-PENDING.
