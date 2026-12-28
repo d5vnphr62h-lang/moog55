@@ -43,6 +43,22 @@ jobs:
         run: python scripts/validate_pr106_log.py --mode v16-baseline
       - name: Build pinned fm1-base host simulator
         run: sh firmware/build.sh --host
+      - name: Verify 1 MiB flash image round-trip (Gemini F-03)
+        run: |
+          set -eu
+          cd firmware/.deps/fm1-base
+          python3 tools/build.py template --host >/dev/null
+          H=template/build/host
+          OUT=template/build/tests
+          mkdir -p "$OUT"
+          printf '\\022\\064\\126\\170' > "$OUT/data4.bin"
+          "$H/template_host" tests/flash_dump.txt "$H"
+          cc -std=c99 -Wall -Wextra -Werror -Wno-unused-function -O2 \
+            -o "$OUT/flash_image_test" tests/flash_image_test.c
+          "$OUT/flash_image_test" "$H/flash.bin" "$H/flash2.bin"
+          "$H/template_host" tests/flash_load.txt "$H"
+          FM1B_FLASH="$H/flash2.bin" "$H/template_host" tests/flash_boot.txt "$H"
+          cmp "$H/flash.bin" "$H/flash3.bin"
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
