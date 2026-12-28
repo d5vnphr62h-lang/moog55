@@ -1,9 +1,7 @@
 diff --git a/tests/flash_image_test.c b/tests/flash_image_test.c
 --- a/tests/flash_image_test.c
 +++ b/tests/flash_image_test.c
-@@ -49,8 +49,14 @@ int main(int argc, char **argv)
-     bad += check("storage.c loads the settings the simulator saved", n > 0);
-     bad += check("  from copy A, seq 1 (a first save)", st_current(OBJ_SETTINGS, &h) == 0 && h.seq == 1u);
+@@ -52,11 +52,19 @@
      bad += check("  copy B erased", nor[0xFD000] == 0xFF && !memcmp(nor + 0xFD000, nor + 0xFD001, 4095));
      bad += check("no other object (none was saved)", st_load(OBJ_PANEL, again, sizeof again) < 0 &&
                                                       st_load(OBJ_BLE, again, sizeof again) < 0);
@@ -15,9 +13,11 @@ diff --git a/tests/flash_image_test.c b/tests/flash_image_test.c
 +    nor[0xFE000] = 0x5A;
      bad += check("the data area's bytes at 0x97000 (12 34 56 78)",
                   nor[0x97000] == 0x12 && nor[0x97001] == 0x34 && nor[0x97002] == 0x56 && nor[0x97003] == 0x78);
-@@ -57,4 +63,6 @@ int main(int argc, char **argv)
+     bad += check("the rest of 0x97000's sector erased", nor[0x97004] == 0xFF && nor[0x97FFF] == 0xFF);
      bad += check("the app area left erased (not the simulator's)", nor[0x4000] == 0xFF && nor[0x92FFF] == 0xFF);
      bad += check("storage.c saves them again", n > 0 && st_save(OBJ_SETTINGS, set, (uint32_t)n) == 0);
 +    bad += check("copy-A sector sentinel survives copy-B erase/program", nor[0xFCFFF] == 0xA5);
 +    bad += check("following-sector sentinel survives copy-B erase/program", nor[0xFE000] == 0x5A);
      m = st_load(OBJ_SETTINGS, again, sizeof again);
+     bad += check("  now copy B, seq 2, the same bytes", st_current(OBJ_SETTINGS, &h) == 1 && h.seq == 2u &&
+                                                         m == n && !memcmp(set, again, (size_t)n));
