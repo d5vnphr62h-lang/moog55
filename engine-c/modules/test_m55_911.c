@@ -8,6 +8,42 @@ static float run(m55_911_state_t *s, const m55_911_params_t *p, bool gate, bool 
     for (int i = 0; i < n; ++i) { y = m55_911_process(s, p, gate, trig, dt); assert(isfinite(y) && y >= 0.0f && y <= 1.0f); }
     return y;
 }
+
+static void test_911_mid_decay_note_off(void)
+{
+    const float dt = 0.001f;
+    const m55_911_params_t p = {0.0f, 0.010f, 0.040f, 0.25f, 0.050f};
+    m55_911_state_t s;
+    m55_911_init(&s);
+    (void)run(&s, &p, true, false, 10, dt);
+    assert(s.stage == M55_911_DECAY);
+    (void)run(&s, &p, true, false, 12, dt);
+    assert(s.stage == M55_911_DECAY);
+    const float before = s.level;
+    (void)m55_911_process(&s, &p, false, false, dt);
+    assert(s.stage == M55_911_RELEASE);
+    assert(fabsf(s.release_start - before) < 1e-6f);
+    assert(s.level > 0.0f && s.level <= before);
+}
+
+static void test_911_decay_end_without_gate_state_injection(void)
+{
+    const float dt = 0.001f;
+    const m55_911_params_t p = {0.0f, 0.010f, 0.040f, 0.25f, 0.050f};
+    m55_911_state_t s;
+    m55_911_init(&s);
+    (void)run(&s, &p, true, false, 10, dt);
+    assert(s.stage == M55_911_DECAY);
+    (void)run(&s, &p, true, false, 40, dt);
+    assert(s.stage == M55_911_SUSTAIN);
+    assert(fabsf(s.level - p.sustain) < 1e-6f);
+    const float before = s.level;
+    (void)m55_911_process(&s, &p, false, false, dt);
+    assert(s.stage == M55_911_RELEASE);
+    assert(fabsf(s.release_start - before) < 1e-6f);
+    assert(s.level > 0.0f && s.level <= before);
+}
+
 int main(void) {
     const float dt = 0.001f;
     const m55_911_params_t p = { .delay_s=0.010f, .attack_s=0.020f, .decay_s=0.030f, .sustain=0.4f, .release_s=0.050f };
