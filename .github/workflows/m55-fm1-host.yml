@@ -78,11 +78,11 @@ jobs:
       - name: Run native C / AudioWorklet 911 parity regression
         run: |
           set -eu
-          mkdir -p tests/build
+          mkdir -p build
           cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
             -Iengine-c/modules tests/911_parity_dump.c \
-            engine-c/modules/m55_911.c -lm -o tests/build/911_parity_dump
-          tests/build/911_parity_dump > tests/build/911_dual_c.txt
+            engine-c/modules/m55_911.c -lm -o build/911_parity_dump
+          build/911_parity_dump > build/911_dual_c.txt
           node tests/911_parity.js
 
       - name: Run app-level queue-exhaustion panic ownership characterization
