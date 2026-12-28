@@ -165,6 +165,27 @@ The M55 repository contains `firmware/patches/fm1-base-loader-dual-jedec.patch`.
 
 The build script pins fm1-base to `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`, initializes its BSP submodule and applies this patch to the BSP before building. The host workflow does not execute this target dependency build. A target package build passed on source SHA `c7a5e2f47afe2b407e2a1f96902d7fed640e5340` (run `52328427189`), which is evidence that the pinned build and patch applied at that SHA. However, the exact BSP gitlink/source and the separate rescue, installer/updater and auxiliary-loader code paths have not yet been exhaustively enumerated. The complete all-layers JEDEC-table requirement remains **UNVERIFIED**; physical dual-chip validation remains **HARDWARE-PENDING**.
 
+#### Datasheet cross-check of the two approved flash profiles
+
+The actual target package from the pinned build contains the exact `fm1_flash.h`, `fm1_flash_policy.h`, `fm1_flash_wait.h`, `fm1_flash_ok.h` and SPL loader source used by the target build. These were checked against both manufacturers' datasheets:
+
+- **Puya P25Q80H** — official [P25Q80H datasheet, Rev 1.7](https://www.puyasemi.com/download_path/%E6%95%B0%E6%8D%AE%E6%89%8B%E5%86%8C/Flash/P25Q80H_Datasheet_V1.7.pdf), including page program (256-byte maximum), 4 KiB sector erase, JEDEC RDID and 66h/99h software reset.
+- **UCUN UC25HQ80** — [UC25HQ80 datasheet, Version 1.2](https://www.ucuntech.com/uploads/20220324/d8602ea203b2303c2162d067ce715c4c.pdf), which explicitly lists RDID `B3 60 14`, 256-byte page program, 4 KiB sector erase and 66h/99h software reset.
+
+For these two exact parts the driver’s shared command geometry is consistent with both datasheets:
+- Capacity: 8 Mbit = 1 MiB; 24-bit addressing is sufficient.
+- Page program: 1–256 bytes; a command must not cross a 256-byte boundary.
+- Sector erase: 4 KiB, opcode `0x20`.
+- JEDEC read: `0x9F`, three bytes.
+- Software reset: `0x66` then `0x99`.
+
+The target driver enforces one-page program operations (`n <= 256` and `(off & 0xFF) + n <= 256`), uses 4 KiB aligned sector erases, and its normal/extended wait bounds are 10/50 ms for page program and 500/2000 ms for sector erase. Datasheet maxima are 3 ms page program for both parts, 20 ms sector erase for P25Q80H and 10 ms for UC25HQ80. These generic driver bounds are conservative for both documented parts; the driver also waits for BUSY to clear before returning to XIP and has a reset-on-extended-timeout path.
+
+**Design consequence:** Gemini's suggested profile table need not contain separate page size, sector size or timeout values for these two approved parts, because the documented values match and the current generic bounds cover both. Retain one central JEDEC allowlist/policy and keep the capacity/geometry assumptions explicit. A generated profile manifest could still be useful if future supported parts differ; do not add redundant per-vendor branches for the present pair.
+
+This datasheet check is **DESIGN PROPOSAL / source-backed compatibility evidence**, not **HARDWARE-VALIDATED**. The target driver’s 4 KiB erase-neighbour test, raw page-boundary readback, UCUN timing measurement and physical JEDEC read remain open. The datasheets also do not prove that the exact chips fitted to every production FM-1 unit match the assumed part numbers.
+
+
 #### Gemini flash test matrix — coverage audit
 
 The integration branch now has an explicit CI workflow section for:
