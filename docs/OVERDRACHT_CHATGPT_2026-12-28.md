@@ -183,3 +183,6 @@ De gerichte schedulerfix uit #82 is toegevoegd aan deze basistak in commit `5700
 - hostworkflow voert de nieuwe unit-test uit.
 
 Lokale strikte C11-unit-test: **PASS**. GitHub CI op exacte commit: push-host run 52391812708 IN_PROGRESS; PR-host run 52391818011 QUEUED; target run 52391818114 QUEUED; persistence run 52391818113 QUEUED. De fix blijft CI-PENDING tot die jobs eindigen. Zie het auditrapport voor de volledige teststatus.
+
+
+S960-testresultaat op commit `5700603d6b088635283a9c84d12eac103e522905`: push-host run 52391812708 **SUCCESS** (schedulerstap SUCCESS), PR-host run 52391818011 **SUCCESS**, persistence run 52391818113 **SUCCESS**, targetjob van run 52391818114 **SUCCESS**. De afhankelijke FM1Kit-audit staat nog **QUEUED**. De schedulerfix is CI-PROVEN voor deze host/persistence/target gates; hardware timing blijft open.
