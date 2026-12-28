@@ -65,3 +65,29 @@ This method is additive to the existing M55 firmware roadmap at docs/FIRMWARE_RO
 - V4 must separately test the physical FM-1 panel, audio paths, MIDI, memory and recovery against M55's own approved control/sound-path criteria.
 
 Existing M55 host evidence, candidate status, HOLD constraints and physical bench gates remain authoritative. This note does not reopen or change them.
+
+
+## Pin relationship and evidence-label mapping (review follow-up, 2026-12-28)
+
+The M55 firmware roadmap/build currently pins fm1-base at `aa9042691c1a51c9c0360a708e9f94196cbd4e8b`. The emulator investigation in this method cites `ef33f45cd9ed0b999e897378cb549922cf6f0176`. These are **different commit pins** and must not be presented as one combined build identity.
+
+- For an M55 firmware build, record the exact fm1-base pin actually consumed by `firmware/build.sh` and the nested BSP gitlink. At the current M55 integration baseline these are `aa9042691c1a51c9c0360a708e9f94196cbd4e8b` and BSP `e8258822aea502324422b74e9984f8bfce76ac35`.
+- The `ef33f45...` reference is evidence about the inspected emulator implementation/export contract only. Unless a project build explicitly checks out that commit, it is not the M55 build pin and cannot be substituted into its package provenance.
+- Any future emulator run must record its own fm1-base SHA separately from the native target build. A comparison is meaningful only when the project/app source, config and test vectors are also identified.
+
+### Mapping generic stage labels to M55 evidence classes
+
+The shared method's descriptive labels do not replace M55's formal evidence classes. Apply this mapping conservatively:
+
+| Shared-method label | M55 treatment |
+|---|---|
+| SOURCE-INSPECTED | UNVERIFIED unless the inspection is explicitly recorded as a DESIGN PROPOSAL or supported by exact-SHA CI evidence |
+| HOST-TESTED | CI-PROVEN only when the exact tested commit SHA, workflow/run and passing test scope are recorded; otherwise UNVERIFIED |
+| WASM-SIMULATED | CI-PROVEN only for the specific simulated behavior on the exact SHA; it never implies HARDWARE-VALIDATED |
+| TARGET-BUILT | CI-PROVEN for compile/link/package production only, with exact SHA and artifact identity; not runtime or hardware proof |
+| PACKAGE-AUDITED | CI-PROVEN for the exact package hash and named static audit; not physical recovery or device compatibility |
+| HARDWARE-TESTED | HARDWARE-VALIDATED only when unit identity, package hash, test procedure and observed results are recorded |
+| NOT-RUN | UNVERIFIED |
+| HARDWARE-PENDING | HARDWARE-PENDING |
+
+A design not yet executed may be labelled DESIGN PROPOSAL. A passing test on one SHA must not be carried forward to a different SHA without a new run or a demonstrated byte-identical artifact/source relationship. M55's existing owner-approved acceptance criteria and HOLD decisions remain authoritative.
