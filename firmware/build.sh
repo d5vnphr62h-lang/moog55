@@ -19,7 +19,7 @@ git -C "$BASE_DIR" submodule update --init --recursive
 # fm1-base e635cda bounds its BLE-stack diagnostic formatters. M55 also
 # needs a larger log_frame scratch buffer for the independent BT ll readout.
 git -C "$BASE_DIR" apply "$FW_DIR/patches/fm1-base-main-log-buffer.patch"
-"$FW_DIR/tests/check_fm1_base_patch.sh" "$BASE_DIR"
+sh "$FW_DIR/tests/check_fm1_base_patch.sh" "$BASE_DIR"
 
 python3 "$FW_DIR/sync_engine.py"
 python3 "$FW_DIR/generate_factory_patches.py"
