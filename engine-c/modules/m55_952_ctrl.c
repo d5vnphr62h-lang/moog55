@@ -78,11 +78,13 @@ bool m55_952_ctrl_configure(m55_952_ctrl_t *ctrl,
                             m55_952_retrig_rule_t retrig_rule)
 {
     if (!ctrl || (mode != M55_952_OFF && mode != M55_952_MONO_RETRIG) ||
-        priority > M55_952_PRIO_LAST || retrig_rule > M55_952_RETRIG_NEW_EXTREME)
+        priority < M55_952_PRIO_LOW || priority > M55_952_PRIO_LAST ||
+        retrig_rule < M55_952_RETRIG_NONE || retrig_rule > M55_952_RETRIG_NEW_EXTREME)
         return false;
     ctrl->mode = (uint8_t)mode;
     ctrl->priority = (uint8_t)priority;
     ctrl->retrig_rule = (uint8_t)retrig_rule;
+    ctrl->trigger_rise = 0u;
     if (mode == M55_952_OFF) {
         ctrl->held_count = 0u;
         ctrl->gate = 0u;
