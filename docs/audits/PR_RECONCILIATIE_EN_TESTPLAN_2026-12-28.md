@@ -359,3 +359,19 @@ De loaderpatch is inhoudelijk een aparte drie-bestandenwijziging:
 - `firmware/patches/fm1-base-loader-dual-jedec.patch`
 
 PR #170's eerdere targetbuild- en host-PASS blijven bewijs op zijn eigen oude basis. Ze bewijzen niet dat de loaderpatch op de latere #169 HEAD toepast. De loaderpatch moet daarom na akkoord gericht op de actuele #169 HEAD worden gerebased/overgezet en opnieuw host/target/package getest. Niet de volledige #170-branch samenvoegen en niet als onderdeel van #169 beschouwen voordat dat gebeurd is. Mask-ROM/rescue blijft HARDWARE-PENDING.
+
+
+## 18. Standalone webplayer bundle bijgewerkt en gevalideerd
+
+De #88 dual-911 fix is ook in `dist/m55-pocket.html` bijgewerkt. De bundle bevat twee embedded copies van de worklet (plain-text source en executable script); beide zijn exact bijgewerkt met de nieuwe `triggerPrev`-reset.
+
+Een expliciete host-CI-regressie is toegevoegd:
+- `tests/engine.test.js` controleert dat de standalone bundle exact twee actuele dual-911 retriggerregels bevat.
+- `.github/workflows/m55-fm1-host.yml` controleert dezelfde bundle en volgt nu ook wijzigingen aan `web/m55-worklet.js`, `tests/engine.test.js`, de dual-911 parityfixtures en `dist/m55-pocket.html`.
+
+CI op #169 HEAD `df5c61a01059d505db0bde59620b30af4b06f4cd`:
+- Host validation run 52393766669: **SUCCESS**, inclusief JS-engine regressies, standalone bundle consistency, C/JS 911 parity, S960, app harnesses, benchmark, firmware acceptance en USB-host-audio.
+- Persistence run 52393766665: **SUCCESS**.
+- Target run 52393766650: targetjob **SUCCESS**; FM1Kit package/recovery audit **QUEUED**.
+
+Dit is de laatste code-/workflowtestbasis in de actuele #169 branch; daaropvolgende commits in de rapportage zijn documentatie-only. De bundle is bronconsistent op de twee ingebedde workletkopieën.
