@@ -23,7 +23,7 @@ echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
 if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tools/build_standalone.py && python3 tests/ui_smoke.py web tests/build/shots | tr -d '\n '; echo); else echo "playwright ontbreekt: overgeslagen"; fi
 echo "== 11. C-engine v2 (engine-c): regressie, sanitizers, C++17-header, parity met calibratie uit en aan =="
 E=../engine-c
-(cd "$E"; trap 'rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan test_m55_902_984 test_m55_911 test_m55_911_asan_ubsan test_m55_904a test_m55_904a_asan_ubsan test_m55_921 test_m55_921_asan_ubsan' EXIT; ./build_and_test.sh; ./run_sanitizers.sh >/dev/null; echo "sanitizers OK")
+(cd "$E"; trap 'rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan test_m55_902_984 test_m55_911 test_m55_911_asan_ubsan test_m55_904a test_m55_904a_asan_ubsan test_m55_921 test_m55_921_asan_ubsan test_m55_graph' EXIT; ./build_and_test.sh; ./run_sanitizers.sh >/dev/null; echo "sanitizers OK")
 g++ -std=c++17 -I$E -fsyntax-only build/c.cpp && echo "C++17 header OK"
 gcc -std=c11 -O1 -DM55_ENGINE_V2 -I$E c_filter_stability.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c $E/modules/m55_904a.c $E/modules/m55_921.c -lm -o build/filt2 && echo "saturated combos (v2): $(./build/filt2 | grep -c SATURATED || true)"
 gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c $E/modules/m55_911.c $E/modules/m55_904a.c $E/modules/m55_921.c -lm -o build/dump2
@@ -38,3 +38,10 @@ gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -I$E/modules 911_parity_dump.c
 ./build/911_parity_dump > build/911_dual_c.txt
 node 911_parity.js
 echo "== 14. native 921A/921B oscillator module =="
+
+echo "== 15. PatchGraph v1.1 JS contract fixtures (C11 fixtures run in engine-c/build_and_test.sh) =="
+node graph.test.js
+echo "== 16. protected factory source identity guard =="
+node factory_preset_integrity.test.js
+echo "== 17. protected factory dry-DSP baseline (review artifact, not golden) =="
+node preset_baseline.js
