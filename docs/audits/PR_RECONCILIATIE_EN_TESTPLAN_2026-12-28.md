@@ -284,3 +284,22 @@ CI:
 - Afhankelijke FM1Kit package/recovery audit: **QUEUED**.
 
 De #157-regressies zijn CI-PROVEN op host/persistence; de targetbuild op dezelfde HEAD is geslaagd. Geen hardware stereo-/displayclaim.
+
+
+## 13. Uitvoering — PR #88 dual-911 retriggerfix
+
+De dual-911 retriggerfix is gericht geport naar de huidige C-engine en AudioWorklet. Dit is een echte productiegedragsfix, niet alleen een testwijziging.
+
+- `engine-c/m55_dsp.c`: bij iedere nieuwe Note On in dual-911 mode worden beide `trigger_prev`-flags gereset, zodat een tweede Note On binnen de nog actieve 1 ms triggerpuls opnieuw een rising edge oplevert.
+- `engine-c/test_m55_dsp_regression.c`: C-regressie test dat EG-A en EG-B tijdens een actieve triggerpuls opnieuw beginnen.
+- `web/m55-worklet.js`: dezelfde trigger-edge reset in de JS engine.
+- `tests/engine.test.js`: overeenkomstige AudioWorklet-engine test.
+- `.github/workflows/m55-fm1-host.yml`: Node-engine regressies worden nu expliciet door host-CI uitgevoerd.
+- HEAD: `7a1a8743c0c09f33d0afcfdb8a07545ca0160097`.
+
+CI:
+- Host validation run 52392785324: **SUCCESS**. Canonical C-engine suite SUCCESS, JavaScript AudioWorklet engine regressions SUCCESS, scheduler test SUCCESS, panic/CC harnesses, benchmark, firmware acceptance en USB-host-audio SUCCESS.
+- Target run 52392785260: targetjob **SUCCESS**; FM1Kit package/recovery audit **QUEUED**.
+- Persistence run 52392785205: fm1-base storage job SUCCESS; persistence job was still in progress at the last status check.
+
+De #88 C- en JS-retriggerregressies zijn CI-PROVEN op 7a1a8743. Persistence-run is niet nodig om deze retriggerclaim te bewijzen, maar blijft als volledige candidate-gate open tot die job eindigt. Geen fysieke MIDI/EG hardwaretest.
