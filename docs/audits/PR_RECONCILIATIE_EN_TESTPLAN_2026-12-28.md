@@ -303,3 +303,20 @@ CI:
 - Persistence run 52392785205: fm1-base storage job SUCCESS; persistence job was still in progress at the last status check.
 
 De #88 C- en JS-retriggerregressies zijn CI-PROVEN op 7a1a8743. Persistence-run is niet nodig om deze retriggerclaim te bewijzen, maar blijft als volledige candidate-gate open tot die job eindigt. Geen fysieke MIDI/EG hardwaretest.
+
+
+## 14. Uitvoering — PR #80 dual-911 sample parity
+
+De 10-seconden C/JavaScript sample-paritytest is toegevoegd en uitgevoerd op #169 HEAD `9b2069a000c9126d84644dc729c8506180343b84`.
+
+- `tests/911_parity_dump.c` produceert 480.000 sampleparen (48 kHz × 10 s) voor twee onafhankelijke 911-contouren.
+- `tests/911_parity.js` gebruikt de productie AudioWorklet-helper en controleert max error, RMS, outliers, contour-separatie en eind-release.
+- `.github/workflows/m55-fm1-host.yml` voert de paritytest expliciet uit.
+- De bestaande `tests/run_all.sh`-stap 13 is nu ook voorzien van de ontbrekende bronbestanden.
+
+CI op exacte HEAD:
+- Host validation run 52393071244: **SUCCESS**. C engine, JavaScript engine, 10-second dual-911 parity, S960, panic/CC, benchmark, firmware acceptance en USB-host-audio stappen geslaagd.
+- Persistence run 52393071315: **SUCCESS**.
+- Target run 52393071258: targetjob **SUCCESS**; FM1Kit package/recovery audit **QUEUED**.
+
+De #80 sample-paritygate is CI-PROVEN op 9b2069a. Dit bewijst de 911 primitive parity in de hostomgeving, niet de volledige audio graph of fysieke FM-1.
