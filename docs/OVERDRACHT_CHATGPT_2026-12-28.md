@@ -200,3 +200,13 @@ CI: host run 52392064363 QUEUED; target run 52392064462 QUEUED; persistence run 
 
 
 DSP-readiness #128 is now CI-PROVEN on corrected HEAD `947ea8fcaed22ddaa2ccb4dfcd7742c42df80262`. The first run failed only because the upstream test used stale field `vcf_s`; it was adapted to current `vcf.stage`. Corrected host run 52392213604 **SUCCESS** (including 60 filter combinations, voice-steal, ASan/UBSan and S960 test); persistence run 52392213544 **SUCCESS**; targetjob run 52392213590 **SUCCESS**. FM1Kit package/recovery audit remains QUEUED.
+
+
+### PR #157-regressies — uitgevoerd op 707ee52
+
+- Stereo near-clipping/fold-down regression toegevoegd aan `engine-c/test_m55_dsp_regression.c`.
+- Schema-2 S960 legacy clock boundary toegevoegd aan persistence harness: 20.0 Hz accepted, nextafter(20.0) en 25 Hz rejected.
+- Persistence run 52392501607: SUCCESS (log bevat `PASS M55-S960-LEGACY-CLOCK-BOUNDARY`).
+- Host run 52392501701: canonical engine suite en alle hoststappen SUCCESS.
+- Targetjob run 52392501728: SUCCESS.
+- FM1Kit package/recovery audit blijft QUEUED.
