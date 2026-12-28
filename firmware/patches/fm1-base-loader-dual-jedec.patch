@@ -103,12 +103,13 @@
 -            fm1_enter_uboot();
 +        if (usb.uboot_req) {
 +            usb.uboot_req = 0;
-+            if (ldr_flash_ok) {                     /* soft key: mask-ROM UBOOT, as in Felucca */
-+                usb_detach();
-+                fm1_delay_ms(30);
-+                fm1_enter_uboot();
-+            }
-         }
++            /* Entering mask-ROM UBOOT does not write flash. Keep this recovery
++             * route available even when JEDEC is unknown or its read failed;
++             * only the software OTA path is gated by ldr_flash_ok. */
++            usb_detach();
++            fm1_delay_ms(30);
++            fm1_enter_uboot();
++        }
          if (ota_service() == 10u && ota_dec[2] == LDR_FAST_CMD)   /* handshake; the fast install's word */
              ldr_fast_hello();
          if (usb.ota_req) {
