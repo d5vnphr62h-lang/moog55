@@ -50,6 +50,12 @@ jobs:
           repository: charlesvestal/fm1-base
           ref: aa9042691c1a51c9c0360a708e9f94196cbd4e8b
           path: fm1-base
+      - name: Run pinned JEDEC allowlist test (Gemini F-01)
+        working-directory: fm1-base
+        run: |
+          set -eu
+          cc -O2 -std=c99 -Wall -Wextra -Werror -o /tmp/m55-flash-ok-test tests/flash_ok_test.c
+          /tmp/m55-flash-ok-test
       - name: Run pinned NOR storage and pool regression tests
         working-directory: fm1-base
         run: |
