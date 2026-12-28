@@ -236,3 +236,21 @@ De lokale unit-test is geen vervanging voor de volledige host-/target-CI. De PR 
 - Afhankelijke FM1Kit package/recovery audit van run 52391818114: **QUEUED**.
 
 Daarmee is de #82 schedulerfix **CI-PROVEN op commit 5700603** voor host, persistence en targetbuild. FM1Kit package audit blijft open; fysieke sequencer timing/gate-output blijft HARDWARE-PENDING.
+
+
+## 11. Uitvoering na de S960-stap — DSP-readiness #128 gestart
+
+Op #169 is de testuitbreiding uit #128 als afzonderlijke stap toegevoegd. De engine-productiecode is in deze stap niet aangepast.
+
+- `engine-c/test_m55_filter_stability.c`: 60 combinaties (5 sample rates × 4 resonanties × 3 cutoffs), finite-state en filter-state saturation assertions.
+- `engine-c/test_m55_voice_steal.c`: release-first voice stealing en oldest-held fallback.
+- `engine-c/build_and_test.sh`: beide tests toegevoegd aan de normale strict-C11 testketen en aan de ASan/UBSan-run.
+- `engine-c/run_sanitizers.sh`: beide tests ook in de afzonderlijke ASan/UBSan-script opgenomen.
+- Laatste commit op #169 tijdens deze stap: `ce95efde5183e3fab0008bff89d888c8e635d356`.
+
+GitHub Actions op deze commit:
+- Host validation run 52392064363: QUEUED.
+- Target package run 52392064462: QUEUED.
+- Persistence harness run 52392064364: QUEUED.
+
+De #128-testuitbreiding is daarom **CI-PENDING**. Er is nog geen resultaat voor de 60 filtercombinaties of voice-steal assertions op de actuele #169-HEAD. Geen implementatiecode is gewijzigd in deze stap; als een test faalt, eerst de failure isoleren voordat een DSP-fix wordt voorgesteld.
