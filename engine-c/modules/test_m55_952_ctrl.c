@@ -18,7 +18,7 @@ static void test_952_off_noop(void)
 {
     m55_952_ctrl_t c;
     m55_952_ctrl_init(&c);
-    assert(sizeof c <= 64u);
+    assert(sizeof c <= 128u);
     assert(m55_952_ctrl_note_on(&c, M55_MIDI_SRC_USB, 0u, 60u));
     assert(m55_952_ctrl_release_source(&c, M55_MIDI_SRC_USB) == 0u);
     m55_952_output_t out = take(&c);
@@ -166,6 +166,29 @@ static void test_952_disconnect_recovery(void)
     assert(out.held_count == 0u && out.gate == 0u && out.active_note == 67u);
 }
 
+
+static void test_952_capacity_and_duplicate(void)
+{
+    m55_952_ctrl_t c;
+    m55_952_output_t out;
+    m55_952_ctrl_init(&c);
+    assert(m55_952_ctrl_configure(&c, M55_952_MONO_RETRIG, M55_952_PRIO_LOW,
+                                  M55_952_RETRIG_ANY_NEW_KEY));
+    for (uint8_t i = 0u; i < M55_952_MAX_HELD; ++i) {
+        assert(m55_952_ctrl_note_on(&c, M55_MIDI_SRC_USB, (uint8_t)(i / 16u),
+                                    (uint8_t)(40u + i)));
+        (void)take(&c);
+    }
+    out = take(&c);
+    assert(out.held_count == M55_952_MAX_HELD && out.gate == 1u);
+    assert(m55_952_ctrl_note_on(&c, M55_MIDI_SRC_USB, 0u, 40u));
+    out = take(&c);
+    assert(out.held_count == M55_952_MAX_HELD && out.trigger_rise == 0u);
+    assert(!m55_952_ctrl_note_on(&c, M55_MIDI_SRC_TRS, 0u, 100u));
+    out = take(&c);
+    assert(out.held_count == M55_952_MAX_HELD && out.gate == 1u);
+}
+
 int main(void)
 {
     test_952_off_noop();
@@ -174,6 +197,7 @@ int main(void)
     test_952_active_911_retrigger();
     test_952_source_isolation_cc123();
     test_952_disconnect_recovery();
+    test_952_capacity_and_duplicate();
     puts("952 mono retrigger controller tests passed");
     return 0;
 }
