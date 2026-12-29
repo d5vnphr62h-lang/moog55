@@ -6,7 +6,7 @@ This folder contains the first native FM-1 app scaffold. The selected platform i
 
 This pin includes the upstream bounded BLE diagnostic formatting fix (upstream commit #131). The M55 build then applies the version-controlled patch in `firmware/patches/fm1-base-main-log-buffer.patch`: it enlarges the independent `log_frame()` scratch buffer from 48 to 96 bytes. The BT link-layer readout can contain eight 32-bit decimal counters; the worst-case line is 93 characters plus its NUL terminator. The 48-byte buffer could therefore be overrun.
 
-The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied into this repository. Its own `felucca-bsp` submodule is fetched recursively at the pinned base commit. The build verifies that the local patch applied before compiling.
+The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied into this repository. Its own `felucca-bsp` submodule is fetched recursively at the pinned base commit. The build verifies that the local diagnostic-buffer patch applied and applies the version-controlled dual-JEDEC guard to the SPL-started update loader before compiling. See `firmware/docs/LOADER_DUAL_JEDEC_GUARD_2026-12-29.md` for the scope and evidence boundary.
 
 ## Build
 

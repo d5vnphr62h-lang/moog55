@@ -247,17 +247,88 @@ static int test_952_app_owner_routing(void)
     if (!m55_952_config_pending || !m55_952_runtime_active)
         return fail("patch-local 952 config was not deferred while a note was held");
     if (!owner_change(67u, 2u, 0, 0u)) return fail("legacy Note Off before deferred config failed");
+    if (!m55_952_config_pending || !m55_952_config_drain_pending || !m55_952_runtime_active)
+        return fail("deferred OFF config did not wait for the audio Note Off boundary");
+    {
+        int32_t audio[2] = {0, 0};
+        app_render(audio, 1u, 4096u);
+        apply_deferred_952_config_after_audio();
+        flush_patch_update();
+        app_render(audio, 1u, 4096u);
+    }
     if (m55_952_config_pending || m55_952_runtime_active)
-        return fail("deferred OFF config did not activate after final release");
+        return fail("deferred OFF config did not activate after audio release drain");
 
     (void)event;
     printf("PASS M55-952-APP-01: patch-local config, owner aggregation, retrigger, pitch-only handoff, final release and deferred patch change.\n");
     return 0;
 }
 
+
+static int test_duo_mode_change_waits_for_audio_release_drain(void)
+{
+    int32_t audio[2] = {0, 0};
+    m55_patch_t candidate;
+
+    memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
+    memset(&engine, 0, sizeof engine);
+    panic_pending = 0u;
+    panic_ownership_reset_pending = 0u;
+    panic_audio_pending = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    patch_pending = 0u;
+    m55_engine_init(&engine, 44100.0f);
+    ui_patch = engine.current_patch;
+    ui_patch.poly_mode = false;
+    ui_patch.m55_952_mode = M55_952_DUO;
+    request_952_patch_config();
+    flush_patch_update();
+    app_render(audio, 1u, 4096u);
+    if (engine.current_patch.m55_952_mode != M55_952_DUO)
+        return fail("DUO mode was not installed before the transition test");
+
+    if (!owner_change(48u, 0u, 1, 100u) || !owner_change(72u, 1u, 1, 100u))
+        return fail("could not establish both DUO voice owners");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || !engine.voices[1].gate)
+        return fail("both DUO voice gates were not active");
+
+    candidate = ui_patch;
+    candidate.m55_952_mode = M55_952_OFF;
+    commit_ui_patch(&candidate);
+    app_render(audio, 1u, 4096u);
+    if (engine.current_patch.m55_952_mode != M55_952_DUO)
+        return fail("engine voice limit changed before DUO Note Off events drained");
+
+    if (!owner_change(48u, 0u, 0, 0u) || !owner_change(72u, 1u, 0, 0u))
+        return fail("DUO Note Offs failed during deferred mode change");
+    if (!m55_952_config_drain_pending || !m55_952_config_pending)
+        return fail("DUO mode change did not wait for audio release drain");
+
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate)
+        return fail("DUO Note Off events did not close both voice gates");
+    if (!m55_952_config_drain_complete)
+        return fail("audio render did not acknowledge the release drain");
+
+    apply_deferred_952_config_after_audio();
+    flush_patch_update();
+    app_render(audio, 1u, 4096u);
+    if (engine.current_patch.m55_952_mode != M55_952_OFF ||
+        m55_952_config_pending || m55_952_config_drain_pending)
+        return fail("OFF mode was not applied after both DUO gates released");
+
+    printf("PASS M55-952-DUO-MODE-DRAIN-01: engine voice limit remains DUO through queued releases, then changes to OFF.\\n");
+    return 0;
+}
+
 int main(void)
 {
     if (test_952_app_owner_routing() != 0) return 1;
+    if (test_duo_mode_change_waits_for_audio_release_drain() != 0) return 1;
     if (run_case(0) != 0) return 1;
     if (run_case(1) != 0) return 1;
     printf("LIMITATION: deterministic single-thread host ordering tests only; "

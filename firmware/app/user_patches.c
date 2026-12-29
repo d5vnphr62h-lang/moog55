@@ -244,7 +244,7 @@ static int patch_valid(const m55_patch_t *p)
         (unsigned)p->noise_mode >= M55_NOISE_COUNT ||
         p->lfo_wave > 3u || p->cable_count > M55_MAX_CABLES ||
         (p->env_model != M55_ENV_MODEL_LEGACY_ADSR && p->env_model != M55_ENV_MODEL_911_DUAL) ||
-        (p->m55_952_mode != M55_952_OFF && p->m55_952_mode != M55_952_MONO_RETRIG) ||
+        (p->m55_952_mode < M55_952_OFF || p->m55_952_mode > M55_952_DUO) ||
         p->m55_952_priority < M55_952_PRIO_LOW || p->m55_952_priority > M55_952_PRIO_LAST ||
         p->m55_952_retrig_rule < M55_952_RETRIG_NONE ||
         p->m55_952_retrig_rule > M55_952_RETRIG_NEW_EXTREME)
@@ -336,6 +336,16 @@ static uint32_t user_object(uint8_t slot)
 static int init_legacy_aux(m55_patch_aux_t *aux)
 {
     return m55_factory_aux_get(M55_INIT_PATCH_INDEX, aux) ? 1 : 0;
+}
+
+m55_user_slot_status_t m55_user_patch_status(uint8_t slot)
+{
+    m55_saved_patch_t probe;
+    int size;
+    if (slot >= M55_USER_PATCH_COUNT) return M55_USER_SLOT_CORRUPT;
+    size = plat_store_size(user_object(slot));
+    if (size < 0) return M55_USER_SLOT_EMPTY;
+    return m55_user_patch_load(slot, &probe) ? M55_USER_SLOT_VALID : M55_USER_SLOT_CORRUPT;
 }
 
 int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)

@@ -12,6 +12,7 @@
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
+#define M55_SAVE_MODE_TIMEOUT_MS 10000u
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
 #define OWNER_LOCAL_BASE 64u
@@ -27,9 +28,14 @@ typedef struct {
 static m55_engine_t engine PLAT_POOL;
 static m55_952_ctrl_t m55_952_ctrl;
 static uint8_t m55_952_runtime_active;
+static uint8_t m55_952_runtime_duo_active;
 static uint8_t m55_952_config_pending;
+static volatile uint8_t m55_952_config_drain_pending;
+static volatile uint8_t m55_952_config_drain_complete;
 static uint8_t m55_952_runtime_gate;
 static uint8_t m55_952_runtime_note;
+static uint8_t m55_952_duo_gate[2];
+static uint8_t m55_952_duo_note[2];
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -56,7 +62,12 @@ static uint8_t patch_pending;
 static uint8_t fx_pending;
 static uint8_t edit_page;
 static uint8_t edit_mode;
+static uint8_t home_view;
+static uint8_t home_selected_module;
 static uint8_t user_save_ok;
+static uint8_t save_mode;
+static uint8_t save_target_slot;
+static uint32_t save_mode_deadline_ms;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
 static uint8_t seq_toggle_count;
@@ -159,31 +170,50 @@ static int any_note_owner(void)
 static void apply_952_patch_config(void)
 {
     m55_952_ctrl_reset(&m55_952_ctrl);
-    (void)m55_952_ctrl_configure(&m55_952_ctrl,
-        ui_patch.m55_952_mode, ui_patch.m55_952_priority,
-        ui_patch.m55_952_retrig_rule);
+    if (ui_patch.m55_952_mode == M55_952_MONO_RETRIG)
+        (void)m55_952_ctrl_configure(&m55_952_ctrl,
+            M55_952_MONO_RETRIG, ui_patch.m55_952_priority,
+            ui_patch.m55_952_retrig_rule);
     m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_MONO_RETRIG);
+    m55_952_runtime_duo_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_DUO);
     m55_952_runtime_gate = 0u;
     m55_952_runtime_note = 0u;
+    m55_952_duo_gate[0] = m55_952_duo_gate[1] = 0u;
+    m55_952_duo_note[0] = m55_952_duo_note[1] = 0u;
     m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    patch_pending = 1u;
 }
 
 static void request_952_patch_config(void)
 {
-    if (any_note_owner()) {
-        /* Do not reinterpret a live held-note set midway through a patch change. */
+    if (any_note_owner() || m55_952_config_drain_pending) {
+        /* Keep the old engine voice limit and app routing until all current
+         * Note Off events have crossed the audio boundary. Only then may the
+         * new mode become visible to the renderer. */
         m55_952_config_pending = 1u;
         return;
     }
     apply_952_patch_config();
 }
 
-static int queue_pitch_only(uint8_t note)
+static void apply_deferred_952_config_after_audio(void)
+{
+    const uint32_t irq = plat_lock();
+    if (m55_952_config_drain_pending && m55_952_config_drain_complete &&
+        !any_note_owner())
+        apply_952_patch_config();
+    plat_unlock(irq);
+}
+
+static int queue_pitch_only(uint8_t note, uint16_t channel)
 {
     m55_event_t event;
     memset(&event, 0, sizeof event);
     event.type = M55_EVT_NOTE_PITCH;
     event.note = note;
+    event.param_id = channel;
     if (m55_engine_push_event(&engine, event)) return 1;
     /* A dropped pitch handoff would leave the sounding voice inconsistent
      * with the authoritative owner table. Recover through the existing panic. */
@@ -236,13 +266,14 @@ static int queue_external_cv(uint8_t index, float value)
     return queued;
 }
 
-static int queue_note(uint8_t note, uint8_t velocity, int on)
+static int queue_note_slot(uint8_t note, uint8_t velocity, int on, uint16_t slot)
 {
     m55_event_t event;
     memset(&event, 0, sizeof event);
     event.type = on ? M55_EVT_NOTE_ON : M55_EVT_NOTE_OFF;
     event.note = note;
     event.velocity = on ? velocity : 0u;
+    event.param_id = slot;
     if (on) {
         /* If the non-critical region is full, reject the new gate and leave
          * reserved queue capacity for subsequent releases. */
@@ -253,6 +284,11 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     /* Even the reserved release region can fill. Never silently strand a gate. */
     request_audio_panic();
     return 0;
+}
+
+static int queue_note(uint8_t note, uint8_t velocity, int on)
+{
+    return queue_note_slot(note, velocity, on, 0u);
 }
 
 /* Idempotent ownership: one engine gate per pitch, regardless of overlapping sources. */
@@ -318,7 +354,7 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             }
             last_note = output.active_note;
         } else if (output.gate && output.active_note != old_note) {
-            if (!queue_pitch_only(output.active_note)) {
+            if (!queue_pitch_only(output.active_note, 0u)) {
                 result = 0;
                 goto done;
             }
@@ -326,6 +362,54 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
         }
         m55_952_runtime_gate = output.gate;
         m55_952_runtime_note = output.active_note;
+    } else if (m55_952_runtime_duo_active) {
+        uint8_t low = 0u, high = 0u;
+        uint8_t count = 0u;
+        uint32_t candidate;
+        for (candidate = 0u; candidate < 128u; ++candidate) {
+            if (!owner_any((uint8_t)candidate)) continue;
+            if (count == 0u) low = (uint8_t)candidate;
+            high = (uint8_t)candidate;
+            if (count < 255u) ++count;
+        }
+        {
+            const uint8_t next_gate[2] = {(uint8_t)(count >= 1u), (uint8_t)(count >= 2u)};
+            const uint8_t next_note[2] = {low, high};
+            uint8_t channel;
+            /* Release disappearing channels first. This ordering is essential
+             * when a one-note remainder moves from channel B to channel A:
+             * the pitch handoff must not make both voices share one MIDI note
+             * before the old B Note Off is consumed by the note-based engine. */
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (m55_952_duo_gate[channel] && !next_gate[channel]) {
+                    if (!queue_note_slot(m55_952_duo_note[channel], 0u, 0, (uint16_t)(channel + 1u))) {
+                        result = 0;
+                        goto done;
+                    }
+                }
+            }
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (m55_952_duo_gate[channel] && next_gate[channel] &&
+                    m55_952_duo_note[channel] != next_note[channel]) {
+                    if (!queue_pitch_only(next_note[channel], channel)) {
+                        result = 0;
+                        goto done;
+                    }
+                }
+            }
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (!m55_952_duo_gate[channel] && next_gate[channel]) {
+                    if (!queue_note_slot(next_note[channel], velocity ? velocity : 100u, 1,
+                                         (uint16_t)(channel + 1u))) {
+                        request_audio_panic();
+                        result = 0;
+                        goto done;
+                    }
+                }
+                m55_952_duo_gate[channel] = next_gate[channel];
+                m55_952_duo_note[channel] = next_note[channel];
+            }
+        }
     } else {
         const int after = owner_any(note);
         if (!before && after) {
@@ -344,8 +428,10 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             if (last_note == note) last_note = -1;
         }
     }
-    if (m55_952_config_pending && !any_note_owner())
-        apply_952_patch_config();
+    if (m55_952_config_pending && !any_note_owner()) {
+        m55_952_config_drain_pending = 1u;
+        m55_952_config_drain_complete = 0u;
+    }
 done:
     plat_unlock(irq);
     return result;
@@ -541,7 +627,7 @@ enum {
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MONO"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -570,7 +656,14 @@ static float adjust_relative(float value, int32_t turns, float minimum, float ma
 
 static void flush_patch_update(void)
 {
-    if (patch_pending && m55_engine_try_set_patch(&engine, &ui_patch))
+    m55_patch_t effective_patch;
+    if (!patch_pending) return;
+    effective_patch = ui_patch;
+    if (m55_952_config_pending || m55_952_config_drain_pending) {
+        effective_patch.m55_952_mode = m55_952_runtime_duo_active ? M55_952_DUO
+            : m55_952_runtime_active ? M55_952_MONO_RETRIG : M55_952_OFF;
+    }
+    if (m55_engine_try_set_patch(&engine, &effective_patch))
         patch_pending = 0u;
 }
 
@@ -703,6 +796,8 @@ p = ui_patch;
                 p.m55_952_mode = M55_952_MONO_RETRIG;
                 p.m55_952_priority = M55_952_PRIO_LOW;
                 p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+            } else if (p.m55_952_mode == M55_952_MONO_RETRIG) {
+                p.m55_952_mode = M55_952_DUO;
             } else {
                 p.m55_952_mode = M55_952_OFF;
             }
@@ -1447,30 +1542,73 @@ static void settings_save(void)
     redraw = 1;
 }
 
+static void save_commit_target(void)
+{
+    m55_saved_patch_t saved;
+    saved.dsp = ui_patch;
+    saved.aux = ui_aux;
+    text_copy(saved.dsp.name, sizeof saved.dsp.name, PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+    if (m55_user_patch_save(save_target_slot, &saved) == 0) {
+        user_save_ok = 1u;
+        preset_index = (uint8_t)(M55_USER_PRESET_FIRST + save_target_slot);
+        ui_patch = saved.dsp;
+        settings_save();
+        text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
+    } else {
+        user_save_ok = 0u;
+        text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
+    }
+    save_mode = 0u;
+    save_mode_deadline_ms = 0u;
+    redraw = 1u;
+}
+
 static void save_current(void)
 {
-    if (preset_index >= M55_USER_PRESET_FIRST + M55_USER_PATCH_COUNT) {
-        text_copy(status_line, sizeof status_line, "INVALID USER SLOT");
-        redraw = 1;
-        return;
-    }
-    if (preset_index >= M55_USER_PRESET_FIRST) {
-        const uint8_t slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
-        m55_saved_patch_t saved;
-        saved.dsp = ui_patch;
-        saved.aux = ui_aux;
-        if (m55_user_patch_save(slot, &saved) == 0) {
-            user_save_ok = 1u;
-            settings_save();
-            text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
+    m55_user_slot_status_t status;
+    uint8_t slot;
+    if (save_mode == 0u) {
+        if (preset_index >= M55_USER_PRESET_FIRST &&
+            preset_index < M55_USER_PRESET_FIRST + M55_USER_PATCH_COUNT) {
+            save_target_slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
         } else {
-            user_save_ok = 0u;
-            text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
+            for (slot = 0u; slot < M55_USER_PATCH_COUNT; ++slot)
+                if (m55_user_patch_status(slot) == M55_USER_SLOT_EMPTY) break;
+            if (slot >= M55_USER_PATCH_COUNT) {
+                text_copy(status_line, sizeof status_line, "NO EMPTY USER SLOT");
+                redraw = 1u;
+                return;
+            }
+            save_target_slot = slot;
         }
-        redraw = 1;
+        save_mode = 1u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
+        status = m55_user_patch_status(save_target_slot);
+        if (status == M55_USER_SLOT_CORRUPT) {
+            save_mode = 0u;
+            save_mode_deadline_ms = 0u;
+            text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+        } else {
+            text_copy(status_line, sizeof status_line,
+                status == M55_USER_SLOT_VALID ? "SAVE AGAIN TO OVERWRITE" : "SAVE TO USER SLOT?");
+        }
+        redraw = 1u;
         return;
     }
-    settings_save();
+    status = m55_user_patch_status(save_target_slot);
+    if (status == M55_USER_SLOT_CORRUPT) {
+        save_mode = 0u;
+        save_mode_deadline_ms = 0u;
+        text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+    } else if (save_mode == 1u && status == M55_USER_SLOT_VALID) {
+        save_mode = 2u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
+        text_copy(status_line, sizeof status_line, "SAVE AGAIN TO CONFIRM");
+    } else {
+        save_commit_target();
+        return;
+    }
+    redraw = 1u;
 }
 
 static uint8_t midi_source_base(int port)
@@ -1668,6 +1806,8 @@ void app_init(void)
     m55_952_ctrl_init(&m55_952_ctrl);
     m55_952_runtime_active = 0u;
     m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
     m55_952_runtime_gate = 0u;
     m55_952_runtime_note = 0u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
@@ -1720,6 +1860,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         }
         offset += count;
     }
+    if (n != 0u && m55_952_config_drain_pending)
+        m55_952_config_drain_complete = 1u;
 }
 
 void app_panic(void)
@@ -1756,6 +1898,7 @@ void app_input_only(void)
 
     touch_poll();
     reset_note_ownership_after_panic();
+    apply_deferred_952_config_after_audio();
     midi_monitor_links();
     update_usb_host_audio_mode();
     midi_input();
@@ -1795,7 +1938,20 @@ void app_input_only(void)
     keys_prev = keys;
 
     turns = read_panel_encoder(EN_PRESET);
-    if (turns) select_preset((int)preset_index + turns, 0);
+    if (turns && save_mode) {
+        int32_t next = ((int32_t)save_target_slot + turns) % (int32_t)M55_USER_PATCH_COUNT;
+        if (next < 0) next += M55_USER_PATCH_COUNT;
+        save_target_slot = (uint8_t)next;
+        save_mode = 1u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
+        if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_CORRUPT)
+            text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+        else if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_VALID)
+            text_copy(status_line, sizeof status_line, "SAVE AGAIN TO OVERWRITE");
+        else
+            text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
+        redraw = 1u;
+    } else if (turns) select_preset((int)preset_index + turns, 0);
 
     if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
         if (!seq_ui_mode && arp_enabled) arp_stop();
@@ -1820,7 +1976,14 @@ void app_input_only(void)
         arp_settings_page = (uint8_t)!arp_settings_page;
         redraw = 1u;
     } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
-        select_edit_page((uint8_t)(edit_page + 1u));
+        if (home_view) {
+            home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
+            edit_page = home_selected_module;
+            redraw = 1u;
+        } else {
+            select_edit_page((uint8_t)(edit_page + 1u));
+            home_selected_module = edit_page;
+        }
     }
     if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         arp_set_latch((uint8_t)!ui_aux.arp.latch);
@@ -1835,9 +1998,16 @@ void app_input_only(void)
     }
 
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
-        edit_mode = (uint8_t)!edit_mode;
-        text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
-        redraw = 1;
+        if (home_view) {
+            home_view = 0u;
+            edit_page = home_selected_module;
+            edit_mode = 1u;
+            text_copy(status_line, sizeof status_line, "MODULE EDIT");
+        } else {
+            edit_mode = (uint8_t)!edit_mode;
+            text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
+        }
+        redraw = 1u;
     }
     if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
         select_edit_page(edit_page == PAGE_EG_A ? PAGE_EG_B : PAGE_EG_A);
@@ -1854,7 +2024,8 @@ void app_input_only(void)
         seq_input();
     } else if (arp_enabled) {
         arp_input();
-    } else if (edit_mode) {
+    } else if (edit_mode && !home_view) {
+        /* HOME is navigation only: K1-K4 must not edit behind the overview. */
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
         uint8_t i;
         for (i = 0; i < 4u; ++i) {
@@ -1875,10 +2046,27 @@ void app_input_only(void)
         change_octave(-1);
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
-    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME)))
-        select_preset((int)M55_INIT_PATCH_INDEX, 0);
+    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
+        if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
+        else {
+        home_view = (uint8_t)!home_view;
+        if (home_view) {
+            home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
+            text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
+        } else {
+            text_copy(status_line, sizeof status_line, "MODULE VIEW");
+        }
+        redraw = 1u;
+        }
+    }
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
+    if (save_mode && (int32_t)(plat_ms() - save_mode_deadline_ms) >= 0) {
+        save_mode = 0u;
+        save_mode_deadline_ms = 0u;
+        text_copy(status_line, sizeof status_line, "SAVE TIMEOUT");
+        redraw = 1u;
+    }
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
         if (seq_playing) {
             seq_stop();
@@ -1987,6 +2175,16 @@ case PAGE_LFO:
         else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
         else { text_copy(label, 8, "AMD"); value_text(p->lfo_amp, 2, value); }
         break;
+    case PAGE_952: {
+        static const char *const modes[3] = { "OFF", "MONO", "DUO" };
+        static const char *const prios[3] = { "LOW", "HIGH", "LAST" };
+        static const char *const rules[3] = { "NONE", "ANY NEW", "EXTREME" };
+        if (knob == 0u) { text_copy(label, 8, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
+        else if (knob == 1u) { text_copy(label, 8, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
+        else if (knob == 2u) { text_copy(label, 8, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
+        else { text_copy(label, 8, "--"); text_copy(value, 16, "--"); }
+        break;
+    }
     default:
         if (knob == 0u) { text_copy(label, 8, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
         else if (knob == 1u) { text_copy(label, 8, "VCA"); value_text(p->vca_base_gain, 2, value); }
@@ -2146,11 +2344,39 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static void draw_home(void)
+{
+    static const char *const modules[PAGE_COUNT] = {
+        "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEGACY",
+        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952"
+    };
+    char line[24];
+    uint8_t i;
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(6, 3, &FONT_B, "PATCH OVERVIEW", C_WHITE);
+    cv_text(8, 32, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
+    cv_text(8, 52, &FONT_XS, "SELECT MODULE", C_GRAY);
+    for (i = 0u; i < PAGE_COUNT; ++i) {
+        const uint32_t x = 8u + (uint32_t)(i % 3u) * 78u;
+        const uint32_t y = 76u + (uint32_t)(i / 3u) * 27u;
+        const uint16_t color = i == home_selected_module ? C_HI : C_WHITE;
+        cv_rect(x - 3u, y - 3u, 70u, 22u, i == home_selected_module ? C_HI : C_LINE);
+        cv_text(x, y, &FONT_XS, modules[i], color);
+    }
+    int_text((int32_t)ui_patch.cable_count, line);
+    cv_text(8, 198, &FONT_XS, "PATCH CABLES", C_GRAY);
+    cv_text(104, 198, &FONT_B, line, C_WHITE);
+    cv_text(8, 222, &FONT_XS, "SEL NEXT MODULE  HOME BACK  EDIT PARAMETERS", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
+    if (home_view) { draw_home(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
@@ -2216,6 +2442,12 @@ int app_expect(const char *what, int *got)
         *got = last_note >= 0 ? owner_any((uint8_t)last_note) : 0;
     else if (!strcmp(what, "edit_page"))
         *got = edit_page;
+    else if (!strcmp(what, "home_view"))
+        *got = home_view;
+    else if (!strcmp(what, "home_module"))
+        *got = home_selected_module;
+    else if (!strcmp(what, "save_mode"))
+        *got = save_mode;
     else if (!strcmp(what, "edit_mode"))
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))

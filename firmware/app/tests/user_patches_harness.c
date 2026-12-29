@@ -145,6 +145,18 @@ static void patch_to_v2(m55_patch_v2_t *d, const m55_patch_t *s)
     d->glide_s=s->glide_s; d->noise_mix=s->noise_mix;
 }
 
+static void test_slot_status_distinguishes_empty_valid_corrupt(void)
+{
+    reset_store();
+    assert(m55_user_patch_status(0) == M55_USER_SLOT_EMPTY);
+    m55_saved_patch_t saved; init_saved(&saved, "STATUS");
+    assert(m55_user_patch_save(0, &saved) == 0);
+    assert(m55_user_patch_status(0) == M55_USER_SLOT_VALID);
+    uint8_t broken[3] = {1,2,3}; raw_write(1, broken, sizeof broken);
+    assert(m55_user_patch_status(1) == M55_USER_SLOT_CORRUPT);
+    assert(m55_user_patch_status(M55_USER_PATCH_COUNT) == M55_USER_SLOT_CORRUPT);
+}
+
 static void test_all_four_slots_roundtrip(void)
 {
     reset_store();
@@ -356,6 +368,8 @@ static int test_schema1_factory_aux_failure_fails_closed(void)
 
 int main(void)
 {
+    test_slot_status_distinguishes_empty_valid_corrupt();
+    puts("PASS M55-SLOT-STATUS");
     test_all_four_slots_roundtrip();
     puts("PASS M55-SLOT-01");
     test_schema3_migration_defaults_952_off();
