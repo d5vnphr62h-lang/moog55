@@ -220,3 +220,34 @@ The feature is not accepted unless:
 - **HARDWARE-PENDING:** all physical FM-1 acceptance tests.
 
 This document does not authorize merging, flashing firmware, changing licenses, changing existing factory patches, or weakening the EDIT lock. PR #172 remains a separate Draft / HOLD integration baseline. This proposal is a separate feature branch and must remain Draft / HOLD until reviewed and validated.
+
+
+## Gate 1 implementation contract — bounded C cable transactions
+
+The first implementation slice adds a small pure-C transaction API in:
+
+- `engine-c/m55_patch_editor.h`
+- `engine-c/m55_patch_editor.c`
+
+It is deliberately separate from the audio callback and allocates no memory. It operates on a caller-owned candidate `m55_patch_t`; the app remains responsible for committing a successful candidate through its existing patch handoff.
+
+### Canonical cable-edit rules
+
+- New cable amounts are restricted to the engine-effective range **[-1.0, +1.0]** and must be finite.
+- The API validates the exact typed tuple with `m55_cable_compatible()`.
+- One stored slot is allowed per exact `(src, dst, sig_type)` tuple. A repeated exact tuple is rejected as a duplicate; it is not silently overwritten.
+- The same source/destination endpoints may coexist under different signal types when each typed tuple is independently legal. The UI must always show the signal type.
+- Capacity is the existing `M55_MAX_CABLES = 12`.
+- Update changes amount/enabled state by slot index; remove compacts the fixed array.
+- Every failed operation leaves the original patch byte-for-byte unchanged.
+- The helper functions do not alter persistence schema, factory patches, UI modes, or audio-thread behaviour.
+
+### Legacy amount compatibility
+
+The pre-existing user-patch persistence validator accepts a wider range (±8) than the DSP's effective runtime range (±1). This first editor API does **not** rewrite historical stored values or change the persistence validator. New and edited values are bounded to ±1. The wider legacy acceptance remains a separately tracked compatibility/migration issue; the UI must avoid presenting an unbounded legacy value as though the DSP applies it unchanged.
+
+### Test coverage
+
+`engine-c/test_m55_patch_editor.c` exercises valid/invalid typed cables, finite/range checks, duplicate rejection, distinct legal signal types on shared endpoints, update, disable, remove, capacity and byte-for-byte failure atomicity. It is included in `engine-c/build_and_test.sh`.
+
+This is a Gate 1 engine/helper slice only. It does not yet add Module View, Matrix View, Cable View or Recipe View to the firmware screen.
