@@ -196,3 +196,56 @@ Validated on PR #181 head `1090e12ca9bcda52f10164453f29c8c5191bf744` (2026-12-29
 - **Still open:** FM1Kit static package/recovery audit for run #375 was queued when this note was written. No runtime editor integration, linked-size delta, or physical control validation is claimed.
 
 The next UI step must use an explicit, reviewed physical-control mapping. Do not repurpose the existing ALGORITHM/SELECT navigation or EDIT protection implicitly. The data layer is now available to the app, but no cable editor view is presented to the musician yet.
+
+
+## 12. First native Cable View and physical-control proposal
+
+### Implemented in the app
+
+The first native Cable View is now reachable through the existing navigation model:
+
+1. Turn **ALGORITHM** to the **PATCHING** family.
+2. **SELECT** enters the CABLES page and scrolls the stored cable rows.
+3. The 240×240 TFT shows each stored row's slot, source, destination, signal type, amount and enabled state.
+4. Empty patches display an explicit empty state. Invalid stored tuples are identified rather than silently rendered as valid connections.
+5. The first slice is deliberately read-only. K1–K4 are drained on this page even when EDIT is enabled; no cable data can be modified accidentally.
+
+The view uses `m55_patch_editor_build_cable_view()` as its source and reads only the main-loop-owned `ui_patch`. It does not inspect the audio thread's `current_patch`.
+
+### Proposed physical control mapping for the editable Cable View
+
+This is a proposal for the next implementation slice, not yet active firmware behavior:
+
+| Physical control | Proposed role in Cable View | Safety rationale |
+|---|---|---|
+| ALGORITHM | Select PATCHING family | Preserves current global family navigation |
+| SELECT | Select/scroll cable row | No patch mutation |
+| EDIT | Enter/leave cable-edit mode | Reuses the existing explicit edit lock |
+| K1 | Select stored slot 1–12 | Selection only; no implicit overwrite |
+| K2 | Select source | Candidate list filtered by authoritative compatibility |
+| K3 | Select destination | Candidate list filtered by source + signal type |
+| K4 | Adjust amount | Bounded to the editor API's ±1.0 range |
+| SEL | Cycle signal type AUDIO/CV/GATE/TRIGGER | Changing type must revalidate the complete tuple |
+| FX | Toggle enabled state of selected cable | Contextual only while Cable View is active |
+| SAVE | Existing protected user-patch save flow | No new persistence path |
+| REC | Proposed add/remove action selector, followed by an explicit confirmation | Avoids destructive single-press deletion |
+| HOME | Return to patch overview | Keeps the established HOME role |
+
+Important interaction rules:
+- Adding a cable must never overwrite an occupied slot or silently replace a duplicate typed tuple.
+- Source/destination choices must be filtered using `m55_cable_compatible()`; invalid combinations must not be selectable.
+- A newly composed cable remains a pending candidate until an explicit ADD confirmation. Removing an existing cable requires a separate REMOVE selection and confirmation.
+- SAVE continues to use the existing protected user-slot flow. Cable edits must first commit into `ui_patch`; no parallel save format or direct flash writes.
+- Existing ARP, SEQ and 960 mappings retain precedence while those modes are active.
+- The EDIT lock remains authoritative. No K1–K4 detent may mutate a cable while locked.
+
+### Open design choice
+
+The proposed use of REC for ADD/REMOVE is not yet validated against the physical interaction contract. Before implementing destructive actions, inspect REC's exact normal-mode semantics and confirm that a press-and-confirm sequence is ergonomically acceptable. If not, prefer a non-destructive on-screen action selector plus a second confirmation on an existing context button. Do not introduce long-press semantics unless the panel API exposes reliable press duration.
+
+### Evidence boundary
+
+- **Source-implemented:** Cable View rendering and read-only row navigation.
+- **Host/target validation:** pending on the new exact head.
+- **Proposal only:** K1–K4 cable editing, SEL signal selection, FX enable toggle, REC add/remove confirmation.
+- **Not claimed:** physical hardware operation, touch interaction, or persistence of edits from the new view.
