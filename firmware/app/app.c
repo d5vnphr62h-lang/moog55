@@ -1982,7 +1982,31 @@ void app_input_only(void)
         arp_settings_page = (uint8_t)!arp_settings_page;
         redraw = 1u;
     } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
-        if (home_view) {
+        if (cable_view) {
+            m55_patch_t candidate = ui_patch;
+            m55_cable_t cable;
+            cable.src = cable_draft_src;
+            cable.dst = cable_draft_dst;
+            cable.sig_type = (m55_sig_type_t)cable_draft_sig;
+            cable.amount = cable_draft_amount;
+            cable.enabled = true;
+            if (m55_patch_editor_add_cable(&candidate, &cable) == M55_PATCH_EDIT_OK) {
+                commit_ui_patch(&candidate);
+                cable_selected = (uint8_t)(candidate.cable_count - 1u);
+                text_copy(status_line, sizeof status_line, "CABLE ADDED");
+            } else {
+                text_copy(status_line, sizeof status_line, "INVALID / DUP / FULL");
+            }
+            redraw = 1u;
+        } else if (edit_mode && !home_view) {
+            cable_view = 1u;
+            cable_selected = 0u;
+            cable_draft_src = M55_SRC_VCO1_OUT;
+            cable_draft_dst = M55_DST_VCF_CUTOFF;
+            cable_draft_sig = M55_SIG_CV;
+            cable_draft_amount = 0.50f;
+            redraw = 1u;
+        } else if (home_view) {
             home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
             edit_page = home_selected_module;
             redraw = 1u;
@@ -2004,6 +2028,7 @@ void app_input_only(void)
     }
 
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
+        cable_view = 0u;
         if (home_view) {
             home_view = 0u;
             edit_page = home_selected_module;
@@ -2030,6 +2055,48 @@ void app_input_only(void)
         seq_input();
     } else if (arp_enabled) {
         arp_input();
+    } else if (cable_view) {
+        turns = read_panel_encoder(EN_SELECT);
+        if (turns && ui_patch.cable_count) {
+            int32_t next = ((int32_t)cable_selected + turns) % (int32_t)ui_patch.cable_count;
+            if (next < 0) next += ui_patch.cable_count;
+            cable_selected = (uint8_t)next;
+            redraw = 1u;
+        }
+        turns = read_panel_encoder(EN_K1);
+        if (turns) {
+            int32_t next = ((int32_t)cable_draft_src + turns) % M55_SRC_COUNT;
+            if (next < 0) next += M55_SRC_COUNT;
+            cable_draft_src = (uint8_t)next; redraw = 1u;
+        }
+        turns = read_panel_encoder(EN_K2);
+        if (turns) {
+            int32_t next = ((int32_t)cable_draft_dst + turns) % M55_DST_COUNT;
+            if (next < 0) next += M55_DST_COUNT;
+            cable_draft_dst = (uint8_t)next; redraw = 1u;
+        }
+        turns = read_panel_encoder(EN_K3);
+        if (turns) {
+            int32_t next = ((int32_t)cable_draft_sig + turns) % M55_SIG_COUNT;
+            if (next < 0) next += M55_SIG_COUNT;
+            cable_draft_sig = (uint8_t)next; redraw = 1u;
+        }
+        turns = read_panel_encoder(EN_K4);
+        if (turns) {
+            cable_draft_amount = fclamp(cable_draft_amount + (float)clamp(turns, -32, 32) * 0.02f, -1.0f, 1.0f);
+            redraw = 1u;
+        }
+        if ((buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+            if (ui_patch.cable_count && cable_selected < ui_patch.cable_count) {
+                m55_patch_t candidate = ui_patch;
+                if (m55_patch_editor_remove_cable(&candidate, cable_selected) == M55_PATCH_EDIT_OK) {
+                    commit_ui_patch(&candidate);
+                    if (cable_selected >= candidate.cable_count && cable_selected) --cable_selected;
+                    text_copy(status_line, sizeof status_line, "CABLE REMOVED");
+                }
+            } else text_copy(status_line, sizeof status_line, "NO CABLE SELECTED");
+            redraw = 1u;
+        }
     } else if (edit_mode && !home_view) {
         /* HOME is navigation only: K1-K4 must not edit behind the overview. */
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
@@ -2055,6 +2122,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
         if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
+        cable_view = 0u;
         home_view = (uint8_t)!home_view;
         if (home_view) {
             home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
