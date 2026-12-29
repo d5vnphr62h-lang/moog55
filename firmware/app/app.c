@@ -1808,7 +1808,7 @@ void app_init(void)
     m55_952_config_pending = 0u;
     m55_952_config_drain_pending = 0u;
     m55_952_config_drain_complete = 0u;
-    m55_952_runtime_gate = 0u
+    m55_952_runtime_gate = 0u;
     m55_952_runtime_note = 0u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
