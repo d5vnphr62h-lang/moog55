@@ -24,6 +24,34 @@ int main(void)
     assert(m55_patch_editor_add_cable(&p, &c) == M55_PATCH_EDIT_OK);
     assert(p.cable_count == 1u && p.cables[0].amount == 0.5f);
 
+    /* All three projections are fixed-size views of the same stored patch. */
+    {
+        m55_patch_editor_module_view_t module;
+        m55_patch_editor_matrix_view_t matrix;
+        m55_patch_editor_cable_view_t cables;
+        uint8_t found = 0u;
+        assert(m55_patch_editor_build_module_view(&p, M55_DST_VCF_CUTOFF,
+            M55_SIG_CV, &module) == M55_PATCH_EDIT_OK);
+        for (i = 0u; i < module.candidate_count; ++i) {
+            if (module.candidates[i].src == M55_SRC_EG1_OUT) {
+                found = 1u;
+                assert(module.candidates[i].connected == 1u);
+                assert(module.candidates[i].enabled == 1u);
+                assert(module.candidates[i].amount == 0.5f);
+            }
+        }
+        assert(found == 1u);
+        assert(m55_patch_editor_build_matrix_view(&p, &matrix) == M55_PATCH_EDIT_OK);
+        assert((matrix.legal_source_mask[M55_SIG_CV][M55_DST_VCF_CUTOFF] &
+            (uint16_t)(1u << M55_SRC_EG1_OUT)) != 0u);
+        assert((matrix.connected_source_mask[M55_SIG_CV][M55_DST_VCF_CUTOFF] &
+            (uint16_t)(1u << M55_SRC_EG1_OUT)) != 0u);
+        assert(m55_patch_editor_build_cable_view(&p, &cables) == M55_PATCH_EDIT_OK);
+        assert(cables.row_count == 1u);
+        assert(cables.rows[0].slot_index == 0u);
+        assert(cables.rows[0].cable.src == M55_SRC_EG1_OUT);
+    }
+
     /* Same endpoints with a different legal signal type are distinct typed
      * tuples and may coexist; the editor must display the signal type. */
     {
