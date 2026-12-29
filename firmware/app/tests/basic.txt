@@ -234,10 +234,39 @@ wait 20
 expect home_view 0
 expect edit_page 1
 expect edit_mode 1
+# HOME does not lock EDIT: lock it and walk SEL back to page 0.
+tap EDIT
+wait 20
+expect edit_mode 0
 tap HOME
 wait 20
 expect preset 1
 expect home_view 1
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+expect edit_page 0
 tap HOME
 wait 20
 expect home_view 0
@@ -249,7 +278,8 @@ wait 30
 expect octave 0
 
 # Factory bank contains fourteen protected patches; HOME is navigation only and never loads INIT.
-turn PRESET 14
+# HOME no longer recalls INIT, so count from preset 1.
+turn PRESET 8
 wait 30
 expect preset 9
 turn PRESET 2
@@ -263,7 +293,7 @@ tap HOME
 wait 20
 expect home_view 0
 # PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.
-turn PRESET -2
+turn PRESET 1
 wait 30
 expect preset 12
 turn PRESET 1
@@ -846,8 +876,7 @@ expect preset 18
 midi USB BF 28 40
 wait 30
 expect vcf_cutoff 4586
-tap SAVE
-wait 20
+# Empty slot: two SAVE taps commit; a third would reopen save mode.
 tap SAVE
 wait 20
 tap SAVE
