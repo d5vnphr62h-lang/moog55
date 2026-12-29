@@ -178,12 +178,10 @@ static void apply_952_patch_config(void)
 static void request_952_patch_config(void)
 {
     if (any_note_owner()) {
-        /* Do not reinterpret a live held-note set midway through a patch change.
-         * A mode change cannot wait: the engine already uses the new voice limit
-         * and could strand a gate, so release everything first. */
-        const uint8_t mode = m55_952_runtime_duo_active ? M55_952_DUO
-            : m55_952_runtime_active ? M55_952_MONO_RETRIG : M55_952_OFF;
-        if (mode != ui_patch.m55_952_mode) request_audio_panic();
+        /* Keep routing under the current mode until every existing owner has
+         * delivered its Note Off. This preserves the legacy release path and
+         * prevents a mode edit from stranding a held gate. The new mode is
+         * applied atomically by owner_change() after the final release. */
         m55_952_config_pending = 1u;
         return;
     }
