@@ -7,7 +7,18 @@
 extern "C" {
 #endif
 
+#define M55_PATCH_EDITOR_AMOUNT_MIN (-1.0f)
+#define M55_PATCH_EDITOR_AMOUNT_MAX ( 1.0f)
 #define M55_PATCH_EDITOR_MAX_SOURCES M55_SRC_COUNT
+
+typedef enum {
+    M55_PATCH_EDIT_OK = 0,
+    M55_PATCH_EDIT_INVALID_ARGUMENT,
+    M55_PATCH_EDIT_INVALID_CABLE,
+    M55_PATCH_EDIT_DUPLICATE,
+    M55_PATCH_EDIT_FULL,
+    M55_PATCH_EDIT_NOT_FOUND
+} m55_patch_edit_result_t;
 
 typedef struct {
     uint8_t src;
@@ -49,20 +60,8 @@ m55_patch_edit_result_t m55_patch_editor_build_matrix_view(
 m55_patch_edit_result_t m55_patch_editor_build_cable_view(
     const m55_patch_t *patch, m55_patch_editor_cable_view_t *view);
 
-#define M55_PATCH_EDITOR_AMOUNT_MIN (-1.0f)
-#define M55_PATCH_EDITOR_AMOUNT_MAX ( 1.0f)
-
-typedef enum {
-    M55_PATCH_EDIT_OK = 0,
-    M55_PATCH_EDIT_INVALID_ARGUMENT,
-    M55_PATCH_EDIT_INVALID_CABLE,
-    M55_PATCH_EDIT_DUPLICATE,
-    M55_PATCH_EDIT_FULL,
-    M55_PATCH_EDIT_NOT_FOUND
-} m55_patch_edit_result_t;
-
-/* Bounded main-loop helpers. These functions never mutate the input patch on
- * failure. They are not audio-thread APIs and perform no allocation. */
+/* Bounded main-loop helpers. They operate on a caller-owned candidate,
+ * allocate no memory, and leave the patch byte-for-byte unchanged on failure. */
 m55_patch_edit_result_t m55_patch_editor_validate_cable(const m55_cable_t *cable);
 m55_patch_edit_result_t m55_patch_editor_add_cable(m55_patch_t *patch, const m55_cable_t *cable);
 m55_patch_edit_result_t m55_patch_editor_update_cable(m55_patch_t *patch, uint8_t index, float amount, bool enabled);
