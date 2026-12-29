@@ -27,9 +27,12 @@ typedef struct {
 static m55_engine_t engine PLAT_POOL;
 static m55_952_ctrl_t m55_952_ctrl;
 static uint8_t m55_952_runtime_active;
+static uint8_t m55_952_runtime_duo_active;
 static uint8_t m55_952_config_pending;
 static uint8_t m55_952_runtime_gate;
 static uint8_t m55_952_runtime_note;
+static uint8_t m55_952_duo_gate[2];
+static uint8_t m55_952_duo_note[2];
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -159,31 +162,39 @@ static int any_note_owner(void)
 static void apply_952_patch_config(void)
 {
     m55_952_ctrl_reset(&m55_952_ctrl);
-    (void)m55_952_ctrl_configure(&m55_952_ctrl,
-        ui_patch.m55_952_mode, ui_patch.m55_952_priority,
-        ui_patch.m55_952_retrig_rule);
+    if (ui_patch.m55_952_mode == M55_952_MONO_RETRIG)
+        (void)m55_952_ctrl_configure(&m55_952_ctrl,
+            M55_952_MONO_RETRIG, ui_patch.m55_952_priority,
+            ui_patch.m55_952_retrig_rule);
     m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_MONO_RETRIG);
+    m55_952_runtime_duo_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_DUO);
     m55_952_runtime_gate = 0u;
     m55_952_runtime_note = 0u;
+    m55_952_duo_gate[0] = m55_952_duo_gate[1] = 0u;
+    m55_952_duo_note[0] = m55_952_duo_note[1] = 0u;
     m55_952_config_pending = 0u;
 }
 
 static void request_952_patch_config(void)
 {
     if (any_note_owner()) {
-        /* Do not reinterpret a live held-note set midway through a patch change. */
+        /* Keep routing under the current mode until every existing owner has
+         * delivered its Note Off. This preserves the legacy release path and
+         * prevents a mode edit from stranding a held gate. The new mode is
+         * applied atomically by owner_change() after the final release. */
         m55_952_config_pending = 1u;
         return;
     }
     apply_952_patch_config();
 }
 
-static int queue_pitch_only(uint8_t note)
+static int queue_pitch_only(uint8_t note, uint16_t channel)
 {
     m55_event_t event;
     memset(&event, 0, sizeof event);
     event.type = M55_EVT_NOTE_PITCH;
     event.note = note;
+    event.param_id = channel;
     if (m55_engine_push_event(&engine, event)) return 1;
     /* A dropped pitch handoff would leave the sounding voice inconsistent
      * with the authoritative owner table. Recover through the existing panic. */
@@ -236,13 +247,14 @@ static int queue_external_cv(uint8_t index, float value)
     return queued;
 }
 
-static int queue_note(uint8_t note, uint8_t velocity, int on)
+static int queue_note_slot(uint8_t note, uint8_t velocity, int on, uint16_t slot)
 {
     m55_event_t event;
     memset(&event, 0, sizeof event);
     event.type = on ? M55_EVT_NOTE_ON : M55_EVT_NOTE_OFF;
     event.note = note;
     event.velocity = on ? velocity : 0u;
+    event.param_id = slot;
     if (on) {
         /* If the non-critical region is full, reject the new gate and leave
          * reserved queue capacity for subsequent releases. */
@@ -253,6 +265,11 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     /* Even the reserved release region can fill. Never silently strand a gate. */
     request_audio_panic();
     return 0;
+}
+
+static int queue_note(uint8_t note, uint8_t velocity, int on)
+{
+    return queue_note_slot(note, velocity, on, 0u);
 }
 
 /* Idempotent ownership: one engine gate per pitch, regardless of overlapping sources. */
@@ -318,7 +335,7 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             }
             last_note = output.active_note;
         } else if (output.gate && output.active_note != old_note) {
-            if (!queue_pitch_only(output.active_note)) {
+            if (!queue_pitch_only(output.active_note, 0u)) {
                 result = 0;
                 goto done;
             }
@@ -326,6 +343,54 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
         }
         m55_952_runtime_gate = output.gate;
         m55_952_runtime_note = output.active_note;
+    } else if (m55_952_runtime_duo_active) {
+        uint8_t low = 0u, high = 0u;
+        uint8_t count = 0u;
+        uint32_t candidate;
+        for (candidate = 0u; candidate < 128u; ++candidate) {
+            if (!owner_any((uint8_t)candidate)) continue;
+            if (count == 0u) low = (uint8_t)candidate;
+            high = (uint8_t)candidate;
+            if (count < 255u) ++count;
+        }
+        {
+            const uint8_t next_gate[2] = {(uint8_t)(count >= 1u), (uint8_t)(count >= 2u)};
+            const uint8_t next_note[2] = {low, high};
+            uint8_t channel;
+            /* Release disappearing channels first. This ordering is essential
+             * when a one-note remainder moves from channel B to channel A:
+             * the pitch handoff must not make both voices share one MIDI note
+             * before the old B Note Off is consumed by the note-based engine. */
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (m55_952_duo_gate[channel] && !next_gate[channel]) {
+                    if (!queue_note_slot(m55_952_duo_note[channel], 0u, 0, (uint16_t)(channel + 1u))) {
+                        result = 0;
+                        goto done;
+                    }
+                }
+            }
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (m55_952_duo_gate[channel] && next_gate[channel] &&
+                    m55_952_duo_note[channel] != next_note[channel]) {
+                    if (!queue_pitch_only(next_note[channel], channel)) {
+                        result = 0;
+                        goto done;
+                    }
+                }
+            }
+            for (channel = 0u; channel < 2u; ++channel) {
+                if (!m55_952_duo_gate[channel] && next_gate[channel]) {
+                    if (!queue_note_slot(next_note[channel], velocity ? velocity : 100u, 1,
+                                         (uint16_t)(channel + 1u))) {
+                        request_audio_panic();
+                        result = 0;
+                        goto done;
+                    }
+                }
+                m55_952_duo_gate[channel] = next_gate[channel];
+                m55_952_duo_note[channel] = next_note[channel];
+            }
+        }
     } else {
         const int after = owner_any(note);
         if (!before && after) {
@@ -541,7 +606,7 @@ enum {
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MONO"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -703,6 +768,8 @@ p = ui_patch;
                 p.m55_952_mode = M55_952_MONO_RETRIG;
                 p.m55_952_priority = M55_952_PRIO_LOW;
                 p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+            } else if (p.m55_952_mode == M55_952_MONO_RETRIG) {
+                p.m55_952_mode = M55_952_DUO;
             } else {
                 p.m55_952_mode = M55_952_OFF;
             }
@@ -1987,6 +2054,16 @@ case PAGE_LFO:
         else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
         else { text_copy(label, 8, "AMD"); value_text(p->lfo_amp, 2, value); }
         break;
+    case PAGE_952: {
+        static const char *const modes[3] = { "OFF", "MONO", "DUO" };
+        static const char *const prios[3] = { "LOW", "HIGH", "LAST" };
+        static const char *const rules[3] = { "NONE", "ANY NEW", "EXTREME" };
+        if (knob == 0u) { text_copy(label, 8, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
+        else if (knob == 1u) { text_copy(label, 8, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
+        else if (knob == 2u) { text_copy(label, 8, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
+        else { text_copy(label, 8, "--"); text_copy(value, 16, "--"); }
+        break;
+    }
     default:
         if (knob == 0u) { text_copy(label, 8, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
         else if (knob == 1u) { text_copy(label, 8, "VCA"); value_text(p->vca_base_gain, 2, value); }
