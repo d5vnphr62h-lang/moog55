@@ -12,7 +12,7 @@ For every module task:
 
 1. Read the historical description below and the linked primary source.
 2. Inspect the linked C implementation/header and its caller in `engine-c/m55_dsp.c` or `firmware/app/app.c`.
-3. Inspect the [canonical patch JSON bank](../patches/) for real parameter and cable examples. The two newer explicit examples are [PULSE VAR](../patches/14-m55-disco-pulse-var.json) and [SOLAR BRASS VAR](../patches/15-m55-solar-brass-var.json), both in the integration candidate.
+3. Inspect the [canonical patch JSON bank](../patches/) for real parameter and cable examples. The two newer explicit examples are [PULSE VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json) and [SOLAR BRASS VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json), both in the integration candidate.
 4. Inspect the WebPlayer counterpart in [`web/model.js`](../web/model.js), [`web/m55-worklet.js`](../web/m55-worklet.js) and [`web/transport.js`](../web/transport.js).
 5. Read the relevant tests before changing behaviour. Add module-specific tests, patch/cable integration tests and cross-runtime parity tests as applicable.
 6. Update this document with exact evidence and remaining gaps.
@@ -77,7 +77,7 @@ This table is a capability summary, not permission to advertise every historical
 
 **JSON / code starting points**
 
-- Patch examples: [PULSE VAR JSON](../patches/14-m55-disco-pulse-var.json), [SOLAR BRASS VAR JSON](../patches/15-m55-solar-brass-var.json), [all patch JSON](../patches/).
+- Patch examples: [PULSE VAR JSON](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json), [SOLAR BRASS VAR JSON](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json), [all patch JSON](../patches/).
 - DSP: [`m55_921.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_921.c), [`m55_921.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_921.h), [engine integration](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c).
 
 **Open work:** explicit 921A driver model, full 921B instance count and bus topology, independent oscillator state and routing, sync/FM semantics, and tests for each historical input path.
@@ -154,7 +154,7 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 
 **JSON / code starting points**
 
-- Patch examples: [PULSE VAR JSON](../patches/14-m55-disco-pulse-var.json) contains an `EG` module and an `EG.OUT → VCF.CV` cable; [SOLAR BRASS VAR JSON](../patches/15-m55-solar-brass-var.json) contains the same envelope-to-filter route plus LFO modulation; [patch JSON bank](../patches/).
+- Patch examples: [PULSE VAR JSON](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json) contains an `EG` module and an `EG.OUT → VCF.CV` cable; [SOLAR BRASS VAR JSON](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json) contains the same envelope-to-filter route plus LFO modulation; [patch JSON bank](../patches/).
 - Firmware DSP: [`m55_911.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_911.c), [`m55_911.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_911.h).
 - Integration: [`m55_dsp.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c), [`firmware/app/app.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/app.c).
 - Historical source: [911 specification scan](https://modularsynthesis.com/moog/911/911%20Envelope%20Generator%20specifications.pdf).
@@ -257,7 +257,7 @@ These are useful product features but must not be mislabelled as original System
 
 - Firmware renderer supports LFO waveform/rate and modulation paths, including pitch/amplitude and oscillator pulse-width modulation paths where enabled.
 - WebPlayer model exposes LFO waveform, rate, PMD and AMD controls.
-- JSON examples: [SOLAR BRASS VAR](../patches/15-m55-solar-brass-var.json) includes LFO-to-filter CV; [patch bank](../patches/).
+- JSON examples: [SOLAR BRASS VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json) includes LFO-to-filter CV; [patch bank](../patches/).
 - Code starting point: [`engine-c/m55_dsp.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c), [`web/model.js`](../web/model.js).
 - Open: fully independent LFO instances and general-purpose port graph semantics.
 
@@ -287,7 +287,7 @@ These are useful product features but must not be mislabelled as original System
 - Firmware has native drive, delay and reverb approximations, using bounded DSP state and an audio-thread queue.
 - These are not bit-identical to the WebPlayer's WaveShaper/convolver path; document the audible/parameter differences and parity status before claiming equivalence.
 - Code: [`engine-c/m55_dsp.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c), [`firmware/app/app.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/app.c).
-- JSON examples: [PULSE VAR](../patches/14-m55-disco-pulse-var.json), [SOLAR BRASS VAR](../patches/15-m55-solar-brass-var.json), [patch bank](../patches/).
+- JSON examples: [PULSE VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json), [SOLAR BRASS VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json), [patch bank](../patches/).
 
 ## 20. Canonical patch JSON structure
 
@@ -309,8 +309,8 @@ The patch files currently use schema 1 and contain the following high-level fiel
 The exact schema and legal ports must be taken from the current validator and model implementation, not inferred from a single patch. Start with [`web/model.js`](../web/model.js) and [the patch bank](../patches/).
 
 Known concrete examples:
-- [PULSE VAR](../patches/14-m55-disco-pulse-var.json) — VCO1/VCO2, MIX, VCF, EG, VCA, FX, OUT and an EG-to-filter CV cable.
-- [SOLAR BRASS VAR](../patches/15-m55-solar-brass-var.json) — two VCOs, MIX, VCF, EG, LFO, VCA, FX, OUT; EG and LFO CV routes to the filter.
+- [PULSE VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json) — VCO1/VCO2, MIX, VCF, EG, VCA, FX, OUT and an EG-to-filter CV cable.
+- [SOLAR BRASS VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json) — two VCOs, MIX, VCF, EG, LFO, VCA, FX, OUT; EG and LFO CV routes to the filter.
 - Other existing patch filenames can be found directly in the [`patches/` directory](../patches/). Preserve original patch identity and provenance when creating variants.
 
 ## 21. Contributor checklist for a new module
