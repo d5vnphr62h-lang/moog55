@@ -12,6 +12,7 @@
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
+#define M55_SAVE_MODE_TIMEOUT_MS 10000u
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
 #define OWNER_LOCAL_BASE 64u
@@ -64,6 +65,7 @@ static uint8_t home_selected_module;
 static uint8_t user_save_ok;
 static uint8_t save_mode;
 static uint8_t save_target_slot;
+static uint32_t save_mode_deadline_ms;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
 static uint8_t seq_toggle_count;
@@ -1535,6 +1537,7 @@ static void save_commit_target(void)
         text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
     }
     save_mode = 0u;
+    save_mode_deadline_ms = 0u;
     redraw = 1u;
 }
 
@@ -1557,6 +1560,7 @@ static void save_current(void)
             save_target_slot = slot;
         }
         save_mode = 1u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
         status = m55_user_patch_status(save_target_slot);
         if (status == M55_USER_SLOT_CORRUPT) {
             save_mode = 0u;
@@ -1571,9 +1575,11 @@ static void save_current(void)
     status = m55_user_patch_status(save_target_slot);
     if (status == M55_USER_SLOT_CORRUPT) {
         save_mode = 0u;
+        save_mode_deadline_ms = 0u;
         text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
     } else if (save_mode == 1u && status == M55_USER_SLOT_VALID) {
         save_mode = 2u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
         text_copy(status_line, sizeof status_line, "SAVE AGAIN TO CONFIRM");
     } else {
         save_commit_target();
@@ -1909,6 +1915,7 @@ void app_input_only(void)
         if (next < 0) next += M55_USER_PATCH_COUNT;
         save_target_slot = (uint8_t)next;
         save_mode = 1u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
         if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_CORRUPT)
             text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
         else if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_VALID)
@@ -2012,7 +2019,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
-        if (save_mode) { save_mode = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
+        if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
         home_view = (uint8_t)!home_view;
         if (home_view) {
@@ -2026,6 +2033,12 @@ void app_input_only(void)
     }
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
+    if (save_mode && (int32_t)(plat_ms() - save_mode_deadline_ms) >= 0) {
+        save_mode = 0u;
+        save_mode_deadline_ms = 0u;
+        text_copy(status_line, sizeof status_line, "SAVE TIMEOUT");
+        redraw = 1u;
+    }
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
         if (seq_playing) {
             seq_stop();
@@ -2405,6 +2418,8 @@ int app_expect(const char *what, int *got)
         *got = home_view;
     else if (!strcmp(what, "home_module"))
         *got = home_selected_module;
+    else if (!strcmp(what, "save_mode"))
+        *got = save_mode;
     else if (!strcmp(what, "edit_mode"))
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
