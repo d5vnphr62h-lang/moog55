@@ -1,18 +1,25 @@
 name: Isolated 17-preset repository validator
+
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - "validation/isolated-17-presets-2026-12-29"
+
 permissions:
   contents: read
+
 jobs:
   validate-17-presets:
     name: M55MODEL.validate — exactly 17 isolated presets
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout isolated validation branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Assert fixture inventory
+      - name: Assert isolated fixture inventory
         shell: bash
         run: |
           set -euo pipefail
@@ -25,7 +32,9 @@ jobs:
           const patches = files.map(f => JSON.parse(fs.readFileSync(path.join('patches', f), 'utf8')));
           const expected = Array.from({length: 17}, (_, i) => i + 16);
           const actual = patches.map(p => p.index).sort((a,b) => a-b);
-          if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('Expected indices 16–32');
+          if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+            throw new Error('Expected bundle indices 16–32; got ' + JSON.stringify(actual));
+          }
           if (new Set(patches.map(p => p.id)).size !== 17) throw new Error('Duplicate preset IDs');
           console.log('Fixture inventory OK: 17 JSON files, indices 16–32, unique IDs');
           NODE
@@ -34,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           node tools/build_patches.js 2>&1 | tee validator.log
-      - name: Upload isolated outputs
+      - name: Upload isolated validation outputs
         uses: actions/upload-artifact@v4
         with:
           name: m55-isolated-17-preset-validation
