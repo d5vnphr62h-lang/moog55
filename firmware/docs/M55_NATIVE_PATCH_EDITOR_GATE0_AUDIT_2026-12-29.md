@@ -148,3 +148,68 @@ The inventory must be materialized as an explicit test fixture and cross-checked
 - **SOURCE-VERIFIED:** app-level user-slot save/load path includes the current `ui_patch`; factory presets are not overwritten by the user SAVE path; source-derived legal typed tuple counts are 25 AUDIO / 74 CV / 9 GATE / 12 TRIGGER.
 - **ORACLE-CROSS-CHECK-PENDING:** explicit 120-tuple fixture against existing tests.
 - **STILL OPEN:** exact platform control definitions and touch-coordinate capability; amount-range contract; duplicate semantics; fixed/derived path inventory.
+
+
+## 8. Pinned FM-1 platform control and touch contract — now source-verified
+
+The firmware build pins `tidelands/fm1-base` at commit `e635cda7a27e30d6d20876a5ae2eefac511e4705`. The relevant platform API was inspected at that exact pinned commit:
+
+- `include/plat.h`
+- `lib/touch.h`
+
+### Physical button identifiers
+
+The platform header defines the panel button enum in this order:
+
+`B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTDN, B_OCTUP`.
+
+The FM-1 panel comment explicitly notes that Felucca calls the second button SCL while the panel prints **SEL**. Firmware code uses:
+- `B_SEL`: normal edit-page advance; in SEQ it toggles sequencer settings; in ARP it toggles ARP settings.
+- `B_EDIT`: toggles EDIT enabled/locked.
+- `B_HOME`: selects the INIT preset.
+- `B_SAVE`: calls `save_current()`.
+- `B_ENV`, `B_LFO`, `B_GLO`, `B_FX`: direct page shortcuts in normal mode.
+- `B_SEQ` and `B_ARP`: enter/leave their dedicated modes.
+
+### Physical encoder identifiers
+
+The platform header defines:
+
+`EN_SELECT, EN_ALGO, EN_PRESET, EN_K1, EN_K2, EN_K3, EN_K4`.
+
+Firmware usage confirms:
+- `EN_PRESET`: preset navigation.
+- `EN_ALGO`: selects the 960 row, normal sequencer pattern, or ARP mode, depending on active mode.
+- `EN_SELECT`: selects the 960 stage, sequencer step, or ARP octave, depending on active mode.
+- `EN_K1`–`EN_K4`: four context-sensitive parameter encoders; in normal EDIT mode they edit the four parameters on the current page.
+
+This is the software role mapping. It does not by itself establish the physical placement of each encoder on the chassis; the view design should use the printed control labels and verify placement on the actual unit before hardware acceptance.
+
+### Touch capability — important correction
+
+The pinned `lib/touch.h` describes **velocity and pressure sensing on the 27 musical keys**. Its API exposes key press/release events, held-key state, velocity and pressure. It is not a touchscreen coordinate API and exposes no screen hit-testing or drag coordinates.
+
+Therefore, for the current pinned platform:
+- **Touchscreen cable dragging is not available through the existing touch API.**
+- Cable View must use a deterministic encoder/button endpoint-selection workflow.
+- No essential feature may depend on touch dragging.
+- Touch/pressure on the musical keyboard may later be used for musical expression, but it is unrelated to patch-diagram interaction.
+
+### Interaction consequence
+
+The editor must work with the existing physical controls only. A candidate control design is:
+- `EN_ALGO` or `EN_PRESET` selects the current view/list context only when the screen labels that role;
+- `EN_SELECT` moves the selection/cursor;
+- `EN_K1`–`EN_K4` edit the four visible fields, with dynamic on-screen labels;
+- `B_SEL` confirms/advances inside the patch-editor submode only;
+- `B_HOME` exits safely without committing an incomplete cable operation;
+- `B_EDIT` remains the global write-protection gate;
+- `B_SAVE` retains its existing user-patch SAVE semantics.
+
+This is a candidate interaction contract, not yet an implementation mapping. Exact assignment and button precedence must be tested against the existing input loop and on hardware. In particular, the editor must not intercept B_SEL/EN_ALGO/EN_SELECT while SEQ or ARP is active.
+
+## 9. Revised Gate 0 status
+
+- **SOURCE-VERIFIED:** exact pinned platform button and encoder enum identifiers; existing software roles; touch API is keyboard velocity/pressure only and has no screen coordinates.
+- **CLOSED FOR DESIGN:** no drag dependency; Cable View will use endpoint selection through encoders/buttons.
+- **STILL OPEN:** detailed editor control assignment and precedence; amount contract; duplicate semantics; fixed/derived path inventory; compatibility tuple test-oracle cross-check.
