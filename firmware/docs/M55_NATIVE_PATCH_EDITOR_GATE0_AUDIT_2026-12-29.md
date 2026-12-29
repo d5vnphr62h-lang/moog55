@@ -240,10 +240,10 @@ The WebPlayer's derived graph is a useful reference for the distinction between 
 
 An exhaustive C test fixture has now been added at `engine-c/test_m55_cable_compat_matrix.c`. It compares every source × destination × signal-type cell against explicit expected bitmasks, verifies per-type counts, and checks invalid enum bounds. `engine-c/build_and_test.sh` now runs this test as part of the canonical engine C suite.
 
-**CI status:** run `52434438223` (M55 FM-1 host validation) was queued/in progress at the time this audit text was updated. Do not mark the tuple inventory CI-proven until that exact run completes successfully.
+**CI status:** run `52434438223` (M55 FM-1 host validation, run #1315) completed **SUCCESS** on code/test HEAD `61707a1fffaec35f2a86223468b97a6672df6475`. Its canonical engine C regression step passed, including the new exhaustive compatibility matrix. The only commit after that tested code HEAD is `30d38e110777aebe4cfb1a1d18349e2b683cb718`, which changes only this Gate 0 documentation file (34 additions, no code/test changes). Therefore the compatibility test source and build-script integration are unchanged on the current PR head.
 
 ## 12. Revised Gate 0 status
 
 - **SOURCE-VERIFIED:** stored cables are distinct from WebPlayer/native fixed and derived topology; fixed signal chain and controller/envelope paths are not additional stored cable slots.
-- **TEST-ADDED / CI-PENDING:** exhaustive 120-cell typed compatibility oracle test.
+- **CI-PROVEN (code/test HEAD `61707a1`):** exhaustive 120-cell typed compatibility oracle test; canonical engine C regression suite passed. Current PR HEAD adds documentation only after that tested code HEAD.
 - **STILL OPEN:** exact editor control precedence; amount contract and backward-compatible handling; duplicate semantics; native controller-path display inventory and recipe eligibility.
