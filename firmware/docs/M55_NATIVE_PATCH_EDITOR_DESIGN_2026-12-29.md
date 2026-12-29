@@ -264,3 +264,10 @@ The native C layer now also exposes fixed-size, allocation-free projections:
 All projections read the same `m55_patch_t`; none owns a second patch model. They are data projections only, not a rendered screen or control-navigation implementation.
 
 The host test now checks Module View candidate/connected state, Matrix View legal and connected masks, and Cable View stored slot projection. The new projections remain subject to target compiler and memory/stack review before app integration.
+
+
+## FM-1 target build integration
+
+The canonical editor source is staged into the firmware build by `firmware/sync_engine.py`, and `firmware/app/fm1.toml` explicitly includes `dsp/m55_patch_editor.c` in the target O2 compilation list.
+
+Target workflow run #353 compiled `dsp_m55_patch_editor.o` with the pinned FM-1 toolchain and produced a firmware package. At this stage no app code calls the helper, so the linker does not pull the unused helper functions into the final image. The target compile proves compiler compatibility only; linked resource impact must be measured after app-level integration.
