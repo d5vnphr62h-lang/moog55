@@ -63,7 +63,7 @@ The canonical patch bank lives in [`patches/`](../patches/). Individual patch JS
 The current native target is built on the pinned `fm1-base` platform dependency. The build fetches that dependency at a pinned upstream revision and synchronizes the canonical `engine-c/` DSP sources into the firmware build. Generated copies under `firmware/app/dsp/` are not the source of truth and must not be edited manually.
 
 Key areas:
-- [`firmware/`](../firmware/) — native FM-1 app, build scripts, integration and platform documentation.
+- [`firmware/`](https://github.com/d5vnphr62h-lang/moog55/tree/integration/m55-first-flash-2026-12-29/firmware) — native FM-1 app, build scripts, integration and platform documentation.
 - [`firmware/app/app.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/app.c) — FM-1 application integration, physical input, event ownership, UI and persistence.
 - [`firmware/README.md`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/README.md) — firmware feature inventory, build procedure and evidence limitations.
 - [`engine-c/`](../engine-c/) — canonical portable C DSP implementation.
