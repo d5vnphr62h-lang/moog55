@@ -1,30 +1,34 @@
-# M55 v1.2 validator: heraudit na A2-1..4 (2026-12-21)
+# M55 v1.2 Validator: Re-Audit After A2-1…A2-4 (2026-12-21)
 
-Door: Claude. Basis: branch `claude/m55-v1-2-a2-corrections-2026-12-21` (bovenop #118 `80d80f7`). Script: `web/m55-v1-2/a2/audit_probe_2026-12-21.mjs` (🟢 uitgevoerd, Node v22, exit 0). Uitkomst van de probes is feitelijk; de kolom "oordeel" is mijn inschatting.
+Author: Claude. Base: branch `claude/m55-v1-2-a2-corrections-2026-12-21` (on top of #118 `80d80f7`). Script: `web/m55-v1-2/a2/audit_probe_2026-12-21.mjs` (🟢 executed, Node v22, exit 0). Probe outcomes are factual; the "assessment" column is my judgment.
 
-## Bevestigd afgewezen (🟢)
-schemaVersion als string, onbekende poort, GATE<->TRIGGER-mismatch, dubbele route (zelfde of ander id), audio-cyclus (ook over twee modules), `amount` als string, >24 modules, >64 routes, modules/routes geen array.
+## Confirmed Rejections (🟢)
 
-## Resterende gaten (🟢 gedrag gemeten; oordeel = mijn inschatting)
-| # | Probe | Nu | Oordeel |
+String `schemaVersion`, unknown port, GATE↔TRIGGER mismatch, duplicate route (same or different ID), audio cycle (including across two modules), `amount` as a string, more than 24 modules, more than 64 routes, and modules/routes not being arrays.
+
+## Remaining Gaps (🟢 behavior measured; assessment is my judgment)
+
+| # | Probe | Current behavior | Assessment |
 |---|---|---|---|
-| V1 | CV-waarschuwing "cycle/bounded modulation not fully modelled" | verschijnt bij elke patch met minstens één CV-route; in de huidige registry heeft **geen enkele module CV-in én CV-uit**, dus een CV-cyclus kan nu niet bestaan | misleidende waarschuwing; echte cyclusdetectie hoeft pas bij een module met CV-in en CV-uit |
-| V2 | params: onbekende naam (`cutoff` op 911_EG), tekstwaarde, waarde buiten fysiek bereik (`attack:-5`, `decay:1e9`), geneste objecten (ook met NaN), `__proto__`-sleutel | alles akkoord | registry kent geen parameterschema; vereist besluit over parameterbereiken per module (bron: handleidingen, ❓) |
-| V3 | SWITCH_ROUTE met `switchId: 42` (getal) | akkoord | minstens typecontrole (string) is goedkoop; echte schakelaarcontrole wacht op registry-schakelaars |
-| V4 | `amount` op AUDIO-route (0.5) | akkoord | semantiek ongedefinieerd (VCA-achtig niveau?); beslissen of amount alleen voor CV geldt |
-| V5 | fan-out: één CV-uitgang naar twee ingangen zonder 994 Dual Multiples | akkoord | ❓ of de System 55 dat zonder multiple toestaat niet uit bron gecontroleerd |
-| V6 | module-id `__proto__`, id met voorloopspaties/100+ tekens, `patch.id` van 5000 tekens | akkoord | `__proto__` is nu veilig (Map/Set) maar kan elders (simulator-UI, JSON-opslag met gewone objecten) breken; id-formaat vastleggen (bijv. `^[a-z][a-z0-9_]{0,31}$`) |
-| V7 | patch zonder OUT_BUS, lege patch, losse module | akkoord, geen waarschuwing | waarschuwing "geen hoorbare uitgang" is goedkoop en nuttig |
-| V8 | onbekende velden op patch/module/route | stil genegeerd | beslissen: weigeren of waarschuwen (voorkomt typfouten zoals `coupleing`) |
-| V9 | 65 routes op één ingang | 61 identieke foutregels | foutmeldingen ontdubbelen/afkappen |
-| V10 | registry | niet diep bevroren (`ports` van modules muteerbaar); 3 `planned` poorten op de `implemented` 921B (bewust, strict-modus vangt ze) | `deepFreeze` is goedkoop |
+| V1 | CV warning "cycle/bounded modulation not fully modelled" | Appears on every patch with at least one CV route; no current registry module has both CV-in and CV-out, so a CV cycle cannot currently exist | Misleading warning; actual cycle detection is needed only once a module has both CV-in and CV-out |
+| V2 | Parameters: unknown name (`cutoff` on 911_EG), text value, value outside physical range (`attack:-5`, `decay:1e9`), nested objects (including NaN), `__proto__` key | All accepted | Registry has no parameter schema; requires a decision on per-module parameter ranges (source: manuals, ❓) |
+| V3 | SWITCH_ROUTE with `switchId: 42` (number) | Accepted | String type check is inexpensive; validation against real switches must wait for switch registry |
+| V4 | `amount` on AUDIO route (0.5) | Accepted | Semantics undefined (VCA-like level?); decide whether amount applies only to CV |
+| V5 | Fan-out: one CV output to two inputs without 994 Dual Multiples | Accepted | ❓ Whether System 55 permits this without a multiple has not been checked against a source |
+| V6 | Module ID `__proto__`, ID with leading spaces/100+ characters, `patch.id` of 5,000 characters | Accepted | `__proto__` is currently safe (Map/Set) but may break elsewhere (simulator UI, JSON storage using ordinary objects); define ID format, e.g. `^[a-z][a-z0-9_]{0,31}$` |
+| V7 | Patch without OUT_BUS, empty patch, unconnected module | Accepted, no warning | A "no audible output" warning is inexpensive and useful |
+| V8 | Unknown fields on patch/module/route | Silently ignored | Decide reject versus warn (prevents typos such as `coupleing`) |
+| V9 | 65 routes on one input | 61 identical error lines | Deduplicate/truncate error messages |
+| V10 | Registry | Not deeply frozen (`ports` on modules are mutable); three `planned` ports on the `implemented` 921B (intentional; strict mode catches them) | `deepFreeze` is inexpensive |
 
-Registry-consistentie (🟢 gecontroleerd): alle signalen, richtingen, couplings en `aggregation.inputPorts` verwijzen naar bestaande items; `driverFor` bestaat; geen coupling op uitgangen behalve 921A (planned).
+Registry consistency (🟢 checked): all signals, directions, couplings and `aggregation.inputPorts` reference existing items; `driverFor` exists; no coupling on outputs except 921A (planned).
 
-## Niet gemeten
-Twee van mijn eerste probes waren ongeldig (CV-cyclus zonder routes, strict-modus met verkeerde parameters) en tellen niet mee. Gedrag in de simulator-UI is niet getest. Geen hardware.
+## Not Measured
 
-## Voorstel volgorde (aan de eigenaar)
-1. V6 (id-formaat) en V3 (type van `switchId`): klein, geen historische bron nodig.
-2. V1, V7, V9, V10: waarschuwingen en foutvorm; geen bronnen nodig.
-3. V2, V4, V5, V8: eerst besluiten of de registry een parameter-/signaalschema krijgt.
+Two of my initial probes were invalid (CV cycle without routes, strict mode with incorrect parameters) and are not counted. Simulator UI behavior was not tested. No hardware testing.
+
+## Proposed Order (for the Owner)
+
+1. V6 (ID format) and V3 (type of `switchId`): small changes, no historical source needed.
+2. V1, V7, V9, V10: warnings and error format; no sources needed.
+3. V2, V4, V5, V8: first decide whether the registry receives a parameter/signal schema.
