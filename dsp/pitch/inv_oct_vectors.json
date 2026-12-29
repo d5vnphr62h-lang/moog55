@@ -1,0 +1,151 @@
+{
+  "contract": "dsp/pitch/inv_oct_contract.md",
+  "provenance": {
+    "status": "inferred",
+    "source": null,
+    "note": "Softwaretestreferentie (440 Hz bij 0 V, 1.0 V/oct). Geen historische fabriekskalibratie. Strings 'NaN', 'Infinity' en '-Infinity' zijn bewuste sentinelwaarden die door de testharness naar IEEE-754 moeten worden omgezet."
+  },
+  "default_parameters": {
+    "f_ref_hz": 440,
+    "v_ref_v": 0,
+    "volts_per_octave": 1,
+    "tolerance_v": 1e-12
+  },
+  "valid_vectors": [
+    {
+      "id": "ref_exact",
+      "description": "Exact referentiepunt",
+      "f_hz": 440,
+      "expected_v": 0
+    },
+    {
+      "id": "octave_up",
+      "description": "Exact een octaaf omhoog",
+      "f_hz": 880,
+      "expected_v": 1
+    },
+    {
+      "id": "octave_down",
+      "description": "Exact een octaaf omlaag",
+      "f_hz": 220,
+      "expected_v": -1
+    },
+    {
+      "id": "two_octaves_up",
+      "description": "Twee octaven omhoog",
+      "f_hz": 1760,
+      "expected_v": 2
+    },
+    {
+      "id": "half_octave_up_approx",
+      "description": "Een half octaaf omhoog (440 * sqrt(2))",
+      "f_hz": 622.2539674441618,
+      "expected_v": 0.5
+    }
+  ],
+  "invalid_vectors": [
+    {
+      "id": "zero_frequency",
+      "f_hz": 0,
+      "expected_error": "domain_error"
+    },
+    {
+      "id": "negative_frequency",
+      "f_hz": -440,
+      "expected_error": "domain_error"
+    },
+    {
+      "id": "nan_frequency",
+      "f_hz": "NaN",
+      "expected_error": "invalid_numeric"
+    },
+    {
+      "id": "pos_inf_frequency",
+      "f_hz": "Infinity",
+      "expected_error": "invalid_numeric"
+    },
+    {
+      "id": "neg_inf_frequency",
+      "f_hz": "-Infinity",
+      "expected_error": "invalid_numeric"
+    },
+    {
+      "id": "zero_scale",
+      "f_hz": 440,
+      "volts_per_octave": 0,
+      "expected_error": "invalid_scale"
+    },
+    {
+      "id": "negative_scale",
+      "f_hz": 440,
+      "volts_per_octave": -1,
+      "expected_error": "invalid_scale"
+    },
+    {
+      "id": "nan_scale",
+      "f_hz": 440,
+      "volts_per_octave": "NaN",
+      "expected_error": "invalid_scale"
+    },
+    {
+      "id": "pos_inf_scale",
+      "f_hz": 440,
+      "volts_per_octave": "Infinity",
+      "expected_error": "invalid_scale"
+    },
+    {
+      "id": "neg_inf_scale",
+      "f_hz": 440,
+      "volts_per_octave": "-Infinity",
+      "expected_error": "invalid_scale"
+    },
+    {
+      "id": "zero_f_ref",
+      "f_hz": 440,
+      "f_ref_hz": 0,
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "negative_f_ref",
+      "f_hz": 440,
+      "f_ref_hz": -440,
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "nan_f_ref",
+      "f_hz": 440,
+      "f_ref_hz": "NaN",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "pos_inf_f_ref",
+      "f_hz": 440,
+      "f_ref_hz": "Infinity",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "neg_inf_f_ref",
+      "f_hz": 440,
+      "f_ref_hz": "-Infinity",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "nan_v_ref",
+      "f_hz": 440,
+      "v_ref_v": "NaN",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "pos_inf_v_ref",
+      "f_hz": 440,
+      "v_ref_v": "Infinity",
+      "expected_error": "invalid_reference"
+    },
+    {
+      "id": "neg_inf_v_ref",
+      "f_hz": 440,
+      "v_ref_v": "-Infinity",
+      "expected_error": "invalid_reference"
+    }
+  ]
+}
