@@ -1,52 +1,61 @@
-# M55 v1.2 registry: klopt `capability` met de echte engine? (2026-12-21)
+# M55 v1.2 Registry: Does `capability` Match the Actual Engine? (2026-12-21)
 
-Door: Claude. Gelezen (🔵 statisch, niets op hardware): `engine-c/m55_dsp.h`, `engine-c/m55_dsp.c` (`m55_cable_compatible`, `sanitize_patch`, render-lus), `engine-c/modules/m55_{902,911,984}.h` op `origin/main`, en `docs/MODULE_CHAIN_AND_EXPANSION_AUDIT_2026-12-18.md`. Registry: #118 `web/m55-v1-2/m55_v1_2_schema.mjs`. Open PR's #80, #81, #103 zijn voor deze audit **niet** opnieuw gelezen; ze kunnen 911 en hard sync wijzigen. Dit rapport beoordeelt `main`.
+Author: Claude. Read (🔵 static inspection; nothing tested on hardware): `engine-c/m55_dsp.h`, `engine-c/m55_dsp.c` (`m55_cable_compatible`, `sanitize_patch`, render loop), `engine-c/modules/m55_{902,911,984}.h` on `origin/main`, and `docs/MODULE_CHAIN_AND_EXPANSION_AUDIT_2026-12-18.md`. Registry: #118 `web/m55-v1-2/m55_v1_2_schema.mjs`. Open PRs #80, #81 and #103 were **not** reread for this audit; they may change 911 and hard sync. This report assesses `main`.
 
-## 1. Kernbevinding: twee verschillende modellen
-- **Engine (main):** vaste keten `3 x VCO + noise -> 984 -> 904A-ladder -> 902 -> uit`, plus maximaal `M55_MAX_CABLES = 12` kabels tussen een vaste lijst bronnen (VCO1-3, LFO, EG1, noise, VCF-uit, TRIG1, EXT1, EXT2) en bestemmingen (VCO1/2/3 1V/oct, VCO1/2 lineaire FM, VCF-cutoff, VCA-gain, LFO-rate). Geen vrije graaf.
-- **Registry/validator (#118):** vrije graaf, tot 24 modules en 64 routes.
-- Gevolg: een patch die de validator accepteert is daarmee **niet** speelbaar op de engine. Er bestaat (voor zover ik zag) geen vertaling van registry-patch naar `m55_patch_t`. `capability: "implemented"` betekent in de registry dus op dit moment "er is DSP-code", niet "bereikbaar via een patch".
+## 1. Core Finding: Two Different Models
 
-## 2. Per registry-item (🔵)
-| Registry | Label | Engine op main | Oordeel |
+- **Engine (main):** fixed chain `3 x VCO + noise -> 984 -> 904A ladder -> 902 -> output`, plus up to `M55_MAX_CABLES = 12` cables between a fixed list of sources (VCO1–3, LFO, EG1, noise, VCF output, TRIG1, EXT1, EXT2) and destinations (VCO1/2/3 1V/oct, VCO1/2 linear FM, VCF cutoff, VCA gain, LFO rate). Not a free graph.
+- **Registry/validator (#118):** free graph, up to 24 modules and 64 routes.
+- Consequence: a patch accepted by the validator is **not thereby** playable by the engine. As far as inspected, there is no translation from registry patch to `m55_patch_t`. Therefore `capability: "implemented"` currently means "DSP code exists", not "reachable through a patch".
+
+## 2. Per Registry Item (🔵)
+
+| Registry | Label | Engine on main | Assessment |
 |---|---|---|---|
-| 951_KBD | implemented | noot-aan/uit en bend als events; `M55_SRC_TRIG1` als bron | grotendeels; gate/trigger-bronnen niet 1-op-1 (❓) |
-| 921B `out_saw/pulse/triangle` | implemented | per VCO **één** golfvorm tegelijk (`vco_wave[i]`: sine/triangle/saw/rect), geen drie gelijktijdige uitgangen | afwijking; `out_sine` ontbreekt in registry |
-| 921B `in_pitch_cv` | implemented | `M55_DST_VCO{1,2,3}_1V_OCT` | klopt |
-| 921B `in_fm_lin_ac` | implemented | `M55_DST_VCO{1,2}_LIN_FM` alleen; VCO3 heeft geen lineaire-FM-bestemming; diepte `vco_fm_index` 0..1 x 240 Hz | gedeeltelijk |
-| 921B `in_fm_exp` | implemented | geen aparte bestemming; 1V/oct is al exponentieel | ❓ twee registrypoorten, één enginebestemming |
-| 921B `in_fm_lin_dc`, `in_sync`, `in_pwm_cv` | planned | niet aanwezig; PWM is statisch (`vco_pw` 0.05..0.95); hard sync zit in open #103 | klopt voor main |
-| 903A | implemented | white/pink, vierde 984-ingang | klopt |
-| 984_MIXER | implemented | vaste som van VCO1-3 + noise (`m55_984_process_sample`), niveaus `mix[]`/`noise_mix` ervoor; niet patchbaar | gedeeltelijk: DSP bestaat, de 4 ingangen zijn niet vrij te patchen |
-| 911_EG | implemented | **niet geïntegreerd**: render gebruikt de oudere `envelope_step()`; `m55_911` heeft alleen unit tests (bevestigd door code en door `MODULE_CHAIN...AUDIT`) | te stellig; "geïsoleerde primitive" |
-| 904A_VCF | implemented | ladder-LPF geïntegreerd; cutoff-CV 4 octaven/eenheid; resonance 0..0.96 | klopt |
-| 902_VCA | implemented | geïntegreerd (`m55_902_gain`) | klopt |
-| OUT_BUS | implemented | `master_gain` 0..1 | klopt |
-| 960_SEQ, 921A, 904B, 914, 911A, 961, 962, 992, 993 | planned | afwezig | klopt |
-| **LFO** | ontbreekt | engine heeft een **globale LFO** (`M55_SRC_LFO_OUT`, 4 golfvormen, 0.05..40 Hz, ook als bestemming `LFO_RATE`) | registry mist iets wat de engine heeft; historische status ❓, behandel als softwareuitbreiding |
-| EG1_OUT, EXT1/EXT2 als bronnen | ontbreken | aanwezig in engine | registry mist die |
+| 951_KBD | implemented | Note on/off and bend as events; `M55_SRC_TRIG1` as source | Mostly; gate/trigger sources are not one-to-one (❓) |
+| 921B `out_saw/pulse/triangle` | implemented | One waveform per VCO at a time (`vco_wave[i]`: sine/triangle/saw/rect); no three simultaneous outputs | Mismatch; `out_sine` missing from registry |
+| 921B `in_pitch_cv` | implemented | `M55_DST_VCO{1,2,3}_1V_OCT` | Correct |
+| 921B `in_fm_lin_ac` | implemented | Only `M55_DST_VCO{1,2}_LIN_FM`; VCO3 has no linear-FM destination; depth `vco_fm_index` 0..1 × 240 Hz | Partial |
+| 921B `in_fm_exp` | implemented | No separate destination; 1V/oct is already exponential | ❓ Two registry ports, one engine destination |
+| 921B `in_fm_lin_dc`, `in_sync`, `in_pwm_cv` | planned | Not present; PWM is static (`vco_pw` 0.05..0.95); hard sync is in open #103 | Correct for main |
+| 903A | implemented | White/pink noise, fourth 984 input | Correct |
+| 984_MIXER | implemented | Fixed sum of VCO1–3 + noise (`m55_984_process_sample`), levels `mix[]`/`noise_mix` before it; not patchable | Partial: DSP exists, but four inputs cannot be freely patched |
+| 911_EG | implemented | **Not integrated:** render uses older `envelope_step()`; `m55_911` has unit tests only (confirmed by code and module-chain audit) | Overstated; label should be "isolated primitive" |
+| 904A_VCF | implemented | Ladder LPF integrated; cutoff CV 4 octaves/unit; resonance 0..0.96 | Correct |
+| 902_VCA | implemented | Integrated (`m55_902_gain`) | Correct |
+| OUT_BUS | implemented | `master_gain` 0..1 | Correct |
+| 960_SEQ, 921A, 904B, 914, 911A, 961, 962, 992, 993 | planned | Absent | Correct |
+| **LFO** | missing | Engine has a **global LFO** (`M55_SRC_LFO_OUT`, 4 waveforms, 0.05..40 Hz, also a destination `LFO_RATE`) | Registry omits an engine capability; historical status ❓, treat as a software extension |
+| EG1_OUT, EXT1/EXT2 sources | missing | Present in engine | Registry omits them |
 
-## 3. Relevant voor het 921B-besluit (feiten, geen conclusie)
-- De engine typeert de **kabel** (`sig_type` AUDIO/CV/GATE/TRIGGER), de registry typeert de **poort**.
-- `m55_cable_compatible`: een kabel van type AUDIO met bron VCO1-3, noise of VCF-uit is toegestaan naar `LIN_FM`, `VCF_CUTOFF` en `VCA_GAIN` (audio-snelheid modulatie). Een CV-kabel met bron VCO1-3 of VCF-uit is toegestaan naar 1V/oct, cutoff en gain (VCO als modulatiebron).
-- De engine laat dus al toe wat de validator nu verbiedt (audio naar CV). Of de engine historisch juist is, is ❓; het is een ontwerpkeuze van de engine, geen bron. De 921B-uitgangen moeten uit handleidingen of technische fiches komen, zoals de eigenaar vroeg.
+## 3. Relevant to the 921B Decision (Facts, Not a Conclusion)
 
-## 4. Parameterbereiken uit de engine (invoer voor V2: parameterschema)
-`sanitize_patch` **klemt**, het weigert niet. Bereiken: master 0..1; LFO-rate 0.05..40 Hz; LFO-golf 0..3; `lfo_pitch`/`lfo_amp` 0..1; glide 0..2 s; `noise_mix` 0..2; `mix[i]` 0..1; env attack 0.0005..10 s, decay 0.001..10 s, sustain 0..1, release 0.001..10 s; cutoff 20..18000 Hz; resonance 0..0.96; `vca_base_gain` 0..1; VCO-basisfrequentie 1..10000 Hz; fine -100..100 cent; `vco_pw` 0.05..0.95; `vco_fm_index` 0..1; octaafverschuiving -4..4; kabel-amount -1..1. 911-module: duur 0..10 s (delay/attack/decay/release).
-De registry-validator accepteert `attack: -5` en `decay: 1e9`; de engine zou ze klemmen. De registry-fixtures gebruiken de 911-namen (attack/decay/sustain/release); de 911-module kent ook `delay`.
+- The engine types the **cable** (`sig_type` AUDIO/CV/GATE/TRIGGER); the registry types the **port**.
+- `m55_cable_compatible`: an AUDIO cable from VCO1–3, noise or VCF output is permitted to `LIN_FM`, `VCF_CUTOFF` and `VCA_GAIN` (audio-rate modulation). A CV cable from VCO1–3 or VCF output is permitted to 1V/oct, cutoff and gain (VCO as modulation source).
+- The engine therefore already permits something the validator currently rejects (audio to CV). Whether the engine is historically correct is ❓; this is an engine design choice, not a source fact. The 921B outputs must be checked against manuals or technical sheets, as the owner requested.
 
-## 5. Aanbevelingen (aan de eigenaar; niets aangepast)
-1. Definieer `capability` expliciet: bijvoorbeeld `integrated` (bereikbaar via `m55_patch_t`), `isolated` (code + test, niet in de renderroute), `planned`. 911 wordt dan `isolated`, 984 "geïntegreerd, niet vrij patchbaar".
-2. Voeg per registrypoort een veld `engineTarget` toe (bijv. `M55_DST_VCO1_LIN_FM`, `none`). Dan is "registry-patch speelbaar op de engine?" een testbare vraag, en kan een toekomstige compilatiestap (registry -> `m55_patch_t`) zijn rejects uit de tabel halen.
-3. Neem LFO/EG1/EXT op als expliciete **softwareuitbreidingen** (zoals de eigenaar voor het hybride simulatormodel besloot), apart van historische modules.
-4. Parameterschema per module uit sectie 4, met beslissing weigeren of klemmen (de engine klemt).
+## 4. Engine Parameter Ranges (Input for V2: Parameter Schema)
 
-## 6. Niet gedaan
-Geen hardware, geen CI, geen engine-run. #80/#81/#103 niet herlezen. Geen historische bronnen voor 921B-uitgangen of 984 geraadpleegd.
+`sanitize_patch` **clamps** values; it does not reject them. Ranges: master 0..1; LFO rate 0.05..40 Hz; LFO waveform 0..3; `lfo_pitch`/`lfo_amp` 0..1; glide 0..2 s; `noise_mix` 0..2; `mix[i]` 0..1; envelope attack 0.0005..10 s, decay 0.001..10 s, sustain 0..1, release 0.001..10 s; cutoff 20..18000 Hz; resonance 0..0.96; `vca_base_gain` 0..1; VCO base frequency 1..10000 Hz; fine -100..100 cents; `vco_pw` 0.05..0.95; `vco_fm_index` 0..1; octave shift -4..4; cable amount -1..1. 911 module: duration 0..10 s (delay/attack/decay/release).
 
-## 7. Uitgevoerd na akkoord van de eigenaar (2026-12-21)
-Aanbevelingen 1 en 2 zijn doorgevoerd in `web/m55-v1-2/m55_v1_2_schema.mjs` (alleen daar; engine, firmware, fabriekspresets en `main` ongewijzigd):
-- `capability` heeft nu de waarden `integrated` / `isolated` / `planned` (`M55_CAPABILITIES`). `911_EG` is `isolated`. Strict-modus eist `integrated`; de foutmeldingen zijn ongewijzigd.
-- Elke poort heeft `engineTarget`: `{src}` of `{dst}` (met `instances` voor `{n}`), `{fixed}` voor wat de vaste keten impliciet doet, of `null`. 984-ingangen en de 921B-uitgangen dragen een `note` over de beperking.
-- Test `a2/a2_5_engine_target.test.mjs` (8/8, exit 0) leest `engine-c/m55_dsp.h` en controleert dat elke `src`/`dst`-naam bestaat in `m55_src_t`/`m55_dst_t`, dat de richting klopt en dat `integrated` een target heeft en `isolated`/`planned` `null`. Een bewust vervalste naam laat de test falen.
-Nog niet gedaan (aanbeveling 3 en 4): LFO/EG1/EXT als softwareuitbreidingen opnemen en een parameterschema. `engineTarget` controleert niet of een combinatie van kabels door `m55_cable_compatible` wordt geaccepteerd en er is nog geen compilatiestap naar `m55_patch_t`. Het label van `911_EG` hangt af van #80/#81 (niet herlezen).
+The registry validator accepts `attack: -5` and `decay: 1e9`; the engine would clamp them. Registry fixtures use 911 names (attack/decay/sustain/release); the 911 module also has `delay`.
+
+## 5. Recommendations (to the Owner; Nothing Changed)
+
+1. Define `capability` explicitly, e.g. `integrated` (reachable through `m55_patch_t`), `isolated` (code + test, not in render path), `planned`. 911 would then be `isolated`; 984 "integrated, not freely patchable".
+2. Add an `engineTarget` field per registry port (e.g. `M55_DST_VCO1_LIN_FM`, `none`). Then "is this registry patch playable by the engine?" becomes testable, and a future compile step (registry → `m55_patch_t`) can address the rejects in the table.
+3. Add LFO/EG1/EXT as explicit **software extensions** (as the owner decided for the hybrid simulator model), separate from historical modules.
+4. Add a per-module parameter schema from section 4, with a decision to reject or clamp (the engine clamps).
+
+## 6. Not Done
+
+No hardware, no CI, no engine run. #80/#81/#103 not reread. No historical sources for 921B outputs or 984 consulted.
+
+## 7. Executed After Owner Approval (2026-12-21)
+
+Recommendations 1 and 2 were implemented in `web/m55-v1-2/m55_v1_2_schema.mjs` (only there; engine, firmware, factory presets and `main` unchanged):
+- `capability` now has values `integrated` / `isolated` / `planned` (`M55_CAPABILITIES`). `911_EG` is `isolated`. Strict mode requires `integrated`; error messages are unchanged.
+- Every port has `engineTarget`: `{src}` or `{dst}` (with `instances` for `{n}`), `{fixed}` for behavior implicit in the fixed chain, or `null`. 984 inputs and 921B outputs carry a `note` describing the limitation.
+- Test `a2/a2_5_engine_target.test.mjs` (8/8, exit 0) reads `engine-c/m55_dsp.h` and checks every `src`/`dst` name exists in `m55_src_t`/`m55_dst_t`, direction matches, and `integrated` has a target while `isolated`/`planned` have `null`. A deliberately falsified name makes the test fail.
+
+Not yet done (recommendations 3 and 4): add LFO/EG1/EXT as software extensions and define a parameter schema. `engineTarget` does not check whether a cable combination is accepted by `m55_cable_compatible`, and there is no compile step to `m55_patch_t`. The `911_EG` label depends on #80/#81 (not reread).
