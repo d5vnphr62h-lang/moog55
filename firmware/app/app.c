@@ -1564,6 +1564,7 @@ static void save_current(void)
         status = m55_user_patch_status(save_target_slot);
         if (status == M55_USER_SLOT_CORRUPT) {
             save_mode = 0u;
+            save_mode_deadline_ms = 0u;
             text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
         } else {
             text_copy(status_line, sizeof status_line,
