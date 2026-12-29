@@ -3,6 +3,13 @@ wait 100
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
 
+# SAVE selection expires after ten seconds without confirmation or navigation.
+tap SAVE
+wait 20
+expect save_mode 1
+wait 10050
+expect save_mode 0
+
 # Native panel MIDI protocol: buttons are momentary notes on channel 15.
 # The octave buttons remain panel events while the 27-key keyboard remains channel-1 notes.
 out
