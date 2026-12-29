@@ -1,0 +1,133 @@
+# M55 Pocket — FM-1 Control-Surface Utilization Plan
+Date: 2026-12-29
+Status: DESIGN / SOURCE AUDIT — no runtime changes in this commit
+Base: `fix/m55-dual-nor-compat-2026-12-29` at `a0aba87f518f56357d71974316302e874c307f0f`
+
+## 1. Purpose
+
+The full 240x240 display is now confirmed by the owner on physical hardware. That resolves the display-area issue, but it does not establish that the FM-1 control surface is fully used. This side branch takes Gemini's `FM1_Physical_Layout_Gemini_Brief.html` (2026-12-15) as the hardware and interaction baseline and audits the current M55 firmware against it.
+
+The objective is not to add more controls or turn the TFT into a generic website. It is to give every existing physical control a stable, meaningful, visible role in the M55 System 55 instrument while preserving the current DSP, patch data, factory protection, and input ownership contracts.
+
+## 2. Immutable physical contract (Gemini baseline + owner hardware photo)
+
+- 1 MASTER potentiometer.
+- 7 rotary encoders: SELECT, PRESET, ALGORITHM, K1, K2, K3, K4.
+- 14 buttons: OCT-, OCT+, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC.
+- 27 musical keys: F3–G5 (MIDI 53–79 before octave shift).
+- 1 square 240x240 TFT.
+- Physical labels and positions do not change. MASTER remains distinct from the seven encoders. OCT-/OCT+ remain separate from the twelve function buttons.
+
+The latest owner photo confirms full TFT use on this build. It does not by itself prove every control's function.
+
+## 3. Source-audited current behavior
+
+Reviewed `firmware/app/app.c`, `firmware/app/app.h`, `firmware/app/fm1.toml`, and `firmware/app/tests/basic.txt` at the base SHA above.
+
+| Control | Current source behavior | Utilization finding |
+|---|---|---|
+| MASTER | Platform master gain is applied in the render path; panel value is also emitted as 14-bit CC7/CC39 on the panel MIDI channel. | Meaningful; retain as master level. |
+| PRESET | Selects factory/user preset; SAVE mode uses it to choose a user slot. | Meaningful; retain. |
+| SELECT | Used for ARP octave range, pattern step selection, and 960 stage selection. Outside those modes it is not consumed by the ordinary patch/edit view. | Underused in normal instrument navigation. |
+| ALGORITHM | Used for ARP mode, pattern selection, and 960 row selection. Outside those modes it is not consumed by the ordinary patch/edit view. | Underused in normal instrument navigation. |
+| K1–K4 | Edit the four displayed parameters only while EDIT is enabled; also drive ARP/SEQ/960 contexts. While locked, ordinary edit detents are drained. | Deliberately gated by EDIT; preserve the lock, but make the active context and parameter availability clearer. |
+| FX / ENV / LFO / GLO | Jump to their associated edit pages; FX toggles FX/Reverb, ENV switches EG-A/EG-B. | Meaningful; improve page feedback only. |
+| SEL | Advances the current edit page, or changes the relevant ARP/SEQ settings page. | Meaningful; preserve existing behavior for compatibility. |
+| EDIT | Enables/disables parameter editing; HOME-to-EDIT opens the selected module. | Safety/lock contract; preserve. |
+| HOME | Toggles patch overview and module view; does not load INIT. | Meaningful; preserve. |
+| SAVE | Enters the protected user-slot save/confirm flow, including timeout. | Meaningful; preserve. |
+| ARP / SEQ / PLAY / REC | ARP start/stop and latch; SEQ mode/record; PLAY starts/stops sequencer or performs panic/release outside sequencer mode. REC is context-dependent. | Functional but context-sensitive; TFT must state the current action/state. |
+| OCT-/OCT+ | Transposes physical keys while maintaining held-note ownership. | Meaningful; preserve. |
+| 27 keys | Generate per-key note ownership and MIDI output. | Meaningful; preserve exact F3–G5 mapping. |
+
+### Specific underutilization visible in source
+
+1. SELECT and ALGORITHM have no ordinary performance/edit-view role; their reads are confined to ARP/SEQ/960 handlers.
+2. K1–K4 are intentionally inactive while EDIT is locked. That protection must not be bypassed. The UI should make the lock state and current soft-parameter assignments unmistakable.
+3. Several pages expose fewer than four implemented parameters (e.g. VCF, Reverb, 952). Empty encoder slots must not be given fictitious DSP controls. Only parameters with real engine support and tests may be assigned.
+4. Context-sensitive REC and PLAY behavior can surprise the operator unless the TFT shows the exact active mode and action.
+5. The HOME overview is a module list, but normal navigation is still largely button/page-driven rather than using the two navigation encoders.
+
+## 4. Proposed navigation model for review
+
+This is a design proposal, not yet implemented.
+
+### ALGORITHM = module family / signal-path group
+
+Use the encoder to move between these M55 families:
+
+1. OSC
+2. MIX
+3. FILTER
+4. ENVELOPE
+5. MODULATION
+6. AMPLIFIER
+7. FX
+8. VOICE
+
+This is an M55 module-family selector, not a claim that the instrument is an FM-operator algorithm synth.
+
+### SELECT = module instance within the selected family
+
+| Family | SELECT destinations |
+|---|---|
+| OSC | VCO 1, VCO 2, VCO 3 |
+| MIX | Mixer |
+| FILTER | VCF |
+| ENVELOPE | Legacy EG, EG-A, EG-B |
+| MODULATION | LFO |
+| AMPLIFIER | VCA |
+| FX | Delay/Drive, Reverb |
+| VOICE | 952 mode / voice allocation |
+
+Changing either navigation encoder changes only the selected UI page/focus; it must not alter sound parameters, preset data, voice mode, or patch routing. Navigation remains available while EDIT is locked. K1–K4 remain protected by EDIT.
+
+ARP, pattern SEQ, and Moog 960 keep their existing context-specific meanings for SELECT, ALGORITHM, and K1–K4. Entering and leaving those modes must not lose the normal module-family/page selection.
+
+Existing physical buttons retain their current semantics in the first implementation. In particular, SEL remains the compatibility page-step control; HOME, EDIT, SAVE, ARP, SEQ, PLAY, REC and octave behavior are not silently reassigned.
+
+## 5. TFT feedback contract
+
+The 240x240 screen should show, without relying on external documentation:
+
+- preset number and name;
+- selected family and module instance;
+- EDIT LOCKED / EDIT ENABLED state;
+- four K1–K4 parameter labels and current values;
+- explicit unavailable/unsupported indication for any encoder without a real parameter;
+- transport/ARP/SEQ/960 state and REC meaning when those contexts are active;
+- existing CPU and XRUN diagnostics.
+
+Do not display a parameter as adjustable unless its control path reaches the canonical engine/aux state and is covered by a test. Keep the four parameter cells aligned with physical K1–K4.
+
+## 6. Implementation sequence
+
+1. Add host-testable navigation state and family-to-page mapping for SELECT and ALGORITHM in the ordinary patch view.
+2. Add TFT family/module focus and clear EDIT lock / K1–K4 soft labels.
+3. Add tests proving navigation is non-destructive: no patch, DSP, preset, cable, voice-mode, or note-owner mutation.
+4. Audit every page's four parameter slots against the actual DSP/aux implementation. Fill only genuine gaps with supported parameters; otherwise show a clear unavailable state.
+5. Audit button state feedback, especially REC, PLAY, ARP, SEQ, SAVE, and EDIT.
+6. Validate all 7 encoders, 14 buttons, and 27 keys with a hardware acceptance matrix on both known flash variants.
+
+## 7. Required regression and acceptance tests
+
+- SELECT traverses only valid module instances in the active family, including reverse direction and wrap/clamp policy.
+- ALGORITHM traverses the eight defined families and selects a deterministic default page for each.
+- Navigation while EDIT is locked never changes `ui_patch`, `ui_aux`, engine patch state, preset index, SAVE state, or active note ownership.
+- Navigation while EDIT is enabled still does not change parameter values until K1–K4 are turned.
+- K1–K4 modify only the parameter labels currently shown on the TFT.
+- ARP, pattern SEQ, and 960 retain their current encoder mappings and behavior.
+- Existing SEL button page cycling and HOME/EDIT/SAVE protections remain unchanged.
+- Every page's soft labels match the exact parameter changed by its corresponding encoder.
+- No unsupported or reserved parameter is presented as functional.
+- All existing host, persistence, target-package, and static FM1Kit checks remain green on the same candidate HEAD.
+- Physical verification records each control separately; screen-fit success is not a proxy for control validation.
+
+## 8. Evidence boundary and exclusions
+
+- **Owner-confirmed hardware evidence:** full 240x240 TFT area is visible on the photographed firmware build.
+- **Source-verified:** control handling and current context restrictions described in section 3.
+- **Design proposal:** family/module navigation and TFT feedback in sections 4–5.
+- **Not yet proven:** physical encoder direction/detent counts, button state feedback, every key, sound parameter effect, and both flash variants on hardware.
+
+This branch does not merge anything, flash firmware, change licenses, alter factory patches, or change DSP behavior. No runtime source is changed by this planning commit.
