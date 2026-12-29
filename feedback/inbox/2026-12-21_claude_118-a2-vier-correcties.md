@@ -1,15 +1,16 @@
-# 2026-12-21 Claude: vier afgebakende A2-correcties (branch `claude/m55-v1-2-a2-corrections-2026-12-21`)
+# 2026-12-21 Claude: Four Bounded A2 Corrections (Branch `claude/m55-v1-2-a2-corrections-2026-12-21`)
 
-Basis: #118 head `80d80f7`, daarop mijn negatieve testbranch (`a18dbc7`). Alleen `web/m55-v1-2/` en `feedback/` gewijzigd. Geen main, firmware, DSP, fabriekspresets of opslagcontracten.
+Base: #118 HEAD `80d80f7`, with my negative-test branch on top (`a18dbc7`). Only `web/m55-v1-2/` and `feedback/` changed. No changes to main, firmware, DSP, factory presets or storage contracts.
 
-| Groep | Correctie | Bestand | Uitkomst (🟢 uitgevoerd, Node v22) |
+| Group | Correction | File | Result (🟢 executed, Node v22) |
 |---|---|---|---|
-| A2-1 | moduletype/poortnaam alleen als eigen registry-sleutel; gerichte melding | `a2/a2_1_prototype_keys.test.mjs` | 5/5, exit 0 (origineel: 2 falen) |
-| A2-2 | `maxPatchBytes` afgedwongen in UTF-8-bytes van de JSON-vorm; grens en +1 | `a2/a2_2_patch_bytes.test.mjs` | 6/6, exit 0 (origineel: 4 falen) |
-| A2-3 | NaN/Infinity/-Infinity in params geweigerd, met parameternaam | `a2/a2_3_nonfinite_params.test.mjs` | 6/6, exit 0 (origineel: 2 falen) |
-| A2-4 | coupling op poort zonder coupling geweigerd | `a2/a2_4_coupling.test.mjs` | 7/7, exit 0 (origineel: 2 falen) |
-| basis | 7 bestaande tests (Classic Lead, Popcorn Study, ...) | `m55_v1_2_tests.mjs` | 7/7, exit 0 |
-| negatief | 6 eerdere negatieve tests + 2 `todo` | `m55_v1_2_negative_tests.mjs` | 6 pass, 2 todo, exit 0 |
+| A2-1 | Module type/port name must be its own registry key; targeted error message | `a2/a2_1_prototype_keys.test.mjs` | 5/5, exit 0 (original: 2 failures) |
+| A2-2 | Enforce `maxPatchBytes` using UTF-8 bytes of JSON form; boundary and +1 | `a2/a2_2_patch_bytes.test.mjs` | 6/6, exit 0 (original: 4 failures) |
+| A2-3 | Reject NaN/Infinity/-Infinity in params, with parameter name | `a2/a2_3_nonfinite_params.test.mjs` | 6/6, exit 0 (original: 2 failures) |
+| A2-4 | Reject coupling on a port without coupling | `a2/a2_4_coupling.test.mjs` | 7/7, exit 0 (original: 2 failures) |
+| Base | 7 existing tests (Classic Lead, Popcorn Study, …) | `m55_v1_2_tests.mjs` | 7/7, exit 0 |
+| Negative | 6 previous negative tests + 2 `todo` | `m55_v1_2_negative_tests.mjs` | 6 pass, 2 todo, exit 0 |
 
-Open (bewust niet aangeraakt): `switchId` tegen echte schakelaars (registry kent ze niet), 921B als modulatiebron (apart architectuurbesluit; audio -> CV blijft verboden), niet-numerieke params, geneste params, aggregatie per poort, historische module-inventaris (984, CP3A-M, 994/995, 992/993).
-Niet gedaan: geen hardwaretest, geen CI, `tests/run_all.sh` niet aangepast (de m55-v1-2-tests zitten daar nog niet in).
+Intentionally untouched/open: `switchId` against real switches (registry has none), 921B as a modulation source (separate architecture decision; audio → CV remains prohibited), non-numeric params, nested params, per-port aggregation, historical module inventory (984, CP3A-M, 994/995, 992/993).
+
+Not done: no hardware test, no CI, and `tests/run_all.sh` was not changed (the m55-v1-2 tests are not yet included there).
