@@ -2209,74 +2209,74 @@ static void value_text(float value, uint32_t decimals, char *out)
     out[n] = 0;
 }
 
-static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char *value)
+static void parameter_label_value(uint8_t page, uint8_t knob, char label[12], char *value)
 {
     const m55_patch_t *p = &ui_patch;
     const uint8_t vco = page <= PAGE_VCO3 ? page : 0u;
     static const char *const wave_names[4] = { "SINE", "TRI", "SAW", "SQUARE" };
     switch (page) {
     case PAGE_VCO1: case PAGE_VCO2: case PAGE_VCO3:
-        if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[(unsigned)p->vco_wave[vco] < 4u ? p->vco_wave[vco] : 0u]); }
-        else if (knob == 1u) { text_copy(label, 8, "FREQ"); value_text(p->vco_base_hz[vco], 0, value); }
-        else if (knob == 2u) { text_copy(label, 8, "P WIDTH"); value_text(p->vco_pw[vco], 2, value); }
-        else { text_copy(label, 8, "FM INDEX"); value_text(p->vco_fm_index[vco], 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "WAVE"); text_copy(value, 16, wave_names[(unsigned)p->vco_wave[vco] < 4u ? p->vco_wave[vco] : 0u]); }
+        else if (knob == 1u) { text_copy(label, 12, "FREQ"); value_text(p->vco_base_hz[vco], 0, value); }
+        else if (knob == 2u) { text_copy(label, 12, "P WIDTH"); value_text(p->vco_pw[vco], 2, value); }
+        else { text_copy(label, 12, "FM INDEX"); value_text(p->vco_fm_index[vco], 2, value); }
         break;
     case PAGE_MIX:
-        text_copy(label, 8, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
+        text_copy(label, 12, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
         value_text(knob == 3u ? p->noise_mix : p->mix[knob], 2, value);
         break;
     case PAGE_VCF:
-        if (knob == 0u) { text_copy(label, 8, "CUTOFF"); value_text(p->vcf_cutoff_hz, 0, value); }
-        else if (knob == 1u) { text_copy(label, 8, "RESON"); value_text(p->vcf_resonance, 2, value); }
-        else { text_copy(label, 8, "RESERVED"); text_copy(value, 16, "--"); }
+        if (knob == 0u) { text_copy(label, 12, "CUTOFF"); value_text(p->vcf_cutoff_hz, 0, value); }
+        else if (knob == 1u) { text_copy(label, 12, "RESON"); value_text(p->vcf_resonance, 2, value); }
+        else { text_copy(label, 12, "RESERVED"); text_copy(value, 16, "--"); }
         break;
     case PAGE_EG:
-        if (knob == 0u) { text_copy(label, 8, "ATTACK"); value_text(p->env_attack_s * 1000.0f, 0, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(p->env_decay_s * 1000.0f, 0, value); }
-        else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
-        else { text_copy(label, 8, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
+        if (knob == 0u) { text_copy(label, 12, "ATTACK"); value_text(p->env_attack_s * 1000.0f, 0, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DECAY"); value_text(p->env_decay_s * 1000.0f, 0, value); }
+        else if (knob == 2u) { text_copy(label, 12, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
+        else { text_copy(label, 12, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
         break;
     case PAGE_EG_A:
     case PAGE_EG_B: {
         const m55_911_params_t *eg = page == PAGE_EG_A ? &p->eg_a_params : &p->eg_b_params;
-        if (knob == 0u) { text_copy(label, 8, "ATTACK"); value_text(eg->attack_s * 1000.0f, 0, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(eg->decay_s * 1000.0f, 0, value); }
-        else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(eg->sustain, 2, value); }
-        else { text_copy(label, 8, "RELEASE"); value_text(eg->release_s * 1000.0f, 0, value); }
+        if (knob == 0u) { text_copy(label, 12, "ATTACK"); value_text(eg->attack_s * 1000.0f, 0, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DECAY"); value_text(eg->decay_s * 1000.0f, 0, value); }
+        else if (knob == 2u) { text_copy(label, 12, "SUSTAIN"); value_text(eg->sustain, 2, value); }
+        else { text_copy(label, 12, "RELEASE"); value_text(eg->release_s * 1000.0f, 0, value); }
         break;
     }
     case PAGE_FX:
-        if (knob == 0u) { text_copy(label, 8, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DLY MIX"); value_text(ui_aux.fx.delay_mix, 2, value); }
-        else if (knob == 2u) { text_copy(label, 8, "DLY MS"); value_text(ui_aux.fx.delay_time * 1000.0f, 0, value); }
-        else { text_copy(label, 8, "FEEDBACK"); value_text(ui_aux.fx.delay_feedback, 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DLY MIX"); value_text(ui_aux.fx.delay_mix, 2, value); }
+        else if (knob == 2u) { text_copy(label, 12, "DLY MS"); value_text(ui_aux.fx.delay_time * 1000.0f, 0, value); }
+        else { text_copy(label, 12, "FEEDBACK"); value_text(ui_aux.fx.delay_feedback, 2, value); }
         break;
         case PAGE_REVERB:
-        if (knob == 0u) { text_copy(label, 8, "REV MIX"); value_text(ui_aux.fx.reverb_mix, 2, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DECAY S"); value_text(ui_aux.fx.reverb_decay, 2, value); }
-        else { text_copy(label, 8, "--"); text_copy(value, 16, "N/A"); }
+        if (knob == 0u) { text_copy(label, 12, "REV MIX"); value_text(ui_aux.fx.reverb_mix, 2, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DECAY S"); value_text(ui_aux.fx.reverb_decay, 2, value); }
+        else { text_copy(label, 12, "--"); text_copy(value, 16, "N/A"); }
         break;
 case PAGE_LFO:
-        if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
-        else if (knob == 1u) { text_copy(label, 8, "RATE"); value_text(p->lfo_rate_hz, 2, value); }
-        else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
-        else { text_copy(label, 8, "AMD"); value_text(p->lfo_amp, 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
+        else if (knob == 1u) { text_copy(label, 12, "RATE"); value_text(p->lfo_rate_hz, 2, value); }
+        else if (knob == 2u) { text_copy(label, 12, "PMD"); value_text(p->lfo_pitch, 2, value); }
+        else { text_copy(label, 12, "AMD"); value_text(p->lfo_amp, 2, value); }
         break;
     case PAGE_952: {
         static const char *const modes[3] = { "OFF", "MONO", "DUO" };
         static const char *const prios[3] = { "LOW", "HIGH", "LAST" };
         static const char *const rules[3] = { "NONE", "ANY NEW", "EXTREME" };
-        if (knob == 0u) { text_copy(label, 8, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
-        else if (knob == 1u) { text_copy(label, 8, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
-        else if (knob == 2u) { text_copy(label, 8, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
-        else { text_copy(label, 8, "--"); text_copy(value, 16, "--"); }
+        if (knob == 0u) { text_copy(label, 12, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
+        else if (knob == 1u) { text_copy(label, 12, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
+        else if (knob == 2u) { text_copy(label, 12, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
+        else { text_copy(label, 12, "--"); text_copy(value, 16, "--"); }
         break;
     }
     default:
-        if (knob == 0u) { text_copy(label, 8, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
-        else if (knob == 1u) { text_copy(label, 8, "VCA"); value_text(p->vca_base_gain, 2, value); }
-        else if (knob == 2u) { text_copy(label, 8, "GLIDE MS"); value_text(p->glide_s * 1000.0f, 0, value); }
-        else { text_copy(label, 8, "MASTER"); value_text(p->master_gain, 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
+        else if (knob == 1u) { text_copy(label, 12, "VCA"); value_text(p->vca_base_gain, 2, value); }
+        else if (knob == 2u) { text_copy(label, 12, "GLIDE MS"); value_text(p->glide_s * 1000.0f, 0, value); }
+        else { text_copy(label, 12, "MASTER"); value_text(p->master_gain, 2, value); }
         break;
     }
 }
@@ -2284,7 +2284,7 @@ case PAGE_LFO:
 /* One of the four knob boxes, laid out like the strip in web/lcd.js. */
 static void draw_parameter(uint8_t knob)
 {
-    char label[8] = "", value[16] = "";
+    char label[12] = "", value[16] = "";
     const int32_t x = (int32_t)knob * 60 + 1;
     const uint16_t edge = edit_mode ? C_HI : C_DIM;
     parameter_label_value(edit_page, knob, label, value);
@@ -2474,7 +2474,9 @@ static void draw(void)
     cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
     cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
     cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT LOCK", edit_mode ? C_HI : C_DIM);
-    /* rows 88..118 stay free for the module diagram */
+    /* Direct physical-control hints: navigation remains available while EDIT is locked. */
+    cv_text(8, 94, &FONT_XS, "ALGO GROUP   SELECT MODULE", C_GRAY);
+    cv_text(8, 110, &FONT_XS, "ENV EG-A/B  LFO LFO  GLO VCA  FX FX/REV", C_GRAY);
     cv_text(8, 124, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
     cv_text(148, 124, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
     int_text((int32_t)plat_cpu_pct(), line);
@@ -2486,7 +2488,7 @@ static void draw(void)
     for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
     /* bottom bar */
     cv_rect(0, 224, 240, 16, C_LINE);
-    cv_text(4, 224, &FONT_XS, "M55 POCKET", C_GRAY);
+    cv_text(4, 224, &FONT_XS, "SEL PAGE  HOME MENU", C_GRAY);
     cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
     cv_blit(0, 0);
 }
