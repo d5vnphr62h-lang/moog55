@@ -2476,6 +2476,7 @@ static void draw_cables(void)
         cv_blit(0, 0);
         return;
     }
+    if (view.row_count && cable_cursor >= view.row_count) cable_cursor = (uint8_t)(view.row_count - 1u);
     first = cable_cursor > 5u ? (uint8_t)(cable_cursor - 5u) : 0u;
     if (view.row_count == 0u) {
         cv_text(8, 78, &FONT_B, "NO STORED CABLES", C_WHITE);
