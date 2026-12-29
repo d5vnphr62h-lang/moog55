@@ -111,3 +111,40 @@ Sources: `firmware/app/patch_state.h`, `firmware/app/user_patches.h`, `firmware/
 - **HARDWARE-PENDING:** all physical ergonomics, legibility, save/load and runtime acceptance.
 
 No merge, firmware flash, factory-patch modification, license change or unrelated configuration change is authorized by this audit.
+
+
+## 6. Additional source trace — app save flow and legal tuple inventory
+
+### App-level save/load trace
+
+Further inspection of `firmware/app/app.c` confirms:
+
+- `select_preset()` loads user slots through `m55_user_patch_load()`, then assigns the loaded `saved.dsp` to `ui_patch` and `saved.aux` to `ui_aux`.
+- Empty user slots fall back to the current base patch and show `USER EMPTY - EDIT/SAVE`.
+- `save_current()` builds `m55_saved_patch_t` from the current `ui_patch` and `ui_aux`, then calls `m55_user_patch_save()` for the selected user slot.
+- Saving while a factory/init preset is selected does not overwrite that factory patch; the non-user path only saves settings.
+- Therefore cable edits made in `ui_patch` will be included in the existing user SAVE operation, provided the editor commits into `ui_patch` and the user is on a user slot when SAVE is invoked.
+
+This verifies the app-level save/load route at source level. It does not yet verify physical SAVE interaction, power-loss behaviour in hardware, or end-to-end cable round-trip tests.
+
+### Compatibility tuple inventory — source-derived, oracle cross-check pending
+
+The compatibility function contains 11 source enum values, 14 destination enum values and four signal types. Direct enumeration of its current branches gives:
+
+| Signal type | Legal source/destination tuples |
+|---|---:|
+| AUDIO | 25 |
+| CV | 74 |
+| GATE | 9 |
+| TRIGGER | 12 |
+| **Total** | **120** |
+
+These are source-derived tuple counts, not yet CI-proven test-oracle counts. Some endpoint pairs can be legal under more than one signal type, so 120 is the count of typed tuples, not necessarily 120 distinct source/destination endpoint pairs.
+
+The inventory must be materialized as an explicit test fixture and cross-checked against the existing engine test suite before Gate 0 is closed. Recipe definitions and UI candidate lists must be generated from this exact typed legality contract, not from assumptions about generic modular synthesizers.
+
+## 7. Updated Gate 0 status
+
+- **SOURCE-VERIFIED:** app-level user-slot save/load path includes the current `ui_patch`; factory presets are not overwritten by the user SAVE path; source-derived legal typed tuple counts are 25 AUDIO / 74 CV / 9 GATE / 12 TRIGGER.
+- **ORACLE-CROSS-CHECK-PENDING:** explicit 120-tuple fixture against existing tests.
+- **STILL OPEN:** exact platform control definitions and touch-coordinate capability; amount-range contract; duplicate semantics; fixed/derived path inventory.
