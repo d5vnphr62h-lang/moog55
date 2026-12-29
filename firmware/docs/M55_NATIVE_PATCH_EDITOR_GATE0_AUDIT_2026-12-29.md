@@ -325,3 +325,32 @@ Still not implemented:
 - app-level integration/commit call site.
 
 Before app-level screen integration, run target compilation and measure stack/RAM/package headroom. The legacy cable amount compatibility issue remains open and persistence validation remains unchanged.
+
+
+## 17. FM-1 target compilation — editor object included
+
+The firmware sync/build integration is now explicit:
+
+- `firmware/sync_engine.py` stages `m55_patch_editor.c` and `m55_patch_editor.h` into `firmware/app/dsp`.
+- `firmware/app/fm1.toml` includes `dsp/m55_patch_editor.c` in the target `o2` compilation list.
+- The target workflow is enabled for this feature branch.
+
+### Target CI evidence
+
+- **PASSED:** M55 FM-1 target package workflow run #353, run ID `52435934123`.
+- The build log explicitly lists `firmware/app/build/o2/dsp_m55_patch_editor.o`; the new editor translation unit was compiled by the pinned FM-1 target toolchain.
+- The package was produced successfully.
+- Package SHA-256: `18c5f640099405ba39948632c0a64122d4c34a31e680f7b6a37a8242e810dae4`.
+- Build resource report: image 186,992 B; RAM code 3,752 B / 32,768 B; RAM data+BSS 40,924 B / 98,304 B; pool 273,860 B / 344,064 B.
+
+**Important boundary:** the helper is compiled as a target object, but no app code calls it yet. The linker therefore does not pull the unused helper functions into the final firmware image; the unchanged package hash/resource totals are expected. This proves target compiler compatibility for the object, not runtime integration or incremental linked-size cost. Link/resource measurement must be repeated when app.c calls the helpers.
+
+The FM1Kit static package/recovery audit job for this run was still in progress at the time this note was written.
+
+## 18. Updated evidence classification
+
+- **CI-PROVEN HOST:** compatibility matrix, cable transaction API and Module/Matrix/Cable projections.
+- **CI-PROVEN TARGET COMPILE:** `m55_patch_editor.c` compiles with the pinned FM-1 target toolchain.
+- **TARGET PACKAGE:** package creation passed; editor functions are not yet linked/reachable from app code.
+- **OPEN:** app-level integration, control precedence, recipe model, fixed/derived topology projection, historical amount compatibility, and linked resource headroom.
+- **HARDWARE-PENDING:** all UI and audio/runtime acceptance.
