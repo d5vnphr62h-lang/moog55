@@ -1,6 +1,6 @@
 # M55 Pocket — FM-1 Control-Surface Utilization Plan
 Date: 2026-12-29
-Status: DESIGN / SOURCE AUDIT — no runtime changes in this commit
+Status: SOURCE AUDIT + FIRST NAVIGATION SLICE IMPLEMENTED — exact-head host CI pending
 Base: `fix/m55-dual-nor-compat-2026-12-29` at `a0aba87f518f56357d71974316302e874c307f0f`
 
 ## 1. Purpose
@@ -50,7 +50,7 @@ Reviewed `firmware/app/app.c`, `firmware/app/app.h`, `firmware/app/fm1.toml`, an
 
 ## 4. Proposed navigation model for review
 
-This is a design proposal, not yet implemented.
+Initial implementation is present in `firmware/app/app.c` on this branch. Host acceptance is pending; physical validation is not claimed.
 
 ### ALGORITHM = module family / signal-path group
 
@@ -85,6 +85,15 @@ Changing either navigation encoder changes only the selected UI page/focus; it m
 ARP, pattern SEQ, and Moog 960 keep their existing context-specific meanings for SELECT, ALGORITHM, and K1–K4. Entering and leaving those modes must not lose the normal module-family/page selection.
 
 Existing physical buttons retain their current semantics in the first implementation. In particular, SEL remains the compatibility page-step control; HOME, EDIT, SAVE, ARP, SEQ, PLAY, REC and octave behavior are not silently reassigned.
+
+### First implementation now present
+
+- ALGORITHM selects the eight groups in the table above.
+- SELECT selects an instance within the current group.
+- Both encoders are consumed in the ordinary patch view, including when EDIT is locked.
+- The TFT shows the group name, selected page, and EDIT LOCK state.
+- `select_edit_page()` is now navigation-only. Selecting EG-A/EG-B no longer changes the patch model; the dual-911 model is created only when an EG parameter is actually edited.
+- Existing ARP / pattern SEQ / 960 handlers retain their context-specific encoder assignments.
 
 ## 5. TFT feedback contract
 
@@ -130,4 +139,4 @@ Do not display a parameter as adjustable unless its control path reaches the can
 - **Design proposal:** family/module navigation and TFT feedback in sections 4–5.
 - **Not yet proven:** physical encoder direction/detent counts, button state feedback, every key, sound parameter effect, and both flash variants on hardware.
 
-This branch does not merge anything, flash firmware, change licenses, alter factory patches, or change DSP behavior. No runtime source is changed by this planning commit.
+This branch does not merge anything, flash firmware, change licenses, or alter factory patches. The first navigation slice changes app-level UI routing only; it does not change DSP algorithms. Exact-head host CI is pending and physical encoder validation remains outstanding.
