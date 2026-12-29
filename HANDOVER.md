@@ -1,74 +1,74 @@
-# Overdrachtsbrief aan een volgende AI / ontwikkelaar — M55 Pocket v0.5
+# Handover for the Next AI / Developer — M55 Pocket v0.5
 
-Taal van de eigenaar: **Nederlands**. Lees eerst dit bestand, dan `feedback/README.md` (hoe je terugrapporteert).
+The owner's original language was **Dutch**. Read this file first, then `feedback/README.md` (how to report back).
 
-## Doel
-Een Moog System 55-geïnspireerde synth (a) als **weblayer** op iPhone en Android, met een interface die op een echte **M-VAVE FM-1** lijkt (telefoon gedraaid), en (b) als **firmware** op een FM-1, te installeren vanaf een telefoon (eerste scope iPhone, daarna Android).
-De eigenaar wil: modulair-Moog-diagram op het FM-1-schermpje bij elke knop/bestemming; een **arpeggiator** (ook al is die geen 55-module) en een ingebouwde **sequencer**; een echte **patchbibliotheek** waarin elke preset een werkende signaalstructuur is.
+## Goal
+A Moog System 55-inspired synthesizer (a) as a **web layer** on iPhone and Android, with an interface resembling a physical **M-VAVE FM-1** (phone rotated to landscape), and (b) as **firmware** on an FM-1, installable from a phone (initial scope: iPhone, then Android).
+The owner wants: a modular Moog diagram on the FM-1 display for each control/destination; an **arpeggiator** (even though it is not a System 55 module) and a built-in **sequencer**; and a real **patch library** in which every preset has a working signal structure.
 
-## Harde grenzen (niet verruimen)
-- 27 toetsen blijven **pianotoetsen** — nooit als menu. Scherm **240×240**. Geen SD. Interne opslag.
-- **Geen hardwareclaims** zonder echte target-build + hardwaretest.
-- Meld nooit dat een test draaide als dat niet zo is; onderscheid *uitgevoerd* (🟢) van *statisch gelezen* (🔵).
-- **Eén bron van waarheid:** patchdata → engine én scherm. Maak nooit een tweede set instellingen voor de grafische weergave. Elke getekende kabel moet een werkende engine-verbinding zijn (`tests/patches.test.js` dwingt dat af).
+## Hard Constraints (Do Not Relax)
+- The 27 keys remain **piano keys** — never use them as a menu. Display **240×240**. No SD card. Internal storage.
+- **No hardware claims** without a real target build + hardware test.
+- Never report that a test ran if it did not; distinguish *executed* (🟢) from *statically inspected* (🔵).
+- **Single source of truth:** patch data → engine and display. Never create a second settings set for the graphical view. Every drawn cable must be a working engine connection (`tests/patches.test.js` enforces this).
 
-## Nieuw in v0.7 (2026-12-16)
-- D6: 4-punts BLEP + BLAMP voor de oscillatoren (JS én `engine-c/`). `engine-c/` = C-engine v2 stap 1: fixes uit `review/m55_dsp_fixes.patch` + D5 + D6, vlag `e->calibrated`, parity `tests/parity_v2.js`. `dsp-c/` blijft de ongewijzigde referentie v0.3.1.
-- Startvlak uit de overdracht-zip overgenomen (ctx-controle, aria-busy). Zie `feedback/inbox/2026-12-16_overdracht-zip_vergelijking.md`.
-- Nieuw: `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`.
-- D5: gekalibreerd filter (JS) + zelfoscillatie; `Engine.cal=false` geeft de C-referentie terug (parity-test gebruikt dat). Patches klinken nu helderder; cutoffs niet herijkt.
-- iOS-startvlak met `click`, synchrone audio-unlock. Meting: `tests/fidelity.js`, rapport `docs/SYSTEM55_FIDELITY.md`. Screenshots: `docs/screenshots/` (`tools/screenshots.py`).
-- Extern testverslag verwerkt: `feedback/inbox/2026-12-16_testverslag-v0.7_andere-ai.md` (let op: hun dsp-c-wijzigingen staan niet in deze boom).
+## New in v0.7 (2026-12-16)
+- D6: 4-point BLEP + BLAMP for the oscillators (JS and `engine-c/`). `engine-c/` = C engine v2, step 1: fixes from `review/m55_dsp_fixes.patch` + D5 + D6, flag `e->calibrated`, parity `tests/parity_v2.js`. `dsp-c/` remains the unchanged v0.3.1 reference.
+- Start screen adopted from the handover ZIP (context check, aria-busy). See `feedback/inbox/2026-12-16_overdracht-zip_vergelijking.md`.
+- Added: `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`.
+- D5: calibrated filter (JS) + self-oscillation; `Engine.cal=false` restores the C reference (used by the parity test). Patches now sound brighter; cutoffs have not been recalibrated.
+- iOS start screen with `click`, synchronous audio unlock. Measurement: `tests/fidelity.js`, report `docs/SYSTEM55_FIDELITY.md`. Screenshots: `docs/screenshots/` (`tools/screenshots.py`).
+- External test report incorporated: `feedback/inbox/2026-12-16_testverslag-v0.7_andere-ai.md` (note: their dsp-c changes are not present in this tree).
 
-## Nieuw in v0.6 (lees ook `docs/SYSTEM55_GAP.md`)
-- **Echte FM-1 als hardwarepaneel** via Web MIDI (USB-C/Bluetooth): `web/fm1link.js`, decodertests, MIDI-monitor met instelbare encodervolgorde en abs/rel. **Niet op hardware getest**; terugsturen naar de FM-1 (LED/scherm) ontbreekt.
-- **Moog 960-modus** naast de FM-1-patroonsequencer; feedback van een andere AI (audit) is verwerkt of als open punt vastgelegd.
-- iOS/Safari: geen Web MIDI; touch werkt. Android/desktop Chrome: alles incl. FM-1-koppeling.
-- Engine: `EXT1/EXT2` externe CV-bronnen (alleen JS; nog niet in C).
+## New in v0.6 (also read `docs/SYSTEM55_GAP.md`)
+- **Physical FM-1 as a control surface** via Web MIDI (USB-C/Bluetooth): `web/fm1link.js`, decoder tests, MIDI monitor with configurable encoder order and abs/rel. **Not hardware-tested**; sending feedback to the FM-1 (LED/display) is missing.
+- **Moog 960 mode** alongside the FM-1 pattern sequencer; feedback from another AI (audit) has been incorporated or recorded as an open item.
+- iOS/Safari: no Web MIDI; touch works. Android/desktop Chrome: everything, including FM-1 connection.
+- Engine: `EXT1/EXT2` external CV sources (JS only; not yet in C).
 
-## Strategie: adapteren, niet herschrijven
-Er bestaat veel (zie `docs/REFERENCES.md`): de officiële SDK `m-vave/fm1_open` (zelfde C-code → WASM én firmware), emulator `fm1-emu`, RemoteFM1-protocol, Felucca-bouwvoorbeeld, firmware-hub. Zoek eerst of iets al bestaat. **GPL-3.0** (fm1_open, RemoteFM1, Felucca…) betekent: overgenomen code maakt het werk GPL. De fabrikant heet M-VAVE (de eigenaar schreef "M5").
+## Strategy: Adapt, Do Not Rewrite
+A great deal already exists (see `docs/REFERENCES.md`): the official SDK `m-vave/fm1_open` (same C code → WASM and firmware), emulator `fm1-emu`, RemoteFM1 protocol, Felucca build example, firmware hub. Search before implementing something. **GPL-3.0** (fm1_open, RemoteFM1, Felucca…) means that incorporating code makes the work GPL. The manufacturer is M-VAVE (the owner previously wrote "M5").
 
-## Wat er staat (alles hieronder 🟢 uitgevoerd tenzij anders vermeld; run `sh tests/run_all.sh`)
-| Pad | Inhoud |
+## What Exists (everything below 🟢 executed unless stated otherwise; run `sh tests/run_all.sh`)
+| Path | Contents |
 |---|---|
-| `dsp-c/` | Originele C11-engine v0.3.1, **ongewijzigd** (referentie). Fixes: `review/m55_dsp_fixes.patch` (geverifieerd op een kopie, **niet toegepast**). |
-| `web/m55-worklet.js` | JS-poort van de C-engine (+ glide, mix, noiseMix, LFO-golf/PMD/AMD, bend, getimede events). Parity met C ≤ 2,2e-4. Afwijkingen D1–D4 staan in de kop. |
-| `patches/*.json` | **13 patches**, elk met modules, parameters, kabels (AUDIO/CV/GATE/TRIGGER, diepte+polariteit), herkomststatus, bron, `stated` vs `reconstructed`, speelgedrag, 4 macro's, seq- en arp-data. Gegenereerd door `tools/gen_patches.py`; daarna zijn de JSON-bestanden leidend. |
-| `web/model.js` | Modules, parametertabel, `toEngine()`, `connections()` (afgeleid uit dezelfde data), `validate()`. |
-| `web/fm1link.js` | FM-1-hardware via Web MIDI (decoder + monitor). |
-| `web/transport.js` | Arp + patroonsequencer (16×16) + Moog 960-modus op de audioklok (lookahead 140 ms, sample-nauwkeurig via worklet-events). |
-| `web/lcd.js` | Tekent het 240×240-scherm: modulair diagram, ADSR/filter/golf/seq/arp-grafieken, live modulatie. |
-| `web/ui.js`, `audio.js`, `index.html`, `style.css` | FM-1-paneel (verbatim uit de aangeleverde speler, toetsnummers gecorrigeerd), FX-keten, bediening, MIDI. |
+| `dsp-c/` | Original C11 engine v0.3.1, **unchanged** (reference). Fixes: `review/m55_dsp_fixes.patch` (verified on a copy, **not applied**). |
+| `web/m55-worklet.js` | JS port of the C engine (+ glide, mix, noiseMix, LFO waveform/PMD/AMD, bend, timed events). Parity with C ≤ 2.2e-4. Deviations D1–D4 are listed in the header. |
+| `patches/*.json` | **13 patches**, each with modules, parameters, cables (AUDIO/CV/GATE/TRIGGER, depth + polarity), provenance status, source, `stated` vs `reconstructed`, playing behavior, 4 macros, sequencer and arpeggiator data. Generated by `tools/gen_patches.py`; after generation, the JSON files are authoritative. |
+| `web/model.js` | Modules, parameter table, `toEngine()`, `connections()` (derived from the same data), `validate()`. |
+| `web/fm1link.js` | FM-1 hardware via Web MIDI (decoder + monitor). |
+| `web/transport.js` | Arpeggiator + pattern sequencer (16×16) + Moog 960 mode on the audio clock (140 ms lookahead, sample-accurate through worklet events). |
+| `web/lcd.js` | Draws the 240×240 display: modular diagram, ADSR/filter/waveform/seq/arp graphs, live modulation. |
+| `web/ui.js`, `audio.js`, `index.html`, `style.css` | FM-1 panel (verbatim from the supplied player, key numbers corrected), FX chain, controls, MIDI. |
 | `dist/m55-pocket.html` | Standalone build (`python3 tools/build_standalone.py`). |
-| `docs/` | `PATCH_LIBRARY.md` (gegenereerd), `FM1_VS_M55_MAPPING.md`, `REFERENCES.md`, `FIRMWARE_ROADMAP.md`. |
-| `review/` | `FINDINGS.md` (C-review), `ORIGINAL_PLAYER_AUDIT.md` (aangeleverde speler). |
-| `feedback/` | Hier rapporteer jij terug (sjablonen, testmatrix, open vragen). |
+| `docs/` | `PATCH_LIBRARY.md` (generated), `FM1_VS_M55_MAPPING.md`, `REFERENCES.md`, `FIRMWARE_ROADMAP.md`. |
+| `review/` | `FINDINGS.md` (C review), `ORIGINAL_PLAYER_AUDIT.md` (supplied player). |
+| `feedback/` | Report back here (templates, test matrix, open questions). |
 
-## Architectuur in één alinea
-`patches/*.json` → `tools/build_patches.js` valideert en bundelt naar `web/patches.js`. In de browser houdt `ui.js` één state-object `S.patch`. Knoppen wijzigen die state via `M55MODEL.PARAMS`; `commit()` stuurt `toEngine(S.patch)` naar de AudioWorklet en de FX-instellingen naar `audio.js`. `lcd.js` tekent hetzelfde `S.patch` (modules + `connections()`) plus live waarden uit de meter van de worklet. Sequencer/arp (`transport.js`) sturen `noteOn/noteOff` met een doeltijd; de worklet splitst zijn audioblokken op dat frame.
+## Architecture in One Paragraph
+`patches/*.json` → `tools/build_patches.js` validates and bundles into `web/patches.js`. In the browser, `ui.js` maintains one state object, `S.patch`. Controls update that state through `M55MODEL.PARAMS`; `commit()` sends `toEngine(S.patch)` to the AudioWorklet and FX settings to `audio.js`. `lcd.js` draws the same `S.patch` (modules + `connections()`) plus live values from the worklet meter. The sequencer/arpeggiator (`transport.js`) sends `noteOn/noteOff` with a target time; the worklet splits its audio blocks at that frame.
 
-## Bewust nog niet gedaan / bekende beperkingen
-- 🔵 **Niet op een echte iPhone of Android getest.** Alleen headless Chromium (desktop). iOS-stille-modus-workaround, WebAudio-latency, multi-touch en rotatie zijn onbevestigd.
-- Eén envelope per stem (filter én VCA delen hem); max. 8 stemmen (FM-1: 12); geen 914/904B/S&H/961/962; chorus/phaser/FX-herordenen niet gebouwd; ALGORITHM-encoder = kabel kiezen (geen FM-algoritmes); SAVE = `localStorage`, geen reset-knop.
-- Filterkromme op het scherm is **indicatief** (formule, niet gemeten uit de engine).
-- Geen Web MIDI in iOS Safari (verwacht, caniuse).
-- De JS-extra's (glide etc.) zijn **niet** in `dsp-c/` geport.
-- Patchbron: de Polyphony-pagina noemt **geen synthmodel**; Jarre/Karn Evil-bronnen kregen we zonder URL en zijn niet gecontroleerd.
+## Deliberately Not Yet Done / Known Limitations
+- 🔵 **Not tested on a real iPhone or Android device.** Desktop headless Chromium only. iOS silent-mode workaround, WebAudio latency, multitouch and rotation remain unconfirmed.
+- One envelope per voice (filter and VCA share it); max. 8 voices (FM-1: 12); no 914/904B/S&H/961/962; chorus/phaser/FX reordering not built; ALGORITHM encoder = cable selection (not FM algorithms); SAVE = `localStorage`, no reset button.
+- The filter curve on the display is **indicative** (formula, not measured from the engine).
+- No Web MIDI in iOS Safari (expected, caniuse).
+- JS extensions (glide, etc.) have **not** been ported to `dsp-c/`.
+- Patch provenance: the Polyphony page does **not** name a synthesizer model; Jarre/Karn Evil sources were supplied without URLs and have not been verified.
 
-## Open feiten — niet gokken, eerst vragen
-1. Welke FM-1-variant (flashchip) heeft de eigenaar? 2. RAM/flash-budget van de AC791N-firmware? 3. Werkt SysEx in de iOS-WebMIDI-apps? 4. Mag onze patchbibliotheek de FM-presets vervangen? 5. Licentiewens (GPL?).
+## Open Facts — Do Not Guess; Ask First
+1. Which FM-1 variant (flash chip) does the owner have? 2. RAM/flash budget of the AC791N firmware? 3. Does SysEx work in the iOS Web MIDI apps? 4. May our patch library replace the FM presets? 5. Licensing preference (GPL)?
 
-## Aanbevolen volgende stappen
-1. Eigenaar test `dist/m55-pocket.html` of de PWA (HTTPS) op echte iPhone + Android en vult `feedback/results/` in (testmatrix staat klaar).
-2. Pas `review/m55_dsp_fixes.patch` toe op `dsp-c/` en port glide/mix/noiseMix/LFO-uitbreidingen naar C; breid `tests/parity.js` uit.
-3. Bouw `fm1_open` lokaal (Windows-toolchain) of bestudeer Felucca's `BUILDING.md`; maak een WASM-build van `m55_dsp`; test in fm1-emu.
-4. Test een onschuldig SysEx-bericht via een iOS-WebMIDI-app voordat je een native app bouwt.
-5. Pas daarna hardware (opoffertoestel, flash-dump vooraf).
+## Recommended Next Steps
+1. Owner tests `dist/m55-pocket.html` or the PWA (HTTPS) on a real iPhone + Android and fills in `feedback/results/` (test matrix is ready).
+2. Apply `review/m55_dsp_fixes.patch` to `dsp-c/` and port glide/mix/noiseMix/LFO extensions to C; expand `tests/parity.js`.
+3. Build `fm1_open` locally (Windows toolchain) or study Felucca's `BUILDING.md`; create a WASM build of `m55_dsp`; test in fm1-emu.
+4. Test a harmless SysEx message through an iOS Web MIDI app before building a native app.
+5. Only then proceed to hardware (sacrificial device, flash dump beforehand).
 
-## Valkuilen
-- CSS-selector `#b-pre+` crasht het script (`+` = combinator).
-- `AudioWorklet.addModule` met blob-URL faalt vanaf `file://`; de standalone build valt terug op een data-URL (Chromium ✔, Safari onbekend).
-- Playwright `evaluate("x=(s)=>…")` roept een teruggegeven functie aan: sluit af met `;0`.
-- Het uitvoerniveau van de C-engine is laag; de weblaag heeft ×3 make-up + limiter.
-- Beschrijf de status nooit als "bewezen": de tests bewijzen host-/browsergedrag.
+## Pitfalls
+- CSS selector `#b-pre+` crashes the script (`+` is a combinator).
+- `AudioWorklet.addModule` with a blob URL fails from `file://`; the standalone build falls back to a data URL (Chromium ✔, Safari unknown).
+- Playwright `evaluate("x=(s)=>…")` invokes a returned function: terminate with `;​0`.
+- The C engine output level is low; the web layer applies ×3 make-up + limiter.
+- Never describe the status as "proven": the tests establish host/browser behavior.
