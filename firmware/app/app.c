@@ -1922,7 +1922,8 @@ void app_input_only(void)
         seq_input();
     } else if (arp_enabled) {
         arp_input();
-    } else if (edit_mode) {
+    } else if (edit_mode && !home_view) {
+        /* HOME is navigation only: K1-K4 must not edit behind the overview. */
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
         uint8_t i;
         for (i = 0; i < 4u; ++i) {
