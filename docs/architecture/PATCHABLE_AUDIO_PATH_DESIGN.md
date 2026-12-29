@@ -1,58 +1,58 @@
-# Ontwerp: volledig vrij patchbare audioweg
+# Design: Fully Freely Patchable Audio Path
 
-**Status:** eigenaar heeft gekozen voor volledig vrije patching; ontwerpbesluit vastgelegd; geïsoleerde JS graph-validator/prototype toegevoegd; daadwerkelijke DSP-audio-integratie nog niet gestart  
-**Datum:** 2026-12-23  
-**Basis:** `main` op `1d26a9d`  
-**Besluit:** geen genormaliseerde/verborgen standaardverbindingen. Alle audiowegen bestaan uitsluitend uit expliciete patchkabels.
+**Status:** The owner selected fully free patching; the design decision is recorded; an isolated JS graph validator/prototype has been added; actual DSP audio integration has not started.  
+**Date:** 2026-12-23  
+**Base:** `main` at `1d26a9d`  
+**Decision:** No normalized/hidden default connections. Every audio path exists exclusively through explicit patch cables.
 
-## 1. Besluit en consequenties
+## 1. Decision and Consequences
 
-De eigenaar kiest voor optie 2: de audioweg wordt volledig vrij patchbaar. De software mag dus niet stilzwijgend VCO's met de mixer, mixer met het filter of filter met de VCA verbinden.
+The owner selected option 2: the audio path is fully patchable. The software must not silently connect VCOs to the mixer, the mixer to the filter, or the filter to the VCA.
 
-- Een audio-ingang zonder kabel ontvangt geen signaal.
-- Een audio-uitgang zonder verdere verbinding levert geen signaal aan de volgende module.
-- Er is geen fallback-route, geen automatische normalisatie en geen onzichtbare standaardkabel.
-- De actieve patch bepaalt de volledige signaalweg.
-- Een patch die geluid moet produceren, bevat alle benodigde audiokabels expliciet in zijn patchdata.
-- De gebruiker kan een andere volgorde en vertakking maken voor zover de aanwezige modulepoorten en signaalregels dat toestaan.
+- An audio input without a cable receives no signal.
+- An audio output without a further connection sends no signal to another module.
+- There is no fallback path, automatic normalization or invisible default cable.
+- The active patch defines the complete signal path.
+- A patch intended to produce sound must contain all required audio cables explicitly in its patch data.
+- The user may create a different order and branching topology, subject to the available module ports and signal rules.
 
-Dit is een bewuste ontwerpkeuze voor een modulaire synthesizer. Het voorkomt dat het kabinet een vrije patchomgeving lijkt, terwijl de engine in werkelijkheid een vaste interne audioweg blijft gebruiken.
+This is a deliberate design choice for a modular synthesizer. It prevents the cabinet from appearing to offer a freely patchable environment while the engine continues to use a fixed internal audio path.
 
-**Gevolg voor bestaande patches:** de 13 beschermde fabriekspatches moeten een gecontroleerde migratie krijgen. Hun bestaande parameterwaarden en muzikale bedoeling blijven behouden; de benodigde audiokabels worden expliciet toegevoegd. Er mag geen stille automatische migratie in de renderlus plaatsvinden.
+**Consequence for existing patches:** the 13 protected factory patches require a controlled migration. Their existing parameter values and musical intent must be preserved; the required audio cables must be added explicitly. No silent automatic migration may occur in the render loop.
 
-## 2. Huidige technische basis
+## 2. Current Technical Baseline
 
-Broninspectie van `engine-c/m55_dsp.h`, `engine-c/m55_dsp.c`, `web/m55-worklet.js` en `web/model.js` laat het volgende zien:
+Source inspection of `engine-c/m55_dsp.h`, `engine-c/m55_dsp.c`, `web/m55-worklet.js` and `web/model.js` shows:
 
-- De engine heeft maximaal 8 stemmen en momenteel maximaal 12 kabels per patch.
-- De C- en JS-engine ondersteunen al AUDIO-, CV-, GATE- en TRIGGER-kabeltypen, maar de audio-kabelbestemmingen zijn momenteel grotendeels modulatie-ingangen (zoals oscillator-FM, VCF-cutoff en VCA-gain).
-- De bestaande audioproductie is intern vastgelegd: oscillator-/ruisbronnen worden gemengd, daarna door het filter en de VCA geleid.
-- De 984-mixer, 904A-filter en 902-VCA zijn zichtbaar in het model, maar hebben nog geen volledige, vrij patchbare audio-ingangen en -uitgangen.
-- De UI-modelregistratie en enginevalidatie gebruiken gedeelde bron-/bestemmingsidentiteiten; die moeten samen worden uitgebreid.
-- C en JS hebben niet op alle punten dezelfde bestemmingstabel: de webversie bevat al PWM-bestemmingen die in de C-engine via PR #125 worden toegevoegd.
+- The engine supports up to 8 voices and currently up to 12 cables per patch.
+- The C and JS engines already support AUDIO, CV, GATE and TRIGGER cable types, but current AUDIO cable destinations are largely modulation inputs (such as oscillator FM, VCF cutoff and VCA gain).
+- Audio generation is currently fixed internally: oscillator/noise sources are mixed, then passed through the filter and VCA.
+- The 984 mixer, 904A filter and 902 VCA are visible in the model, but do not yet have fully freely patchable audio inputs and outputs.
+- UI model registration and engine validation use shared source/destination identities; these must be extended together.
+- C and JS do not have identical destination tables in every respect: the web version already contains PWM destinations that are being added to the C engine through PR #125.
 
-De huidige vaste audioweg is dus een engine-eigenschap en geen gevolg van de patchkabels die de gebruiker op het scherm ziet.
+The current fixed audio path is therefore an engine property, not a result of the patch cables shown to the user.
 
-## 3. Doelarchitectuur: expliciete audiopoorten
+## 3. Target Architecture: Explicit Audio Ports
 
-### 3.1 Modulepoorten
+### 3.1 Module Ports
 
-Nieuwe audio-endpoints worden toegevoegd zonder bestaande numerieke bron-/bestemmings-ID's te hernummeren. Bestaande opgeslagen patch-ID's moeten stabiel blijven.
+New audio endpoints must be added without renumbering existing numeric source/destination IDs. Existing stored patch IDs must remain stable.
 
-| Module | Audio-uitgangen | Audio-ingangen |
+| Module | Audio outputs | Audio inputs |
 |---|---|---|
-| 921B VCO 1, 2, 3 | afzonderlijke oscillatoruitgang per VCO | geen in deze fase |
-| 903A Noise | ruisuitgang | geen in deze fase |
-| 984 Mixer | MIX.OUT | MIX.IN1–IN4 (of een equivalent vastgelegd aantal kanalen) |
+| 921B VCO 1, 2, 3 | Separate oscillator output per VCO | None in this phase |
+| 903A Noise | Noise output | None in this phase |
+| 984 Mixer | MIX.OUT | MIX.IN1–IN4 (or another explicitly defined fixed channel count) |
 | 904A VCF | VCF.OUT | VCF.IN |
 | 902 VCA | VCA.OUT | VCA.IN |
 | Output | — | OUT.IN |
 
-De exacte endpoint-ID's en het aantal mixerkanalen worden in de implementatiefase als append-only enums en één gedeelde poortregistratie vastgelegd. De tabel hierboven is het functionele contract, geen reeds bestaande code.
+Exact endpoint IDs and the number of mixer channels must be defined during implementation as append-only enums and one shared port registry. The table above is a functional contract, not existing code.
 
-### 3.2 Geen verborgen normalisatie
+### 3.2 No Hidden Normalization
 
-De volgende routes zijn voorbeelden van expliciete patchkabels die een gebruiker of preset moet opslaan:
+The following are examples of explicit patch cables that a user or preset must store:
 
 `VCO1.OUT -> MIX.IN1`  
 `VCO2.OUT -> MIX.IN2`  
@@ -62,193 +62,177 @@ De volgende routes zijn voorbeelden van expliciete patchkabels die een gebruiker
 `VCF.OUT -> VCA.IN`  
 `VCA.OUT -> OUT.IN`
 
-Deze verbindingen zijn voorbeelden, geen automatische defaults. Een patch kan bijvoorbeeld VCO1 rechtstreeks naar VCA.IN sturen en daarmee mixer en filter overslaan, of meerdere bronnen op verschillende mixerkanalen aansluiten.
+These connections are examples, not automatic defaults. A patch could, for example, connect VCO1 directly to VCA.IN and thereby bypass the mixer and filter, or connect multiple sources to different mixer channels.
 
-Een module zonder inkomende audiokabel krijgt geen impliciet signaal. De UI mag geen fictieve kabel tekenen en de engine mag geen verborgen verbinding uitvoeren.
+A module without an incoming audio cable receives no implicit signal. The UI must not draw a fictitious cable, and the engine must not execute a hidden connection.
 
-### 3.3 Mixgedrag en niveaus
+### 3.3 Mixing Behavior and Levels
 
-- Meerdere kabels naar eenzelfde audio-ingang worden alleen toegestaan als de poortdefinitie expliciet summing toestaat.
-- Mixerkanalen zijn afzonderlijke ingangen met eigen niveauregeling; de bestaande oscillator-levels mogen niet ongemerkt een tweede, verborgen mixer vormen.
-- Elke kabel bewaart signaaltype en amount/gain.
-- Interne sommen en module-uitgangen krijgen expliciete headroom-, finite-value- en clippingregels. De gekozen grenzen moeten uit tests en gain-staging volgen; ze worden niet op basis van een willekeurige constante gekozen.
-- Na iedere module geldt dezelfde afgesproken numerieke behandeling in C en JS.
+- Multiple cables to the same audio input are allowed only if the port definition explicitly permits summing.
+- Mixer channels are separate inputs with their own level controls; existing oscillator levels must not silently form a second, hidden mixer.
+- Every cable retains its signal type and amount/gain.
+- Internal sums and module outputs require explicit headroom, finite-value and clipping rules. Limits must follow from tests and gain staging, not an arbitrary constant.
+- C and JS must apply the same agreed numerical treatment after every module.
 
-### 3.4 Polyfonie en signaalverwerking
+### 3.4 Polyphony and Signal Processing
 
-De huidige engine is achtstemmig en heeft stemgebonden oscillator-, filter- en VCA-toestand. De eerste implementatie houdt de audio-patchgraph daarom per stem, zodat noten niet onbedoeld in één globale audiostroom worden samengevoegd en de bestaande polyfone voice ownership intact blijft.
+The current engine is eight-voice and has voice-specific oscillator, filter and VCA state. The first implementation therefore keeps the audio patch graph per voice, so notes are not unintentionally combined into one global audio stream and existing polyphonic voice ownership remains intact.
 
-De architectuur moet de mogelijkheid openlaten voor later expliciet globale/monofone modules, maar mag die niet stilzwijgend introduceren. De scope van iedere poort (per voice of global) wordt onderdeel van de poortdefinitie en van de tests.
+The architecture must leave room for explicitly global/monophonic modules later, but must not introduce them implicitly. The scope of every port (per voice or global) becomes part of the port definition and the tests.
 
-### 3.5 Topologie en feedback
+### 3.5 Topology and Feedback
 
-De eerste veilige implementatiefase gebruikt een gevalideerde acyclische audiograph:
-- De patchvalidator bouwt of valideert de topologische verwerkingsvolgorde wanneer een patch wordt geactiveerd, niet in de sample-renderlus.
-- Directe cycli worden afgewezen met een begrijpelijke foutmelding.
-- De audio-thread sorteert niet dynamisch en alloceert geen geheugen.
-- Er wordt geen verborgen één-samplevertraging toegevoegd om een ongeldige cyclus toch te laten werken.
+The first safe implementation phase uses a validated acyclic audio graph:
+- The patch validator builds or validates the topological processing order when a patch is activated, not in the sample-render loop.
+- Direct cycles are rejected with an understandable error.
+- The audio thread does not sort dynamically or allocate memory.
+- No hidden one-sample delay is added to make an invalid cycle appear to work.
 
-Echte feedback wordt een afzonderlijke latere functie met een expliciete delay/feedbackmodule of expliciet vertraagde verbinding, eigen gain-limieten, stabiliteitstests en C/JS-pariteit. Daarmee kan feedback bewust worden gepatcht in plaats van per ongeluk door een cyclus te ontstaan.
+True feedback is a separate later feature, implemented through an explicit delay/feedback module or explicitly delayed connection, with its own gain limits, stability tests and C/JS parity. This makes feedback an intentional patch choice rather than an accidental consequence of a cycle.
 
-## 4. Patchdata en migratie van de fabriekspatches
+## 4. Patch Data and Factory-Patch Migration
 
-### 4.1 Beschermde slots
+### 4.1 Protected Slots
 
-De bestaande 13 fabriekspatches blijven beschermd:
-- hun slotnummers en namen blijven behouden;
-- de bestaande parameterwaarden worden niet stilzwijgend herschreven;
-- gebruikers kunnen de fabriekssloten niet overschrijven;
-- omzetting gebeurt als gecontroleerde, reviewbare patchdata-migratie.
+The 13 existing factory patches remain protected:
+- their slot numbers and names are preserved;
+- existing parameter values are not silently rewritten;
+- users cannot overwrite factory slots;
+- conversion takes place as a controlled, reviewable patch-data migration.
 
-### 4.2 Migratieprocedure
+### 4.2 Migration Procedure
 
-1. Leg voor elk van de 13 patches de huidige JSON/patchdata, parameters, kabels, buildidentiteit en referentie-uitvoer vast.
-2. Maak een afzonderlijke migratiefixture per patch; verander de originele bestanden niet in-place tijdens de analyse.
-3. Voeg uitsluitend expliciete AUDIO-kabels toe die nodig zijn om de oorspronkelijke bedoelde signaalweg te reproduceren.
-4. Behoud alle bestaande CV/GATE/TRIGGER-kabels en parameterwaarden, tenzij een afzonderlijk onderbouwde compatibiliteitscorrectie nodig blijkt.
-5. Render oud en gemigreerd met dezelfde sample rate, eventreeks, patchparameters en enginecommit.
-6. Vergelijk sample-traces en samenvattende metrics. Verschillen buiten vooraf vastgelegde toleranties blokkeren de migratie.
-7. Leg per patch de oude en nieuwe fixture, hash, kabeldelta, testresultaat en reviewer vast.
-8. Neem de gemigreerde patchdata pas op in de beschermde fabriekspatchset na expliciete review. Geen merge of flash als onderdeel van deze ontwerpfase.
+1. Record the current JSON/patch data, parameters, cables, build identity and reference output for each of the 13 patches.
+2. Create a separate migration fixture for each patch; do not modify original files in place during analysis.
+3. Add only the explicit AUDIO cables needed to reproduce the intended original signal path.
+4. Preserve all existing CV/GATE/TRIGGER cables and parameter values unless a separately justified compatibility correction is required.
+5. Render the old and migrated versions with the same sample rate, event sequence, patch parameters and engine commit.
+6. Compare sample traces and summary metrics. Differences outside predefined tolerances block migration.
+7. Record the old and new fixture, hash, cable delta, test result and reviewer for each patch.
+8. Add migrated patch data to the protected factory-patch set only after explicit review. No merge or flash is part of this design phase.
 
-### 4.3 Versiebeheer en achterwaartse compatibiliteit
+### 4.3 Versioning and Backward Compatibility
 
-Patchdata krijgt een expliciete schema-/formatversie. De loader mag een oud patchformaat niet interpreteren alsof het al een volledig vrije audiograph bevat.
+Patch data receives an explicit schema/format version. The loader must not interpret an old patch format as if it were already a fully free audio graph.
 
-Een migrator zet oude fabrieksdata één keer om naar een nieuw, expliciet patchformaat. Het resultaat wordt opgeslagen en geversioneerd; de audio-thread voert nooit migratielogica uit. Onbekende versies, ontbrekende endpoints, dubbele/conflicterende kabels en ongeldige signaaltypen worden veilig geweigerd of als onbruikbare patch gemarkeerd, niet stilzwijgend gerepareerd.
+A migrator converts old factory data once into a new explicit patch format. The result is stored and versioned; the audio thread never performs migration logic. Unknown versions, missing endpoints, duplicate/conflicting cables and invalid signal types are safely rejected or marked as unusable patches, not silently repaired.
 
-## 5. C/JavaScript-pariteit en runtime-eisen
+## 5. C/JavaScript Parity and Runtime Requirements
 
-C is de firmware-/hostreferentie; de JavaScript AudioWorklet moet dezelfde patchsemantiek uitvoeren.
+C is the firmware/host reference; the JavaScript AudioWorklet must execute the same patch semantics.
 
-- Eén gedeeld, gedocumenteerd endpointcontract met append-only IDs.
-- Dezelfde signaaltypecompatibiliteit, summing, gain, clipping en feedbackregels.
-- Dezelfde per-voice/global scope van iedere modulepoort.
-- Dezelfde patchvalidatie en foutcondities.
-- Geen heapallocatie, sortering of dynamische graph-opbouw in de audio callback.
-- Patchvalidatie en topologische planning gebeuren bij patchwissel buiten de realtime renderlus.
-- Standalone `dist/m55-pocket.html` wordt na iedere relevante webbronwijziging opnieuw gebouwd en op drift gecontroleerd.
-- Bestaande patch-/cablemodeltests blijven verplicht.
+- One shared, documented endpoint contract with append-only IDs.
+- The same signal-type compatibility, summing, gain, clipping and feedback rules.
+- The same per-voice/global scope for every module port.
+- The same patch validation and error conditions.
+- No heap allocation, sorting or dynamic graph construction in the audio callback.
+- Patch validation and topological planning take place on patch change, outside the real-time render loop.
+- Rebuild standalone `dist/m55-pocket.html` after every relevant web-source change and check for drift.
+- Existing patch/cable model tests remain mandatory.
 
-## 6. Geordende uitvoering
+## 6. Ordered Implementation
 
-| Fase | Werk | Acceptatiebewijs |
-|---|---|---|
-| 0 | Afhankelijkheden vaststellen; PR #125 PWM C/JS parity beoordelen en de integratiebasis kiezen | Exacte commitbasis; C en JS endpoint-ID's afgestemd |
-| 1 | Baseline vastleggen voor alle 13 beschermde patches | Patchfixtures, hashes, rendertraces en enginecommit per patch |
-| 2 | Patchschema vNext en append-only audio-endpoints ontwerpen | Schema-contract, poortregister en migratietests |
-| 3 | C-engine: audio-ingangen/-uitgangen en expliciete graph-rendering | C-contracttests, graph-validatie, sanitizer-tests |
-| 4 | JS AudioWorklet: dezelfde graph-semantiek | JS-contracttests en C/JS parity op vaste fixtures |
-| 5 | Migratie van de 13 fabriekspatches | Per patch tracevergelijking binnen vooraf vastgelegde toleranties |
-| 6 | Kabinet, patch-editor en 240×240-bediening | Alleen echte engine-endpoints zichtbaar; kabels bewerken, verwijderen en valideren |
-| 7 | RAM-, CPU- en realtime-audit | `sizeof`-metingen, worst-case kabel/voice benchmark, target-budget en audio-thread audit |
-| 8 | Afzonderlijke hardwarevalidatie | FM-1 testlog; geen hosttest als vervanging voor hardwarebewijs |
+| Phase | Work | Acceptance evidence |
+|---:|---|---|
+| 0 | Establish dependencies; review PR #125 PWM C/JS parity and select the integration base | Exact commit base; C and JS endpoint IDs aligned |
+| 1 | Record a baseline for all 13 protected patches | Patch fixtures, hashes, render traces and engine commit per patch |
+| 2 | Design patch schema vNext and append-only audio endpoints | Schema contract, port registry and migration tests |
+| 3 | C engine: audio inputs/outputs and explicit graph rendering | C contract tests, graph validation, sanitizer tests |
+| 4 | JS AudioWorklet: same graph semantics | JS contract tests and C/JS parity on fixed fixtures |
+| 5 | Migrate the 13 factory patches | Per-patch trace comparison within predefined tolerances |
+| 6 | Cabinet, patch editor and 240×240 controls | Only real engine endpoints are shown; cables can be edited, removed and validated |
+| 7 | RAM, CPU and real-time audit | sizeof measurements, worst-case cable/voice benchmark, target budget and audio-thread audit |
+| 8 | Separate hardware validation | FM-1 test log; no host test substitutes for hardware evidence |
 
-**Afhankelijkheid PR #125:** de C-engine op de gekozen integratiebasis moet dezelfde PWM-bestemmingen bevatten als JS. De PR #125/#128/#129-status moet vóór implementatie opnieuw op exact commitniveau worden gecontroleerd. Dit ontwerp wijzigt die PR's niet en veronderstelt niet dat ze gemerged zijn.
+**PR #125 dependency:** the C engine on the selected integration base must contain the same PWM destinations as JS. Recheck the PR #125/#128/#129 status at exact commit level before implementation. This design does not modify those PRs and does not assume they have been merged.
 
-## 7. Verplichte testmatrix
+## 7. Required Test Matrix
 
-### Patchgraph en poorten
-1. Een patch zonder audioverbindingen produceert geen oscillator-/noise-audio aan OUT.
-2. Een volledig expliciete VCO → MIX → VCF → VCA → OUT-route produceert audio.
-3. VCO → VCA → OUT omzeilt MIX en VCF aantoonbaar.
-4. NOISE → VCA → OUT omzeilt VCF aantoonbaar.
-5. Meerdere mixerkanalen sommeren volgens de gespecificeerde gainregels.
-6. Onbekende endpoint-ID's, ongeldige signaaltypen, ongeldige poortscope en overcapaciteit worden geweigerd.
-7. Directe cycli worden afgewezen; een toekomstige expliciete delay/feedbackmodule wordt afzonderlijk getest.
-8. Patchwissel tijdens actieve noten veroorzaakt geen stale graph, use-after-free, audio-threadallocatie of stuck note.
+### Patch Graph and Ports
+1. A patch with no audio connections produces no oscillator/noise audio at OUT.
+2. A fully explicit VCO → MIX → VCF → VCA → OUT route produces audio.
+3. VCO → VCA → OUT demonstrably bypasses MIX and VCF.
+4. NOISE → VCA → OUT demonstrably bypasses VCF.
+5. Multiple mixer channels sum according to the specified gain rules.
+6. Unknown endpoint IDs, invalid signal types, invalid port scope and capacity overflow are rejected.
+7. Direct cycles are rejected; a future explicit delay/feedback module is tested separately.
+8. Changing patches while notes are active causes no stale graph, use-after-free, audio-thread allocation or stuck note.
 
-### Numeriek en realtime
-9. C en JS leveren binnen de vooraf bepaalde tolerantie dezelfde trace voor iedere fixture.
-10. Alle sommen en module-uitgangen blijven finite bij grenswaarden en ongeldige invoer.
-11. Worst-case CPU wordt gemeten bij 8 stemmen en maximale toegestane audiokabels.
-12. RAM wordt gemeten op basis van de werkelijke `m55_patch_t`, patch queue, graph-planning buffers en voice-state; geen ongefundeerde aanname dat 24 kabels binnen budget passen.
-13. ASan/UBSan en relevante concurrency-tests slagen; de audio-thread blijft heapvrij.
+### Numerical and Real-Time
+9. C and JS produce the same trace within the predefined tolerance for every fixture.
+10. All sums and module outputs remain finite at boundary values and for invalid input.
+11. Worst-case CPU is measured at 8 voices and the maximum permitted number of audio cables.
+12. RAM is measured using the actual `m55_patch_t`, patch queue, graph-planning buffers and voice state; do not assume without evidence that 24 cables fit the budget.
+13. ASan/UBSan and relevant concurrency tests pass; the audio thread remains heap-free.
 
-### Fabriekspatches
-14. Alle 13 beschermde patches worden expliciet gemigreerd.
-15. Oude versus nieuwe traces worden per patch vergeleken met vastgelegde testinput.
-16. Patchnamen, slots, parameters, presetselectie en schrijfbeveiliging blijven intact.
-17. Een migratie die niet aan de acceptatiecriteria voldoet, wordt niet opgenomen.
+### Factory Patches
+14. All 13 protected patches are migrated explicitly.
+15. Old and new traces are compared per patch using fixed test input.
+16. Patch names, slots, parameters, preset selection and write protection remain intact.
+17. A migration that does not meet acceptance criteria is not included.
 
-## 8. Buiten scope van de eerste implementatie
+## 8. Outside the First Implementation Scope
 
-- Nieuwe historische modules die nog niet in de engine bestaan, waaronder 904B, 914, 911A, 961 en 962.
-- Een tweede oscillatorbank, extra VCA's of extra filters.
-- Impliciete of automatische feedback.
-- Een globale/monofone routingmodus naast de huidige polyfone voice-architectuur.
-- Hardwareflash, firmwaredeployment, factory-slot overschrijving of licentiewijzigingen.
+- New historical modules not yet present in the engine, including 904B, 914, 911A, 961 and 962.
+- A second oscillator bank, additional VCAs or additional filters.
+- Implicit or automatic feedback.
+- A global/monophonic routing mode alongside the current polyphonic voice architecture.
+- Firmware flashing, firmware deployment, factory-slot overwriting or license changes.
 
-Deze modules kunnen later als afzonderlijke uitbreidingen worden toegevoegd, met eigen modulecontracten en paritytests.
+These modules may be added later as separate extensions, each with its own module contract and parity tests.
 
-## 9. Governance en stopcriteria
+## 9. Governance and Stop Criteria
 
-- De PR bevat inmiddels een geïsoleerde JS graph-validator/planner en tests; de DSP-engine en de daadwerkelijke audio-renderweg zijn nog niet gewijzigd.
-- Geen merge, geen wijziging aan `main`, geen firmwareflash en geen deployment.
-- PR #125, #128 en #129 blijven onaangeroerd.
-- De beschermde fabriekspatches blijven onaangeroerd totdat de migratie expliciet is gereviewd.
-- `dsp-c/` blijft bevroren als v0.3.1-referentie.
-- Als de RAM-/CPU-budgetten of C/JS-pariteit niet aantoonbaar gehaald worden, stopt de implementatie vóór hardwarewerk.
-- Alle acceptatieclaims moeten verwijzen naar exacte commits, testcommando's en resultaten.
+- The PR now contains an isolated JS graph validator/planner and tests; the DSP engine and actual audio render path have not yet been changed.
+- No merge, no change to `main`, no firmware flash and no deployment.
+- PRs #125, #128 and #129 remain untouched.
+- Protected factory patches remain untouched until migration has been explicitly reviewed.
+- `dsp-c/` remains frozen as the v0.3.1 reference.
+- If RAM/CPU budgets or C/JS parity cannot be demonstrated, implementation stops before hardware work.
+- Every acceptance claim must refer to exact commits, test commands and results.
 
-## 10. Besluitlog
+## 10. Decision Log
 
-**2026-12-23 — Eigenaar kiest optie 2: volledig vrij patchen.**  
-De eerder voorgestelde genormaliseerde standaardverbindingen zijn afgewezen. De 13 beschermde fabriekspatches worden gecontroleerd omgezet naar expliciete audiokabels. Een patch zonder kabels krijgt geen verborgen standaardgeluidsweg.
+**2026-12-23 — Owner selects option 2: fully free patching.**  
+The previously proposed normalized default connections were rejected. The 13 protected factory patches will be converted in a controlled manner to explicit audio cables. A patch with no cables receives no hidden default audio path.
 
+## 11. External Technical Audit — 2026-12-23
 
-## 11. Externe technische audit — 2026-12-23
+The independent Gemini review is recorded in `docs/audits/GEMINI_OPTION2_TECHNICAL_AUDIT_2026-12-23.md`.
 
-De onafhankelijke Gemini-review is vastgelegd in
-`docs/audits/GEMINI_OPTION2_TECHNICAL_AUDIT_2026-12-23.md`.
+The verdict is GO for the Option 2 architecture and further contract definition, but NO-GO for DSP replacement and hardware claims. Before the real renderer, four contracts must be explicitly frozen:
 
-Het oordeel is GO voor de Optie 2-architectuur en verdere contractuitwerking, maar NO-GO voor DSP-vervanging en hardwareclaims. Vóór de echte renderer worden vier contracten expliciet bevroren:
-
-1. fan-in/summing per inputpoort;
-2. gain staging, headroom en clipping;
+1. fan-in/summing per input port;
+2. gain staging, headroom and clipping;
 3. per-voice versus global scope;
-4. kabelcapaciteit en de tel-/geheugenregels.
+4. cable capacity and counting/memory rules.
 
-Aanvullend:
-- module-level cycle detection is voor v1 een mogelijke conservatieve keuze, maar moet als beperking in het foutcontract staan;
-- parallelle kabels tussen dezelfde modules naar verschillende poorten zijn toegestaan en krijgen een expliciete regressietest;
-- C en JS gebruiken dezelfde numerieke module-ID tie-breaker;
-- C11-planning gebruikt caller-owned workspace en geen heap;
-- alle 13 fabriekspatches vereisen per-slot trace-/metricbewijs vóór migratieacceptatie;
-- fysieke FM-1-go vereist een officiële targetbuild en targetmetingen.
+Additional findings:
+- Module-level cycle detection is a possible conservative v1 choice, but the limitation must appear in the error contract.
+- Parallel cables between the same modules to different ports are allowed and require an explicit regression test.
+- C and JS use the same numeric module-ID tie-breaker.
+- C11 planning uses caller-owned workspace and no heap.
+- All 13 factory patches require per-slot trace/metric evidence before migration acceptance.
+- Physical FM-1 GO requires an official target build and target measurements.
 
-Dit zijn auditbevindingen en aanbevelingen. De genoemde productregels zijn nog geen eigenaar-goedgekeurde implementatiebesluiten. De echte DSP-rendergraph blijft buiten scope totdat de P0-contracten zijn vastgesteld.
+These are audit findings and recommendations. The product rules listed above are not yet owner-approved implementation decisions. The actual DSP render graph remains out of scope until the P0 contracts are established.
 
+## 12. Owner-Approved PatchGraph Contract v1.1 — 2026-12-23
 
-## 12. Owner-approved patchgraph contract v1.1 — 2026-12-23
+The owner-approved normative validator/planner contract is now maintained in `docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`. It supersedes the earlier "not yet owner-approved" wording in the external-audit summary above for these decisions:
 
-The owner-approved, normative validator/planner contract is now maintained in
-`docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`. It supersedes the earlier
-"not yet owner-approved" wording in the external-audit summary above for the
-following decisions:
+- Per-destination `maxFanIn` / `allowSumming` with `ERR_FANIN_LIMIT`.
+- Mandatory `maxCables`, fixed at `M55_MAX_CABLES = 12` per complete patch.
+- Topology-only planned edges with original `cableIndex`; disabled edges omitted, zero-amount edges retained.
+- Explicit PER_VOICE/GLOBAL scope and registry-declared `VOICE_SUM`.
+- Structured invalid-options handling.
+- Numeric uint16 `moduleId` tie-breaking in Kahn's algorithm.
+- Shared JSON fixtures for JavaScript and C11, with DSP integration tests kept separate.
 
-- per-destination `maxFanIn` / `allowSumming` with `ERR_FANIN_LIMIT`;
-- mandatory `maxCables`, frozen at `M55_MAX_CABLES = 12` per complete patch;
-- topology-only planned edges with original `cableIndex`; disabled edges omitted,
-  zero-amount edges retained;
-- explicit PER_VOICE/GLOBAL scope and registry-declared `VOICE_SUM`;
-- structured invalid-options handling;
-- numeric uint16 `moduleId` tie-breaking in Kahn's algorithm;
-- shared JSON fixtures for JavaScript and C11, with DSP integration tests kept separate.
+Implementation is in progress on this Draft PR branch. The JS validator, shared fixture suite and C11 planner are not yet claimed as passing until the corresponding local/CI test results are recorded. The planner remains separate from the actual DSP render path.
 
-The implementation is in progress on this Draft PR branch. The JS validator,
-shared fixture suite and C11 planner are not yet claimed as passing until the
-corresponding local/CI test results are recorded. The planner remains separate
-from the actual DSP render path.
+## 13. Production PatchGraph Runtime Integration Proposal — 2026-12-23
 
+The next implementation layer is specified in `docs/architecture/PATCHGRAPH_RUNTIME_INTEGRATION_PROPOSAL_2026-12-23.md`.
 
-## 13. Production PatchGraph runtime integration proposal — 2026-12-23
-
-The next implementation layer is specified in
-`docs/architecture/PATCHGRAPH_RUNTIME_INTEGRATION_PROPOSAL_2026-12-23.md`.
-This is a proposal only: it records the current fixed-path source findings, typed
-endpoint adapter, per-voice/global scope, control-thread graph compilation,
-immutable plan ownership, explicit mixer-channel semantics, factory migration
-strategy and required production render gates. Its R-01 through R-05 choices
-remain proposals pending owner approval. No production DSP source or factory
-preset was changed by this documentation step.
+This is a proposal only. It records current fixed-path source findings, the typed endpoint adapter, per-voice/global scope, control-thread graph compilation, immutable plan ownership, explicit mixer-channel semantics, factory migration strategy and required production-render gates. Its R-01 through R-05 choices remain proposals pending owner approval. No production DSP source or factory preset was changed by this documentation step.
