@@ -64,6 +64,12 @@ static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t home_view;
 static uint8_t home_selected_module;
+static uint8_t cable_view;
+static uint8_t cable_selected;
+static uint8_t cable_draft_src;
+static uint8_t cable_draft_dst;
+static uint8_t cable_draft_sig;
+static float cable_draft_amount;
 static uint8_t user_save_ok;
 static uint8_t save_mode;
 static uint8_t save_target_slot;
@@ -2446,11 +2452,61 @@ static void draw_home(void)
     cv_blit(0, 0);
 }
 
+static void draw_cable_editor(void)
+{
+    static const char *const source_names[M55_SRC_COUNT] = {
+        "VCO1", "VCO2", "VCO3", "LFO", "EG-A", "NOISE",
+        "VCF", "TRIG1", "EXT1", "EXT2", "EG-B"
+    };
+    static const char *const destination_names[M55_DST_COUNT] = {
+        "VCO1 PITCH", "VCO1 FM", "VCO2 PITCH", "VCO2 FM",
+        "VCO3 PITCH", "VCF CUTOFF", "VCA GAIN", "LFO RATE",
+        "VCO1 PWM", "VCO2 PWM", "VCO3 PWM", "VCO3 FM",
+        "VCO2 SYNC", "VCO3 SYNC"
+    };
+    static const char *const signal_names[M55_SIG_COUNT] = { "AUDIO", "CV", "GATE", "TRIG" };
+    char line[24];
+    uint8_t i;
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(6, 3, &FONT_B, "EDIT / PATCH CABLES", C_WHITE);
+    cv_text(8, 29, &FONT_XS, "STORED CABLES", C_GRAY);
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES && i < 4u; ++i) {
+        const m55_cable_t *c = &ui_patch.cables[i];
+        const uint32_t y = 48u + (uint32_t)i * 24u;
+        const uint16_t color = i == cable_selected ? C_HI : (c->enabled ? C_WHITE : C_DIM);
+        int_text((int32_t)i + 1, line);
+        cv_text(8, y, &FONT_XS, line, color);
+        cv_text(25, y, &FONT_XS,
+                c->src < M55_SRC_COUNT ? source_names[c->src] : "INVALID", color);
+        cv_text(78, y, &FONT_XS, ">", C_GRAY);
+        cv_text(91, y, &FONT_XS,
+                c->dst < M55_DST_COUNT ? destination_names[c->dst] : "INVALID", color);
+        cv_text(185, y, &FONT_XS, c->enabled ? "ON" : "OFF", color);
+    }
+    if (ui_patch.cable_count == 0u)
+        cv_text(8, 51, &FONT_XS, "NO STORED CABLES", C_DIM);
+    cv_rect(6, 145, 228, 1, C_LINE);
+    cv_text(8, 151, &FONT_XS, "NEW / ROUTE", C_HI);
+    cv_text(8, 169, &FONT_XS, "K1 SOURCE", C_GRAY);
+    cv_text(82, 169, &FONT_XS, source_names[cable_draft_src % M55_SRC_COUNT], C_WHITE);
+    cv_text(8, 185, &FONT_XS, "K2 DEST", C_GRAY);
+    cv_text(82, 185, &FONT_XS, destination_names[cable_draft_dst % M55_DST_COUNT], C_WHITE);
+    cv_text(8, 201, &FONT_XS, "K3 TYPE", C_GRAY);
+    cv_text(82, 201, &FONT_XS, signal_names[cable_draft_sig % M55_SIG_COUNT], C_WHITE);
+    value_text(cable_draft_amount, 2u, line);
+    cv_text(150, 201, &FONT_XS, "K4", C_GRAY);
+    cv_text(174, 201, &FONT_XS, line, C_WHITE);
+    cv_text(8, 222, &FONT_XS, "SEL ADD  REC DELETE  HOME EXIT", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
+    if (cable_view) { draw_cable_editor(); return; }
     if (home_view) { draw_home(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
