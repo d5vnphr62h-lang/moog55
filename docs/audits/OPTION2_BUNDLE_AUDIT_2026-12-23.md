@@ -1,215 +1,211 @@
-# Onafhankelijke audit — M55 optie 2 auditpakket
+# Independent Audit — M55 Option 2 Audit Package
 
-**Datum:** 2026-12-23  
+**Date:** 2026-12-23  
 **Repository:** `d5vnphr62h-lang/moog55`  
 **PR:** [#134](https://github.com/d5vnphr62h-lang/moog55/pull/134)  
-**Geaudite branch-head:** `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`  
-**Base:** `main` op `1d26a9df839d86fc3f7d576098d504b62ca99c76`  
-**Bronpakket:** door de gebruiker geüploade `M55_Option2_Gemini_Audit(1).zip`
+**Audited branch head:** `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`  
+**Base:** `main` at `1d26a9df839d86fc3f7d576098d504b62ca99c76`  
+**Source package:** User-uploaded `M55_Option2_Gemini_Audit(1).zip`
 
-## 1. Oordeel in het kort
+## 1. Executive Verdict
 
-**Voorlopig oordeel: bruikbaar ontwerp- en prototypepakket; nog niet geschikt als implementatiecontract voor de echte audio-rendergraph.**
+**Provisional verdict: useful design and prototype package; not yet suitable as the implementation contract for the actual audio render graph.**
 
-De ZIP is structureel intact. De drie meegeleverde codebestanden zijn byte-identiek aan de bijbehorende bestanden op de geaudite PR-head (Git blob-SHA's hieronder). De negen graph-tests slagen lokaal. De GitHub-hostvalidatie op dezelfde PR-head is eveneens geslaagd.
+The ZIP is structurally intact. The three included code files are byte-identical to the corresponding files on the audited PR head (Git blob SHAs below). All nine graph tests pass locally. GitHub host validation on the same PR head also succeeded.
 
-De kernbeslissing — de gebruiker legt zelf de audiokabels en die kabels bepalen de echte audioweg; geen verborgen default- of normalisatiepad — is helder beschreven. De huidige code implementeert die audioweg echter nog niet. Ze valideert en sorteert alleen een abstracte modulegraph.
+The core decision — the user creates the audio cables and those cables define the actual audio path, with no hidden default or normalization path — is clearly described. However, the current code does not implement that audio path. It only validates and sorts an abstract module graph.
 
-**Geen merge, main-wijziging, firmwareflash of hardwaredeployment is uitgevoerd.** Alleen deze auditdocumentatie en feitelijke statuscorrecties worden op de bestaande Draft-branch vastgelegd.
+**No merge, change to main, firmware flash or hardware deployment was performed.** Only this audit documentation and factual status corrections are being recorded on the existing Draft branch.
 
-## 2. Integriteit en overeenstemming met de repository
+## 2. Integrity and Repository Consistency
 
-ZIP-integriteitstest: PASS.
+ZIP integrity test: PASS.
 
-De volgende bestanden uit de ZIP zijn exact gelijk aan de PR-head; de berekende Git blob-SHA komt overeen met GitHub:
+The following files from the ZIP exactly match the PR head; the calculated Git blob SHA matches GitHub:
 
-| ZIP-bestand | Git blob-SHA | Resultaat |
+| ZIP file | Git blob SHA | Result |
 |---|---|---|
-| `src/web/m55-graph.js` | `124fdc26a25f8b6196482fdfb46743eb562cbefe` | Exacte match |
-| `src/tests/graph.test.js` | `9ce9a10f07c6e7d06d48cbd17c5e2b24b417defd` | Exacte match |
-| `src/tests/preset_baseline.js` | `ee8f34b43ca4fad4990f5a095eacbd3b937226b9` | Exacte match |
+| `src/web/m55-graph.js` | `124fdc26a25f8b6196482fdfb46743eb562cbefe` | Exact match |
+| `src/tests/graph.test.js` | `9ce9a10f07c6e7d06d48cbd17c5e2b24b417defd` | Exact match |
+| `src/tests/preset_baseline.js` | `ee8f34b43ca4fad4990f5a095eacbd3b937226b9` | Exact match |
 
-### Pakketfout — presetbronhash slot 7
+### Package Error — Slot 7 Preset Source Hash
 
-In de ZIP staat voor slot 7 / Modular FX:
+The ZIP lists the following for slot 7 / Modular FX:
 
 `2595f26387dfe3890d0a7f06246d065eded4be7a`
 
-De repository-baseline bevat:
+The repository baseline contains:
 
 `2595f26387dfe3890d7a06246d065eded4be7a`
 
-De ZIP-waarde is dus foutief overgenomen. De repositorywaarde is de te gebruiken referentie. Dit is een documentatiefout in het aangeleverde pakket; het bronbestand in de PR-baseline is niet gewijzigd.
+The ZIP value was therefore copied incorrectly. Use the repository value as the reference. This is a documentation error in the supplied package; the source file in the PR baseline was not changed.
 
-## 3. Uitgevoerde controles
+## 3. Checks Performed
 
-### 3.1 Graph-validator
+### 3.1 Graph Validator
 
-Commando:
+Command:
 
 `node src/tests/graph.test.js`
 
-Resultaat: **9/9 tests geslaagd**.
+Result: **9/9 tests passed**.
 
-De tests dekken:
-- expliciete AUDIO-route en deterministische modulevolgorde;
-- onafhankelijke CV- en GATE-edges;
-- onbekende bron/bestemming;
-- ongeldige richting;
-- onjuist signaaltype;
-- dubbele kabel en same-module-loop;
-- gerichte cyclus;
-- ingestelde capaciteit;
-- ongeldige/dubbele poortregistratie.
+The tests cover:
+- explicit AUDIO route and deterministic module order;
+- independent CV and GATE edges;
+- unknown source/destination;
+- invalid direction;
+- incorrect signal type;
+- duplicate cable and same-module loop;
+- directed cycle;
+- configured capacity;
+- invalid/duplicate port registration.
 
-Aanvullende handmatige probes reproduceerden de tekortkomingen in §4.
+Additional manual probes reproduced the shortcomings in section 4.
 
 ### 3.2 GitHub Actions
 
-Voor exact PR-head `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`:
+For exact PR head `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`:
 
 - Host validation run `51197764376`: **SUCCESS**.
-- Job `C / JavaScript host tests`: alle stappen succesvol, waaronder standalone bundle rebuild/verificatie en de volledige hosttestsuite.
-- Artifact `m55-protected-preset-baseline` is aangemaakt.
-- Pages run `51197764370`: build success; deploy skipped omdat de run vanuit een pull request kwam.
+- Job `C / JavaScript host tests`: all steps succeeded, including standalone bundle rebuild/verification and the full host test suite.
+- Artifact `m55-protected-preset-baseline` was created.
+- Pages run `51197764370`: build succeeded; deployment was skipped because the run came from a pull request.
 
-Dit is host-/CI-bewijs. Het is geen bewijs van een fysieke FM-1-targetbuild of realtime werking.
+This is host/CI evidence. It is not evidence of a physical FM-1 target build or real-time operation.
 
-## 4. Bevindingen — graph-validator
+## 4. Findings — Graph Validator
 
-### G-01 — Fan-in/summing wordt niet gevalideerd
+### G-01 — Fan-in/Summing Is Not Validated
 
-**Ernst: hoog — blokkade vóór gebruik als patchcontract.**
+**Severity: high — blocker before use as a patch contract.**
 
-De ontwerpdocumentatie zegt dat meerdere kabels naar één audio-ingang alleen mogen wanneer de poortdefinitie summing expliciet toestaat. De huidige port registry bevat alleen `id`, `module`, `direction` en `signalType`. Er is geen `maxFanIn`, `allowSumming` of gelijkwaardige poortregel.
+The design documentation says that multiple cables to one audio input are allowed only when the port definition explicitly permits summing. The current port registry contains only `id`, `module`, `direction` and `signalType`. There is no `maxFanIn`, `allowSumming` or equivalent port rule.
 
-Reproductie met twee verschillende AUDIO-bronnen naar dezelfde MIX-input levert `ok: true` op. De validator accepteert dus fan-in zonder dat de bestemming daarvoor toestemming heeft gegeven.
+A reproduction with two different AUDIO sources connected to the same MIX input returns `ok: true`. The validator therefore accepts fan-in without destination authorization.
 
-**Vereiste vervolgstap:** voeg expliciete fan-in-/summingmetadata toe aan het canonieke poortcontract en valideer die per bestemming. Voeg positieve en negatieve tests toe, inclusief de mixerkanalen.
+**Required follow-up:** add explicit fan-in/summing metadata to the canonical port contract and validate it per destination. Add positive and negative tests, including mixer channels.
 
-### G-02 — Capaciteit is standaard onbeperkt
+### G-02 — Capacity Defaults to Unlimited
 
-**Ernst: hoog — blokkade vóór runtime-integratie.**
+**Severity: high — blocker before runtime integration.**
 
-`maxCables` krijgt standaard `Infinity`. Een caller die de optie vergeet, krijgt dus geen kabelcapaciteitscontrole. Een probe met 40 unieke, geldige kabels werd zonder `maxCables` geaccepteerd.
+`maxCables` defaults to `Infinity`. A caller that forgets the option therefore gets no cable-capacity check. A probe with 40 unique, valid cables was accepted without `maxCables`.
 
-De huidige capaciteitstest bewijst niet dat de limiet correct werkt rond de grens: de test geeft `maxCables: 24` op met slechts één kabel. Er is geen test met exact 24 en 25 unieke kabels.
+The current capacity test does not prove correct behavior at the boundary: it sets `maxCables: 24` with only one cable. There is no test with exactly 24 and 25 unique cables.
 
-**Vereiste vervolgstap:** laat de caller de capaciteit verplicht aanleveren zodra het definitieve patchcontract bekend is; test 0, exact maximum en maximum + 1. Leg uit of de limiet globaal, per voice of per patch geldt. Kies geen limiet zonder RAM/CPU-budgetbewijs.
+**Required follow-up:** require the caller to provide capacity once the final patch contract is known; test 0, the exact maximum and maximum + 1. Define whether the limit is global, per voice or per patch. Do not choose a limit without RAM/CPU budget evidence.
 
-### G-03 — Plannerresultaat laat kabelmetadata vallen
+### G-03 — Planner Output Drops Cable Metadata
 
-**Ernst: hoog zodra het resultaat als uitvoerplan wordt gebruikt.**
+**Severity: high if the result is used as an execution plan.**
 
-De functie retourneert voor iedere kabel alleen `src`, `dst` en `signalType`. Velden zoals `amount`/gain, enable-status en eventuele kabelidentiteit verdwijnen.
+For each cable, the function returns only `src`, `dst` and `signalType`. Fields such as `amount`/gain, enabled status and any cable identity are discarded.
 
-Dat is acceptabel als dit resultaat uitsluitend een topologische afhankelijkheidslijst is. Het is niet veilig als een volgende implementatiestap dit object als de volledige kabelset of renderinstructie gebruikt.
+That is acceptable only if the result is strictly a topological dependency list. It is unsafe if a later implementation step uses the object as the complete cable set or render instruction.
 
-**Vereiste vervolgstap:** documenteer het resultaat expliciet als uitsluitend topology-plan, of behoud een stabiele verwijzing/index naar de originele kabeldata. De DSP-runtime moet gain/amount en eventuele enable-semantiek uit de oorspronkelijke patchdata behouden.
+**Required follow-up:** explicitly document the result as a topology-only plan, or preserve a stable reference/index to the original cable data. The DSP runtime must retain gain/amount and any enabled semantics from the original patch data.
 
-### G-04 — Voice-/module-scope ontbreekt in het registrycontract
+### G-04 — Voice/Module Scope Is Missing from the Registry Contract
 
-**Ernst: hoog voor de geplande per-voice architectuur.**
+**Severity: high for the planned per-voice architecture.**
 
-Het ontwerp vereist expliciete scope (per voice of global), maar de huidige registry heeft geen scopeveld. De planner kan dus nog niet bewijzen dat een verbinding binnen de bedoelde voice-/globale grenzen blijft.
+The design requires explicit scope (per voice or global), but the current registry has no scope field. The planner therefore cannot prove that a connection stays within the intended voice/global boundaries.
 
-**Vereiste vervolgstap:** voeg scope toe aan de canonieke port/moduledefinitie en leg vast hoe een globale module met meerdere voicegraphs wordt gepland. Test cross-scope-verbindingen en isolatie tussen stemmen.
+**Required follow-up:** add scope to the canonical port/module definition and specify how a global module is planned across multiple voice graphs. Test cross-scope connections and voice isolation.
 
-### G-05 — Ongeldige opties kunnen een exception veroorzaken
+### G-05 — Invalid Options Can Throw an Exception
 
-**Ernst: laag/middel.**
+**Severity: low/medium.**
 
-`validateAndPlan(registry, cables, null)` veroorzaakt een `TypeError` bij het lezen van `options.maxCables`. De API retourneert in andere foutgevallen een gestructureerd foutobject.
+`validateAndPlan(registry, cables, null)` causes a `TypeError` when reading `options.maxCables`. Other API error cases return a structured error object.
 
-**Vereiste vervolgstap:** valideer dat options een object is of normaliseer null naar een lege optiestructuur; voeg een test toe.
+**Required follow-up:** validate that options is an object or normalize null to an empty options object; add a test.
 
-### G-06 — Deterministische sortering is nog geen C/JS-contract
+### G-06 — Deterministic Sorting Is Not Yet a C/JS Contract
 
-**Ernst: middel.**
+**Severity: medium.**
 
-JavaScript `.sort()` gebruikt stringvolgorde; een toekomstige C-implementatie zal waarschijnlijk `strcmp` of numerieke module-ID's gebruiken. Voor de huidige ASCII-modulebenamingen kan dat gelijk uitpakken, maar de contractuele gelijkheid is niet vastgelegd.
+JavaScript `.sort()` uses string ordering; a future C implementation will likely use `strcmp` or numeric module IDs. This may happen to match for current ASCII module names, but contractual equivalence is not defined.
 
-**Vereiste vervolgstap:** gebruik bij voorkeur canonieke numerieke module-ID's/ordening, of beperk en documenteer module-ID's als ASCII en definieer bytegewijze sortering voor beide talen. Voeg een cross-language fixture toe.
+**Required follow-up:** preferably use canonical numeric module IDs/order, or constrain and document module IDs as ASCII and define byte-wise sorting for both languages. Add a cross-language fixture.
 
-### G-07 — Graph-testmatrix is nog niet volledig
+### G-07 — Graph Test Matrix Is Incomplete
 
-**Ernst: middel.**
+**Severity: medium.**
 
-De negen tests zijn nuttig, maar testen nog niet:
-- fan-in toegestaan versus verboden;
-- fan-outbeleid;
-- exact maximum en maximum + 1 kabels;
-- null/ongeldige options;
-- cable amount/gain en disabled/zero-amount semantiek;
+The nine tests are useful, but do not yet test:
+- allowed versus forbidden fan-in;
+- fan-out policy;
+- exact maximum and maximum + 1 cables;
+- null/invalid options;
+- cable amount/gain and disabled/zero-amount semantics;
 - scope (per voice/global);
-- lege graph met expliciet bewijs dat de toekomstige DSP-uitgang stil blijft;
-- echte bypassroute (bijvoorbeeld VCO → VCA → OUT zonder MIX/VCF).
+- an empty graph with explicit proof that the future DSP output remains silent;
+- a real bypass route (for example VCO → VCA → OUT without MIX/VCF).
 
-De laatste twee vereisen uiteindelijk DSP-integratietests; de huidige validator kan die nog niet bewijzen.
+The last two ultimately require DSP integration tests; the current validator cannot prove them.
 
-## 5. Bevindingen — factory preset baseline
+## 5. Findings — Factory Preset Baseline
 
-### P-01 — CI-artifact is een momentopname, nog geen golden regression gate
+### P-01 — CI Artifact Is a Snapshot, Not Yet a Golden Regression Gate
 
-**Ernst: hoog voor latere presetmigratie.**
+**Severity: high for later preset migration.**
 
-`tests/preset_baseline.js` maakt hashes en metrics en uploadt het JSON-rapport als artifact. Het script:
-- controleert dat er 13 JSON-bestanden zijn;
-- valideert iedere patch afzonderlijk;
-- rendert de huidige patches en registreert bron-/renderhashes;
-- stopt bij non-finite output.
+`tests/preset_baseline.js` creates hashes and metrics and uploads the JSON report as an artifact. The script:
+- checks that there are 13 JSON files;
+- validates each patch separately;
+- renders the current patches and records source/render hashes;
+- stops on non-finite output.
 
-Het vergelijkt de bronhashes echter niet met de 13 goedgekeurde Git blob-SHA's en vergelijkt renderhashes niet met een eerder goedgekeurde golden baseline. Het genereert dus een reproduceerbare momentopname, maar detecteert niet zelfstandig dat een fabriekspatch sinds de goedgekeurde baseline gewijzigd is.
+However, it does not compare source hashes against the 13 approved Git blob SHAs and does not compare render hashes against a previously approved golden baseline. It therefore creates a reproducible snapshot, but does not independently detect whether a factory patch has changed since the approved baseline.
 
-De bestaande `tests/patches.test.js` controleert onder meer 13 patches en unieke IDs, maar vervangt geen vergelijking met de vastgelegde bronhashes.
+Existing `tests/patches.test.js` checks, among other things, 13 patches and unique IDs, but does not replace comparison with the recorded source hashes.
 
-**Vereiste vervolgstap:** leg de artifact-output van de geslaagde run ter review vast. Na expliciete goedkeuring moeten de 13 bronhashes en gekozen renderbaseline worden gepind; voeg een test toe die elke onverwachte wijziging blokkeert. Bewaar migratiefixtures afzonderlijk van de originele factory JSON's.
+**Required follow-up:** retain the successful run's artifact output for review. After explicit approval, pin the 13 source hashes and selected render baseline; add a test that blocks every unexpected change. Keep migration fixtures separate from the original factory JSON files.
 
-### P-02 — Baseline is bewust droge DSP, niet de volledige outputketen
+### P-02 — Baseline Is Intentionally Dry DSP, Not the Full Output Chain
 
-**Ernst: informatief; scope moet behouden blijven.**
+**Severity: informational; preserve the scope.**
 
-De runner rendert de engine-uitvoer vóór de afzonderlijke FX/outputketen. FX-configuratie wordt gerapporteerd maar niet als volledige post-FX audio-uitvoer gevalideerd. De documentatie vermeldt dit correct.
+The runner renders engine output before the separate FX/output chain. FX configuration is reported but not validated as complete post-FX audio output. The documentation correctly states this.
 
-Gebruik deze hashes daarom alleen als dry-DSP-referentie. Voor presetbehoud zijn later ook post-FX/output- en waar mogelijk luister-/hardwarevalidaties nodig.
+Use these hashes only as a dry-DSP reference. Preset preservation will later also require post-FX/output and, where possible, listening/hardware validation.
 
-### P-03 — Statusregel in de repositorydocumentatie was verouderd
+### P-03 — Repository Documentation Status Was Outdated
 
-De baseline-documentatie zei dat renderfingerprints nog op de CI-run wachtten. De relevante host-run is intussen geslaagd en het artifact is aangemaakt. De status is in deze auditcommit gecorrigeerd naar “artifact gegenereerd; inhoud nog niet als golden baseline goedgekeurd”.
+The baseline documentation said render fingerprints were still awaiting the CI run. The relevant host run has since succeeded and the artifact was created. This audit commit corrected the status to "artifact generated; contents not yet approved as the golden baseline."
 
-## 6. Bevindingen — architectuur en implementatiestatus
+## 6. Findings — Architecture and Implementation Status
 
-1. De keuze voor volledig expliciete audioverbindingen is consistent beschreven: geen verborgen default-route, geen automatische normalisatie, unpatched input betekent geen signaal.
-2. De 13 factory slots blijven beschermd; favorieten zijn alleen UI-snelkeuzes.
-3. De twee bestaande AUDIO-type kabels in de presetdata zijn oscillator-FM-modulatie, niet de hoofd-audioweg.
-4. De huidige `web/m55-graph.js` is uitsluitend een control-thread validator/planner. Hij is niet gekoppeld aan de AudioWorklet of C-engine.
-5. Er is geen C graph-validator, C/JS-parity, dynamische audio-rendergraph of presetmigratie in deze PR.
-6. De FM-1-performancebijlage is een testplan. Er is geen SDK-targetbuild, linker-map of fysieke FM-1 realtime-meting.
+1. The choice of fully explicit audio connections is consistently described: no hidden default route, no automatic normalization, and an unpatched input means no signal.
+2. The 13 factory slots remain protected; favorites are UI quick selections only.
+3. The two existing AUDIO-type cables in preset data are oscillator-FM modulation, not the main audio path.
+4. Current `web/m55-graph.js` is only a control-thread validator/planner. It is not connected to the AudioWorklet or C engine.
+5. This PR contains no C graph validator, C/JS parity, dynamic audio render graph or preset migration.
+6. The FM-1 performance appendix is a test plan. There is no SDK target build, linker map or physical FM-1 real-time measurement.
 
-**Daarom is de juiste status:** ontwerpbesluit vastgelegd + JS graph-prototype + geslaagde host-CI; daadwerkelijke vrije audioweg nog niet geïmplementeerd; hardwarecapaciteit onbekend.
+**Correct status:** design decision recorded + JS graph prototype + successful host CI; actual freely patchable audio path not implemented; hardware capacity unknown.
 
-## 7. Geprioriteerde vervolgacties
+## 7. Prioritized Follow-up Actions
 
-1. Definieer het canonieke port-/modulecontract: numerieke IDs, signal type, direction, per-voice/global scope, fan-in/summing, fan-out en capacities.
-2. Herzie de JS-validator op G-01 t/m G-06; houd de output expliciet als topology-plan of behoud de originele kabelmetadata.
-3. Breid tests uit met de ontbrekende gevallen uit G-07.
-4. Implementeer daarna een strict C11-validator/planner in `engine-c/` met caller-owned workspace; wijzig de bevroren `dsp-c/`-referentie niet.
-5. Voer identieke C/JS fixtures uit en vergelijk foutcodes en exacte modulevolgorde.
-6. Bouw pas daarna de echte C- en JS-audiograph; test lege patch = stilte en bypassroutes.
-7. Pin de factory baseline na review en migreer de 13 presets uitsluitend via aparte fixtures en tracevergelijking.
-8. Voer daarna de FM-1 SDK-build en fysieke targetbenchmark uit.
+1. Define the canonical port/module contract: numeric IDs, signal type, direction, per-voice/global scope, fan-in/summing, fan-out and capacities.
+2. Revise the JS validator for G-01 through G-06; keep its output explicitly as a topology plan or preserve original cable metadata.
+3. Extend tests with the missing cases in G-07.
+4. Then implement a strict C11 validator/planner in `engine-c/` with caller-owned workspace; do not modify the frozen `dsp-c/` reference.
+5. Run identical C/JS fixtures and compare error codes and exact module order.
+6. Only then build the real C and JS audio graph; test empty patch = silence and bypass routes.
+7. Pin the factory baseline after review and migrate the 13 presets only through separate fixtures and trace comparison.
+8. Then run the FM-1 SDK build and physical target benchmark.
 
-## 8. Governance en scope
+## 8. Governance and Scope
 
-Deze audit is documentatie en broncode-inspectie/testuitvoering op de bestaande Draft-branch. Geen enginecode, factory preset, `main`, PR #125/#128/#129, licentie of hardware is gewijzigd. PR #134 blijft Draft en unmerged. `dsp-c/` blijft bevroren als v0.3.1-referentie.
+This audit consists of documentation and source inspection/test execution on the existing Draft branch. No engine code, factory preset, `main`, PR #125/#128/#129, license or hardware state was changed. PR #134 remains Draft and unmerged. `dsp-c/` remains frozen as the v0.3.1 reference.
 
+## 9. Owner Decision and Implementation Follow-up — Contract v1.1
 
-## 9. Owner decision and implementation follow-up — contract v1.1
-
-On 2026-12-23 the owner approved the normative contract in
-`docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`. This closes the architectural
-decision gaps G-01 through G-07. It does not retroactively change the findings
-about the earlier prototype revision.
+On 2026-12-23, the owner approved the normative contract in `docs/architecture/PATCHGRAPH_CONTRACT_V1_1.md`. This closes the architectural decision gaps G-01 through G-07. It does not retroactively change the findings about the earlier prototype revision.
 
 | Finding | Owner-approved resolution |
 |---|---|
@@ -221,7 +217,4 @@ about the earlier prototype revision.
 | G-06 ordering | Numeric uint16 `moduleId` min-selection in Kahn's algorithm; no string comparator. |
 | G-07 tests | Shared JSON fixture source for JS and C11; empty-output and bypass are separate DSP integration gates. |
 
-Implementation work is on this Draft PR branch. The current patchgraph code and
-tests must be evaluated against the exact PR head and CI run before any PASS
-claim. The DSP integration tests, actual render graph, factory-preset migration,
-and hardware validation remain out of scope for this validator implementation.
+Implementation work is on this Draft PR branch. The current patchgraph code and tests must be evaluated against the exact PR head and CI run before any PASS claim. DSP integration tests, the actual render graph, factory-preset migration and hardware validation remain outside the scope of this validator implementation.
