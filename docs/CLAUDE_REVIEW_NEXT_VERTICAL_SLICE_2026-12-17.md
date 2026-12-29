@@ -1,121 +1,120 @@
-# Claude — gerichte reviewopdracht voor de volgende System 55 vertical slice
+# Claude — Focused Review Assignment for the Next System 55 Vertical Slice
 
-Datum: 2026-12-17  
-Doel: onafhankelijke technische review van de eerstvolgende concrete implementatiestap. ChatGPT blijft eigenaar van de implementatie en integratie.
+Date: 2026-12-17  
+Goal: independent technical review of the next concrete implementation step. ChatGPT remains responsible for implementation and integration.
 
-## Context en vaste randvoorwaarden
+## Context and Fixed Constraints
 
 - Project: M55 Pocket / M-VAVE FM-1 / Moog System 55.
-- De bestaande FM-1-layout blijft behouden: landscape, 240×240 LCD, zeven encoder-detent-ingangen plus MASTER, 27 muzikale toetsen F3–G5 en de bestaande functietoetsen.
-- Alle 13 bestaande patches blijven behouden en moeten regressietesten blijven doorstaan.
-- `dsp-c/` v0.3.1 blijft bevroren. Nieuwe portable DSP-ontwikkeling gebeurt in `engine-c/`.
-- De webplayer gebruikt `web/m55-worklet.js`; de C-engine is de firmwaregerichte portable kern. De twee implementaties moeten waar mogelijk dezelfde signaal- en envelopesemantiek hebben.
-- Geen firmwareflash, geen licentiewijzigingen en geen PR-merge.
-- Geen nieuwe FM-1-interface of algemene architectuurherziening.
+- Preserve the existing FM-1 layout: landscape, 240×240 LCD, seven encoder-detent inputs plus MASTER, 27 musical keys F3–G5 and the existing function buttons.
+- Preserve all 13 existing patches and keep their regression tests passing.
+- `dsp-c/` v0.3.1 remains frozen. New portable DSP development belongs in `engine-c/`.
+- The web player uses `web/m55-worklet.js`; the C engine is the firmware-oriented portable core. Where possible, both implementations must share the same signal and envelope semantics.
+- No firmware flashing, license changes or PR merges.
+- No new FM-1 interface or general architecture redesign.
 
-## Opdracht 1 — review PR #26–#28 als integratiebasis
+## Assignment 1 — Review PRs #26–#28 as an Integration Base
 
-Bekijk de actuele PR-diffs en de actuele `main`-bestanden. Review afzonderlijk:
+Inspect the current PR diffs and current `main` files. Review each PR separately:
 
-1. PR #26: 911-contourgenerator.
-2. PR #27: 984 vierkanaalsmixer.
-3. PR #28: 902-VCA en de compositietest.
+1. PR #26: 911 contour generator.
+2. PR #27: 984 four-channel mixer.
+3. PR #28: 902 VCA and composition test.
 
-Lever per PR:
-- concrete correctheid-/randgevallen in C11;
-- sample-rate- en timinggedrag;
-- trigger-, gate-, retrigger- en release-semantiek;
-- finite-value- en parameterclamping;
-- realtimeveiligheid (geen allocaties, locks, I/O of onbegrensde loops in render);
-- tests die ontbreken;
-- expliciet advies: behouden, aanpassen of afwijzen.
+For each PR, report:
+- concrete C11 correctness issues and edge cases;
+- sample-rate and timing behavior;
+- trigger, gate, retrigger and release semantics;
+- finite-value handling and parameter clamping;
+- real-time safety (no allocations, locks, I/O or unbounded loops in render);
+- missing tests;
+- explicit recommendation: keep, modify or reject.
 
-## Opdracht 2 — ontwerpcontrole voor de geïntegreerde vertical slice
+## Assignment 2 — Design Review of the Integrated Vertical Slice
 
-Beoordeel het bestaande ontwerp in `web/m55-worklet.js`, `web/model.js`, `engine-c/m55_dsp.c` en `engine-c/m55_dsp.h`.
+Assess the existing design in `web/m55-worklet.js`, `web/model.js`, `engine-c/m55_dsp.c` and `engine-c/m55_dsp.h`.
 
-De volgende slice moet aantoonbaar deze signaalketen ondersteunen:
+The next slice must demonstrably support this signal chain:
 
 `950 Keyboard/Gate → 921 VCO → 984 Mixer → 904A Ladder Filter → 902 VCA → Output`
 
-Met twee onafhankelijk bestuurbare 911-contouren:
-- EG-A voor filter-CV;
-- EG-B voor VCA-amplitude;
-- onafhankelijke parameters, gate/retrigger en status per envelope;
-- patchkabels moeten de echte DSP-route veranderen en exact overeenkomen met wat de LCD tekent.
+With two independently controlled 911 contours:
+- EG-A for filter CV;
+- EG-B for VCA amplitude;
+- independent parameters, gate/retrigger and state for each envelope;
+- patch cables must change the actual DSP route and exactly match what the LCD draws.
 
-Controleer vooral of de bestaande enkele `EG1`-bron, de ADSR-velden en de huidige `VCA`-modulatie dit toelaten zonder oude patches te breken. Geef een minimaal compatibel data-/eventcontract en benoem waar de JS- en C-implementaties uit elkaar dreigen te lopen.
+Check especially whether the existing single `EG1` source, ADSR fields and current `VCA` modulation allow this without breaking legacy patches. Provide a minimally compatible data/event contract and identify where JS and C implementations may diverge.
 
-## Opdracht 3 — firmware-readiness
+## Assignment 3 — Firmware Readiness
 
-Controleer de C-engine voor:
-- C11-portabiliteit en headercompatibiliteit;
-- SPSC queue-contract en eventverwerking;
-- vaste geheugengrenzen en callbackveiligheid;
-- sample-accurate eventverwerking;
-- STOP/PANIC, gate-release en voice stealing;
-- mogelijke libm-/CPU-kosten voor de FM-1 SoC.
+Review the C engine for:
+- C11 portability and header compatibility;
+- SPSC queue contract and event processing;
+- fixed memory bounds and callback safety;
+- sample-accurate event processing;
+- STOP/PANIC, gate release and voice stealing;
+- potential libm/CPU costs for the FM-1 SoC.
 
-Maak onderscheid tussen broncode-inspectie, host-build/test en echte FM-1-hardwarevalidatie. Claim geen hardwarecompatibiliteit op basis van broncode alleen.
+Distinguish source inspection, host build/test and actual FM-1 hardware validation. Do not claim hardware compatibility based on source code alone.
 
-## Verwachte output
+## Expected Output
 
-Maak één reviewdocument met:
-1. Executive summary (maximaal 10 bullets).
-2. Bevindingen met pad, functie/symbool en ernst P0–P3.
-3. Concrete correcties met minimale scope.
-4. Acceptatietestmatrix voor JS, C en later fysieke FM-1.
-5. Open vragen die ChatGPT vóór implementatie moet oplossen.
+Create one review document with:
+1. Executive summary (maximum 10 bullets).
+2. Findings with path, function/symbol and severity P0–P3.
+3. Concrete corrections with minimal scope.
+4. Acceptance test matrix for JS, C and later physical FM-1.
+5. Open questions ChatGPT must resolve before implementation.
 
-## Grenzen
+## Boundaries
 
-- Wijzig geen bestanden, branches, commits, PR's of licenties.
-- Schrijf geen tweede webplayer en bouw geen alternatieve interface.
-- Implementeer geen parallelle engine.
-- Geen brede architectuurherziening.
-- Rapporteer alleen controleerbare bevindingen; label vermoedens expliciet.
-- Plaats de review als tekst in je antwoord aan de gebruiker; geen repo-write.
+- Do not modify files, branches, commits, PRs or licenses.
+- Do not write a second web player or build an alternative interface.
+- Do not implement a parallel engine.
+- No broad architecture redesign.
+- Report only verifiable findings; label suspicions explicitly.
+- Provide the review as text in your response to the user; do not write to the repository.
 
-De relevante bronbestanden staan in de repository. Begin bij de actuele `main` en de volledige diffs van PR #26, #27 en #28.
+Relevant source files are in the repository. Start from current `main` and the complete diffs of PRs #26, #27 and #28.
 
-## Aanvulling 2026-12-17 — PR #36 is nu beschikbaar
+## Addendum 2026-12-17 — PR #36 Is Now Available
 
-Review ook de draft PR:
+Also review the draft PR:
 https://github.com/d5vnphr62h-lang/moog55/pull/36
 
 Branch: `feature/system55-911-integration`.
 
-Deze PR extraheert de 984 vierkanaals-som en 902 gain law als herbruikbare C11-modules en gebruikt overeenkomstige scalar helpers in de AudioWorklet. De bestaande gainkalibratie (`/3` na de mixer), VCA-modulatievolgorde en exponentiële respons zijn bewust behouden.
+This PR extracts the 984 four-channel sum and 902 gain law as reusable C11 modules and uses corresponding scalar helpers in the AudioWorklet. The existing gain calibration (`/3` after the mixer), VCA modulation order and exponential response are deliberately preserved.
 
-Controleer specifiek:
-- Of de 984-module semantisch overeenkomt met de huidige drie VCO-levels plus 903A-noise input.
-- Of de oude en nieuwe renderpaden wiskundig equivalent zijn voor normale, eindige inputwaarden.
-- Of de 902-helper de oude lineaire/exponentiële gainwet exact behoudt, inclusief velocity, modulation en gain ceiling.
-- Of C/JS parity-, regression- en sanitizer buildcommando's alle nieuwe C-modulebestanden correct linken.
-- Of de nieuwe unit tests de juiste randgevallen dekken.
-- Of de module-API's geschikt zijn voor de latere FM-1-adapter zonder heapallocaties of verborgen toestand.
+Check specifically:
+- Whether the 984 module is semantically equivalent to the current three VCO levels plus 903A noise input.
+- Whether old and new render paths are mathematically equivalent for normal finite input values.
+- Whether the 902 helper exactly preserves the old linear/exponential gain law, including velocity, modulation and gain ceiling.
+- Whether C/JS parity, regression and sanitizer build commands link all new C module files correctly.
+- Whether the new unit tests cover the relevant edge cases.
+- Whether the module APIs are suitable for the later FM-1 adapter without heap allocation or hidden state.
 
-De GitHub-repository heeft voor deze PR momenteel geen workflow runs gerapporteerd. De tests zijn toegevoegd maar nog niet lokaal uitgevoerd; markeer ze dus als niet-gevalideerd.
+GitHub currently reports no workflow runs for this PR. Tests have been added but not yet run locally; therefore mark them as unvalidated.
 
-Geef daarnaast een concreet, minimaal voorstel voor de volgende stap: twee onafhankelijke 911-contourgeneratoren per voice (EG-A voor 904A-filter-CV en EG-B voor 902-VCA), met behoud van legacy patchcompatibiliteit. Schrijf zelf geen code of repositorybestanden.
+Also provide a concrete, minimal proposal for the next step: two independent 911 contour generators per voice (EG-A for 904A filter CV and EG-B for 902 VCA), preserving legacy patch compatibility. Do not write code or repository files.
 
+## Addendum 2026-12-17 — 911 Module Added to PR #36
 
-## Aanvulling 2026-12-17 — 911-module toegevoegd aan PR #36
+PR #36 now also contains the first concrete 911 contour implementation:
+- `engine-c/modules/m55_911.h/.c`: Delay, Attack, Decay, Sustain and Release;
+- gate-rising starts, gate-falling release, trigger-rising retrigger while gate remains high;
+- caller-owned state, allowing two independent instances;
+- corresponding JavaScript implementation in `web/m55-worklet.js`;
+- C and JS unit tests plus build/sanitizer script integration.
 
-PR #36 bevat nu ook de eerste concrete 911-contourimplementatie:
-- `engine-c/modules/m55_911.h/.c`: Delay, Attack, Decay, Sustain en Release;
-- gate-rising start, gate-falling release, trigger-rising retrigger zolang gate hoog blijft;
-- caller-owned state, zodat twee instanties onafhankelijk kunnen werken;
-- overeenkomstige JavaScript-implementatie in `web/m55-worklet.js`;
-- C- en JS-unit tests plus build-/sanitizer-scriptintegratie.
+Review this new implementation specifically for:
+1. exact behavior at gate/trigger transitions, retrigger during delay/attack/decay/release and note-off before delay ends;
+2. timing and sample-rate behavior, including zero-time segments, NaN/Inf and state reinitialization;
+3. C/JS numerical equivalence and possible boundary differences at segment transitions;
+4. whether the API supports two independent 911 instances per voice;
+5. missing tests and possible defects in the new unit tests.
 
-Review deze nieuwe implementatie expliciet op:
-1. exact gedrag bij gate/trigger-overgangen, retrigger tijdens delay/attack/decay/release en note-off vóór einde van delay;
-2. timing- en sample-rate-gedrag, inclusief zero-time segmenten, NaN/Inf en state-herinitialisatie;
-3. C/JS numerieke equivalentie en mogelijke grensverschillen bij segmentovergangen;
-4. of de API geschikt is voor twee onafhankelijke 911-instanties per voice;
-5. ontbrekende tests en mogelijke defects in de nieuwe unit tests.
+Important scope boundary: the 911 module is not yet connected to production voice rendering. There is therefore no EG-A/EG-B voice state, no EG-A → 904A CV route and no EG-B → 902 VCA route. Assess this as a module foundation, not completed System 55 envelope integration. Provide a minimal concrete integration contract that preserves legacy patch data and all 13 existing patches.
 
-Belangrijke scopegrens: de 911-module is op dit moment nog niet aangesloten op de productieve voice-rendering. Er zijn dus nog geen EG-A/EG-B voice-state, geen EG-A → 904A CV-route en geen EG-B → 902 VCA-route. Beoordeel dit als een modulefundament, niet als afgeronde System 55 envelope-integratie. Geef een concreet minimaal integratiecontract dat legacy patchdata en de 13 bestaande patches intact houdt.
-
-De nieuwe moduletests zijn toegevoegd maar niet uitgevoerd; er zijn geen GitHub Actions-runs voor de actuele branch-head. Verifieer dit niet door te veronderstellen dat de tests slagen. Blijf feedback-only: geen repositorywijzigingen, commits, branches of PR-acties.
+The new module tests have been added but not run; there are no GitHub Actions runs for the current branch head. Do not assume the tests pass. Remain feedback-only: no repository changes, commits, branches or PR actions.

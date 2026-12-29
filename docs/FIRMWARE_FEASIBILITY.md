@@ -1,23 +1,23 @@
-# Firmware-haalbaarheid na lezen van de SDK en de emulator (2026-12-16)
-Bronnen, 🔵 = gelezen, niets gebouwd of gedraaid: `m-vave/fm1_open` (V14, shallow clone) en `joakimeriksson/fm1-emu`. Build en hardware zijn niet gedaan.
+# Firmware Feasibility After Inspecting the SDK and Emulator (2026-12-16)
+Sources, 🔵 = inspected; nothing built or run: `m-vave/fm1_open` (V14, shallow clone) and `joakimeriksson/fm1-emu`. No build or hardware test has been performed.
 
-## Wat de SDK zegt
-- **Audio:** vast formaat, 44 100 Hz, blokken van 128 frames, stereo (`sdk/include/fm1_block.h`). M55 draait nu op 48 kHz/WebAudio; de C-engine neemt de samplerate als parameter, maar het filter (D1/D5) is voor 22,05–96 kHz getest, 44,1 kHz is gedekt.
-- **Float is toegestaan:** de eigen synth in `third_party/synth` gebruikt `float`, met eigen `dsp_exp2`/`dsp_sin` in plaats van libm. M55 gebruikt `tanh`, `exp`, `pow`, `tan` → vervangen door benaderingen of tabellen.
-- **Code in RAM:** tijdkritische functies krijgen `FM1_DSP_CODE`; audio-ISR en control-task zijn gescheiden, geen blokkerende of opslag-aanroepen in MIDI/SysEx-callbacks (max. 1024 byte SysEx).
-- **Bestaande infrastructuur:** 8 sporen, 64 stappen, 8 stemmen per bron, bronnen DX7/303/808/PSG/Pluck/Sample; sequencer-opties met chord-, gate-, kans- en tie-bits; MIDI via DIN, USB, BLE (in én uit); updateprotocol en herstelfirmware (`FM-1_015.fwsc`, Apache-2.0).
-- **Build:** alleen Windows x64 met JieLi-toolchain 2.5.3 (PI32v2 clang 4.0.1), manifest-controle op 22 bestanden. De engine zelf is een binaire SDK (`libfm1_engine.a`) met aparte voorwaarden; APP-code is GPLv3 met linking-uitzondering.
-- **Web/WASM:** dezelfde C-bronnen bouwen met WASI SDK 27 naar een browser-preview.
+## What the SDK Says
+- **Audio:** fixed format, 44,100 Hz, 128-frame blocks, stereo (`sdk/include/fm1_block.h`). M55 currently runs at 48 kHz/WebAudio; the C engine accepts the sample rate as a parameter, but the filter (D1/D5) was tested from 22.05–96 kHz, so 44.1 kHz is covered.
+- **Float is allowed:** the bundled synthesizer in `third_party/synth` uses `float`, with its own `dsp_exp2`/`dsp_sin` instead of libm. M55 uses `tanh`, `exp`, `pow`, `tan` → replace these with approximations or tables.
+- **Code in RAM:** time-critical functions use `FM1_DSP_CODE`; audio ISR and control task are separate; no blocking or storage calls in MIDI/SysEx callbacks (maximum 1024-byte SysEx).
+- **Existing infrastructure:** 8 tracks, 64 steps, 8 voices per source, sources DX7/303/808/PSG/Pluck/Sample; sequencer options with chord, gate, probability and tie bits; MIDI via DIN, USB and BLE (in and out); update protocol and recovery firmware (`FM-1_015.fwsc`, Apache-2.0).
+- **Build:** Windows x64 only with JieLi toolchain 2.5.3 (PI32v2 clang 4.0.1), manifest check over 22 files. The engine itself is a binary SDK (`libfm1_engine.a`) with separate terms; APP code is GPLv3 with a linking exception.
+- **Web/WASM:** the same C sources build with WASI SDK 27 into a browser preview.
 
-## Wat de emulator toevoegt
-- Draait community-firmwares ongewijzigd in browser/desktop/DAW; geheugenmodel met **1 MiB RAM**; `FM1_STRICT` (uitgelijnde toegang, cycli per instructie) en `--bench` die onderlopende audioblokken telt. Dat is de goedkoopste route om een M55-firmware te testen vóór echte hardware. 🔵 Nog niet geprobeerd.
-- FM-1 Firmware Hub (thefirmwarehub.com) levert de pakketten; een eigen firmware komt als `.fwsc`.
+## What the Emulator Adds
+- Runs community firmware unchanged in browser/desktop/DAW; memory model with **1 MiB RAM**; `FM1_STRICT` (aligned access, cycles per instruction) and `--bench`, which counts audio-block underruns. This is the lowest-cost route for testing M55 firmware before physical hardware. 🔵 Not yet attempted.
+- FM-1 Firmware Hub (thefirmwarehub.com) provides packages; custom firmware uses the `.fwsc` format.
 
-## Gevolg voor M55
-1. **Aanpak:** geen port van de Moog-engine naar de stock-engine, maar een eigen M55-firmware naast de stock (zoals FM-1 SID, een volledig eigen firmware). De stock blijft herstelbaar via de update-tool; het M-VAVE-herstelpad bestaat (OTA-bewijs uit een mislukte flash ontbreekt nog).
-2. **Engine-werk vóór de eerste build:** (a) D1–D5 en JS-extra's (glide, mix, noiseMix, EXT, LFO-vorm) naar C met parity; (b) vervang `tanh/exp/pow/tan`; (c) 44,1 kHz/128-blok; (d) CPU-budget meten: op de host 18,7 % van één kern voor 8 stemmen, maar de SoC-snelheid (~240 MHz, 2 kernen) is niet vergelijkbaar → meten met `fm1-live --bench`.
-3. **Sequencer:** 16 patronen × 16 stappen en de 960-modus passen op het bestaande SEQ-model (64 stappen, 8 sporen); opslag via projectformaat, niet gelezen hoe.
-4. **Licentie:** GPLv3 met uitzondering; bij verspreiding bronarchief + notices bewaren.
+## Implications for M55
+1. **Approach:** do not port the Moog engine into the stock engine; build custom M55 firmware alongside stock firmware (like FM-1 SID, a fully custom firmware). Stock firmware remains recoverable through the update tool; an M-VAVE recovery path exists (OTA evidence from a failed flash is still missing).
+2. **Engine work before the first build:** (a) port D1–D5 and JS extensions (glide, mix, noiseMix, EXT, LFO shape) to C with parity; (b) replace `tanh/exp/pow/tan`; (c) 44.1 kHz/128-frame blocks; (d) measure CPU budget: on the host, 18.7% of one core for 8 voices, but SoC speed (~240 MHz, 2 cores) is not comparable → measure with `fm1-live --bench`.
+3. **Sequencer:** 16 patterns × 16 steps and 960 mode fit the existing SEQ model (64 steps, 8 tracks); storage via project format, not yet inspected.
+4. **License:** GPLv3 with exception; preserve source archive + notices when distributing.
 
-## Eerstvolgende stappen (mijn voorstel)
-A. Eigen DSP in C opnieuw bouwen met float-benaderingen en testen op de host, B. emulator bouwen en M55 in de emulator draaien (vereist Rust-toolchain; netwerk nodig), C. pas daarna toolchain op Windows door de eigenaar.
+## Next Steps (Proposal)
+A. Rebuild the custom DSP in C with float approximations and test on the host. B. Build the emulator and run M55 in it (requires Rust toolchain; network access needed). C. Only then should the owner use the toolchain on Windows.

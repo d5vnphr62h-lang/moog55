@@ -1,34 +1,34 @@
-# Firmware-roadmap (bijgewerkt 2026-12-15)
+# Firmware Roadmap (Updated 2026-12-15)
 
-**Status: niets hiervan is op echte FM-1-hardware gedaan of getest.** Alles hieronder is plan of onderzoek.
+**Status: none of the work below has been performed or tested on physical FM-1 hardware.** Everything below is a plan or research.
 
-## Feiten (bron: handleiding en repo's, zie `REFERENCES.md`)
-- SoC JieLi **AC791N** (WL82), twee pi32v2-kernen, klok ≈ 240 MHz (reverse-engineered, fm1-emu). Flash XIP op 0x02000000. **RAM- en flashgrootte niet gedocumenteerd.**
-- Scherm **240×240** (handleiding + fm1-emu bevestigen; de oude "onzeker" is vervallen). Engine van de fabrieksfirmware = Dexed/msfa-afgeleide 6-operator FM, **12 stemmen**.
-- 27 toetsen (F3–G5), USB-C, MIDI-in 3,5 mm, BLE-MIDI, accu 2000 mAh.
-- De officiële SDK (`m-vave/fm1_open`) bouwt **dezelfde C-code** als WASM (web-preview) en als pi32v2-firmware (`FM1_OFFICIAL_OPEN.fwsc`). Toolchain: Jieli PI32v2 clang 4.0.1 (`FM1_PI32_TOOLCHAIN`), WASI SDK 27 voor web; build is Windows-gericht (`build.bat --web | --package`). **Nog niet lokaal geprobeerd.**
+## Facts (sources: manual and repositories; see `REFERENCES.md`)
+- JieLi **AC791N** SoC (WL82), two pi32v2 cores, clock ≈ 240 MHz (reverse-engineered, fm1-emu). Flash XIP at 0x02000000. **RAM and flash sizes are not documented.**
+- Display **240×240** (confirmed by manual + fm1-emu; the old "uncertain" status is obsolete). Factory firmware engine = Dexed/msfa-derived 6-operator FM, **12 voices**.
+- 27 keys (F3–G5), USB-C, 3.5 mm MIDI-in, BLE-MIDI, 2000 mAh battery.
+- The official SDK (`m-vave/fm1_open`) builds **the same C code** as WASM (web preview) and as pi32v2 firmware (`FM1_OFFICIAL_OPEN.fwsc`). Toolchain: Jieli PI32v2 clang 4.0.1 (`FM1_PI32_TOOLCHAIN`), WASI SDK 27 for web; build is Windows-oriented (`build.bat --web | --package`). **Not yet attempted locally.**
 
-## Aanpak: één C-codebase, adapteren
-1. **Patchformaat en model zijn al bruikbaar**: `patches/*.json` + `web/model.js` beschrijven modules, kabels, parameters. De engine is C11 (`dsp-c/m55_dsp.c`). De JS-engine heeft extra's (glide, mix, noiseMix, LFO-golf/PMD/AMD, bend) die **nog niet in C zitten**; port die eerst naar C met dezelfde parity-test (`tests/parity.js`).
-2. Pas de C-fixes toe (`review/m55_dsp_fixes.patch`) — H1 (C++-header), H2 (filterverzadiging bij lage samplerate), M1 (voice-steal), M2 (klik).
-3. Hang `m55_dsp` achter de SDK-API (voice-callback, audio-buffer, toetsen/encoders) en bouw eerst de **WASM-variant** → draai in de web-workbench of in fm1-emu. Dat is de hardware-vrije test.
-4. Meet CPU in de emulator als indicatie (**geen** bewijs voor hardware). De C-engine kost 14,6 % van één host-core bij 8 stemmen (6,8× realtime, gemeten op x86); op een ~240 MHz-kern zonder bekende FPU is dat vrijwel zeker te zwaar → LUT/fixed-point, minder stemmen.
-5. Scherm: render het diagram uit `web/lcd.js`-logica opnieuw in C (RGB565, 240×240); de routelogica is eenvoudig geometrie.
-6. Pas dán een opoffer-FM-1: eerst flash-dump, herstelroute klaar (FM-1 Transporter RP2040, jl-uboot-tool, MvaveFM1Unbricker). **Er is geen aangetoond herstel na een mislukte OTA.**
+## Approach: One C Codebase, Use Adapters
+1. **Patch format and model are already usable:** `patches/*.json` + `web/model.js` describe modules, cables and parameters. The engine is C11 (`dsp-c/m55_dsp.c`). The JS engine has extensions (glide, mix, noiseMix, LFO waveform/PMD/AMD, bend) that are **not yet in C**; port these to C first with the same parity test (`tests/parity.js`).
+2. Apply the C fixes (`review/m55_dsp_fixes.patch`) — H1 (C++ header), H2 (filter saturation at low sample rate), M1 (voice stealing), M2 (click).
+3. Put `m55_dsp` behind the SDK API (voice callback, audio buffer, keys/encoders) and first build the **WASM variant** → run in the web workbench or fm1-emu. This is the hardware-free test.
+4. Measure CPU in the emulator as an indication (**not** hardware proof). The C engine costs 14.6% of one host core for 8 voices (6.8× real time, measured on x86); on a ~240 MHz core without a known FPU this is almost certainly too heavy → LUT/fixed-point, fewer voices.
+5. Display: reimplement the diagram from `web/lcd.js` logic in C (RGB565, 240×240); routing logic is straightforward geometry.
+6. Only then use a sacrificial FM-1: first make a flash dump and prepare a recovery path (FM-1 Transporter RP2040, jl-uboot-tool, MvaveFM1Unbricker). **No recovery after a failed OTA has been demonstrated.**
 
-## Flashen vanaf een telefoon
-| Route | Stand van zaken |
+## Flashing from a Phone
+| Route | Current status |
 |---|---|
-| Android + Chrome (WebMIDI/WebUSB) | Bestaat al in community-installers (fm1-custom-fw hub). Snelste route. |
-| iPhone: Safari | **Kan niet**: geen Web MIDI (caniuse), geen WebUSB. |
-| iPhone: WebMIDI-browser-app (App Store) | Bestaan; **SysEx en flashen onbevestigd** → test eerst met een onschuldig SysEx-bericht. |
-| iPhone: eigen native CoreMIDI-app | Betrouwbaarste; vereist Apple-ontwikkelaarsaccount; protocol porten uit fm1_open / FM-1-RE. |
+| Android + Chrome (WebMIDI/WebUSB) | Already available in community installers (fm1-custom-fw hub). Fastest route. |
+| iPhone: Safari | **Not possible**: no Web MIDI (caniuse), no WebUSB. |
+| iPhone: WebMIDI browser app (App Store) | Apps exist; **SysEx and flashing unconfirmed** → first test with a harmless SysEx message. |
+| iPhone: custom native CoreMIDI app | Most reliable; requires Apple developer account; port protocol from fm1_open / FM-1-RE. |
 
-## Fasen
-P0 patch- en weblaag (✔ v0.5) · P1 C-engine bijwerken + parity · P2 SDK-WASM-build in workbench/fm1-emu · P3 scherm/UI in C · P4 CPU-optimalisatie · P5 hardware (opoffer-toestel) · P6 telefoon-installer.
+## Phases
+P0 patch and web layer (✔ v0.5) · P1 update C engine + parity · P2 SDK-WASM build in workbench/fm1-emu · P3 display/UI in C · P4 CPU optimization · P5 hardware (sacrificial device) · P6 phone installer.
 
-## Harde regels
-27 toetsen = pianotoetsen · scherm 240×240 · geen SD · geen hardwareclaims zonder target-build + hardwaretest · altijd onderscheid uitgevoerd/gelezen.
+## Hard Rules
+27 keys = piano keys · display 240×240 · no SD card · no hardware claims without target build + hardware test · always distinguish executed from inspected.
 
-## Open vragen
-FM-1-variant van de eigenaar (flashchip)? RAM/flash-budget? Mag de patchbibliotheek de 128 FM-presets vervangen of moet ze ernaast bestaan (flash-ruimte)? Licentie: `fm1_open` is GPL-3.0 — onze firmware wordt dan ook GPL.
+## Open Questions
+Owner's FM-1 variant (flash chip)? RAM/flash budget? May the patch library replace the 128 FM presets or must it coexist with them (flash space)? License: `fm1_open` is GPL-3.0 — our firmware would therefore also be GPL.

@@ -1,34 +1,34 @@
-# System 55-modellering: wat is gedaan, wat ontbreekt
+# System 55 Modeling: What Is Done and What Is Missing
 
-Bron van de lijst: de audit van een andere AI (`feedback/inbox/2026-12-15_system55-audit_andere-ai.md`, door de eigenaar aangeleverd). **De modulefeiten daarin (aantallen 902/911, 911-contour, 960-specificatie, 914-banden) heb ik niet zelf kunnen nagaan**: hun bronnen zijn de Moog Foundation-brochure van 1974 en een modulebeschrijving (links in hun rapport); die URL's stonden in een bijlage en zijn niet door mij opgehaald. Wat ik wel zelf controleerde staat met 🟢.
+Source for the module list: another AI's audit (`feedback/inbox/2026-12-15_system55-audit_andere-ai.md`, supplied by the owner). **I have not independently verified the module facts in that report (902/911 counts, 911 contour, 960 specification, 914 bands):** its sources are the 1974 Moog Foundation brochure and a module description (links in the report); those URLs were in an attachment and were not retrieved by me. Items I personally checked are marked 🟢.
 
-## Verwerkt in v0.6
-| Punt uit de audit | Actie |
+## Completed in v0.6
+| Audit item | Action |
 |---|---|
-| Huidige sequencer is niet de 960 | 🟢 Hernoemd naar **PATTERN SEQ (FM1\*)**. Nieuwe, aparte **Moog 960-modus** (module `S960`, typenummer 960): 3 rijen × 8 stages, bereik 2/4/8 V per rij, stage NORMAL/SKIP/STOP, rij 1 = toonhoogte (1 V/oct, gekwantiseerd op halve tonen), rij 2 en 3 = externe CV (kabels `S960.CV2`/`S960.CV3`), rij 3 optioneel als stap-tijd, 962-achtige keten tot 24 stages, trigger per stage, interne klok 0,1–20 Hz. Tests: `tests/transport.test.js` (SKIP/STOP/ketting/timing). Patches Karn Evil 9 en Tangerine/Schulze gebruiken 960-modus. |
-| LFO is geen eigen 55-module | 🟢 label `921LF`; vermeld in `FM1_VS_M55_MAPPING.md`. |
-| 911 is geen gewone ADSR | 🟢 label `911*` (= gemodelleerd als ADSR). De echte 911-contour is niet gebouwd. |
-| ARP, swing, drive/delay/reverb, 8 stemmen zijn digitale extra's | 🟢 In docs als zodanig benoemd (sterretje `*` bij ARP/FX). 8 stemmen = softwarematige voicepool. |
-| Sequencer-feedback: 16 patronen | Blijft als FM-1-uitbreiding (`FM1 PAT`), op verzoek van de eigenaar. |
-| Hun testrun: C++17-header faalt, filter-saturatie | 🟢 Bevestigd, zelfde fouten die in `review/FINDINGS.md` staan (H1, H2). Patch klaar, nog niet toegepast. |
-| Hun opmerking dat de C-voice-steal-fix 'al in de versie zit' | 🟢 **Onjuist**: `dsp-c/` is ongewijzigd; `tests/c_voice_steal.c` toont nog steeds dat held noot 50 wordt gestolen (voice 0 = noot 90, voice 7 = releasende noot 57). De fix zit alleen in de JS-engine (D2) en in `review/m55_dsp_fixes.patch`. |
-| Uitvoerbaarheid `run_all.sh` | 🟢 `chmod +x` gezet (zip behoudt rechten). |
+| Current sequencer is not the 960 | 🟢 Renamed to **PATTERN SEQ (FM1\*)**. Added a separate **Moog 960 mode** (module `S960`, type number 960): 3 rows × 8 stages, range 2/4/8 V per row, stage NORMAL/SKIP/STOP, row 1 = pitch (1 V/oct, quantized to semitones), rows 2 and 3 = external CV (cables `S960.CV2`/`S960.CV3`), row 3 optionally controls step time, 962-like chain up to 24 stages, trigger per stage, internal clock 0.1–20 Hz. Tests: `tests/transport.test.js` (SKIP/STOP/chain/timing). Karn Evil 9 and Tangerine/Schulze patches use 960 mode. |
+| LFO is not a dedicated System 55 module | 🟢 Labelled `921LF`; noted in `FM1_VS_M55_MAPPING.md`. |
+| 911 is not an ordinary ADSR | 🟢 Labelled `911*` (= modeled as ADSR). The real 911 contour is not built. |
+| ARP, swing, drive/delay/reverb, 8 voices are digital extras | 🟢 Identified as such in docs (asterisk `*` on ARP/FX). 8 voices = software voice pool. |
+| Sequencer feedback: 16 patterns | Retained as an FM-1 extension (`FM1 PAT`), at the owner's request. |
+| Their test run: C++17 header fails, filter saturation | 🟢 Confirmed; same failures listed in `review/FINDINGS.md` (H1, H2). Patch ready, not yet applied. |
+| Their note that the C voice-steal fix is "already in the version" | 🟢 **Incorrect**: `dsp-c/` is unchanged; `tests/c_voice_steal.c` still shows held note 50 being stolen (voice 0 = note 90, voice 7 = releasing note 57). The fix exists only in the JS engine (D2) and in `review/m55_dsp_fixes.patch`. |
+| `run_all.sh` executability | 🟢 Set executable bit (`chmod +x`; ZIP preserves permissions). |
 
-## Nieuw in v0.7
-`engine-c/` en de JS-engine bevatten de D5-filter- en D6-band-limiting-iteraties. Dit is een digitale reconstructie; het is geen bevestiging van een exacte historische schakeling of gedrag op FM-1-hardware.
+## New in v0.7
+`engine-c/` and the JS engine contain the D5 filter and D6 band-limiting iterations. This is a digital reconstruction; it does not confirm an exact historical circuit or behavior on FM-1 hardware.
 
-## Vertical slice: host-test
-- 🟢 De JS- en C-tests oefenen één actieve VCO, één ADSR-model, één filter en één VCA.
-- 🟢 FM-1-keydecoder en beide engines testen Note On/Off voor MIDI 53–79 (F3–G5).
-- 🟢 `EG.OUT → VCF.CV` verandert het geluid aantoonbaar; het verwijderen van de kabel verwijdert ook de engine- en LCD-verbinding en herstelt de uitgang van de kabelvrije patch.
-- 🟢 `tests/parity_v3.js` vergelijkt deze concrete C/JS-route (scenario 6, 12.000 samples, max. absoluut verschil `3.96e-4`); dit is host-parity, geen hardwaretest.
-- 🟢 De decoder-unit-test bestrijkt het projectprotocol voor MIDI 53–79; fysieke FM-1-invoer is niet getest.
-- 🔵 Het envelope-blok blijft `911*` (ADSR-benadering), de filter een digitale 4-pole ladderbenadering en de oscillator een enkele `921B`-achtige stem. Dit bewijst geen historische modulefideliteit.
+## Vertical Slice: Host Test
+- 🟢 JS and C tests exercise one active VCO, one ADSR model, one filter and one VCA.
+- 🟢 FM-1 key decoder and both engines test Note On/Off for MIDI 53–79 (F3–G5).
+- 🟢 `EG.OUT → VCF.CV` demonstrably changes the sound; removing the cable also removes the engine and LCD connection and restores the output of the cable-free patch.
+- 🟢 `tests/parity_v3.js` compares this concrete C/JS route (scenario 6, 12,000 samples, maximum absolute difference `3.96e-4`); this is host parity, not a hardware test.
+- 🟢 Decoder unit test covers the project protocol for MIDI 53–79; physical FM-1 input has not been tested.
+- 🔵 The envelope block remains `911*` (ADSR approximation), the filter is a digital 4-pole ladder approximation and the oscillator is a single 921B-like voice. This does not prove historical module fidelity.
 
-## Nog niet gedaan (volgorde van de audit)
-- **P1-rest:** externe clock / handmatige shift / 961 trigger-conversie; twee parallelle CV-uitgangen per rij; row-3-timing met echte CV-clock; per-stage trigger-ingang.
-- **P2 modulelaag:** 921/921A/921B-complement (7 oscillatoren, sync, lineaire/exponentiële FM, PWM), meerdere 911's en 902's, 904B, 914, 911A, 992/993/994/995, 1 V/oct-cutoffschaal van de 904A, echte 911-contour (initial rise/decay/sustain/final decay).
-- **P3 embedded:** vervang `libm`-afhankelijkheden, port ARP/patroon/960-transport naar C, genereer C-patches uit dezelfde JSON-bron en meet pas daarna op de echte FM-1-SoC. JS-extra's zijn al in `engine-c/` geport (B3); zie `ROADMAP.md`.
+## Not Yet Done (Audit Order)
+- **P1 remainder:** external clock / manual shift / 961 trigger conversion; two parallel CV outputs per row; row-3 timing with real CV clock; per-stage trigger input.
+- **P2 module layer:** 921/921A/921B complement (7 oscillators, sync, linear/exponential FM, PWM), multiple 911s and 902s, 904B, 914, 911A, 992/993/994/995, 904A 1 V/oct cutoff scaling, real 911 contour (initial rise/decay/sustain/final decay).
+- **P3 embedded:** replace `libm` dependencies, port ARP/pattern/960 transport to C, generate C patches from the same JSON source, and only then measure on the actual FM-1 SoC. JS extensions have already been ported into `engine-c/` (B3); see `ROADMAP.md`.
 
-## Beperkingen van de 960-modus zoals gebouwd
-Rij 1 stuurt alle drie de VCO's tegelijk via noteOn (de engine heeft één toonhoogte per stem); rij 2/3 komen binnen als `EXT1/EXT2` (alleen via patch-kabels te gebruiken, momenteel naar VCF/VCO/VCA/LFO-rate); CHAIN-modus wisselt alleen de rij voor de pitch, CV2/CV3 blijven op hun eigen rij; geen swing (de 960 heeft die niet).
+## Limitations of the Implemented 960 Mode
+Row 1 drives all three VCOs together through noteOn (the engine has one pitch per voice); rows 2/3 arrive as `EXT1/EXT2` (usable only through patch cables, currently to VCF/VCO/VCA/LFO rate); CHAIN mode switches only the pitch row, while CV2/CV3 remain on their own rows; no swing (the 960 does not have it).

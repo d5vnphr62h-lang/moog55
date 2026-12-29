@@ -1,35 +1,37 @@
-# M55 Pocket v0.7 — hoe dicht zit de engine bij een echte Moog System 55?
+# M55 Pocket v0.7 — How Close Is the Engine to a Real Moog System 55?
 
-Datum 2026-12-16. Alle getallen komen uit `node tests/fidelity.js` (🟢 = zelf gemeten, ruwe data in `docs/fidelity_measurements.json`). Er is **niets** beluisterd of naast een echte Moog gelegd; "gelijk" betekent hier: gelijk aan het gedrag dat de bouwer van de module-specificatie verwacht, niet aan het geluid van het origineel. Modulefeiten over het origineel zijn uit de eerdere audit (🔵, niet door mij geverifieerd).
+Date: 2026-12-16. All figures come from `node tests/fidelity.js` (🟢 = measured by us; raw data in `docs/fidelity_measurements.json`). **Nothing has been auditioned or compared side-by-side with a real Moog.** "Equal" here means equal to the behavior expected by the module specification author, not to the sound of the original. Module facts about the original come from the earlier audit (🔵, not independently verified by me).
 
-## 1. Gemeten
+## 1. Measurements
 
-| Onderdeel | Gemeten (🟢) | Verwacht bij echte module | Oordeel |
+| Component | Measured (🟢) | Expected from the real module | Assessment |
 |---|---|---|---|
-| VCO 1 V/oct | 110 / 220 / 440 / 880 / 1760 Hz, afwijking 0 cent | 1 V/oct exponentieel | ✅ ideaal; echte VCO's driften, dat is niet gemodelleerd |
-| VCO golfvormen | zaag: harmonischen 1/n (0,497 / 0,328 / 0,243); driehoek 3e = 0,109 (=1/9); blok oneven 1/n | idem | ✅ vorm klopt |
-| VCO aliasing (niet-harmonische energie t.o.v. totaal, priemfrequenties) | v0.6 (2-punts polyBLEP, driehoek naïef) bij 1999 Hz: zaag −45, blok −47, driehoek −49 dB; **v0.7 (D6)**: zaag −57, blok −56, driehoek −86 dB; bij 4999 Hz: −48 / −45 / −68 dB | analoog: geen aliasing | 🟡 verbeterd, niet nul; sinus 0 |
-| Filter (was) | nominaal 1000 Hz → −12 dB-hoek feitelijk bij ≈ 500 Hz (exact één octaaf te laag); resonantiepiek op ≈ 400 Hz; geen zelfoscillatie | 904A: −24 dB/oct, hoek op de ingestelde frequentie, zelfoscillatie bij maximale emphasis | ❌ fout in de C-referentie (voorwaartse Euler met `tan`-coëfficiënt → hoek ongeveer een octaaf te laag) |
-| Filter (nu, D5 in JS) | −3,9 dB bij fc/2, **−12,2 dB bij fc** (4 polen: −12,0), helling 2000→4000 Hz −21 dB, 4000→8000 −24 dB; res 0,96 zelfoscillatie op 1000 Hz (rms 0,035) na een ruisstoot, res 0 niet | idem | ✅ |
-| Resonantie, passband | passband zakt met res (−10 … −14 dB bij res 0,5–0,96) | echte ladder zakt ook, 904A compenseert niet | ✅ gedrag van een ladder |
-| 1 V/oct filterbesturing | cutoff-modulatie = `2^(amount×VCF_MOD_OCTAVES)` | 904A: 1 V/oct op de CV-ingang | ⚠️ exponentieel, maar de schaal per volt is een gekozen constante, geen echte spanning |
-| Envelope aanval | instelling 0,01/0,1/0,5/2 s → 90 % na 0,009/0,09/0,45/1,8 s | 911: exponentieel/contour | ⚠️ lineaire aanval, ADSR i.p.v. 911-contour (`911*`) |
-| Envelope release | −60 dB na 0,050 / 0,499 / 1,998 s voor 0,05/0,5/2 | idem | ✅ tijden kloppen met de instelling |
-| LFO | 0,05–40 Hz, sinus/driehoek/zaag/blok | 921 als LFO | ✅ functioneel, `921LF` |
-| Stemmen | 8, softwarematige pool | 55: een module per stem | ⚠️ geen modulair-analoog gedrag per stem |
-| Sequencer | 960-modus: 3×8 stages, 2/4/8 V, NORMAL/SKIP/STOP, keten tot 24, rij 3 tijd (tests groen) | 960/962 | 🟡 kern gedekt, geen externe clock, geen 961 |
+| VCO 1 V/oct | 110 / 220 / 440 / 880 / 1760 Hz, deviation 0 cents | 1 V/oct exponential | ✅ ideal; real VCOs drift, which is not modeled |
+| VCO waveforms | saw: harmonics 1/n (0.497 / 0.328 / 0.243); triangle 3rd = 0.109 (=1/9); square odd harmonics 1/n | same | ✅ shape is correct |
+| VCO aliasing (non-harmonic energy versus total, prime frequencies) | v0.6 (2-point polyBLEP, naïve triangle) at 1999 Hz: saw −45, square −47, triangle −49 dB; **v0.7 (D6)**: saw −57, square −56, triangle −86 dB; at 4999 Hz: −48 / −45 / −68 dB | analog: no aliasing | 🟡 improved, not zero; sine 0 |
+| Filter (before) | nominal 1000 Hz → −12 dB corner actually at ≈ 500 Hz (exactly one octave too low); resonance peak at ≈ 400 Hz; no self-oscillation | 904A: −24 dB/oct, corner at set frequency, self-oscillation at maximum emphasis | ❌ incorrect in C reference (forward Euler with `tan` coefficient → corner about one octave too low) |
+| Filter (now, D5 in JS) | −3.9 dB at fc/2, **−12.2 dB at fc** (4 poles: −12.0), slope 2000→4000 Hz −21 dB, 4000→8000 −24 dB; res 0.96 self-oscillates at 1000 Hz (rms 0.035) after a noise burst, res 0 does not | same | ✅ |
+| Resonance, passband | passband drops with res (−10 … −14 dB at res 0.5–0.96) | real ladder also drops; 904A does not compensate | ✅ ladder behavior |
+| 1 V/oct filter control | cutoff modulation = `2^(amount×VCF_MOD_OCTAVES)` | 904A: 1 V/oct on CV input | ⚠️ exponential, but scale per volt is a chosen constant, not a real voltage |
+| Envelope attack | settings 0.01/0.1/0.5/2 s → 90% after 0.009/0.09/0.45/1.8 s | 911: exponential/contour | ⚠️ linear attack, ADSR instead of 911 contour (`911*`) |
+| Envelope release | −60 dB after 0.050 / 0.499 / 1.998 s for 0.05/0.5/2 | same | ✅ times match the settings |
+| LFO | 0.05–40 Hz, sine/triangle/saw/square | 921 as LFO | ✅ functional, `921LF` |
+| Voices | 8, software pool | 55: one module per voice | ⚠️ not modular-analog behavior per voice |
+| Sequencer | 960 mode: 3×8 stages, 2/4/8 V, NORMAL/SKIP/STOP, chain up to 24, row 3 timing (tests green) | 960/962 | 🟡 core covered, no external clock, no 961 |
 
-## 2. Wat nog ontbreekt voor een geloofwaardige 55
-1. **Zaag/blok verder bandbeperken** (nu 4-punts BLEP; −56 dB bij 2 kHz) en een driftmodel.
-2. **921-oscillatorbank**: sync, lineaire én exponentiële FM, PWM-ingang, 7 oscillatoren, driftmodel.
-3. **911-envelope** met echte contour (initial/attack/decay/sustain/final decay); meerdere 911's, 902's.
-4. **904B/904C, 914, 911A**; mixer 1 V/oct-schaal van filter-CV echt in volt.
-5. **960 uitbreiden**: externe clock, handmatige shift, 961.
-6. **C-versie (firmware-kant)** naar JS-niveau tillen: D1–D5, glide, mix, noiseMix, EXT, LFO-vorm. Nu zijn dat JS-only afwijkingen (zie `HANDOVER.md`).
+## 2. What Is Still Missing for a Credible System 55
 
-## 3. Wat deze ronde veranderde
-- **D5 (JS):** gekalibreerd filter + zelfoscillatie (`this.cal`, `kMax=4.5`). De C-referentie blijft ongewijzigd; de parity-test draait met `cal=false` en blijft 2,2e-4 afwijken. Zie het punt over herijkte patch-cutoffs hieronder.
-- **D6 (JS):** 4-punts band-limiting (kubische B-spline) voor zaag/blok en BLAMP voor driehoek, ook achter `cal`. Meting: `tests/fidelity.js`, rapport boven.
-- **Patch-cutoffs herijkt** met `tools/recalibrate_v07.js` (originelen in `review/patches_v0.6/`): HISTORICAL met 'frequentie/Q maximaal' (Lucky Man, Tomita Choir) blijven staan, nu echt open resp. zelfoscillerend zoals de bron zegt; alle andere kregen de échte filterhoek van v0.6 (dus cutoff ≈ de helft) en dezelfde terugkoppeling, zodat ze toonbehoudend zijn. Niet beluisterd.
-- Filtercurve op het scherm is nu het lineaire 4-polige model, niet meer "indicatief".
-- **iOS-startvlak:** `click` + toetsenbord i.p.v. `pointerdown`; AudioContext, `resume()` en de stille unlock-audio gebeuren synchroon in het gebaar; zichtbare status "Tik ontvangen"; bij fout kun je opnieuw tikken. Naar aanleiding van het testverslag van een andere AI (zie `feedback/inbox/`). 🔵 Niet op een echte iPhone getest.
+1. **Further band-limit saw/square** (currently 4-point BLEP; −56 dB at 2 kHz) and add a drift model.
+2. **921 oscillator bank:** sync, linear and exponential FM, PWM input, 7 oscillators, drift model.
+3. **911 envelope** with the real contour (initial/attack/decay/sustain/final decay); multiple 911s and 902s.
+4. **904B/904C, 914, 911A**; actual voltage scaling for the mixer's 1 V/oct filter CV.
+5. **Expand 960:** external clock, manual shift, 961.
+6. **Bring C version (firmware side) up to JS level:** D1–D5, glide, mix, noiseMix, EXT, LFO shape. These are currently JS-only deviations (see `HANDOVER.md`).
+
+## 3. What Changed in This Pass
+
+- **D5 (JS):** calibrated filter + self-oscillation (`this.cal`, `kMax=4.5`). C reference remains unchanged; parity test runs with `cal=false` and remains within 2.2e-4. See note on recalibrated patch cutoffs below.
+- **D6 (JS):** 4-point band-limiting (cubic B-spline) for saw/square and BLAMP for triangle, also after `cal`. Measurement: `tests/fidelity.js`, report above.
+- **Patch cutoffs recalibrated** with `tools/recalibrate_v07.js` (originals in `review/patches_v0.6/`): HISTORICAL patches with "frequency/Q maximum" (Lucky Man, Tomita Choir) remain unchanged, now genuinely open or self-oscillating as the source says; all others received the actual filter corner from v0.6 (so cutoff ≈ half) and the same feedback, preserving their tone. Not auditioned.
+- Filter curve on the display is now the linear 4-pole model, no longer "indicative".
+- **iOS start screen:** `click` + keyboard instead of `pointerdown`; AudioContext, `resume()` and silent unlock audio happen synchronously in the gesture; visible status "Tap received"; on error, user can tap again. In response to another AI's test report (see `feedback/inbox/`). 🔵 Not tested on a real iPhone.
