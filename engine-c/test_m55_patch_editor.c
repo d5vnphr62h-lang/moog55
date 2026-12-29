@@ -24,6 +24,19 @@ int main(void)
     assert(m55_patch_editor_add_cable(&p, &c) == M55_PATCH_EDIT_OK);
     assert(p.cable_count == 1u && p.cables[0].amount == 0.5f);
 
+    /* Same endpoints with a different legal signal type are distinct typed
+     * tuples and may coexist; the editor must display the signal type. */
+    {
+        m55_cable_t gate = cable(M55_SRC_LFO_OUT, M55_DST_VCF_CUTOFF, M55_SIG_GATE, 0.2f);
+        m55_cable_t cv = cable(M55_SRC_LFO_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.3f);
+        m55_patch_t typed;
+        memset(&typed, 0, sizeof typed);
+        assert(m55_patch_editor_add_cable(&typed, &gate) == M55_PATCH_EDIT_OK);
+        assert(m55_patch_editor_add_cable(&typed, &cv) == M55_PATCH_EDIT_OK);
+        assert(typed.cable_count == 2u);
+        assert(typed.cables[0].sig_type != typed.cables[1].sig_type);
+    }
+
     before = p;
     assert(m55_patch_editor_add_cable(&p, &c) == M55_PATCH_EDIT_DUPLICATE);
     assert(memcmp(&p, &before, sizeof p) == 0);
