@@ -213,3 +213,37 @@ This is a candidate interaction contract, not yet an implementation mapping. Exa
 - **SOURCE-VERIFIED:** exact pinned platform button and encoder enum identifiers; existing software roles; touch API is keyboard velocity/pressure only and has no screen coordinates.
 - **CLOSED FOR DESIGN:** no drag dependency; Cable View will use endpoint selection through encoders/buttons.
 - **STILL OPEN:** detailed editor control assignment and precedence; amount contract; duplicate semantics; fixed/derived path inventory; compatibility tuple test-oracle cross-check.
+
+
+## 10. Stored patch cables versus derived topology — source comparison
+
+The WebPlayer's `web/model.js::connections()` intentionally returns more than the patch cable array. It derives display connections from the patch parameters and active control state. Its own source comment distinguishes the patchable endpoints from the complete displayed topology.
+
+The derived display includes:
+- VCO outputs into MIX when their mix levels are non-zero;
+- NOISE into MIX when its level is non-zero;
+- the fixed MIX → VCF → VCA → OUTPUT signal chain;
+- the envelope-to-VCA path, which differs between legacy ADSR and dual-911 mode;
+- FX insertion/return display when FX is active;
+- KBD, SEQ, S960 and ARP control/gate paths when their control states are active;
+- LFO pitch and amplitude modulation paths when those depths are active.
+
+The native DSP source independently confirms the fixed oscillator/mixer/filter/VCA/output processing path and the dedicated controller/envelope processing. Those paths are not additional entries in `m55_patch_t.cables[]`.
+
+**Editor rule:** the native Cable View may display these paths as context, but they must be marked as fixed/derived and must not be selectable for deletion or consume one of the 12 stored cable slots. Only entries in the canonical stored cable array are editable patch cables. Recipe View must not generate a recipe by duplicating a fixed path or a control route that is already managed elsewhere in firmware.
+
+### Cross-runtime boundary
+
+The WebPlayer's derived graph is a useful reference for the distinction between stored and implicit connections, but it is not itself the firmware routing model. The firmware editor must derive its display from native patch fields and the native runtime/control state. Do not copy WebPlayer-only controller nodes or names into firmware unless a matching native source is verified.
+
+## 11. Test status for the compatibility matrix
+
+An exhaustive C test fixture has now been added at `engine-c/test_m55_cable_compat_matrix.c`. It compares every source × destination × signal-type cell against explicit expected bitmasks, verifies per-type counts, and checks invalid enum bounds. `engine-c/build_and_test.sh` now runs this test as part of the canonical engine C suite.
+
+**CI status:** run `52434438223` (M55 FM-1 host validation) was queued/in progress at the time this audit text was updated. Do not mark the tuple inventory CI-proven until that exact run completes successfully.
+
+## 12. Revised Gate 0 status
+
+- **SOURCE-VERIFIED:** stored cables are distinct from WebPlayer/native fixed and derived topology; fixed signal chain and controller/envelope paths are not additional stored cable slots.
+- **TEST-ADDED / CI-PENDING:** exhaustive 120-cell typed compatibility oracle test.
+- **STILL OPEN:** exact editor control precedence; amount contract and backward-compatible handling; duplicate semantics; native controller-path display inventory and recipe eligibility.
