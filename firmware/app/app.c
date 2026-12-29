@@ -1844,9 +1844,16 @@ void app_input_only(void)
     }
 
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
-        edit_mode = (uint8_t)!edit_mode;
-        text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
-        redraw = 1;
+        if (home_view) {
+            home_view = 0u;
+            edit_page = home_selected_module;
+            edit_mode = 1u;
+            text_copy(status_line, sizeof status_line, "MODULE EDIT");
+        } else {
+            edit_mode = (uint8_t)!edit_mode;
+            text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
+        }
+        redraw = 1u;
     }
     if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
         select_edit_page(edit_page == PAGE_EG_A ? PAGE_EG_B : PAGE_EG_A);
