@@ -6,6 +6,13 @@
 **Related implementation candidate:** [Draft PR #178 — first-flash integration](https://github.com/d5vnphr62h-lang/moog55/pull/178), exact reported HEAD `6f1b66b9ec935f8f11c334d622f3125467153767`.  
 **Companion reference:** [FM-1 Firmware Module Reference](FM1_FIRMWARE_MODULE_REFERENCE.md)
 
+## Read before you flash
+
+- **Nothing here authorizes a flash.** The owner decides, per package.
+- **Recovery is not proven.** Mask-ROM recovery is an open question ([#170](https://github.com/d5vnphr62h-lang/moog55/pull/170)); the Android rollback route in [#179](https://github.com/d5vnphr62h-lang/moog55/pull/179) is untested on the owner's phone and device.
+- **The FM-1 exists with two flash-chip variants.** The loader guard ([#170](https://github.com/d5vnphr62h-lang/moog55/pull/170), ported in [#173](https://github.com/d5vnphr62h-lang/moog55/pull/173)) reads the JEDEC ID and must not erase or program an unknown part; the UBOOT recovery path is intended to stay reachable. See `firmware/patches/fm1-base-loader-dual-jedec.patch` on the integration branch.
+- **Pinned platform:** `fm1-base` commit `e635cda7a27e30d6d20876a5ae2eefac511e4705` plus the local BLE log-buffer patch ([#163](https://github.com/d5vnphr62h-lang/moog55/pull/163), [#172](https://github.com/d5vnphr62h-lang/moog55/pull/172)). Do not move the pin without re-checking both patches.
+
 ## 1. Executive project definition
 
 M55 Pocket is a historically informed, patchable reconstruction of the **Moog Modular System 55**, adapted to the M-VAVE FM-1 platform.
@@ -107,7 +114,7 @@ The legacy `dsp-c/` directory is a frozen v0.3.1 reference and must not be modif
 - The app must remain standalone; DAW/AUv3 integration is a separate research/adapter track, not a dependency for the FM-1 product.
 - Do not claim physical USB, BLE, MIDI, audio, storage, CPU or recovery behaviour from source inspection or host simulation alone.
 
-The owner has confirmed by physical-screen evidence that the current M55 Pocket firmware version uses the full FM-1 display area. This is display evidence for that version only; it does not validate all controls, audio, MIDI, persistence or runtime performance.
+Display history: the V0.9 package (SHA-256 `3639a2703831460f8e986587f7fdb9f142329aca0aebdbfcbc3020df0ef00391`, [#163](https://github.com/d5vnphr62h-lang/moog55/pull/163)) showed only about half of the screen. The owner reports that a later version shows a full screen; **the package name and SHA-256 of that version are not yet recorded**. This is display evidence only; it does not validate all controls, audio, MIDI, persistence or runtime performance.
 
 ## 6. Module model and current capability
 
@@ -131,6 +138,9 @@ This is a branch/PR-based status snapshot, not a declaration that all work is me
 ### Native firmware
 
 - [Draft PR #178](https://github.com/d5vnphr62h-lang/moog55/pull/178) is the current first-flash integration candidate, exact reported HEAD `6f1b66b9ec935f8f11c334d622f3125467153767`.
+- **Two voices (952 DUO)**, an explicit owner requirement, is integrated from [#171](https://github.com/d5vnphr62h-lang/moog55/pull/171) with slot-addressed voices ([#177](https://github.com/d5vnphr62h-lang/moog55/pull/177)): lowest held key → voice 1, highest → voice 2; keys in between are silent. Set on the 952 page (OFF → MONO → DUO). Render time on the device is **not measured**. Contract and test matrix: `docs/M55_952_DUO_*.md` on the integration branch.
+- #178 also covers the HOME edit guard, 952 page labels, safe mode change while keys are held, and a 10 s SAVE timeout. The follow-up commits on #176/#177 are superseded; do not cherry-pick them on top. #175 (patch-editor data layer) is not included.
+- **Open owner remark:** the firmware interface does not yet resemble the WebPlayer.
 - Its PR description reports successful exact-head host validation (runs #1386 and #1387), persistence validation (#144), PI32v2 target package builds (#368 and #369), and FM1Kit static package/recovery audit on run #369.
 - The reported package SHA-256 is `e9666f4ab7fccf6f44cb42abd8d36dcbbb3f52782012079b7d9e170f2ff6416e`.
 - These are build, host-simulator, persistence-harness and static-package results. They do **not** prove installation, boot, audio performance, USB/BLE runtime, physical MIDI, recovery on the owner's device or GarageBand.
@@ -150,9 +160,13 @@ This is a branch/PR-based status snapshot, not a declaration that all work is me
 - The owner-approved audio-path design is **fully free patching**: no hidden, normalled or automatic default audio connections. Every audio path must be explicit in patch data; an unconnected audio input receives no signal. See [Draft PR #134](https://github.com/d5vnphr62h-lang/moog55/pull/134).
 - Do not confuse a module appearing in a patch JSON or UI catalogue with a complete DSP implementation. Each advertised port and cable must be implemented and tested.
 
-### Preset bank reconciliation required
+### Preset bank
 
-The repository history contains different bank descriptions. Earlier documents describe 12 protected factory patches + INIT + four user slots. PR #169 describes two additional variants and a 14-factory + INIT + four-user arrangement, while the firmware README on the integration branch still describes 12 factory patches + INIT + four user slots. New collaborators must **not choose one interpretation by guesswork**. Verify the exact JSON bank, generator mapping, firmware slot table and current owner-approved policy together before changing preset indices or persistence.
+In the #178 code: **14 factory patches + INIT + 4 user slots = 19 positions** (`M55_FACTORY_PATCH_COUNT` 14, `M55_USER_PATCH_COUNT` 4). The 14 include the owner's two requested patches, PULSE VAR and SOLAR BRASS VAR ([#166](https://github.com/d5vnphr62h-lang/moog55/pull/166), via #169). The firmware README on the integration branch still describes 12 factory patches and needs updating. Earlier 12-patch descriptions are historical.
+
+### Resource baseline
+
+At the [#172](https://github.com/d5vnphr62h-lang/moog55/pull/172) HEAD (not re-measured for #178): image 581,564 B, static RAM 40,924 B, pool 273,860 / 344,064 B (70,204 B free).
 
 ## 8. Evidence and status vocabulary
 

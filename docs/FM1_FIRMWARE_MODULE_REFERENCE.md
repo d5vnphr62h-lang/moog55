@@ -130,6 +130,8 @@ The source comment in `web/model.js` explicitly states that `connections()` is i
 
 ### Important current-state gap: fixed paths versus fully free patching
 
+**This applies to the FM-1 firmware as much as to the WebPlayer.** The C engine's destination list (`M55_DST_*` in `engine-c/m55_dsp.h`) contains modulation inputs only: 1 V/oct, linear FM, PWM, sync, VCF cutoff, VCA gain and LFO rate. It has **no audio inputs**, so on the FM-1 the audio chain VCO/noise → mixer → filter → VCA is fixed. Audio patching needs engine work, not only UI work.
+
 The current `connections()` renderer still draws several fixed/default routes (for example VCOs/noise into MIX, MIX into VCF, VCF into VCA, and VCA into OUT), marked internally as `normal`. These are not equivalent to user-inserted patch cords. The current endpoint maps also do not expose all those drawn internal connections as arbitrary user cables.
 
 The owner's approved target is **fully free patching with no hidden, normalled or automatic default audio connections**: every audio route must be explicitly represented by patch data, and an unconnected audio input must receive no signal. This is the intended architecture, not a claim that the current integration branch has completed it. Treat the difference as open implementation work and consult [Draft PR #134](https://github.com/d5vnphr62h-lang/moog55/pull/134) before modifying the graph.
@@ -412,6 +414,7 @@ These are useful product features but must not be mislabelled as original System
 
 - Native firmware handles the 27 physical piano keys and USB/BLE/TRS MIDI input with source-aware note ownership.
 - The 952 controller helper is an M55 addition for mono priority/retrigger behaviour; it is not an original 1974 System 55 module.
+- **DUO mode** (`M55_952_DUO`, integrated in #178): two voices, lowest held key → voice 1, highest → voice 2, independent of the general `poly_mode`. Note events carry the voice slot so release tails cannot swap channels. A mode change while keys are held is deferred until the releases have drained. Device render time is not measured.
 - Code: [`m55_952_ctrl.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_952_ctrl.c), [`m55_952_ctrl.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_952_ctrl.h), [`firmware/app/app.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/app.c).
 - The owner-approved default for `M55_952_MONO_RETRIG` is `LOW + ANY_NEW_KEY`; factory patches remain `M55_952_OFF`. Do not add `m55_952_ctrl` to a factory patch without the specified Gate 1 regression tests and explicit project approval.
 
