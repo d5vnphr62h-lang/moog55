@@ -132,7 +132,28 @@ Notes:
 - The label buffer was enlarged to 12 bytes so the eight-character label `FEEDBACK` is no longer truncated to seven characters.
 - Main patch view now includes compact on-screen hints for ALGORITHM/SELECT navigation and the ENV/LFO/GLO/FX shortcuts.
 
-## 7. Implementation sequence
+## 7. Additional engine capability audit — not yet exposed in the FM-1 UI
+
+A second source pass compared the UI against `engine-c/m55_dsp.h` and `engine-c/m55_dsp.c`.
+
+| Existing engine capability | Source evidence | Current FM-1 app exposure | Finding |
+|---|---|---|---|
+| Per-oscillator fine tuning | `m55_patch_t.vco_fine_cents[3]`, clamped to ±100 cents and consumed by oscillator pitch calculation | No dedicated control or displayed value | Genuine parameter not exposed |
+| Noise color | `m55_noise_mode_t` supports WHITE and PINK; renderer calls `noise_sample()` using the patch field | MIX page exposes only noise level | Genuine parameter not exposed |
+| Modular patch cables | `m55_patch_t.cables[]`, `cable_count`, compatibility validation via `m55_cable_compatible()`; maximum 12 | HOME shows only cable count; no cable editing path found in `app.c` | Major missing instrument workflow |
+| VCF modulation | Cable destinations include `M55_DST_VCF_CUTOFF`; VCF is modulated through cable routing | VCF cutoff/resonance are editable, but cable creation/routing is not | Engine capability is difficult to access from hardware |
+| VCO PWM / FM / sync modulation | Cable destinations include per-VCO PWM, linear FM and sync | Oscillator base controls exist; modulation matrix is not exposed | Engine capability is difficult to access from hardware |
+| LFO / VCA modulation | Cable destinations include LFO rate and VCA gain | Base LFO and VCA controls exist; modulation routing is not exposed | Engine capability is difficult to access from hardware |
+
+### Design consequence
+
+The next major feature should be a **physical patch-cable editor**, not more static parameter labels. It needs a safe workflow for selecting a cable slot, choosing a source, choosing a compatible destination and signal type, adjusting amount, enabling/disabling, adding and removing connections, and seeing the current routing on the 240×240 TFT.
+
+The editor must use `m55_cable_compatible()` as the authoritative compatibility rule and must preserve the 12-cable limit. It must never permit invalid source/destination/signal combinations or silently overwrite an existing cable. A separate host test suite should cover compatibility rejection, slot bounds, add/edit/delete, save/reload persistence, and unchanged sound/ownership when navigating.
+
+Fine tuning and noise color should be added as explicit module subpages after the cable editor contract is settled. They are real engine parameters, but their UI placement and encoder semantics still need to be designed.
+
+## 8. Implementation sequence
 
 1. Add host-testable navigation state and family-to-page mapping for SELECT and ALGORITHM in the ordinary patch view.
 2. Add TFT family/module focus and clear EDIT lock / K1–K4 soft labels.
@@ -141,7 +162,7 @@ Notes:
 5. Audit button state feedback, especially REC, PLAY, ARP, SEQ, SAVE, and EDIT.
 6. Validate all 7 encoders, 14 buttons, and 27 keys with a hardware acceptance matrix on both known flash variants.
 
-## 8. Required regression and acceptance tests
+## 9. Required regression and acceptance tests
 
 - SELECT traverses only valid module instances in the active family, including reverse direction and wrap/clamp policy.
 - ALGORITHM traverses the eight defined families and selects a deterministic default page for each.
@@ -155,7 +176,7 @@ Notes:
 - All existing host, persistence, target-package, and static FM1Kit checks remain green on the same candidate HEAD.
 - Physical verification records each control separately; screen-fit success is not a proxy for control validation.
 
-## 9. Evidence boundary and exclusions
+## 10. Evidence boundary and exclusions
 
 - **Owner-confirmed hardware evidence:** full 240x240 TFT area is visible on the photographed firmware build.
 - **Source-verified:** control handling and current context restrictions described in section 3.
