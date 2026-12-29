@@ -2,6 +2,7 @@
  * The M55 renderer remains canonical in ../../engine-c and is synchronized at build time. */
 #include "app.h"
 #include "m55_dsp.h"
+#include "m55_patch_editor.h"
 #include "modules/m55_952_ctrl.h"
 #include "factory_patches.h"
 #include "factory_aux.h"
@@ -64,6 +65,7 @@ static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t home_view;
 static uint8_t home_selected_module;
+static uint8_t cable_cursor;
 static uint8_t user_save_ok;
 static uint8_t save_mode;
 static uint8_t save_target_slot;
@@ -623,22 +625,22 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_CABLES, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "PATCH CABLES"
 };
 
 /* The two navigation encoders select a System 55 module family and then
  * an instance within that family. They never edit patch or DSP state. */
 enum {
     GROUP_OSC, GROUP_MIX, GROUP_FILTER, GROUP_ENVELOPE,
-    GROUP_MOD, GROUP_AMP, GROUP_FX, GROUP_VOICE, GROUP_COUNT
+    GROUP_MOD, GROUP_AMP, GROUP_FX, GROUP_VOICE, GROUP_PATCHING, GROUP_COUNT
 };
 
 static const char *const GROUP_NAMES[GROUP_COUNT] = {
-    "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE"
+    "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE", "PATCHING"
 };
 
 static uint8_t page_group(uint8_t page)
@@ -650,6 +652,7 @@ static uint8_t page_group(uint8_t page)
     if (page == PAGE_LFO) return GROUP_MOD;
     if (page == PAGE_VCA) return GROUP_AMP;
     if (page == PAGE_FX || page == PAGE_REVERB) return GROUP_FX;
+    if (page == PAGE_CABLES) return GROUP_PATCHING;
     return GROUP_VOICE;
 }
 
@@ -673,6 +676,7 @@ static uint8_t group_page_at(uint8_t group, uint8_t index)
     case GROUP_MOD: return PAGE_LFO;
     case GROUP_AMP: return PAGE_VCA;
     case GROUP_FX: return (uint8_t)(PAGE_FX + (index % 2u));
+    case GROUP_PATCHING: return PAGE_CABLES;
     default: return PAGE_952;
     }
 }
@@ -702,7 +706,16 @@ static void navigate_select(int32_t turns)
     const uint8_t group = page_group(edit_page);
     const int32_t count = group_page_count(group);
     int32_t next;
-    if (!turns || count < 2) return;
+    if (!turns) return;
+    if (edit_page == PAGE_CABLES) {
+        int32_t next_cable = (int32_t)cable_cursor + turns;
+        if (next_cable < 0) next_cable = 0;
+        if (next_cable > (int32_t)M55_MAX_CABLES - 1) next_cable = (int32_t)M55_MAX_CABLES - 1;
+        cable_cursor = (uint8_t)next_cable;
+        redraw = 1u;
+        return;
+    }
+    if (count < 2) return;
     next = ((int32_t)page_group_index(edit_page) + turns) % count;
     if (next < 0) next += count;
     edit_page = group_page_at(group, (uint8_t)next);
@@ -2111,7 +2124,11 @@ void app_input_only(void)
         turns = read_panel_encoder(EN_SELECT);
         if (turns) navigate_select(turns);
 
-        if (edit_mode && !home_view) {
+        if (edit_page == PAGE_CABLES) {
+            /* Cable View is deliberately read-only in this first UI slice. */
+            (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
+            (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+        } else if (edit_mode && !home_view) {
             static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
             uint8_t i;
             for (i = 0; i < 4u; ++i) {
@@ -2431,11 +2448,68 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static const char *const CABLE_SOURCE_NAMES[M55_SRC_COUNT] = {
+    "VCO1", "VCO2", "VCO3", "LFO", "EG1", "NOISE", "VCF", "TRIG1", "EXT1", "EXT2", "EG2"
+};
+static const char *const CABLE_DEST_NAMES[M55_DST_COUNT] = {
+    "VCO1 OCT", "VCO1 FM", "VCO2 OCT", "VCO2 FM", "VCO3 OCT",
+    "VCF CUTOFF", "VCA GAIN", "LFO RATE", "VCO1 PWM", "VCO2 PWM",
+    "VCO3 PWM", "VCO3 FM", "VCO2 SYNC", "VCO3 SYNC"
+};
+static const char *const CABLE_SIGNAL_NAMES[M55_SIG_COUNT] = {
+    "AUDIO", "CV", "GATE", "TRIG"
+};
+
+static void draw_cables(void)
+{
+    m55_patch_editor_cable_view_t view;
+    char line[24];
+    uint8_t first, i;
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(6, 3, &FONT_B, "PATCH CABLES", C_WHITE);
+    int_text((int32_t)ui_patch.cable_count, line);
+    cv_text(184, 3, &FONT_B, line, C_HI);
+    cv_text(8, 30, &FONT_XS, "SELECT SCROLLS  EDIT LOCKED", C_GRAY);
+    if (m55_patch_editor_build_cable_view(&ui_patch, &view) != M55_PATCH_EDIT_OK) {
+        cv_text(8, 74, &FONT_B, "INVALID CABLE DATA", C_HI);
+        cv_blit(0, 0);
+        return;
+    }
+    first = cable_cursor > 5u ? (uint8_t)(cable_cursor - 5u) : 0u;
+    if (view.row_count == 0u) {
+        cv_text(8, 78, &FONT_B, "NO STORED CABLES", C_WHITE);
+        cv_text(8, 106, &FONT_XS, "ENGINE ROUTING IS EMPTY", C_GRAY);
+    } else {
+        for (i = first; i < view.row_count && i < (uint8_t)(first + 6u); ++i) {
+            const m55_cable_t *c = &view.rows[i].cable;
+            const uint32_t y = 52u + (uint32_t)(i - first) * 27u;
+            const uint16_t color = i == cable_cursor ? C_HI : C_WHITE;
+            int_text((int32_t)i + 1, line);
+            cv_text(6, y, &FONT_XS, line, color);
+            if (c->src < M55_SRC_COUNT && c->dst < M55_DST_COUNT && c->sig_type < M55_SIG_COUNT) {
+                cv_text(26, y, &FONT_XS, CABLE_SOURCE_NAMES[c->src], color);
+                cv_text(76, y, &FONT_XS, ">", C_GRAY);
+                cv_text(88, y, &FONT_XS, CABLE_DEST_NAMES[c->dst], color);
+                cv_text(8, y + 12u, &FONT_XS, CABLE_SIGNAL_NAMES[c->sig_type], C_GRAY);
+                value_text(c->amount, 2u, line);
+                cv_text(78, y + 12u, &FONT_XS, line, C_WHITE);
+                cv_text(184, y + 12u, &FONT_XS, c->enabled ? "ON" : "OFF", c->enabled ? C_HI : C_DIM);
+            } else {
+                cv_text(26, y, &FONT_XS, "INVALID TUPLE", C_HI);
+            }
+        }
+    }
+    cv_rect(0, 224, 240, 16, C_LINE);
+    cv_text(4, 224, &FONT_XS, "ALGO PATCHING  SELECT CABLE", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw_home(void)
 {
     static const char *const modules[PAGE_COUNT] = {
         "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEGACY",
-        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952"
+        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952", "CABLES"
     };
     char line[24];
     uint8_t i;
@@ -2464,6 +2538,7 @@ static void draw(void)
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     if (home_view) { draw_home(); return; }
+    if (edit_page == PAGE_CABLES) { draw_cables(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
