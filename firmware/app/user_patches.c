@@ -338,6 +338,16 @@ static int init_legacy_aux(m55_patch_aux_t *aux)
     return m55_factory_aux_get(M55_INIT_PATCH_INDEX, aux) ? 1 : 0;
 }
 
+m55_user_slot_status_t m55_user_patch_status(uint8_t slot)
+{
+    m55_saved_patch_t probe;
+    int size;
+    if (slot >= M55_USER_PATCH_COUNT) return M55_USER_SLOT_CORRUPT;
+    size = plat_store_size(user_object(slot));
+    if (size < 0) return M55_USER_SLOT_EMPTY;
+    return m55_user_patch_load(slot, &probe) ? M55_USER_SLOT_VALID : M55_USER_SLOT_CORRUPT;
+}
+
 int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
 {
     user_patch_record_t record;
