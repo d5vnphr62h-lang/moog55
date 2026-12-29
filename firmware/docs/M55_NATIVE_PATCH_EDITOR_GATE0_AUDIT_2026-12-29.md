@@ -292,3 +292,36 @@ The transaction helper is complete for this slice, but Gate 1 is not complete as
 4. Integrate successful candidate edits with the existing app commit function without changing SAVE semantics or mode ownership.
 5. Verify target compiler, stack usage, static RAM and firmware package headroom.
 6. Keep physical control mapping and all FM-1 ergonomics hardware-pending.
+
+
+## 15. Gate 1 extension — Module, Matrix and Cable projections
+
+The bounded C view-model layer is now implemented in `m55_patch_editor.c` and declared in `m55_patch_editor.h`:
+
+- Module projection enumerates compatible sources for a chosen destination/signal type and marks exact stored cable state.
+- Matrix projection provides legal-source and enabled-connected source bitmasks for every destination/signal type.
+- Cable projection lists only stored cable slots, preserving original slot indices and enabled state. Fixed/derived paths are intentionally excluded.
+
+These are fixed-size data structures with no allocation. They read the canonical `m55_patch_t`; they do not create a second model and do not render the UI.
+
+The test suite now verifies all three projections. The canonical engine C regression suite passed on exact code/test HEAD `7eb28c18ff28471a77dcc9cabf2641fe15031b42`.
+
+### Exact-head CI
+
+- **PASSED:** M55 FM-1 host validation run #1320 — run ID `52435653797`.
+- Exact code/test HEAD: `7eb28c18ff28471a77dcc9cabf2641fe15031b42`.
+- Canonical engine C regression suite and all other host workflow steps passed.
+- Current PR HEAD `35d6c6771324881ca0abed5bc2a32a0826a640e0` is documentation-only after the tested code/test HEAD; no code/test files changed after the successful run.
+
+**Evidence classification:** CI-PROVEN on host for the transaction helpers and the Module/Matrix/Cable data projections. Still not PI32v2 target-build/resource proof or physical FM-1 UI acceptance.
+
+## 16. Remaining Gate 1 / Gate 2 boundary
+
+Still not implemented:
+- rendered firmware screens or view navigation;
+- physical control binding/precedence;
+- Recipe View proposal generation;
+- native fixed/derived topology projection;
+- app-level integration/commit call site.
+
+Before app-level screen integration, run target compilation and measure stack/RAM/package headroom. The legacy cable amount compatibility issue remains open and persistence validation remains unchanged.
