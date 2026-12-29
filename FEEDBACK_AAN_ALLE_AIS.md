@@ -1,39 +1,39 @@
-# Aan alle AI's die aan M55 Pocket meewerken (Claude, ChatGPT, Gemini, …)
-Datum 2026-12-16. Eigenaar schrijft Nederlands; antwoord in het Nederlands. Lees eerst `README.md`, `HANDOVER.md` en `ROADMAP.md`.
+# For All AI Contributors Working on M55 Pocket (Claude, ChatGPT, Gemini, …)
+Date: 2026-12-16. The owner previously wrote in Dutch and requested Dutch replies. **Current project language: English.** Read `README.md`, `HANDOVER.md` and `ROADMAP.md` first.
 
-Voor GitHub Copilot: zie `COPILOT_TAKEN.md` en `.github/copilot-instructions.md`.
+For GitHub Copilot, see `COPILOT_TAKEN.md` and `.github/copilot-instructions.md`.
 
-## 1. Spelregels
-1. **Eén databron.** `patches/*.json` → `web/model.js` (`toEngine`, `connections`) voedt zowel de engine als het scherm. Maak nooit een tweede set instellingen voor de tekening, en teken geen kabel die geen engineverbinding is.
-2. **Pianotoetsen blijven pianotoetsen.** Geen menu's op de 27 toetsen (F3–G5 = MIDI 53–79).
-3. **Markeer bewijs:** 🟢 = jij hebt het uitgevoerd en het resultaat staat in je verslag, 🔵 = je hebt het alleen gelezen, ⬜ = niet gedaan. Schrijf nooit "PASS" voor een test die je niet hebt gedraaid.
-4. **Geen verzonnen bronnen.** Een URL of citaat dat je niet hebt geopend, mag niet als bron dienen. Vraag om het bestand.
-5. **Hardware:** niets claimen over de FM-1 (USB-C, BLE-MIDI, flashen, herstel) zonder test op het echte toestel. De eigenaar test; wij bereiden voor.
-6. **Wijzig niet stilletjes de C-referentie.** Elke afwijking tussen JS en C krijgt een naam (D1–D6 in `HANDOVER.md`), een vlag en een parityscenario.
-7. **Lever diffs, geen samenvattingen.** Wie zegt "C-code gefixt" geeft de patch. (Een eerder verslag beweerde fixes in `dsp-c/` die in deze boom niet stonden; zie `feedback/inbox/`.)
-8. Verwijder geen werkende functies, presets of UI voor een snelle demo.
+## 1. Rules of Engagement
+1. **One data source.** `patches/*.json` → `web/model.js` (`toEngine`, `connections`) feeds both the engine and the display. Never create a second settings set for the drawing, and never draw a cable that is not an engine connection.
+2. **Piano keys remain piano keys.** Do not use the 27 keys as menus (F3–G5 = MIDI 53–79).
+3. **Label evidence:** 🟢 = you executed it and the result is in your report, 🔵 = you only read/inspected it, ⬜ = not done. Never write "PASS" for a test you did not run.
+4. **Do not invent sources.** A URL or quotation you have not opened must not be cited as a source. Ask for the file.
+5. **Hardware:** make no claims about the FM-1 (USB-C, BLE-MIDI, flashing, recovery) without testing on the actual device. The owner performs hardware tests; we prepare them.
+6. **Do not silently change the C reference.** Give every deviation between JS and C a name (D1–D6 in `HANDOVER.md`), a flag and a parity scenario.
+7. **Deliver diffs, not summaries.** Anyone saying "C code fixed" must provide the patch. (An earlier report claimed fixes in `dsp-c/` that were not present in this tree; see `feedback/inbox/`.)
+8. Do not remove working features, presets or UI for the sake of a quick demo.
 
-## 2. Waar het project nu staat (v0.7, 🟢 zelf gemeten)
-- Webspeler: FM-1-scherm met modulair diagram, 13 patches, ARP, patroonsequencer 16×16, Moog 960-modus, FM-1 MIDI-koppeling (Chrome) — alleen headless getest.
-- Filter was in de C-referentie een octaaf te laag en kon niet zelfoscilleren → gekalibreerd (D5). VCO's band-limited (D6). Patch-cutoffs herijkt; **niet beluisterd**.
-- `engine-c/`: C-engine v2 stap 1: fixes + D5 + D6, parity met JS (3,3e-4), ASan/UBSan/TSan, C++17-header, 0 verzadigende filtercombinaties.
-- SDK en emulator van de FM-1 gelezen: 44,1 kHz, blokken van 128 frames, float is toegestaan, build alleen Windows (zie `docs/FIRMWARE_FEASIBILITY.md`).
+## 2. Current Project State (v0.7, 🟢 owner-measured)
+- Web player: FM-1 display with modular diagram, 13 patches, ARP, 16×16 pattern sequencer, Moog 960 mode, FM-1 MIDI connection (Chrome) — headless-tested only.
+- The filter in the C reference was one octave too low and could not self-oscillate → calibrated (D5). VCOs are band-limited (D6). Patch cutoffs were recalibrated; **not auditioned**.
+- `engine-c/`: C engine v2, step 1: fixes + D5 + D6, parity with JS (3.3e-4), ASan/UBSan/TSan, C++17 header, zero saturating filter combinations.
+- FM-1 SDK and emulator inspected: 44.1 kHz, blocks of 128 frames, float is allowed, build supported on Windows only (see `docs/FIRMWARE_FEASIBILITY.md`).
 
-## 3. Wat nog open staat en waar hulp welkom is
-| Onderwerp | Gevraagd | Waarom |
+## 3. Open Items and Areas Where Help Is Welcome
+| Topic | Requested work | Why |
 |---|---|---|
-| Moog-feiten | Verifieer met bronnen (URL + passage): aantal 911/902/904 in een System 55, 960/961/962-specificatie, 921-functies, 914-banden | Mijn lijst is overgenomen uit een eerdere audit en niet door mij gecontroleerd |
-| RemoteFM1 / `.rfm1` / AUv3 | Is `.rfm1` een gedocumenteerd formaat? Is RemoteFM1 een AUv3-host? Kan het MMC/transport naar GarageBand sturen? | `docs/FIRMWARE_ROADMAP.md` fase E is niet onderbouwd |
-| FM-1 SysEx (LED 0x11, scherm 0x12) | Formaat uit officiële bron | Terugkoppeling naar het toestel |
-| Review `engine-c/` | Zoek geheugen-/realtimefouten, UB, drijvende-komma-valkuilen voor de SoC | Vóór de firmwarebouw |
-| Review `web/` | iOS-Safari-specifieke problemen (AudioContext, multitouch, schermrotatie, PWA) | Alleen headless Chromium getest |
-| Muziekkundige beoordeling | Klopt de toonkleur van patches 01–13 bij de beschrijving (`docs/PATCH_LIBRARY.md`)? | Niemand heeft nog geluisterd |
+| Moog facts | Verify with sources (URL + passage): number of 911/902/904 modules in a System 55, 960/961/962 specifications, 921 functions, 914 bands | My list was copied from an earlier audit and has not been independently checked by me |
+| RemoteFM1 / `.rfm1` / AUv3 | Is `.rfm1` a documented format? Is RemoteFM1 an AUv3 host? Can it send MMC/transport to GarageBand? | Phase E of `docs/FIRMWARE_ROADMAP.md` is not substantiated |
+| FM-1 SysEx (LED 0x11, display 0x12) | Format from an official source | Feedback to the device |
+| Review `engine-c/` | Look for memory/real-time bugs, undefined behavior and floating-point pitfalls for the SoC | Before firmware build |
+| Review `web/` | iOS Safari-specific issues (AudioContext, multitouch, screen rotation, PWA) | Only headless Chromium has been tested |
+| Musical assessment | Do patches 01–13 match the timbral descriptions (`docs/PATCH_LIBRARY.md`)? | No one has listened yet |
 
-## 4. Hoe je feedback aanlevert
-Kopieer `feedback/TEMPLATE.md` naar `feedback/results/AAAA-MM-DD_<jouwnaam>.md`. Voor elke bevinding: ernst (Blocker/High/Medium/Low), bewijs (🟢/🔵), voorgestelde diff. Testresultaten van de eigenaar op apparaten komen in `feedback/TEST_MATRIX.md`.
+## 4. How to Submit Feedback
+Copy `feedback/TEMPLATE.md` to `feedback/results/YYYY-MM-DD_<yourname>.md`. For each finding, include severity (Blocker/High/Medium/Low), evidence (🟢/🔵) and a proposed diff. Owner device-test results belong in `feedback/TEST_MATRIX.md`.
 
-## 5. Veilige volgorde van werk
-engine-c B3 (JS-extra's naar C, met parity) → B4 (libm weg) → B5 (transport in C) → B6 (patchdata genereren) → emulator (C2) → SDK-skeleton (C3). Raak de fysieke FM-1 niet aan vóór fase D van `ROADMAP.md`.
+## 5. Safe Work Order
+engine-c B3 (port JS extensions to C, with parity) → B4 (remove libm) → B5 (transport in C) → B6 (generate patch data) → emulator (C2) → SDK skeleton (C3). Do not touch the physical FM-1 before Phase D of `ROADMAP.md`.
 
 ## 2026-12-17
-- Overdracht en licentievraag: `docs/OVERDRACHT_2026-12-17_LICENTIE.md`. Reageer via `feedback/inbox/`.
+- Handover and licensing question: `docs/OVERDRACHT_2026-12-17_LICENTIE.md`. Respond through `feedback/inbox/`.
