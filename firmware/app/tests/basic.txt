@@ -945,3 +945,13 @@ expect vcf_cutoff 4586
 
 # No screen drawn during this script may have been cut short.
 expect cv_cuts 0
+
+
+# PATCHING family exposes the native read-only cable inventory page.
+# Navigation must not change cable data or the selected sound preset.
+expect edit_mode 0
+turn ALGO 8
+wait 20
+expect edit_page 13
+expect preset 0
+expect wave1 1
