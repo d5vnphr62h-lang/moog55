@@ -2344,30 +2344,54 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static uint8_t home_cable_touches_module(const m55_cable_t *c, uint8_t module)
+{
+    uint8_t source_match = 0u, destination_match = 0u;
+    switch (c->src) {
+    case M55_SRC_VCO1_OUT: source_match = (uint8_t)(module == PAGE_VCO1); break;
+    case M55_SRC_VCO2_OUT: source_match = (uint8_t)(module == PAGE_VCO2); break;
+    case M55_SRC_VCO3_OUT: source_match = (uint8_t)(module == PAGE_VCO3); break;
+    case M55_SRC_LFO_OUT: source_match = (uint8_t)(module == PAGE_LFO); break;
+    case M55_SRC_EG1_OUT: source_match = (uint8_t)(module == PAGE_EG_A || module == PAGE_EG); break;
+    case M55_SRC_EG2_OUT: source_match = (uint8_t)(module == PAGE_EG_B); break;
+    case M55_SRC_NOISE: source_match = (uint8_t)(module == PAGE_MIX); break;
+    case M55_SRC_VCF_OUT: source_match = (uint8_t)(module == PAGE_VCF); break;
+    default: break;
+    }
+    switch (c->dst) {
+    case M55_DST_VCO1_1V_OCT: case M55_DST_VCO1_LIN_FM: case M55_DST_VCO1_PWM:
+        destination_match = (uint8_t)(module == PAGE_VCO1); break;
+    case M55_DST_VCO2_1V_OCT: case M55_DST_VCO2_LIN_FM: case M55_DST_VCO2_PWM: case M55_DST_VCO2_SYNC:
+        destination_match = (uint8_t)(module == PAGE_VCO2); break;
+    case M55_DST_VCO3_1V_OCT: case M55_DST_VCO3_LIN_FM: case M55_DST_VCO3_PWM: case M55_DST_VCO3_SYNC:
+        destination_match = (uint8_t)(module == PAGE_VCO3); break;
+    case M55_DST_VCF_CUTOFF: destination_match = (uint8_t)(module == PAGE_VCF); break;
+    case M55_DST_VCA_GAIN: destination_match = (uint8_t)(module == PAGE_VCA); break;
+    case M55_DST_LFO_RATE: destination_match = (uint8_t)(module == PAGE_LFO); break;
+    default: break;
+    }
+    return (uint8_t)(source_match || destination_match);
+}
+
 static uint8_t home_module_active(uint8_t module)
 {
     uint8_t i;
     uint8_t cable_active = 0u;
     for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
         const m55_cable_t *c = &ui_patch.cables[i];
-        if (c->enabled && c->amount != 0.0f) {
-            /* Stored cable endpoints are part of the active patch graph. */
-            if ((module <= PAGE_VCO3 && c->dst <= M55_DST_VCO3_SYNC) ||
-                (module == PAGE_LFO && c->dst == M55_DST_LFO_RATE) ||
-                (module == PAGE_VCF && c->dst == M55_DST_VCF_CUTOFF) ||
-                (module == PAGE_VCA && c->dst == M55_DST_VCA_GAIN))
-                cable_active = 1u;
-        }
+        if (c->enabled && c->amount != 0.0f && home_cable_touches_module(c, module))
+            cable_active = 1u;
     }
     switch (module) {
     case PAGE_VCO1: return (uint8_t)(ui_patch.mix[0] > 0.001f || cable_active);
     case PAGE_VCO2: return (uint8_t)(ui_patch.mix[1] > 0.001f || cable_active);
     case PAGE_VCO3: return (uint8_t)(ui_patch.mix[2] > 0.001f || cable_active);
-    case PAGE_MIX: return 1u;
+    case PAGE_MIX: return (uint8_t)(ui_patch.mix[0] > 0.001f || ui_patch.mix[1] > 0.001f ||
+                                    ui_patch.mix[2] > 0.001f || ui_patch.noise_mix > 0.001f || cable_active);
     case PAGE_VCF: return 1u;
-    case PAGE_EG: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR);
-    case PAGE_EG_A:
-    case PAGE_EG_B: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_911_DUAL);
+    case PAGE_EG: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR || cable_active);
+    case PAGE_EG_A: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_911_DUAL || cable_active);
+    case PAGE_EG_B: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_911_DUAL || cable_active);
     case PAGE_LFO: return (uint8_t)(ui_patch.lfo_pitch > 0.001f || ui_patch.lfo_amp > 0.001f || cable_active);
     case PAGE_VCA: return 1u;
     case PAGE_FX: return (uint8_t)(ui_aux.fx.drive > 0.001f || ui_aux.fx.delay_mix > 0.001f);
