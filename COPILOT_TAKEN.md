@@ -1,66 +1,67 @@
-# Taken voor GitHub Copilot (en andere codeer-AI's) — M55 Pocket
-Datum 2026-12-16. Geschreven door Claude terwijl zijn gebruikslimiet loopt. Eigenaar: `d5vnphr62h-lang`. Taal van documentatie en commit-berichten: **Nederlands**.
-Claude kan Copilot niet rechtstreeks aansturen. Dit bestand en `.github/copilot-instructions.md` zijn het kanaal: de eigenaar wijst Copilot hierheen (chat, issue of PR). Claude leest het resultaat pas als het in de repository staat en de eigenaar hem weer opent.
+# Tasks for GitHub Copilot (and Other Coding AIs) — M55 Pocket
+Date: 2026-12-16. Written by Claude while its usage limit was active. Owner: `d5vnphr62h-lang`. Documentation and commit-message language: **English**.
 
-## 1. Wat dit project is (30 seconden)
-Moog System 55-geïnspireerde synth. Eén webspeler die eruitziet als een **M-VAVE FM-1** (liggend, 27 pianotoetsen F3–G5 = MIDI 53–79, scherm 240×240, 8 draaiknoppen), 13 patches, arpeggiator, patroonsequencer (16 patronen × 16 stappen), Moog 960-modus. Doel: dezelfde klank als firmware voor de echte FM-1. Niets is op echte hardware of iPhone getest.
+Claude cannot direct Copilot directly. This file and `.github/copilot-instructions.md` are the communication channel: the owner points Copilot here (chat, issue or PR). Claude reads the result only after it is in the repository and the owner reopens the conversation.
 
-Kaart van de repository:
-| Map | Wat | Status |
+## 1. What This Project Is (30 Seconds)
+A Moog System 55-inspired synthesizer. One web player that looks like an **M-VAVE FM-1** (landscape, 27 piano keys F3–G5 = MIDI 53–79, 240×240 display, 8 rotary controls), 13 patches, arpeggiator, pattern sequencer (16 patterns × 16 steps), Moog 960 mode. Goal: the same sound as firmware for the physical FM-1. Nothing has been tested on physical hardware or iPhone.
+
+Repository map:
+| Directory | Contents | Status |
 |---|---|---|
-| `web/` | webspeler (JS): `m55-worklet.js` = JS-engine, `model.js`, `lcd.js`, `ui.js`, `transport.js`, `fm1link.js` | 🟢 headless getest |
-| `patches/*.json` | 13 patches = **enige databron** voor engine én scherm | 🟢 gevalideerd |
-| `dsp-c/` | C-referentie v0.3.1, **niet wijzigen** | referentie |
-| `engine-c/` | C-engine v2 (fixes + D5 + D6 + JS-extra's), parity met JS | 🟢 |
-| `tests/` | `sh tests/run_all.sh` draait alles | 🟢 |
-| `docs/`, `feedback/`, `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`, `HANDOVER.md` | achtergrond en afspraken | lees eerst |
+| `web/` | web player (JS): `m55-worklet.js` = JS engine, `model.js`, `lcd.js`, `ui.js`, `transport.js`, `fm1link.js` | 🟢 headless-tested |
+| `patches/*.json` | 13 patches = **single data source** for both engine and display | 🟢 validated |
+| `dsp-c/` | C reference v0.3.1, **do not modify** | reference |
+| `engine-c/` | C engine v2 (fixes + D5 + D6 + JS extensions), parity with JS | 🟢 |
+| `tests/` | `sh tests/run_all.sh` runs everything | 🟢 |
+| `docs/`, `feedback/`, `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`, `HANDOVER.md` | background and agreements | read first |
 
-## 2. Spelregels (kort; volledig in `FEEDBACK_AAN_ALLE_AIS.md`)
-1. Eén databron: `patches/*.json` → `web/model.js`. Geen tweede set instellingen voor de tekening; geen decoratieve kabels.
-2. De 27 toetsen blijven pianotoetsen, nooit menu's. Horizontale FM-1-layout blijft.
-3. Markeer bewijs: 🟢 = jij hebt het gedraaid (plak de uitvoer in de PR), 🔵 = alleen gelezen, ⬜ = niet gedaan. Schrijf geen "PASS" voor iets dat je niet draaide.
-4. Geen verzonnen bronnen of API's. Geen aannames over de FM-1 SDK zonder bestand + regelnummer.
-5. Raak `dsp-c/` niet aan. Elke afwijking tussen JS en C krijgt een naam, vlag en parityscenario.
-6. **Nooit** firmware flashen of flashinstructies als bewezen presenteren. Geen hardwarebewering zonder test op een echte FM-1.
-7. Verwijder geen tests, patches of UI-functies om iets groen te krijgen.
+## 2. Rules of Engagement (Short Version; Full Rules in `FEEDBACK_AAN_ALLE_AIS.md`)
+1. One data source: `patches/*.json` → `web/model.js`. No second settings set for the drawing; no decorative cables.
+2. The 27 keys remain piano keys, never menus. Keep the horizontal FM-1 layout.
+3. Label evidence: 🟢 = you ran it (paste output into the PR), 🔵 = inspected only, ⬜ = not done. Never write "PASS" for a test you did not run.
+4. Do not invent sources or APIs. Make no assumptions about the FM-1 SDK without file + line number.
+5. Do not touch `dsp-c/`. Every JS/C deviation gets a name, flag and parity scenario.
+6. **Never** flash firmware or present flash instructions as proven. No hardware claim without testing on a physical FM-1.
+7. Do not remove tests, patches or UI features to make a build green.
 
-## 3. Hoe je werkt
-- Branch per taak: `copilot/<taak-id>`; één PR per taak; beschrijving = wat, welke commando's je draaide (met uitvoer), wat niet getest is.
-- Commando's: `sh tests/run_all.sh` (nodig: `gcc`, `g++`, `node`; `python3` + `playwright` is optioneel, stap 10 slaat zichzelf over zonder). Alleen C: `sh engine-c/build_and_test.sh`, `sh engine-c/run_sanitizers.sh`. Parity: zie `tests/run_all.sh` stappen 11–12.
-- Een taak is klaar als de **acceptatiecriteria** hieronder gehaald zijn én `sh tests/run_all.sh` exit 0 geeft.
+## 3. Workflow
+- One branch per task: `copilot/<task-id>`; one PR per task; description = what changed, which commands you ran (with output), and what was not tested.
+- Commands: `sh tests/run_all.sh` (requires `gcc`, `g++`, `node`; `python3` + `playwright` are optional, step 10 skips itself if unavailable). C only: `sh engine-c/build_and_test.sh`, `sh engine-c/run_sanitizers.sh`. Parity: see steps 11–12 in `tests/run_all.sh`.
+- A task is complete only when its **acceptance criteria** below are met and `sh tests/run_all.sh` exits 0.
 
-## 4. Taken (veilig zonder hardware; volgorde = prioriteit)
+## 4. Tasks (Safe Without Hardware; Priority Order)
 
-### T1 — libm vervangen in `engine-c/` (ROADMAP B4)
-**Waarom:** de FM-1 SDK levert eigen benaderingen (`third_party/synth/dsp_math.h`: `dsp_exp2`, `dsp_exp`, `dsp_sin`); libm is op de SoC niet gegarandeerd.
-**Doe:** maak `engine-c/m55_math.h` met `m55_tanhf`, `m55_exp2f`, `m55_expf`, `m55_sinf` (en `m55_tanf` alleen voor het oude pad `calibrated=false`, of laat dat pad op libm). Vervang `powf(x,4)` in `blep4` door vermenigvuldigen, `fmodf` in `wrap_phase` door een floor-variant. Geen `malloc`, geen globale tabellen die tijdens runtime worden gevuld (tabellen als `static const`).
-**Acceptatie:**
-- nieuw `tests/c_math_error.c`: maximale absolute fout van elke functie t.o.v. libm over het gebruikte domein, in de PR vermeld (richtwaarde ≤ 1e-4 voor `tanhf` op [-4,4], `exp2f` op [-8,8], `sinf` op [0,2π]);
-- `tests/run_all.sh` stappen 11–12 blijven groen (tolerantie JS↔C 5e-3 niet verruimen);
-- ASan/UBSan/TSan schoon; `calibrated=false` geeft binair dezelfde klank als vóór de wijziging binnen de parity-tolerantie;
-- `tests/c_perf.c`: vermeld de CPU-% vóór en na.
+### T1 — Replace libm in `engine-c/` (ROADMAP B4)
+**Why:** the FM-1 SDK provides its own approximations (`third_party/synth/dsp_math.h`: `dsp_exp2`, `dsp_exp`, `dsp_sin`); libm is not guaranteed on the SoC.
+**Do:** create `engine-c/m55_math.h` with `m55_tanhf`, `m55_exp2f`, `m55_expf`, `m55_sinf` (and `m55_tanf` only for the old `calibrated=false` path, or leave that path on libm). Replace `powf(x,4)` in `blep4` with multiplication, and `fmodf` in `wrap_phase` with a floor-based variant. No `malloc`; no global tables populated at runtime (tables must be `static const`).
+**Acceptance:**
+- New `tests/c_math_error.c`: maximum absolute error of each function versus libm over the used domain, reported in the PR (target ≤ 1e-4 for `tanhf` on [-4,4], `exp2f` on [-8,8], `sinf` on [0,2π]).
+- `tests/run_all.sh` steps 11–12 remain green (do not loosen JS↔C tolerance of 5e-3).
+- ASan/UBSan/TSan clean; `calibrated=false` produces binary-identical sound to before the change within parity tolerance.
+- `tests/c_perf.c`: report CPU % before and after.
 
-### T2 — Transport in C (ROADMAP B5)
-**Doe:** port `web/transport.js` naar `engine-c/m55_transport.{h,c}`: ARP (UP DOWN INCL EXCL RAND ORDER REPEAT, octaven, latch, gate, swing), patroonsequencer (16 patronen × 16 stappen, accent, swing-paren), Moog 960-modus (3×8 stages, bereiken 2/4/8 V, NORMAL/SKIP/STOP, keten tot 24, rij 3 = staptijd, rij 2/3 → `M55_EVT_EXT`). API: `m55_transport_process(t, frames, out_events, max_events)` die events met **frameoffset** teruggeeft; geen `malloc`; deterministische RNG.
-**Acceptatie:** een C-test die dezelfde scenario's draait als `tests/transport.test.js` (9 tests) en dezelfde getallen haalt — o.a. rasternauwkeurigheid 125 ms bij 120 BPM 1/16 (= 6000 frames @48 kHz, exact), swing, gate, stop/herstart, SKIP/STOP in 960, 24-chain, row-3-tijd. Nieuwe test in `run_all.sh`.
+### T2 — Port Transport to C (ROADMAP B5)
+**Do:** port `web/transport.js` to `engine-c/m55_transport.{h,c}`: ARP (UP DOWN INCL EXCL RAND ORDER REPEAT, octaves, latch, gate, swing), pattern sequencer (16 patterns × 16 steps, accent, swing pairs), Moog 960 mode (3×8 stages, 2/4/8 V ranges, NORMAL/SKIP/STOP, chain up to 24, row 3 = step time, rows 2/3 → `M55_EVT_EXT`). API: `m55_transport_process(t, frames, out_events, max_events)` returning events with **frame offsets**; no `malloc`; deterministic RNG.
+**Acceptance:** a C test runs the same scenarios as `tests/transport.test.js` (9 tests) and produces the same values — including 125 ms grid accuracy at 120 BPM 1/16 (= 6000 frames @48 kHz, exact), swing, gate, stop/restart, SKIP/STOP in 960, 24-chain and row-3 timing. Add the new test to `run_all.sh`.
 
-### T3 — Patchdata als C-tabellen (ROADMAP B6)
-**Doe:** `tools/gen_c_patches.js` leest `patches/*.json` via `web/model.js` (`toEngine`) en schrijft `engine-c/m55_patches.{h,c}` (`static const`, geen handwerk). Output moet deterministisch zijn (twee keer draaien = identiek bestand).
-**Acceptatie:** C-test rendert voor **alle 13 patches** een noot en vergelijkt met de JS-engine (zelfde `cal=true`, tolerantie als in `tests/parity_v3.js`); een stap in `run_all.sh`; `docs/PATCH_LIBRARY.md` verwijst ernaar.
+### T3 — Patch Data as C Tables (ROADMAP B6)
+**Do:** `tools/gen_c_patches.js` reads `patches/*.json` through `web/model.js` (`toEngine`) and writes `engine-c/m55_patches.{h,c}` (`static const`, no manual editing). Output must be deterministic (two runs = identical files).
+**Acceptance:** a C test renders one note for **all 13 patches** and compares against the JS engine (same `cal=true`, tolerance as in `tests/parity_v3.js`); add a step to `run_all.sh`; `docs/PATCH_LIBRARY.md` refers to it.
 
-### T4 — Reviews (alleen lezen en rapporteren; schrijf in `feedback/results/AAAA-MM-DD_copilot_<onderwerp>.md`, sjabloon `feedback/TEMPLATE.md`)
-- **T4a** `engine-c/` realtime-audit: malloc/locks/onbegrensde lussen in het audiopad, UB, float-valkuilen (denormals, NaN), SPSC-atomics op een niet-x86-doel. Elke bevinding met regelnummer en voorgestelde diff.
-- **T4b** `web/audio.js`, `web/ui.js`: iOS-Safari-risico's (AudioContext na gebaar, `touchend` vs `click`, multitouch, schermrotatie, PWA-manifest). Alleen lezen; markeer als 🔵.
-- **T4c** Consistentie: staat in `docs/` of README iets dat de code of de tests tegenspreken? Lijst met regels.
+### T4 — Reviews (Read and Report Only; write to `feedback/results/YYYY-MM-DD_copilot_<topic>.md`, using `feedback/TEMPLATE.md`)
+- **T4a** `engine-c/` real-time audit: malloc/locks/unbounded loops in the audio path, UB, floating-point pitfalls (denormals, NaN), SPSC atomics on a non-x86 target. Each finding must include line number and proposed diff.
+- **T4b** `web/audio.js`, `web/ui.js`: iOS Safari risks (AudioContext after user gesture, `touchend` vs `click`, multitouch, screen rotation, PWA manifest). Read-only; mark 🔵.
+- **T4c** Consistency: does anything in `docs/` or README contradict the code or tests? List line references.
 
-### T5 — SDK-notities uit de officiële bronnen (🔵, geen bouw)
-Lees `https://github.com/m-vave/fm1_open` en `https://github.com/joakimeriksson/fm1-emu` en schrijf `docs/SDK_NOTES.md`: voor elk onderwerp (audio-callback, toets/encoder/knop-invoer, scherm 240×240, opslag, MIDI USB/BLE/DIN, SysEx-limieten, build-keten, licentie) **bestandspad + regelnummer + citaat van 1–2 regels**; wat niet gevonden wordt expliciet "niet gevonden". Geen conclusies over hardware.
+### T5 — SDK Notes from Official Sources (🔵, No Build)
+Read `https://github.com/m-vave/fm1_open` and `https://github.com/joakimeriksson/fm1-emu` and write `docs/SDK_NOTES.md`: for each topic (audio callback, key/encoder/button input, 240×240 display, storage, MIDI USB/BLE/DIN, SysEx limits, build chain, license), provide **file path + line number + 1–2 line quotation**; explicitly write "not found" for anything not located. Make no hardware conclusions.
 
-### T6 — Moog-feiten met bronnen
-Schrijf `docs/MOOG_FACTS.md`: per bewering (aantal 911/902/904 in een System 55, 960/961/962-specificatie, 921-functies, 914-banden) **URL + citaat + datum van raadpleging**. Alleen wat je daadwerkelijk hebt geopend. Onbevestigd = "niet bevestigd".
+### T6 — Moog Facts with Sources
+Write `docs/MOOG_FACTS.md`: for each claim (number of 911/902/904 modules in a System 55, 960/961/962 specifications, 921 functions, 914 bands), provide **URL + quotation + date accessed**. Cite only material you actually opened. Mark unconfirmed claims as "not confirmed".
 
-## 5. Niet doen
-Geen wijzigingen aan `dsp-c/`; geen patchdata wijzigen zonder `status` (HISTORICAL/RECONSTRUCTION/INSPIRED) en bron; geen toetsen als menu; geen firmware-binaries van andere projecten kopiëren; geen `.fwsc`/flash-scripts; geen hardwarebewering; geen licentiebestand toevoegen of wijzigen (beslissing van de eigenaar; de FM-1 SDK is GPLv3 met uitzondering, zie `docs/FIRMWARE_FEASIBILITY.md`).
+## 5. Do Not Do
+No changes to `dsp-c/`; no patch-data changes without `status` (HISTORICAL/RECONSTRUCTION/INSPIRED) and source; no keys as menus; do not copy firmware binaries from other projects; no `.fwsc`/flash scripts; no hardware claims; do not add or change a license file (owner decision; FM-1 SDK is GPLv3 with exception, see `docs/FIRMWARE_FEASIBILITY.md`).
 
-## 6. Vragen aan de eigenaar (blokkeren niets hierboven)
-1) Welke licentie voor deze repository? 2) Mag de repository publiek blijven? 3) Is er een Android-toestel/Chrome voor de FM-1 MIDI-test (A4)? 4) Windows-pc beschikbaar voor de SDK-build (fase C)?
+## 6. Questions for the Owner (Do Not Block Any Task Above)
+1) Which license for this repository? 2) May the repository remain public? 3) Is an Android device/Chrome available for the FM-1 MIDI test (A4)? 4) Is a Windows PC available for the SDK build (Phase C)?
