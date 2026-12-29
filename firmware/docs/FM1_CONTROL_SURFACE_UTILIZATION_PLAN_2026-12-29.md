@@ -1,6 +1,6 @@
 # M55 Pocket — FM-1 Control-Surface Utilization Plan
 Date: 2026-12-29
-Status: SOURCE AUDIT + FIRST NAVIGATION SLICE IMPLEMENTED — exact-head host CI pending
+Status: SOURCE AUDIT + FIRST NAVIGATION SLICE IMPLEMENTED — exact-head host and target compile/package passed
 Base: `fix/m55-dual-nor-compat-2026-12-29` at `a0aba87f518f56357d71974316302e874c307f0f`
 
 ## 1. Purpose
@@ -184,3 +184,15 @@ Fine tuning and noise color should be added as explicit module subpages after th
 - **Not yet proven:** physical encoder direction/detent counts, button state feedback, every key, sound parameter effect, and both flash variants on hardware.
 
 This branch does not merge anything, flash firmware, change licenses, or alter factory patches. The first navigation slice changes app-level UI routing only; it does not change DSP algorithms. Exact-head host CI is pending and physical encoder validation remains outstanding.
+
+
+## 11. Exact-head validation update — patch-editor data layer
+
+Validated on PR #181 head `1090e12ca9bcda52f10164453f29c8c5191bf744` (2026-12-29):
+
+- **PASS — HOST:** M55 FM-1 host validation run #1435, run ID `52595577773`. The canonical engine C regression suite, including the newly integrated cable-compatibility matrix and patch-editor transaction tests, completed successfully; the full host workflow completed successfully.
+- **PASS — TARGET COMPILE/PACKAGE:** M55 FM-1 target package run #375, run ID `52595577756`. The pinned FM-1 toolchain compiled `firmware/app/build/o2/dsp_m55_patch_editor.o`; package creation and the dual-JEDEC loader gate passed.
+- **Package identity:** the resulting `m55pocket.fwsc` is 617,092 bytes with SHA-256 `634f771b966565e036ea8f3351c788b14b14960bdd454ec204a5ec544c33a715`. The hash is identical to the preceding #181 target package because the editor API is not yet called by `app.c`; the object is compiled but its unreferenced functions are not linked into the final image. This is expected at this integration stage and is not evidence that the Cable View is implemented.
+- **Still open:** FM1Kit static package/recovery audit for run #375 was queued when this note was written. No runtime editor integration, linked-size delta, or physical control validation is claimed.
+
+The next UI step must use an explicit, reviewed physical-control mapping. Do not repurpose the existing ALGORITHM/SELECT navigation or EDIT protection implicitly. The data layer is now available to the app, but no cable editor view is presented to the musician yet.
