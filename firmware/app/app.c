@@ -59,6 +59,8 @@ static uint8_t edit_mode;
 static uint8_t home_view;
 static uint8_t home_selected_module;
 static uint8_t user_save_ok;
+static uint8_t save_mode;
+static uint8_t save_target_slot;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
 static uint8_t seq_toggle_count;
@@ -1449,30 +1451,68 @@ static void settings_save(void)
     redraw = 1;
 }
 
+static void save_commit_target(void)
+{
+    m55_saved_patch_t saved;
+    saved.dsp = ui_patch;
+    saved.aux = ui_aux;
+    text_copy(saved.dsp.name, sizeof saved.dsp.name, PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+    if (m55_user_patch_save(save_target_slot, &saved) == 0) {
+        user_save_ok = 1u;
+        preset_index = (uint8_t)(M55_USER_PRESET_FIRST + save_target_slot);
+        ui_patch = saved.dsp;
+        settings_save();
+        text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
+    } else {
+        user_save_ok = 0u;
+        text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
+    }
+    save_mode = 0u;
+    redraw = 1u;
+}
+
 static void save_current(void)
 {
-    if (preset_index >= M55_USER_PRESET_FIRST + M55_USER_PATCH_COUNT) {
-        text_copy(status_line, sizeof status_line, "INVALID USER SLOT");
-        redraw = 1;
-        return;
-    }
-    if (preset_index >= M55_USER_PRESET_FIRST) {
-        const uint8_t slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
-        m55_saved_patch_t saved;
-        saved.dsp = ui_patch;
-        saved.aux = ui_aux;
-        if (m55_user_patch_save(slot, &saved) == 0) {
-            user_save_ok = 1u;
-            settings_save();
-            text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
+    m55_user_slot_status_t status;
+    uint8_t slot;
+    if (save_mode == 0u) {
+        if (preset_index >= M55_USER_PRESET_FIRST &&
+            preset_index < M55_USER_PRESET_FIRST + M55_USER_PATCH_COUNT) {
+            save_target_slot = (uint8_t)(preset_index - M55_USER_PRESET_FIRST);
         } else {
-            user_save_ok = 0u;
-            text_copy(status_line, sizeof status_line, "USER SAVE FAILED");
+            for (slot = 0u; slot < M55_USER_PATCH_COUNT; ++slot)
+                if (m55_user_patch_status(slot) == M55_USER_SLOT_EMPTY) break;
+            if (slot >= M55_USER_PATCH_COUNT) {
+                text_copy(status_line, sizeof status_line, "NO EMPTY USER SLOT");
+                redraw = 1u;
+                return;
+            }
+            save_target_slot = slot;
         }
-        redraw = 1;
+        save_mode = 1u;
+        status = m55_user_patch_status(save_target_slot);
+        if (status == M55_USER_SLOT_CORRUPT) {
+            save_mode = 0u;
+            text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+        } else {
+            text_copy(status_line, sizeof status_line,
+                status == M55_USER_SLOT_VALID ? "SAVE AGAIN TO OVERWRITE" : "SAVE TO USER SLOT?");
+        }
+        redraw = 1u;
         return;
     }
-    settings_save();
+    status = m55_user_patch_status(save_target_slot);
+    if (status == M55_USER_SLOT_CORRUPT) {
+        save_mode = 0u;
+        text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+    } else if (save_mode == 1u && status == M55_USER_SLOT_VALID) {
+        save_mode = 2u;
+        text_copy(status_line, sizeof status_line, "SAVE AGAIN TO CONFIRM");
+    } else {
+        save_commit_target();
+        return;
+    }
+    redraw = 1u;
 }
 
 static uint8_t midi_source_base(int port)
@@ -1797,7 +1837,19 @@ void app_input_only(void)
     keys_prev = keys;
 
     turns = read_panel_encoder(EN_PRESET);
-    if (turns) select_preset((int)preset_index + turns, 0);
+    if (turns && save_mode) {
+        int32_t next = ((int32_t)save_target_slot + turns) % (int32_t)M55_USER_PATCH_COUNT;
+        if (next < 0) next += M55_USER_PATCH_COUNT;
+        save_target_slot = (uint8_t)next;
+        save_mode = 1u;
+        if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_CORRUPT)
+            text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+        else if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_VALID)
+            text_copy(status_line, sizeof status_line, "SAVE AGAIN TO OVERWRITE");
+        else
+            text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
+        redraw = 1u;
+    } else if (turns) select_preset((int)preset_index + turns, 0);
 
     if ((buttons & (1u << B_SEQ)) && !(buttons_prev & (1u << B_SEQ))) {
         if (!seq_ui_mode && arp_enabled) arp_stop();
@@ -1892,6 +1944,8 @@ void app_input_only(void)
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
+        if (save_mode) { save_mode = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
+        else {
         home_view = (uint8_t)!home_view;
         if (home_view) {
             home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
@@ -1900,6 +1954,7 @@ void app_input_only(void)
             text_copy(status_line, sizeof status_line, "MODULE VIEW");
         }
         redraw = 1u;
+        }
     }
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
