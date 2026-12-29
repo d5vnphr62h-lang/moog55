@@ -60,7 +60,7 @@ bool m55_952_ctrl_configure(m55_952_ctrl_t *ctrl,
                             m55_952_priority_t priority,
                             m55_952_retrig_rule_t retrig_rule)
 {
-    if (!ctrl || (mode != M55_952_OFF && mode != M55_952_MONO_RETRIG) ||
+    if (!ctrl || (mode != M55_952_OFF && mode != M55_952_MONO_RETRIG && mode != M55_952_DUO) ||
         priority < M55_952_PRIO_LOW || priority > M55_952_PRIO_LAST ||
         retrig_rule < M55_952_RETRIG_NONE || retrig_rule > M55_952_RETRIG_NEW_EXTREME)
         return false;

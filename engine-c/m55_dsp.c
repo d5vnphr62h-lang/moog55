@@ -78,7 +78,7 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.env_sustain = clamp_finite(p.env_sustain, 0.0f, 1.0f, 0.0f);
     p.env_release_s = clamp_finite(p.env_release_s, 0.001f, 10.0f, 0.25f);
     if (p.env_model != M55_ENV_MODEL_911_DUAL) p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
-    if (p.m55_952_mode != M55_952_MONO_RETRIG) p.m55_952_mode = M55_952_OFF;
+    if (p.m55_952_mode != M55_952_MONO_RETRIG && p.m55_952_mode != M55_952_DUO) p.m55_952_mode = M55_952_OFF;
     if (p.m55_952_priority < M55_952_PRIO_LOW || p.m55_952_priority > M55_952_PRIO_LAST)
         p.m55_952_priority = M55_952_PRIO_LOW;
     if (p.m55_952_retrig_rule < M55_952_RETRIG_NONE ||
@@ -156,6 +156,8 @@ static bool age_is_older(uint32_t a, uint32_t b) {
     /* Serial-number arithmetic: valid while compared ages differ by less than 2^31 events. */
     return a != b && (uint32_t)(b - a) < 0x80000000u;
 }
+static void voice_start(m55_engine_t *e, const m55_patch_t *p, int index, uint8_t note, uint8_t velocity);
+
 static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t velocity) {
     int index = 0;
     if (p->poly_mode) {
@@ -174,6 +176,10 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
             }
         }
     }
+    voice_start(e, p, index, note, velocity);
+}
+
+static void voice_start(m55_engine_t *e, const m55_patch_t *p, int index, uint8_t note, uint8_t velocity) {
     m55_voice_t *v = &e->voices[index];
     const bool was_idle = p->env_model == M55_ENV_MODEL_911_DUAL
         ? (v->eg_a_state.stage == M55_911_IDLE && v->eg_b_state.stage == M55_911_IDLE)
@@ -199,6 +205,28 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->trig_samples_rem = (uint32_t)fmaxf(1.0f, floorf(0.001f * e->sample_rate + 0.5f));
     v->age = ++e->voice_clock;
 }
+static void voice_release(m55_voice_t *v) {
+    v->gate = false;
+    if (v->env_stage != M55_ENV_IDLE && v->env_stage != M55_ENV_RELEASE) {
+        v->release_start_level = clamp_finite(v->env_level, 0.0f, 1.0f, 0.0f);
+        v->env_stage = M55_ENV_RELEASE;
+    }
+}
+
+/* Moog 952 style: voice 0 follows the low key (gate from one key), voice 1 the high key (gate from two keys). */
+static void duo_update(m55_engine_t *e, const m55_patch_t *p, const m55_event_t *event) {
+    const uint8_t note[2] = { event->note, (uint8_t)event->param_id };
+    const uint8_t velocity = (uint8_t)clamp_finite(event->value, 1.0f, 127.0f, 100.0f);
+    for (int i = 0; i < 2; ++i) {
+        m55_voice_t *v = &e->voices[i];
+        const bool gate = (event->velocity & (i ? M55_DUO_GATE2 : M55_DUO_GATE1)) != 0u;
+        const bool trigger = (event->velocity & (i ? M55_DUO_TRIG2 : M55_DUO_TRIG1)) != 0u;
+        if (!gate) { if (v->gate) voice_release(v); }
+        else if (!v->gate || trigger) voice_start(e, p, i, note[i], velocity);
+        else v->active_note = note[i];
+    }
+}
+
 static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note) {
     const int count = p->poly_mode ? M55_MAX_VOICES : 1;
     for (int i = 0; i < count; ++i) {
@@ -323,7 +351,8 @@ static bool engine_push_event_with_priority(m55_engine_t *e, m55_event_t event, 
     else if (event.type == M55_EVT_EXT) { if (event.param_id > 1u || !isfinite(event.value)) return false; }
     else {
         if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF &&
-            event.type != M55_EVT_NOTE_PITCH) return false;
+            event.type != M55_EVT_NOTE_PITCH && event.type != M55_EVT_DUO) return false;
+        if (event.type == M55_EVT_DUO && event.param_id > 127u) return false;
         if (event.note > 127u || (event.type == M55_EVT_NOTE_ON && event.velocity > 127u)) return false;
     }
     if (critical_release && event.type != M55_EVT_NOTE_OFF) return false;
@@ -429,6 +458,9 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 if (!p->poly_mode && e->voices[0].gate)
                     e->voices[0].active_note = event.note;
             }
+            else if (event.type == M55_EVT_DUO) {
+                if (!p->poly_mode && p->m55_952_mode == M55_952_DUO) duo_update(e, p, &event);
+            }
             else if (event.type == M55_EVT_BEND) e->bend = clamp_finite(event.value, -24.0f, 24.0f, 0.0f);
             else if (event.type == M55_EVT_EXT) e->ext[event.param_id & 1u] = clamp_finite(event.value, -1.0f, 1.0f, 0.0f);
         }
@@ -464,7 +496,8 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         const float noise = noise_sample(e, p->noise_mode);
         float mix = 0.0f, mix_left = 0.0f, mix_right = 0.0f;
         int active = 0;
-        const int voice_limit = p->poly_mode ? M55_MAX_VOICES : 1;
+        const int voice_limit = p->poly_mode ? M55_MAX_VOICES : (p->m55_952_mode == M55_952_DUO ? 2 : 1);
+        if (voice_limit == 1) e->voices[1].gate = false;
 
         for (int vi = 0; vi < voice_limit; ++vi) {
             m55_voice_t *v = &e->voices[vi];

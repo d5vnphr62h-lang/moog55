@@ -29,6 +29,7 @@ static uint8_t m55_952_runtime_active;
 static uint8_t m55_952_config_pending;
 static uint8_t m55_952_runtime_gate;
 static uint8_t m55_952_runtime_note;
+static uint8_t m55_952_runtime_high;
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -161,7 +162,8 @@ static void apply_952_patch_config(void)
     (void)m55_952_ctrl_configure(&m55_952_ctrl,
         ui_patch.m55_952_mode, ui_patch.m55_952_priority,
         ui_patch.m55_952_retrig_rule);
-    m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_MONO_RETRIG);
+    m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode != M55_952_OFF);
+    m55_952_runtime_high = 0u;
     m55_952_runtime_gate = 0u;
     m55_952_runtime_note = 0u;
     m55_952_config_pending = 0u;
@@ -188,6 +190,39 @@ static int queue_pitch_only(uint8_t note)
      * with the authoritative owner table. Recover through the existing panic. */
     request_audio_panic();
     return 0;
+}
+
+/* DUO: send low and high key of the held set as one event, so the engine never sees half an update. */
+static int queue_duo(uint8_t velocity, uint8_t trigger_rise)
+{
+    m55_event_t event;
+    uint32_t note, count = 0u;
+    uint8_t low = m55_952_runtime_note, high = m55_952_runtime_high, flags = 0u;
+    for (note = 0u; note < 128u; ++note) {
+        if (!m55_952_ctrl.owner_count[note]) continue;
+        if (!count) low = (uint8_t)note;
+        high = (uint8_t)note;
+        ++count;
+    }
+    if (count < 2u) high = m55_952_runtime_high;   /* a released second voice keeps its pitch */
+    if (count >= 1u) flags |= M55_DUO_GATE1;
+    if (count >= 2u) flags |= M55_DUO_GATE2;
+    if (trigger_rise && low != m55_952_runtime_note) flags |= M55_DUO_TRIG1;
+    if (trigger_rise && count >= 2u && high != m55_952_runtime_high) flags |= M55_DUO_TRIG2;
+    memset(&event, 0, sizeof event);
+    event.type = M55_EVT_DUO;
+    event.note = low;
+    event.param_id = high;
+    event.velocity = flags;
+    event.value = (float)velocity;
+    if (!m55_engine_push_event(&engine, event)) {
+        request_audio_panic();
+        return 0;
+    }
+    m55_952_runtime_note = low;
+    m55_952_runtime_high = high;
+    m55_952_runtime_gate = (uint8_t)(count != 0u);
+    return 1;
 }
 
 static void owner_set(uint8_t note, uint8_t source, int on)
@@ -293,6 +328,11 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             goto done;
         }
         m55_952_ctrl_take_output(&m55_952_ctrl, &output);
+        if (ui_patch.m55_952_mode == M55_952_DUO) {
+            if (!queue_duo(velocity ? velocity : last_velocity, output.trigger_rise)) result = 0;
+            else if (on) { last_note = note; last_velocity = velocity ? velocity : 100u; }
+            goto duo_done;
+        }
         if (!old_gate && output.gate) {
             if (!queue_note(output.active_note, velocity ? velocity : 100u, 1)) {
                 (void)m55_952_ctrl_note_off(&m55_952_ctrl, note);
@@ -325,6 +365,7 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
         }
         m55_952_runtime_gate = output.gate;
         m55_952_runtime_note = output.active_note;
+    duo_done:;
     } else {
         const int after = owner_any(note);
         if (!before && after) {
@@ -540,7 +581,7 @@ enum {
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MONO"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -702,6 +743,8 @@ p = ui_patch;
                 p.m55_952_mode = M55_952_MONO_RETRIG;
                 p.m55_952_priority = M55_952_PRIO_LOW;
                 p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+            } else if (p.m55_952_mode == M55_952_MONO_RETRIG) {
+                p.m55_952_mode = M55_952_DUO;
             } else {
                 p.m55_952_mode = M55_952_OFF;
             }
@@ -1984,6 +2027,15 @@ case PAGE_LFO:
         else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
         else { text_copy(label, 8, "AMD"); value_text(p->lfo_amp, 2, value); }
         break;
+    case PAGE_952: {
+        static const char *const modes[3] = { "OFF", "MONO", "DUO" };
+        static const char *const prios[3] = { "LOW", "HIGH", "LAST" };
+        static const char *const retrigs[3] = { "NONE", "ANY", "EXTREME" };
+        if (knob == 0u) { text_copy(label, 8, "MODE"); text_copy(value, 16, modes[p->m55_952_mode % 3]); }
+        else if (knob == 1u) { text_copy(label, 8, "PRIO"); text_copy(value, 16, prios[p->m55_952_priority % 3]); }
+        else if (knob == 2u) { text_copy(label, 8, "RETRIG"); text_copy(value, 16, retrigs[p->m55_952_retrig_rule % 3]); }
+        break;
+    }
     default:
         if (knob == 0u) { text_copy(label, 8, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
         else if (knob == 1u) { text_copy(label, 8, "VCA"); value_text(p->vca_base_gain, 2, value); }
@@ -2211,6 +2263,14 @@ int app_expect(const char *what, int *got)
         *got = octave_shift;
     else if (!strcmp(what, "owners"))
         *got = last_note >= 0 ? owner_any((uint8_t)last_note) : 0;
+    else if (!strcmp(what, "voice_gates"))
+        *got = (engine.voices[0].gate ? 1 : 0) | (engine.voices[1].gate ? 2 : 0);
+    else if (!strcmp(what, "voice1_note"))
+        *got = engine.voices[0].active_note;
+    else if (!strcmp(what, "voice2_note"))
+        *got = engine.voices[1].active_note;
+    else if (!strcmp(what, "mode952"))
+        *got = (int)ui_patch.m55_952_mode;
     else if (!strcmp(what, "edit_page"))
         *got = edit_page;
     else if (!strcmp(what, "edit_mode"))
