@@ -56,6 +56,8 @@ static uint8_t patch_pending;
 static uint8_t fx_pending;
 static uint8_t edit_page;
 static uint8_t edit_mode;
+static uint8_t home_view;
+static uint8_t home_selected_module;
 static uint8_t user_save_ok;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
@@ -1820,7 +1822,14 @@ void app_input_only(void)
         arp_settings_page = (uint8_t)!arp_settings_page;
         redraw = 1u;
     } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
-        select_edit_page((uint8_t)(edit_page + 1u));
+        if (home_view) {
+            home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
+            edit_page = home_selected_module;
+            redraw = 1u;
+        } else {
+            select_edit_page((uint8_t)(edit_page + 1u));
+            home_selected_module = edit_page;
+        }
     }
     if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         arp_set_latch((uint8_t)!ui_aux.arp.latch);
@@ -1875,8 +1884,16 @@ void app_input_only(void)
         change_octave(-1);
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
-    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME)))
-        select_preset((int)M55_INIT_PATCH_INDEX, 0);
+    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
+        home_view = (uint8_t)!home_view;
+        if (home_view) {
+            home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
+            text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
+        } else {
+            text_copy(status_line, sizeof status_line, "MODULE VIEW");
+        }
+        redraw = 1u;
+    }
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
@@ -2146,11 +2163,39 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static void draw_home(void)
+{
+    static const char *const modules[PAGE_COUNT] = {
+        "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEGACY",
+        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952"
+    };
+    char line[24];
+    uint8_t i;
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(6, 3, &FONT_B, "PATCH OVERVIEW", C_WHITE);
+    cv_text(8, 32, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
+    cv_text(8, 52, &FONT_XS, "SELECT MODULE", C_GRAY);
+    for (i = 0u; i < PAGE_COUNT; ++i) {
+        const uint32_t x = 8u + (uint32_t)(i % 3u) * 78u;
+        const uint32_t y = 76u + (uint32_t)(i / 3u) * 27u;
+        const uint16_t color = i == home_selected_module ? C_HI : C_WHITE;
+        cv_rect(x - 3u, y - 3u, 70u, 22u, i == home_selected_module ? C_HI : C_LINE);
+        cv_text(x, y, &FONT_XS, modules[i], color);
+    }
+    int_text((int32_t)ui_patch.cable_count, line);
+    cv_text(8, 198, &FONT_XS, "PATCH CABLES", C_GRAY);
+    cv_text(104, 198, &FONT_B, line, C_WHITE);
+    cv_text(8, 222, &FONT_XS, "SEL NEXT MODULE  HOME BACK  EDIT PARAMETERS", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
+    if (home_view) { draw_home(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
@@ -2216,6 +2261,10 @@ int app_expect(const char *what, int *got)
         *got = last_note >= 0 ? owner_any((uint8_t)last_note) : 0;
     else if (!strcmp(what, "edit_page"))
         *got = edit_page;
+    else if (!strcmp(what, "home_view"))
+        *got = home_view;
+    else if (!strcmp(what, "home_module"))
+        *got = home_selected_module;
     else if (!strcmp(what, "edit_mode"))
         *got = edit_mode;
     else if (!strcmp(what, "wave1"))
