@@ -78,6 +78,12 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     p.env_sustain = clamp_finite(p.env_sustain, 0.0f, 1.0f, 0.0f);
     p.env_release_s = clamp_finite(p.env_release_s, 0.001f, 10.0f, 0.25f);
     if (p.env_model != M55_ENV_MODEL_911_DUAL) p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    if (p.m55_952_mode != M55_952_MONO_RETRIG) p.m55_952_mode = M55_952_OFF;
+    if (p.m55_952_priority < M55_952_PRIO_LOW || p.m55_952_priority > M55_952_PRIO_LAST)
+        p.m55_952_priority = M55_952_PRIO_LOW;
+    if (p.m55_952_retrig_rule < M55_952_RETRIG_NONE ||
+        p.m55_952_retrig_rule > M55_952_RETRIG_NEW_EXTREME)
+        p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     p.eg_a_params.delay_s = clamp_finite(p.eg_a_params.delay_s, 0.0f, 10.0f, 0.0f);
     p.eg_a_params.attack_s = clamp_finite(p.eg_a_params.attack_s, 0.0f, 10.0f, p.env_attack_s);
     p.eg_a_params.decay_s = clamp_finite(p.eg_a_params.decay_s, 0.0f, 10.0f, p.env_decay_s);
@@ -190,6 +196,11 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->gate = true;
     v->env_stage = M55_ENV_ATTACK; /* env_level continues (no click); idle voices are already 0 */
     v->release_start_level = 0.0f;
+    if (p->env_model == M55_ENV_MODEL_911_DUAL) {
+        /* A fresh note-on is a new trigger edge even if the previous 1 ms pulse is active. */
+        v->eg_a_state.trigger_prev = false;
+        v->eg_b_state.trigger_prev = false;
+    }
     v->trig_samples_rem = (uint32_t)fmaxf(1.0f, floorf(0.001f * e->sample_rate + 0.5f));
     v->age = ++e->voice_clock;
 }
@@ -270,6 +281,9 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     p.lfo_rate_hz = 4.0f; p.noise_mode = M55_NOISE_WHITE;
     p.env_attack_s = 0.01f; p.env_decay_s = 0.2f; p.env_sustain = 0.7f; p.env_release_s = 0.25f;
     p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    p.m55_952_mode = M55_952_OFF;
+    p.m55_952_priority = M55_952_PRIO_LOW;
+    p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     p.eg_a_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.01f, .decay_s=0.2f, .sustain=0.7f, .release_s=0.25f };
     p.eg_b_params = p.eg_a_params;
     p.vcf_cutoff_hz = 1800.0f; p.vcf_resonance = 0.25f; p.vca_exponential = true; p.vca_base_gain = 0.8f;
@@ -313,7 +327,8 @@ static bool engine_push_event_with_priority(m55_engine_t *e, m55_event_t event, 
     if (event.type == M55_EVT_BEND) { if (!isfinite(event.value)) return false; }
     else if (event.type == M55_EVT_EXT) { if (event.param_id > 1u || !isfinite(event.value)) return false; }
     else {
-        if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF) return false;
+        if (event.type != M55_EVT_NOTE_ON && event.type != M55_EVT_NOTE_OFF &&
+            event.type != M55_EVT_NOTE_PITCH) return false;
         if (event.note > 127u || (event.type == M55_EVT_NOTE_ON && event.velocity > 127u)) return false;
     }
     if (critical_release && event.type != M55_EVT_NOTE_OFF) return false;
@@ -413,6 +428,12 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 if (event.velocity == 0u) note_off(e, p, event.note);
                 else note_on(e, p, event.note, event.velocity);
             } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note);
+            else if (event.type == M55_EVT_NOTE_PITCH) {
+                /* A priority handoff changes mono pitch without dropping gate
+                 * or manufacturing a new envelope trigger edge. */
+                if (!p->poly_mode && e->voices[0].gate)
+                    e->voices[0].active_note = event.note;
+            }
             else if (event.type == M55_EVT_BEND) e->bend = clamp_finite(event.value, -24.0f, 24.0f, 0.0f);
             else if (event.type == M55_EVT_EXT) e->ext[event.param_id & 1u] = clamp_finite(event.value, -1.0f, 1.0f, 0.0f);
         }

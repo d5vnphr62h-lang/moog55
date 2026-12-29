@@ -4,16 +4,23 @@ set -eu
 FW_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$FW_DIR/.." && pwd)
 BASE_DIR="$FW_DIR/.deps/fm1-base"
-BASE_SHA="aa9042691c1a51c9c0360a708e9f94196cbd4e8b"
+BASE_REPO="https://github.com/tidelands/fm1-base.git"
+BASE_SHA="e635cda7a27e30d6d20876a5ae2eefac511e4705"
 
 if [ ! -d "$BASE_DIR/.git" ]; then
   mkdir -p "$FW_DIR/.deps"
-  git clone --no-checkout https://github.com/charlesvestal/fm1-base.git "$BASE_DIR"
+  git clone --no-checkout "$BASE_REPO" "$BASE_DIR"
 fi
 
+git -C "$BASE_DIR" remote set-url origin "$BASE_REPO"
 git -C "$BASE_DIR" fetch --depth 1 origin "$BASE_SHA"
 git -C "$BASE_DIR" checkout --detach "$BASE_SHA"
 git -C "$BASE_DIR" submodule update --init --recursive
+
+# fm1-base e635cda bounds its BLE-stack diagnostic formatters. M55 also
+# needs a larger log_frame scratch buffer for the independent BT ll readout.
+git -C "$BASE_DIR" apply "$FW_DIR/patches/fm1-base-main-log-buffer.patch"
+sh "$FW_DIR/tests/check_fm1_base_patch.sh" "$BASE_DIR"
 
 python3 "$FW_DIR/sync_engine.py"
 python3 "$FW_DIR/generate_factory_patches.py"

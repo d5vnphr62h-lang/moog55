@@ -33,10 +33,14 @@ def cf(value: float) -> str:
 def c_array(values, render) -> str:
     return "{ " + ", ".join(render(v) for v in values) + " }"
 
+def factory_paths():
+    """01..12, 14 and 15: every numbered patch except the separate 13-init.json."""
+    return [p for p in sorted(PATCH_DIR.glob("[0-9][0-9]-*.json")) if p.name != "13-init.json"]
+
 def main() -> None:
-    paths = sorted(PATCH_DIR.glob("[0-9][0-9]-*.json"))[:12]
-    if len(paths) != 12:
-        raise SystemExit(f"expected exactly 12 numbered factory patches, found {len(paths)}")
+    paths = factory_paths()
+    if len(paths) != 14:
+        raise SystemExit(f"expected exactly 14 numbered factory patches, found {len(paths)}")
     patches = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
@@ -101,6 +105,9 @@ bool m55_factory_patch_get(unsigned index, m55_patch_t *out)
 {
     if (!out || index >= M55_FACTORY_PATCH_COUNT) return false;
     *out = FACTORY[index];
+    out->m55_952_mode = M55_952_OFF;
+    out->m55_952_priority = M55_952_PRIO_LOW;
+    out->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     return true;
 }
 const char *m55_factory_patch_name(unsigned index)
@@ -120,9 +127,9 @@ ARP_MODE = {"UP": "M55_ARP_UP", "DOWN": "M55_ARP_DOWN", "INCL": "M55_ARP_INCL",
             "REPEAT": "M55_ARP_REPEAT"}
 
 def generate_aux() -> None:
-    paths = sorted(PATCH_DIR.glob("[0-9][0-9]-*.json"))[:13]
-    if len(paths) != 13:
-        raise SystemExit(f"expected 12 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
+    paths = factory_paths() + [PATCH_DIR / "13-init.json"]
+    if len(paths) != 15:
+        raise SystemExit(f"expected 14 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
     rows = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
@@ -173,7 +180,7 @@ def generate_aux() -> None:
         cf(fx["dly"]["fb"]), cf(fx["rev"]["mix"]), cf(fx["rev"]["decay"])
     )
         rows.append(row)
-    source = """/* Generated from patches/01..13 JSON. Do not edit by hand.
+    source = """/* Generated from patches/*.json (13-init last). Do not edit by hand.
  * Contains sequencer, arpeggiator, 960 and FX metadata; unsupported DSP modules
  * remain stored but are not executed by the current firmware. */
 #include "factory_aux.h"

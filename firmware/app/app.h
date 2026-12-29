@@ -6,8 +6,11 @@
 #define APP_NAME "M55 POCKET"
 #define APP_SPLASH_RGB RGB(112, 42, 68)
 #define APP_BLOCK 256u
+/* Full 240x240 canvas; fm1-base defaults to 240x144 and cuts the rest. Costs 115200 B of pool. */
+#define APP_CANVAS_PX (240u * 240u)
 #define APP_TOUCH
 #define APP_HOST_EXPECT
+#define APP_USB_STATS
 
 /* Keep the first three object IDs stable: settings, panel calibration, BLE bonds.
  * Four independent A/B pairs occupy the checked 0x97000..0x9EFFF user-data window. */

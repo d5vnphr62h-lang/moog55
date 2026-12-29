@@ -81,6 +81,30 @@ static void test_native_dual_911_engine(void)
     assert(e.voices[0].eg_a_level == 0.0f && e.voices[0].eg_b_level == 0.0f);
 }
 
+static void test_dual_911_retrigger_inside_trigger_pulse(void)
+{
+    m55_engine_t e;
+    m55_engine_init(&e, 48000.0f);
+    m55_patch_t p = e.current_patch;
+    p.poly_mode = false;
+    p.env_model = M55_ENV_MODEL_911_DUAL;
+    p.eg_a_params = (m55_911_params_t){ .delay_s=0.05f, .attack_s=0.1f, .decay_s=0.1f, .sustain=0.5f, .release_s=0.05f };
+    p.eg_b_params = p.eg_a_params;
+    p.cable_count = 0;
+    assert(m55_engine_try_set_patch(&e, &p));
+    render(&e, 1);
+    note_on(&e, 60);
+    render(&e, 12);
+    assert(e.voices[0].trig_samples_rem > 0u);
+    const float before = e.voices[0].eg_a_state.elapsed_s;
+    assert(before > 10.0f / 48000.0f);
+    note_on(&e, 62);
+    assert(e.voices[0].trig_samples_rem > 0u);
+    assert(e.voices[0].eg_a_state.elapsed_s <= 1.01f / 48000.0f);
+    assert(e.voices[0].eg_b_state.elapsed_s <= 1.01f / 48000.0f);
+    assert(e.voices[0].eg_a_state.elapsed_s < before / 4.0f);
+}
+
 static void test_pitch_and_validation(void) {
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 0, 440) - 440.0f) < 0.001f);
     assert(fabsf(m55_note_to_freq_1v_oct(69, 0, 0, 1, 440) - 880.0f) < 0.001f);
@@ -624,6 +648,58 @@ static void test_stereo_render_pitch_spread_and_mono_fold_down(void)
     }
     assert(side_difference > 0.01);
 }
+/* High-polyphony clipping regression for the production stereo renderer.
+ * The centre may saturate, but the stereo fold-down must remain identical to
+ * the mono API because only the side component is limited. */
+static void test_stereo_render_high_poly_clipping_preserves_mono_fold_down(void)
+{
+    m55_engine_t mono, stereo;
+    m55_patch_t p;
+    float reference[2048], left[2048], right[2048];
+    setup_vertical_slice(&mono, &p);
+    p.poly_mode = true;
+    p.master_gain = 2.0f;
+    p.vca_base_gain = 2.0f;
+    p.vca_exponential = false;
+    p.vcf_cutoff_hz = 18000.0f;
+    p.vcf_resonance = 0.0f;
+    p.env_attack_s = 0.001f;
+    p.env_decay_s = 0.001f;
+    p.env_sustain = 1.0f;
+    p.mix[0] = 2.0f;
+    p.mix[1] = 2.0f;
+    p.mix[2] = 2.0f;
+    assert(m55_engine_try_set_patch(&mono, &p));
+    m55_engine_init(&stereo, 48000.0f);
+    assert(m55_engine_try_set_patch(&stereo, &p));
+    render(&mono, 1);
+    render(&stereo, 1);
+
+    const uint8_t notes[] = { 36, 43, 48, 55, 60, 67, 72, 84 };
+    for (size_t i = 0; i < sizeof notes / sizeof notes[0]; ++i) {
+        const m55_event_t event = { .type=M55_EVT_NOTE_ON, .note=notes[i], .velocity=127 };
+        assert(m55_engine_push_event(&mono, event));
+        assert(m55_engine_push_event(&stereo, event));
+    }
+    m55_engine_render_f32(&mono, reference, 2048);
+    m55_engine_render_stereo_f32(&stereo, left, right, 2048);
+
+    size_t clipped_centres = 0;
+    size_t near_clipped_centres_with_side = 0;
+    for (size_t i = 0; i < 2048; ++i) {
+        assert(isfinite(reference[i]) && isfinite(left[i]) && isfinite(right[i]));
+        assert(fabsf(reference[i]) <= 1.0f);
+        assert(fabsf(left[i]) <= 1.0f && fabsf(right[i]) <= 1.0f);
+        if (fabsf(reference[i]) >= 0.9999f) ++clipped_centres;
+        if (fabsf(reference[i]) >= 0.95f && fabsf(left[i] - right[i]) > 1.0e-5f)
+            ++near_clipped_centres_with_side;
+        const float folded = 0.5f * (left[i] + right[i]);
+        assert(fabsf(folded - reference[i]) < 2.0e-5f);
+    }
+    assert(clipped_centres > 0u);
+    assert(near_clipped_centres_with_side > 0u);
+}
+
 static void test_stereo_render_mono_mode_is_centered(void)
 {
     m55_engine_t e;
@@ -638,10 +714,42 @@ static void test_stereo_render_mono_mode_is_centered(void)
     for (size_t i = 0; i < 256; ++i)
         assert(fabsf(left[i] - right[i]) < 1.0e-7f);
 }
+
+static void test_mono_pitch_only_event_preserves_gate_and_envelope(void)
+{
+    m55_engine_t e;
+    m55_patch_t p;
+    setup_vertical_slice(&e, &p);
+    p.poly_mode = false;
+    p.glide_s = 0.0f;
+    p.env_model = M55_ENV_MODEL_911_DUAL;
+    p.eg_a_params = (m55_911_params_t){0.0f, 0.001f, 0.001f, 0.5f, 0.05f};
+    p.eg_b_params = p.eg_a_params;
+    assert(m55_engine_try_set_patch(&e, &p));
+    render(&e, 1);
+    note_on(&e, 60u);
+    render(&e, 128u);
+    assert(e.voices[0].gate);
+    assert(e.voices[0].active_note == 60u);
+    assert(e.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(e.voices[0].trig_samples_rem == 0u);
+
+    assert(m55_engine_push_event(&e, (m55_event_t){
+        .type = M55_EVT_NOTE_PITCH, .note = 64u
+    }));
+    render(&e, 1u);
+    assert(e.voices[0].gate);
+    assert(e.voices[0].active_note == 64u);
+    assert(fabsf(e.voices[0].pitch - 64.0f) < 1e-6f);
+    assert(e.voices[0].eg_a_state.stage == M55_911_SUSTAIN);
+    assert(e.voices[0].trig_samples_rem == 0u);
+}
+
 int main(void) {
     test_panic_discards_pending_note_ons();
     test_patch_sanitization_preserves_ui_ranges();
     test_native_dual_911_engine();
+    test_dual_911_retrigger_inside_trigger_pulse();
     test_pitch_and_validation();
     test_note_off_during_attack();
     test_note_off_during_decay();
@@ -659,8 +767,10 @@ int main(void) {
     test_fixed_delay_line();
     test_schroeder_reverb();
     test_stereo_render_pitch_spread_and_mono_fold_down();
+    test_stereo_render_high_poly_clipping_preserves_mono_fold_down();
     test_stereo_render_mono_mode_is_centered();
     test_event_queue_overflow();
+    test_mono_pitch_only_event_preserves_gate_and_envelope();
     puts("PASS: M55 DSP regression tests");
     return 0;
 }

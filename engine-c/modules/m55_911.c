@@ -95,6 +95,8 @@ float m55_911_process(m55_911_state_t *s, const m55_911_params_t *p,
                     s->level = sustain;
                     s->elapsed_s = 0.0f;
                     s->stage = gate ? M55_911_SUSTAIN : M55_911_RELEASE;
+                    if (!gate)
+                        s->release_start = s->level;
                 }
             }
             break;

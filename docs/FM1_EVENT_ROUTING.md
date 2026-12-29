@@ -174,6 +174,22 @@ The native M55 firmware now has a deliberately small first input contract; this 
 - CC123 releases only notes owned by the exact input transport+channel token. A pitch still held by another source remains gated. While the arpeggiator is active, source ownership is removed from its held-note set; the arpeggiator's configured latch behavior remains authoritative.
 - Incoming CC values update the main-loop edit mirror. Multiple changes within one input frame are coalesced into one patch snapshot and passed to the existing bounded SPSC patch queue (`M55_PATCH_QUEUE_CAP`); the audio callback consumes that snapshot at a render boundary. No allocation, flash write, USB/BLE call, or UI work is performed by the audio callback for these updates.
 - The firmware does not MIDI-thru incoming notes or CCs. Channel separation and no-thru behavior are the current echo guard; per-endpoint origin tokens and multi-host conflict arbitration remain future central-router work.
-- The 128-entry event ring reserves its final 16 usable entries for Note Off. Non-critical Note On/CV/bend traffic is rejected before it can consume that reserve. If even the reserved region fills, the audio panic flag is raised so a gated voice is not silently stranded. CC123 uses the same critical release path.
+- The event ring is a 128-slot SPSC ring with 127 usable entries (one slot distinguishes full from empty). The non-critical path rejects Note On/CV/bend traffic when only the final 16 usable entries remain; critical Note Off can consume those 16. If the ring is completely full and another Note Off cannot be enqueued, the app requests global panic so a gated voice is not silently stranded. CC123 uses the same critical release path.
+- The panic is a two-sided barrier: the main loop clears internal source ownership and external MIDI-output ownership and sends required external Note Offs; the audio side discards stale queued events before closing voice gates. New ownership is blocked until both halves complete.
+- The PI32v2 event ring and patch queue are explicitly single-core SPSC. Do not add a second producer or enable CPU2 without replacing the synchronization design and validating the new producer/consumer topology.
 
 This first map intentionally controls only existing M55 patch fields. It does not copy stock V16 CC70–93 FX mappings and does not claim GarageBand transport/mixer/track control.
+
+
+## 12. 952-inspired monophonic priority/retrigger — patch-local M55 control
+
+The owner-approved 952-inspired feature is a monophonic note-selection mode, not a FM Tune pitch-recovery mechanism and not a duophonic audio path.
+
+- The setting is stored per patch: OFF / MONO RETRIG, LOW / HIGH / LAST priority, and NONE / ANY NEW KEY / NEW EXTREME retrigger.
+- All factory patches remain individually OFF and their controls are locked OFF. INIT and user patch slots can opt in; user patch schema 4 persists the setting. Older user schemas migrate in RAM with OFF defaults and are only rewritten by explicit SAVE.
+- The existing app `note_owners[128][12]` remains the authoritative source-owner table. The 952 helper consumes only accepted owner transitions and tracks per-pitch refcounts/priority; it does not duplicate source identity or transport ownership.
+- A patch-local setting change is deferred until the current owner set is empty. This avoids changing priority semantics halfway through held notes.
+- A retrigger edge is a Note On to the selected mono pitch. A priority handoff without retrigger is `M55_EVT_NOTE_PITCH`, preserving gate and envelope state. Final release remains a critical Note Off.
+- If a pitch-only handoff cannot be queued, the app requests the existing global panic rather than leaving the engine voice inconsistent with the owner table.
+
+This remains monophonic. No FM Tune detector, YIN, PCM window, pitch-guard or vocal recovery logic is applicable. Full duophonic audio remains outside this feature.

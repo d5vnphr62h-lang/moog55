@@ -13,6 +13,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t co
 
 #include "gfx.c"
 #include "../app.c"
+#include "../../../engine-c/modules/m55_952_ctrl.c"
 
 #include <stdio.h>
 #include <stdlib.h>

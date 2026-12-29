@@ -2,10 +2,12 @@
  * The M55 renderer remains canonical in ../../engine-c and is synchronized at build time. */
 #include "app.h"
 #include "m55_dsp.h"
+#include "modules/m55_952_ctrl.h"
 #include "factory_patches.h"
 #include "factory_aux.h"
 #include "user_patches.h"
 #include "touch.h"
+#include "s960_scheduler.h"
 #include <string.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
@@ -23,6 +25,11 @@ typedef struct {
 } settings_t;
 
 static m55_engine_t engine PLAT_POOL;
+static m55_952_ctrl_t m55_952_ctrl;
+static uint8_t m55_952_runtime_active;
+static uint8_t m55_952_config_pending;
+static uint8_t m55_952_runtime_gate;
+static uint8_t m55_952_runtime_note;
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -78,6 +85,11 @@ static uint8_t midi_ble_host_linked;
 static uint8_t midi_ble_device_ready;
 static uint8_t midi_ble_host_drop_pending;
 static uint8_t midi_ble_device_drop_pending;
+/* USB host playback is the exclusive audible source while the host's USB-audio
+ * OUT alternate setting is active. The audio ISR reads this main-loop snapshot. */
+static volatile uint8_t usb_host_audio_active;
+static uint8_t usb_host_audio_previous;
+static uint8_t usb_host_audio_seen;
 static uint32_t midi_ble_host_drop_ms;
 static uint32_t midi_ble_device_drop_ms;
 #define MIDI_BLE_RELEASE_DEBOUNCE_MS 100u
@@ -94,6 +106,7 @@ static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN",
     "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G",
     "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ",
+    "PULSE VAR", "SOLAR BRASS VAR",
     "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4"
 };
 
@@ -109,11 +122,72 @@ static void text_copy(char *dst, uint32_t cap, const char *src)
     dst[i] = 0;
 }
 
+static void update_usb_host_audio_mode(void)
+{
+    plat_usb_audio_stats_t stats;
+    uint8_t active;
+    plat_usb_audio_stats(&stats);
+    active = (uint8_t)(stats.out_alt != 0u);
+    usb_host_audio_active = active;
+    if (!usb_host_audio_seen || active != usb_host_audio_previous) {
+        usb_host_audio_previous = active;
+        usb_host_audio_seen = 1u;
+        text_copy(status_line, sizeof status_line, active ? "USB HOST AUDIO" : "M55 AUDIO");
+        redraw = 1u;
+    }
+}
+
 static int owner_any(uint8_t note)
 {
     uint32_t i;
     for (i = 0; i < OWNER_BYTES; ++i)
         if (note_owners[note][i]) return 1;
+    return 0;
+}
+
+
+static void request_audio_panic(void);
+
+static int any_note_owner(void)
+{
+    uint32_t note;
+    for (note = 0u; note < 128u; ++note)
+        if (owner_any((uint8_t)note)) return 1;
+    return 0;
+}
+
+static void apply_952_patch_config(void)
+{
+    m55_952_ctrl_reset(&m55_952_ctrl);
+    (void)m55_952_ctrl_configure(&m55_952_ctrl,
+        ui_patch.m55_952_mode, ui_patch.m55_952_priority,
+        ui_patch.m55_952_retrig_rule);
+    m55_952_runtime_active = (uint8_t)(ui_patch.m55_952_mode == M55_952_MONO_RETRIG);
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
+    m55_952_config_pending = 0u;
+}
+
+static void request_952_patch_config(void)
+{
+    if (any_note_owner()) {
+        /* Do not reinterpret a live held-note set midway through a patch change. */
+        m55_952_config_pending = 1u;
+        return;
+    }
+    apply_952_patch_config();
+}
+
+static int queue_pitch_only(uint8_t note)
+{
+    m55_event_t event;
+    memset(&event, 0, sizeof event);
+    event.type = M55_EVT_NOTE_PITCH;
+    event.note = note;
+    if (m55_engine_push_event(&engine, event)) return 1;
+    /* A dropped pitch handoff would leave the sounding voice inconsistent
+     * with the authoritative owner table. Recover through the existing panic. */
+    request_audio_panic();
     return 0;
 }
 
@@ -207,7 +281,52 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
         if (!(note_owners[note][byte] & bit)) goto done;
         owner_set(note, source, 0);
     }
-    {
+    if (m55_952_runtime_active) {
+        m55_952_output_t output;
+        const uint8_t old_gate = m55_952_runtime_gate;
+        const uint8_t old_note = m55_952_runtime_note;
+        const int accepted = on
+            ? m55_952_ctrl_note_on(&m55_952_ctrl, note)
+            : m55_952_ctrl_note_off(&m55_952_ctrl, note);
+        if (!accepted) {
+            owner_set(note, source, on ? 0 : 1);
+            result = 0;
+            goto done;
+        }
+        m55_952_ctrl_take_output(&m55_952_ctrl, &output);
+        if (!old_gate && output.gate) {
+            if (!queue_note(output.active_note, velocity ? velocity : 100u, 1)) {
+                (void)m55_952_ctrl_note_off(&m55_952_ctrl, note);
+                owner_set(note, source, 0);
+                result = 0;
+                goto done;
+            }
+            last_note = output.active_note;
+            last_velocity = velocity ? velocity : 100u;
+        } else if (old_gate && !output.gate) {
+            if (!queue_note(old_note, 0u, 0)) {
+                result = 0;
+                goto done;
+            }
+            if (last_note == old_note) last_note = -1;
+        } else if (output.gate && output.trigger_rise) {
+            if (!queue_note(output.active_note, velocity ? velocity : last_velocity, 1)) {
+                (void)m55_952_ctrl_note_off(&m55_952_ctrl, note);
+                owner_set(note, source, 0);
+                result = 0;
+                goto done;
+            }
+            last_note = output.active_note;
+        } else if (output.gate && output.active_note != old_note) {
+            if (!queue_pitch_only(output.active_note)) {
+                result = 0;
+                goto done;
+            }
+            last_note = output.active_note;
+        }
+        m55_952_runtime_gate = output.gate;
+        m55_952_runtime_note = output.active_note;
+    } else {
         const int after = owner_any(note);
         if (!before && after) {
             if (!queue_note(note, velocity ? velocity : 100u, 1)) {
@@ -225,6 +344,8 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             if (last_note == note) last_note = -1;
         }
     }
+    if (m55_952_config_pending && !any_note_owner())
+        apply_952_patch_config();
 done:
     plat_unlock(irq);
     return result;
@@ -367,6 +488,8 @@ static void reset_note_ownership_after_panic(void)
 
     memset(note_owners, 0, sizeof note_owners);
     memset(midi_output_owners, 0, sizeof midi_output_owners);
+    m55_952_ctrl_reset(&m55_952_ctrl);
+    m55_952_config_pending = 1u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
     arp_order_count = 0u;
@@ -386,6 +509,7 @@ static void reset_note_ownership_after_panic(void)
     last_note = -1;
     keys_prev = touch_keys();
     panic_ownership_reset_pending = 0u;
+    apply_952_patch_config();
     plat_unlock(irq);
 
     for (note = 0; note < 128u; ++note) {
@@ -413,11 +537,11 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MONO"
 };
 
 static float fclamp(float value, float lo, float hi)
@@ -475,6 +599,7 @@ static void commit_ui_fx(void)
 static void commit_ui_patch(const m55_patch_t *candidate)
 {
     ui_patch = *candidate;
+    request_952_patch_config();
     if (preset_index == M55_INIT_PATCH_INDEX)
         base_patch = ui_patch;
     patch_pending = 1u;
@@ -571,6 +696,24 @@ p = ui_patch;
         case 1: p.vca_base_gain = fclamp(p.vca_base_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
         case 2: p.glide_s = adjust_relative(p.glide_s, turns, 0.0f, 5.0f); break;
         case 3: p.master_gain = fclamp(p.master_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.5f); break;
+        }
+    } else if (edit_page == PAGE_952) {
+        if (knob == 0u && (turns & 1)) {
+            if (p.m55_952_mode == M55_952_OFF) {
+                p.m55_952_mode = M55_952_MONO_RETRIG;
+                p.m55_952_priority = M55_952_PRIO_LOW;
+                p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+            } else {
+                p.m55_952_mode = M55_952_OFF;
+            }
+        } else if (knob == 1u) {
+            int32_t next = ((int32_t)p.m55_952_priority + turns) % 3;
+            if (next < 0) next += 3;
+            p.m55_952_priority = (m55_952_priority_t)next;
+        } else if (knob == 2u) {
+            int32_t next = ((int32_t)p.m55_952_retrig_rule + turns) % 3;
+            if (next < 0) next += 3;
+            p.m55_952_retrig_rule = (m55_952_retrig_rule_t)next;
         }
     }
     commit_ui_patch(&p);
@@ -708,7 +851,7 @@ static void s960_tick(uint32_t now)
 {
     const m55_s960_config_t *s = &ui_aux.s960;
     const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
-    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks, late;
+    uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
     uint32_t start_tick;
     float v1, v2, v3, range1, range2, range3, seconds;
     int32_t note;
@@ -756,8 +899,8 @@ static void s960_tick(uint32_t now)
     duration = s960_step_ticks(seconds);
     gate_ticks = (uint32_t)((float)duration * fclamp(s->gate, 0.05f, 1.0f));
     if (gate_ticks < 120000u) gate_ticks = 120000u; /* webplayer's 5 ms minimum gate */
-    late = now - seq_next_tick;
-    start_tick = late > duration * 2u ? now : seq_next_tick; /* bounded no-burst recovery */
+    /* Preserve phase for small jitter; re-anchor after half a stage. */
+    start_tick = m55_s960_schedule_start(now, seq_next_tick, duration);
 
     /* Keep the same normalized CV semantics as web/m55-worklet.js and transport.js. */
     if (!queue_external_cv(0u, v2 / range2) || !queue_external_cv(1u, v3 / range3)) {
@@ -773,7 +916,9 @@ static void s960_tick(uint32_t now)
         seq_gate_note = (uint8_t)note;
         seq_gate_active = 1u;
         send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 100u, 1);
-        seq_gate_off_tick = start_tick + gate_ticks;
+        /* The note is queued now, not at the ideal deadline. Gate length
+         * must therefore be measured from this actual dispatch time. */
+        seq_gate_off_tick = m55_s960_gate_deadline(now, gate_ticks);
     } else {
         text_copy(status_line, sizeof status_line, "960 NOTE QUEUE FULL");
     }
@@ -1263,6 +1408,7 @@ static void select_preset(int index, int initial)
     preset_index = (uint8_t)index;
     ui_patch = p;
     ui_aux = aux;
+    request_952_patch_config();
     edit_page = PAGE_VCO1;
     patch_pending = 0u;
     fx_pending = 1u;
@@ -1519,6 +1665,11 @@ static void change_octave(int delta)
 void app_init(void)
 {
     memset(note_owners, 0, sizeof note_owners);
+    m55_952_ctrl_init(&m55_952_ctrl);
+    m55_952_runtime_active = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
     memset(key_note, 0, sizeof key_note);
@@ -1536,7 +1687,7 @@ void app_init(void)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    const float gain = ((float)master_q12 / 4096.0f) * 8300000.0f;
+    const float gain = usb_host_audio_active ? 0.0f : ((float)master_q12 / 4096.0f) * 8300000.0f;
     uint32_t offset = 0;
     if (take_audio_panic()) {
         const uint32_t irq = plat_lock();
@@ -1606,6 +1757,7 @@ void app_input_only(void)
     touch_poll();
     reset_note_ownership_after_panic();
     midi_monitor_links();
+    update_usb_host_audio_mode();
     midi_input();
     keys = touch_keys();
     buttons = plat_buttons();
@@ -1844,12 +1996,17 @@ case PAGE_LFO:
     }
 }
 
-static void draw_parameter(uint32_t x, uint32_t y, uint8_t knob)
+/* One of the four knob boxes, laid out like the strip in web/lcd.js. */
+static void draw_parameter(uint8_t knob)
 {
     char label[8] = "", value[16] = "";
+    const int32_t x = (int32_t)knob * 60 + 1;
+    const uint16_t edge = edit_mode ? C_HI : C_DIM;
     parameter_label_value(edit_page, knob, label, value);
-    cv_text(x, y, &FONT_XS, label, C_GRAY);
-    cv_text(x, y + 16u, &FONT_B, value, C_WHITE);
+    cv_rect(x, 166, 58, 56, edge);
+    cv_rect(x + 1, 167, 56, 54, C_BLACK);
+    cv_text(x + 4, 170, &FONT_XS, label[0] ? label : "-", C_GRAY);
+    cv_text(x + 4, 194, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
 }
 
 static void draw_seq(void)
@@ -1898,7 +2055,7 @@ static void draw_seq(void)
                 }
             }
             cv_text(8, 208, &FONT_XS, "N NORMAL  S SKIP  T STOP", C_GRAY);
-            cv_text(8, 222, &FONT_XS, "ALGO ROW SELECT STAGE K1 CV K2 MODE K3 RANGE K4 CHAIN", C_GRAY);
+            cv_text(8, 224, &FONT_XS, "ALGO ROW SELECT STAGE K1 CV K2 MODE K3 RANGE K4 CHAIN", C_GRAY);
             for (i = 0; i < 8u; ++i) {
                 const uint32_t x = 8u + (uint32_t)i * 28u;
                 cv_text(x, 198, &FONT_XS, stage_names[s->stage[i] < 3u ? s->stage[i] : 0u],
@@ -1947,9 +2104,9 @@ static void draw_seq(void)
                 cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
             }
         }
-        cv_text(8, 216, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
-        cv_text(80, 216, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
-        cv_text(8, 232, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
+        cv_text(8, 207, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
+        cv_text(80, 207, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
+        cv_text(8, 224, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
     }
     cv_blit(0, 0);
 }
@@ -1978,13 +2135,13 @@ static void draw_arp(void)
         cv_text(88, 180, &FONT_B, line, C_WHITE);
         cv_text(8, 202, &FONT_XS, "RATE", C_GRAY);
         cv_text(88, 202, &FONT_B, rates[ui_aux.arp.rate < 3u ? ui_aux.arp.rate : 1u], C_WHITE);
-        cv_text(8, 222, &FONT_XS, "K1 BPM K2 RATE K3 GATE K4 SWING", C_GRAY);
+        cv_text(8, 224, &FONT_XS, "K1 BPM K2 RATE K3 GATE K4 SWING", C_GRAY);
     } else {
         int_text(arp_order_count, line);
         cv_text(8, 154, &FONT_XS, "HELD KEYS", C_GRAY);
         cv_text(96, 154, &FONT_B, line, C_WHITE);
         cv_text(8, 198, &FONT_XS, ui_aux.arp.latch ? "LATCH ON" : "LATCH OFF", ui_aux.arp.latch ? C_HI : C_GRAY);
-        cv_text(8, 222, &FONT_XS, "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
+        cv_text(8, 224, &FONT_XS, "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
     }
     cv_blit(0, 0);
 }
@@ -1995,24 +2152,28 @@ static void draw(void)
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
-    cv_text(8, 8, &FONT_B, "M55 POCKET", C_WHITE);
-    cv_text(8, 40, &FONT_B, PRESET_NAMES[preset_index], C_HI);
-    cv_text(8, 68, &FONT_XS, status_line, C_GRAY);
-    cv_text(8, 92, &FONT_B, PAGE_NAMES[edit_page], C_HI);
-    cv_text(164, 94, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
-    draw_parameter(8, 122, 0);
-    draw_parameter(128, 122, 1);
-    draw_parameter(8, 166, 2);
-    draw_parameter(128, 166, 3);
-
-    cv_text(8, 212, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
-    cv_text(124, 212, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
+    /* top bar: preset number and name */
+    cv_rect(0, 0, 240, 24, C_LINE);
+    int_text((int32_t)preset_index + 1, line);
+    cv_text(4, 3, &FONT_B, line, C_WHITE);
+    cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
+    cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
+    cv_text(8, 56, &FONT_B, PAGE_NAMES[edit_page], C_HI);
+    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
+    /* rows 80..118 stay free for the module diagram */
+    cv_text(8, 124, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
+    cv_text(148, 124, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
     int_text((int32_t)plat_cpu_pct(), line);
-    cv_text(8, 228, &FONT_XS, "CPU", C_GRAY);
-    cv_text(40, 228, &FONT_XS, line, C_WHITE);
-    cv_text(64, 228, &FONT_XS, "% XRUN", C_GRAY);
+    cv_text(8, 144, &FONT_XS, "CPU %", C_GRAY);
+    cv_text(56, 144, &FONT_XS, line, C_WHITE);
+    cv_text(96, 144, &FONT_XS, "XRUN", C_GRAY);
     int_text((int32_t)plat_xruns(), line);
-    cv_text(116, 228, &FONT_XS, line, C_WHITE);
+    cv_text(140, 144, &FONT_XS, line, C_WHITE);
+    for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
+    /* bottom bar */
+    cv_rect(0, 224, 240, 16, C_LINE);
+    cv_text(4, 224, &FONT_XS, "M55 POCKET", C_GRAY);
+    cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
     cv_blit(0, 0);
 }
 
@@ -2043,7 +2204,9 @@ int app_expect(const char *what, int *got)
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
-    } else if (!strcmp(what, "note"))
+    } else if (!strcmp(what, "cv_cuts"))
+        *got = (int)cv_cuts; /* canvases cut short by fm1-base: must stay 0 */
+    else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
         *got = preset_index;

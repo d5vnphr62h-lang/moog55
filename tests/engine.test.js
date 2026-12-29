@@ -1,5 +1,5 @@
 // Behaviour tests for the JS engine incl. the four deliberate deviations D1-D4 from the C reference.
-const M = require('../web/m55-worklet.js'); const assert = require('assert');
+const M = require('../web/m55-worklet.js'); const assert = require('assert'); const fs = require('node:fs'); const path = require('node:path');
 const { SRC, DST, SIG, WAVE, ENV } = M;
 function mk(fs = 48000, patch) { const e = new M.Engine(fs); const p = Object.assign(M.defaultPatch(), patch || {}); e.setPatch(p); return e; }
 function run(e, n) { const o = new Float32Array(n); e.render(o, n); return o; }
@@ -209,6 +209,25 @@ t('dual 911 retrigger, note-off release and poly voice lifecycle use independent
   assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.ATTACK);
 });
 
+t('dual 911 note-on retriggers inside the active 1 ms trigger pulse', () => {
+  const e = mk(48000, {
+    poly: false, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0.05, attack: 0.1, decay: 0.1, sustain: 0.5, release: 0.05 },
+    egB: { delay: 0.05, attack: 0.1, decay: 0.1, sustain: 0.5, release: 0.05 },
+    cables: [],
+  });
+  e.noteOn(60, 100); run(e, 12);
+  const v = e.voices[0];
+  assert(v.trigRem > 0, 'first 1 ms trigger pulse should still be active');
+  const before = v.egAState.elapsed;
+  assert(before > 10 / 48000, 'first contour should have advanced');
+  e.noteOn(62, 100); run(e, 1);
+  assert(v.trigRem > 0, 'second 1 ms trigger pulse should be active');
+  assert(v.egAState.elapsed <= 1.01 / 48000, 'EG-A must restart its delay on the second note-on');
+  assert(v.egBState.elapsed <= 1.01 / 48000, 'EG-B must restart its delay on the second note-on');
+  assert(v.egAState.elapsed < before / 4, 'second trigger edge must not be swallowed by the previous pulse');
+});
+
 t('legacy ADSR remains selected by default and ignores stored dual contour values', () => {
   const e = mk(48000, { poly: false, cables: [], attack: 0.1, sustain: 0.8 });
   assert.strictEqual(e.patch.envModel, M.ENV_MODEL.LEGACY_ADSR);
@@ -349,4 +368,11 @@ t('911 cancels an empty delay on gate-off and shortens retrigger attack from cur
   assert.strictEqual(x.stage, M.ENV911.ATTACK);
   M.process911(x, q, true, false, 0.001);
   assert.strictEqual(x.stage, M.ENV911.DECAY);
+});
+
+
+t('standalone bundle embeds the current dual 911 retrigger worklet twice', () => {
+  const dist = fs.readFileSync(path.join(__dirname, '../dist/m55-pocket.html'), 'utf8');
+  const current = 'if (p.envModel === ENV_MODEL.DUAL_911) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }';
+  assert.strictEqual(dist.split(current).length - 1, 2, 'both embedded worklet copies must match the source fix');
 });

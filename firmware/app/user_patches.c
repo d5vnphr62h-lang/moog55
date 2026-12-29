@@ -9,9 +9,37 @@
 #include <string.h>
 
 #define USER_PATCH_MAGIC 0x4D355550u /* "M5UP" */
-#define USER_PATCH_SCHEMA 3u
-#define USER_PATCH_PREVIOUS_SCHEMA 2u
+#define USER_PATCH_SCHEMA 4u
+#define USER_PATCH_PREVIOUS_SCHEMA 3u
+#define USER_PATCH_SCHEMA_2 2u
 #define USER_PATCH_LEGACY_SCHEMA 1u
+
+/* Exact schema-3 DSP layout. Keep frozen for on-device migration. */
+typedef struct {
+    char name[16]; bool poly_mode; int8_t octave_shift; float master_gain;
+    m55_wave_t vco_wave[3]; float vco_base_hz[3], vco_fine_cents[3], vco_pw[3], vco_fm_index[3];
+    float lfo_rate_hz; m55_noise_mode_t noise_mode;
+    float env_attack_s, env_decay_s, env_sustain, env_release_s;
+    float vcf_cutoff_hz, vcf_resonance; bool vca_exponential; float vca_base_gain;
+    uint8_t cable_count; m55_cable_t cables[M55_MAX_CABLES];
+    uint8_t lfo_wave; float lfo_pitch, lfo_amp;
+    float glide_s, noise_mix, mix[3];
+    m55_env_model_t env_model;
+    m55_911_params_t eg_a_params;
+    m55_911_params_t eg_b_params;
+} m55_patch_v3_t;
+
+typedef struct { m55_patch_v3_t dsp; m55_patch_aux_t aux; } m55_saved_patch_v3_t;
+
+typedef struct {
+    uint32_t magic;
+    uint16_t schema;
+    uint16_t state_bytes;
+    m55_saved_patch_v3_t state;
+} user_patch_record_v3_t;
+
+_Static_assert(offsetof(m55_patch_t, m55_952_mode) == sizeof(m55_patch_v3_t),
+               "schema-3 DSP prefix must remain stable for migration");
 
 /* Exact schema-2 DSP layout. Keep this frozen for on-device migration. */
 typedef struct {
@@ -98,6 +126,9 @@ static void patch_copy(m55_patch_t *dst, const m55_patch_t *src)
     dst->env_model = src->env_model;
     dst->eg_a_params = src->eg_a_params;
     dst->eg_b_params = src->eg_b_params;
+    dst->m55_952_mode = src->m55_952_mode;
+    dst->m55_952_priority = src->m55_952_priority;
+    dst->m55_952_retrig_rule = src->m55_952_retrig_rule;
 }
 
 /* Convert schema-1/2 patches without changing their original ADSR sound. */
@@ -137,6 +168,20 @@ static void patch_from_v2(m55_patch_t *dst, const m55_patch_v2_t *src)
     dst->env_model = M55_ENV_MODEL_LEGACY_ADSR;
     dst->eg_a_params = (m55_911_params_t){0.0f, src->env_attack_s, src->env_decay_s, src->env_sustain, src->env_release_s};
     dst->eg_b_params = dst->eg_a_params;
+    dst->m55_952_mode = M55_952_OFF;
+    dst->m55_952_priority = M55_952_PRIO_LOW;
+    dst->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
+}
+
+
+/* Schema 3 is the exact pre-952 m55_patch_t layout; its prefix is frozen. */
+static void patch_from_v3(m55_patch_t *dst, const m55_patch_v3_t *src)
+{
+    memset(dst, 0, sizeof *dst);
+    memcpy(dst, src, sizeof *src);
+    dst->m55_952_mode = M55_952_OFF;
+    dst->m55_952_priority = M55_952_PRIO_LOW;
+    dst->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
 }
 
 static void aux_copy(m55_patch_aux_t *dst, const m55_patch_aux_t *src)
@@ -198,7 +243,11 @@ static int patch_valid(const m55_patch_t *p)
         p->octave_shift < -2 || p->octave_shift > 2 ||
         (unsigned)p->noise_mode >= M55_NOISE_COUNT ||
         p->lfo_wave > 3u || p->cable_count > M55_MAX_CABLES ||
-        (p->env_model != M55_ENV_MODEL_LEGACY_ADSR && p->env_model != M55_ENV_MODEL_911_DUAL))
+        (p->env_model != M55_ENV_MODEL_LEGACY_ADSR && p->env_model != M55_ENV_MODEL_911_DUAL) ||
+        (p->m55_952_mode != M55_952_OFF && p->m55_952_mode != M55_952_MONO_RETRIG) ||
+        p->m55_952_priority < M55_952_PRIO_LOW || p->m55_952_priority > M55_952_PRIO_LAST ||
+        p->m55_952_retrig_rule < M55_952_RETRIG_NONE ||
+        p->m55_952_retrig_rule > M55_952_RETRIG_NEW_EXTREME)
         return 0;
     if (!in_range(p->master_gain, 0.0f, 2.0f) ||
         !in_range(p->lfo_rate_hz, 0.0f, 30.0f) ||
@@ -292,7 +341,8 @@ static int init_legacy_aux(m55_patch_aux_t *aux)
 int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
 {
     user_patch_record_t record;
-    user_patch_record_v2_t previous;
+    user_patch_record_v3_t previous_v3;
+    user_patch_record_v2_t previous_v2;
     legacy_user_patch_record_t legacy;
     int n, size;
     if (slot >= M55_USER_PATCH_COUNT || !out) return 0;
@@ -307,17 +357,30 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
         aux_copy(&out->aux, &record.state.aux);
         return 1;
     }
-    /* Schema 2 stored the expanded DSP patch plus sequence/arp/960/FX state. */
-    if (size == (int)sizeof previous) {
-        n = plat_store_load(user_object(slot), &previous, sizeof previous);
-        if (n != (int)sizeof previous || previous.magic != USER_PATCH_MAGIC ||
-            previous.schema != USER_PATCH_PREVIOUS_SCHEMA ||
-            previous.state_bytes != sizeof(m55_saved_patch_v2_t) ||
-            !aux_valid(&previous.state.aux))
+    /* Schema 3 is the previous full DSP+aux layout, before 952 fields. */
+    if (size == (int)sizeof previous_v3) {
+        n = plat_store_load(user_object(slot), &previous_v3, sizeof previous_v3);
+        if (n != (int)sizeof previous_v3 || previous_v3.magic != USER_PATCH_MAGIC ||
+            previous_v3.schema != USER_PATCH_PREVIOUS_SCHEMA ||
+            previous_v3.state_bytes != sizeof(m55_saved_patch_v3_t) ||
+            !aux_valid(&previous_v3.state.aux))
             return 0;
-        patch_from_v2(&out->dsp, &previous.state.dsp);
+        patch_from_v3(&out->dsp, &previous_v3.state.dsp);
         if (!patch_valid(&out->dsp)) return 0;
-        aux_copy(&out->aux, &previous.state.aux);
+        aux_copy(&out->aux, &previous_v3.state.aux);
+        return 1;
+    }
+    /* Schema 2 stored the expanded DSP patch plus sequence/arp/960/FX state. */
+    if (size == (int)sizeof previous_v2) {
+        n = plat_store_load(user_object(slot), &previous_v2, sizeof previous_v2);
+        if (n != (int)sizeof previous_v2 || previous_v2.magic != USER_PATCH_MAGIC ||
+            previous_v2.schema != USER_PATCH_SCHEMA_2 ||
+            previous_v2.state_bytes != sizeof(m55_saved_patch_v2_t) ||
+            !aux_valid(&previous_v2.state.aux))
+            return 0;
+        patch_from_v2(&out->dsp, &previous_v2.state.dsp);
+        if (!patch_valid(&out->dsp)) return 0;
+        aux_copy(&out->aux, &previous_v2.state.aux);
         return 1;
     }
     /* Schema 1 stored only the schema-2 DSP patch. Preserve its ADSR behavior

@@ -1,10 +1,12 @@
 # M55 Pocket — first FM-1 firmware prototype
 
-This folder contains the first native FM-1 app scaffold. The selected platform is [fm1-base](https://github.com/charlesvestal/fm1-base), pinned to:
+This folder contains the first native FM-1 app scaffold. The selected platform is [fm1-base](https://github.com/tidelands/fm1-base), pinned to:
 
-`aa9042691c1a51c9c0360a708e9f94196cbd4e8b`
+`e635cda7a27e30d6d20876a5ae2eefac511e4705`
 
-The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied into this repository. Its own `felucca-bsp` submodule is fetched recursively at the pinned base commit.
+This pin includes the upstream bounded BLE diagnostic formatting fix (upstream commit #131). The M55 build then applies the version-controlled patch in `firmware/patches/fm1-base-main-log-buffer.patch`: it enlarges the independent `log_frame()` scratch buffer from 48 to 96 bytes. The BT link-layer readout can contain eight 32-bit decimal counters; the worst-case line is 93 characters plus its NUL terminator. The 48-byte buffer could therefore be overrun.
+
+The dependency is fetched by `build.sh` into `.deps/fm1-base`; it is not copied into this repository. Its own `felucca-bsp` submodule is fetched recursively at the pinned base commit. The build verifies that the local patch applied before compiling.
 
 ## Build
 

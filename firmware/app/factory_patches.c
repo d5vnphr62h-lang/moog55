@@ -1,6 +1,6 @@
-/* Generated from the canonical patches/01..12 JSON bank. Do not edit by hand.
- * Source of truth: patches/*.json. Regenerate this table when patch schema changes.
- * All values are project-owned patch data; no external firmware code is copied. */
+/* Generated from canonical patches/01..12 JSON. Do not edit by hand.
+ * Run python3 firmware/generate_factory_patches.py to regenerate.
+ * FX, sequencer and arpeggiator data are ported by their dedicated firmware modules. */
 #include "factory_patches.h"
 static const m55_patch_t FACTORY[M55_FACTORY_PATCH_COUNT] = {
     {
@@ -134,15 +134,40 @@ static const m55_patch_t FACTORY[M55_FACTORY_PATCH_COUNT] = {
       .env_attack_s = 0.01f, .env_decay_s = 0.3f, .env_sustain = 0.5f, .env_release_s = 0.4f,
       .vcf_cutoff_hz = 452.0f, .vcf_resonance = 0.43f, .vca_exponential = false, .vca_base_gain = 0.8f,
       .glide_s = 0.0f, .cable_count = 2, .cables = { { M55_SRC_LFO_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.5f, true }, { M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.4f, true } }
+    },
+    {
+      .name = "PULSE VAR", .poly_mode = false, .octave_shift = -1, .master_gain = 0.75f,
+      .vco_wave = { M55_WAVE_SAW, M55_WAVE_RECT, M55_WAVE_SAW }, .vco_base_hz = { 440.0f, 880.0f, 440.0f },
+      .vco_fine_cents = { 0.0f, 7.0f, 0.0f }, .vco_pw = { 0.5f, 0.35f, 0.5f },
+      .vco_fm_index = { 0.0f, 0.0f, 0.0f }, .mix = { 0.95f, 0.22f, 0.0f },
+      .noise_mix = 0.0f, .noise_mode = M55_NOISE_WHITE,
+      .lfo_rate_hz = 2.0f, .lfo_wave = 1, .lfo_pitch = 0.0f, .lfo_amp = 0.0f,
+      .env_attack_s = 0.004f, .env_decay_s = 0.42f, .env_sustain = 0.22f, .env_release_s = 0.18f,
+      .vcf_cutoff_hz = 1850.0f, .vcf_resonance = 0.28f, .vca_exponential = true, .vca_base_gain = 0.85f,
+      .glide_s = 0.02f, .cable_count = 1, .cables = { { M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.45f, true } }
+    },
+    {
+      .name = "SOLAR BRASS VAR", .poly_mode = false, .octave_shift = 0, .master_gain = 0.75f,
+      .vco_wave = { M55_WAVE_SAW, M55_WAVE_RECT, M55_WAVE_SAW }, .vco_base_hz = { 440.0f, 440.0f, 440.0f },
+      .vco_fine_cents = { -18.0f, 22.0f, 0.0f }, .vco_pw = { 0.5f, 0.62f, 0.5f },
+      .vco_fm_index = { 0.0f, 0.0f, 0.0f }, .mix = { 0.85f, 0.72f, 0.0f },
+      .noise_mix = 0.0f, .noise_mode = M55_NOISE_WHITE,
+      .lfo_rate_hz = 3.8f, .lfo_wave = 1, .lfo_pitch = 0.06f, .lfo_amp = 0.0f,
+      .env_attack_s = 0.45f, .env_decay_s = 0.6f, .env_sustain = 0.75f, .env_release_s = 0.7f,
+      .vcf_cutoff_hz = 920.0f, .vcf_resonance = 0.22f, .vca_exponential = false, .vca_base_gain = 0.85f,
+      .glide_s = 0.08f, .cable_count = 2, .cables = { { M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.55f, true }, { M55_SRC_LFO_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.12f, true } }
     }
 };
 static const char *const FACTORY_NAMES[M55_FACTORY_PATCH_COUNT] = {
-  "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ"
+  "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR"
 };
 bool m55_factory_patch_get(unsigned index, m55_patch_t *out)
 {
     if (!out || index >= M55_FACTORY_PATCH_COUNT) return false;
     *out = FACTORY[index];
+    out->m55_952_mode = M55_952_OFF;
+    out->m55_952_priority = M55_952_PRIO_LOW;
+    out->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
     return true;
 }
 const char *m55_factory_patch_name(unsigned index)
