@@ -78,3 +78,73 @@ m55_patch_edit_result_t m55_patch_editor_remove_cable(m55_patch_t *patch, uint8_
     *patch = candidate;
     return M55_PATCH_EDIT_OK;
 }
+
+m55_patch_edit_result_t m55_patch_editor_build_module_view(
+    const m55_patch_t *patch, uint8_t dst, m55_sig_type_t sig_type,
+    m55_patch_editor_module_view_t *view)
+{
+    uint8_t src;
+    if (!patch || !view) return M55_PATCH_EDIT_INVALID_ARGUMENT;
+    if (patch->cable_count > M55_MAX_CABLES || dst >= M55_DST_COUNT ||
+        sig_type < M55_SIG_AUDIO || sig_type >= M55_SIG_COUNT)
+        return M55_PATCH_EDIT_INVALID_CABLE;
+
+    memset(view, 0, sizeof *view);
+    view->dst = dst;
+    view->sig_type = sig_type;
+    for (src = 0u; src < M55_SRC_COUNT; ++src) {
+        m55_patch_editor_source_option_t *option;
+        uint8_t i;
+        if (!m55_cable_compatible(src, dst, sig_type)) continue;
+        option = &view->candidates[view->candidate_count++];
+        option->src = src;
+        for (i = 0u; i < patch->cable_count; ++i) {
+            const m55_cable_t *c = &patch->cables[i];
+            if (c->src == src && c->dst == dst && c->sig_type == sig_type) {
+                option->connected = 1u;
+                option->enabled = c->enabled ? 1u : 0u;
+                option->amount = c->amount;
+                break;
+            }
+        }
+    }
+    return M55_PATCH_EDIT_OK;
+}
+
+m55_patch_edit_result_t m55_patch_editor_build_matrix_view(
+    const m55_patch_t *patch, m55_patch_editor_matrix_view_t *view)
+{
+    uint8_t sig, dst, src, i;
+    if (!patch || !view) return M55_PATCH_EDIT_INVALID_ARGUMENT;
+    if (patch->cable_count > M55_MAX_CABLES) return M55_PATCH_EDIT_INVALID_CABLE;
+    memset(view, 0, sizeof *view);
+    for (sig = 0u; sig < M55_SIG_COUNT; ++sig) {
+        for (dst = 0u; dst < M55_DST_COUNT; ++dst) {
+            for (src = 0u; src < M55_SRC_COUNT; ++src) {
+                if (m55_cable_compatible(src, dst, (m55_sig_type_t)sig))
+                    view->legal_source_mask[sig][dst] |= (uint16_t)(1u << src);
+            }
+        }
+    }
+    for (i = 0u; i < patch->cable_count; ++i) {
+        const m55_cable_t *c = &patch->cables[i];
+        if (c->enabled && m55_cable_compatible(c->src, c->dst, c->sig_type))
+            view->connected_source_mask[c->sig_type][c->dst] |= (uint16_t)(1u << c->src);
+    }
+    return M55_PATCH_EDIT_OK;
+}
+
+m55_patch_edit_result_t m55_patch_editor_build_cable_view(
+    const m55_patch_t *patch, m55_patch_editor_cable_view_t *view)
+{
+    uint8_t i;
+    if (!patch || !view) return M55_PATCH_EDIT_INVALID_ARGUMENT;
+    if (patch->cable_count > M55_MAX_CABLES) return M55_PATCH_EDIT_INVALID_CABLE;
+    memset(view, 0, sizeof *view);
+    view->row_count = patch->cable_count;
+    for (i = 0u; i < patch->cable_count; ++i) {
+        view->rows[i].slot_index = i;
+        view->rows[i].cable = patch->cables[i];
+    }
+    return M55_PATCH_EDIT_OK;
+}
