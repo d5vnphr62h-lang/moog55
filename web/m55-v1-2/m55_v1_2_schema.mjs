@@ -15,7 +15,7 @@ export const M55_ROUTE_CLASSES = Object.freeze([
 ]);
 
 export const M55_FM_COUPLINGS = Object.freeze([
-  "LINEAR_AC", "LINEAR_DC", "EXPONENTIAL", "SYNC_TRIGGER",
+  "LINEAR_AC", "LINEAR_DC", "EXPONENTIAL", "PHASE_LOCK_SYNC",
 ]);
 
 // Capability vocabulary (implementation status on engine-c/main, not historical verification):
@@ -76,7 +76,8 @@ export const M55_V1_2_REGISTRY = deepFreeze({
       in_fm_lin_ac: port("in", "AUDIO", "integrated", { coupling: "LINEAR_AC", engineTarget: dst("M55_DST_VCO{n}_LIN_FM", VCO2, "VCO3 has no linear-FM destination in the engine") }),
       in_fm_lin_dc: planned("in", "CV", { coupling: "LINEAR_DC" }),
       in_fm_exp: port("in", "CV", "integrated", { coupling: "EXPONENTIAL", engineTarget: dst("M55_DST_VCO{n}_1V_OCT", VCO3, "same engine destination as in_pitch_cv (1V/oct is already exponential)") }),
-      in_sync: planned("in", "TRIGGER", { coupling: "SYNC_TRIGGER" }),
+      // Phase-lock sync takes another oscillator's waveform, not a trigger.
+      in_sync: planned("in", "AUDIO", { coupling: "PHASE_LOCK_SYNC" }),
       in_pwm_cv: planned("in", "CV"),
     },
   },
@@ -108,6 +109,7 @@ export const M55_V1_2_REGISTRY = deepFreeze({
   },
   "984_MIXER": {
     tier: 1, capability: "integrated", role: "four-input audio mixer",
+    note: "internal software summing stage; not verified as an original System 55 module",
     aggregation: { inputSignal: "AUDIO", maxSourcesPerInput: 1, inputPorts: ["in_1", "in_2", "in_3", "in_4"] },
     ports: {
       in_1: port("in", "AUDIO", "integrated", { engineTarget: fixed("984 sum; engine wires VCO1-3 and noise in fixed order, levels via mix[] and noise_mix", "not freely patchable") }),
@@ -155,11 +157,63 @@ export const M55_V1_2_REGISTRY = deepFreeze({
   },
 });
 
-// Strict JSON boundary: copy only own enumerable data properties into canonical data.
-function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+// Strict JSON boundary: canonicalize while measuring the exact JSON UTF-8 byte length.
+// The budget is enforced during traversal, before a complete copy or JSON.stringify allocation.
+// Reflect.ownKeys necessarily materializes the immediate key list (the JS object API has no
+// bounded own-key iterator); its size is checked before any property values are traversed.
+const MAX_JSON_DEPTH = 32;
+
+function chargeBytes(budget, amount, path) {
+  budget.bytes -= amount;
+  if (budget.bytes < 0) throw new TypeError(`patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
+}
+
+function jsonStringByteLength(value, budget, path) {
+  // Count exactly the bytes JSON.stringify emits for a string, without creating an encoded copy.
+  let bytes = 2; // opening and closing quotes
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x22 || code === 0x5c || code === 0x08 || code === 0x09 ||
+        code === 0x0a || code === 0x0c || code === 0x0d) {
+      bytes += 2;
+    } else if (code < 0x20) {
+      bytes += 6; // \\u00XX
+    } else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4; // one UTF-8 supplementary code point
+        i++;
+      } else {
+        bytes += 6; // JSON.stringify escapes lone surrogates
+      }
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      bytes += 6; // JSON.stringify escapes lone surrogates
+    } else if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else {
+      bytes += 3;
+    }
+    if (bytes > budget.bytes) throw new TypeError(`patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
+  }
+  chargeBytes(budget, bytes, path);
+}
+
+function copyStrictJsonData(value, path = "$", ancestors = new Set(), budget = {
+  values: M55_V1_2_LIMITS.maxPatchBytes,
+  bytes: M55_V1_2_LIMITS.maxPatchBytes,
+}) {
+  if (--budget.values < 0) throw new TypeError(`value count exceeds maximum possible patch payload at ${path}`);
+  if (value === null) { chargeBytes(budget, 4, path); return null; }
+  if (typeof value === "boolean") { chargeBytes(budget, value ? 4 : 5, path); return value; }
+  if (typeof value === "string") {
+    jsonStringByteLength(value, budget, path);
+    return value;
+  }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) throw new TypeError(`non-finite number at ${path}`);
+    chargeBytes(budget, Object.is(value, -0) ? 1 : String(value).length, path);
     return value;
   }
   if (typeof value !== "object") throw new TypeError(`unsupported JSON value (${typeof value}) at ${path}`);
@@ -173,11 +227,17 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
   if (array ? prototype !== Array.prototype : (prototype !== Object.prototype && prototype !== null)) {
     throw new TypeError(`non-plain object prototype at ${path}`);
   }
+  if (ancestors.size >= MAX_JSON_DEPTH) throw new TypeError(`nesting depth exceeds ${MAX_JSON_DEPTH} at ${path}`);
 
   ancestors.add(value);
   try {
     const keys = Reflect.ownKeys(value);
+    if (keys.length > budget.values + (array ? 1 : 0)) {
+      throw new TypeError(`value count exceeds maximum possible patch payload at ${path}`);
+    }
+
     if (array) {
+      chargeBytes(budget, 2, path); // [ ]
       const expected = new Set(["length"]);
       const copy = [];
       for (let i = 0; i < value.length; i++) {
@@ -187,7 +247,8 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
         if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
           throw new TypeError(`sparse or accessor array slot at ${path}[${i}]`);
         }
-        copy.push(copyStrictJsonData(descriptor.value, `${path}[${i}]`, ancestors));
+        if (i > 0) chargeBytes(budget, 1, path); // comma
+        copy.push(copyStrictJsonData(descriptor.value, `${path}[${i}]`, ancestors, budget));
       }
       for (const key of keys) {
         if (typeof key === "symbol" || !expected.has(key)) {
@@ -198,14 +259,20 @@ function copyStrictJsonData(value, path = "$", ancestors = new Set()) {
       return copy;
     }
 
+    chargeBytes(budget, 2, path); // { }
     const copy = Object.create(null);
+    let first = true;
     for (const key of keys) {
       if (typeof key === "symbol") throw new TypeError(`symbol key at ${path}`);
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
         throw new TypeError(`non-enumerable or accessor property at ${path}.${key}`);
       }
-      copy[key] = copyStrictJsonData(descriptor.value, `${path}.${key}`, ancestors);
+      if (!first) chargeBytes(budget, 1, path); // comma
+      first = false;
+      jsonStringByteLength(key, budget, `${path}.[key]`);
+      chargeBytes(budget, 1, path); // colon
+      copy[key] = copyStrictJsonData(descriptor.value, `${path}.${key}`, ancestors, budget);
     }
     return copy;
   } finally {
@@ -226,19 +293,11 @@ export function validatePatchV1_2(patch, registry = M55_V1_2_REGISTRY, opts = {}
   // Canonicalize first: inherited fields and prototype toJSON hooks cannot affect validation or byte counting.
   try { patch = copyStrictJsonData(patch); }
   catch (error) {
-    issue(errors, `strict JSON-only violation: ${error instanceof Error ? error.message : "invalid JSON data"}`);
+    const message = error instanceof Error ? error.message : "invalid JSON data";
+    issue(errors, message.startsWith("patch size limit exceeded")
+      ? message
+      : `strict JSON-only violation: ${message}`);
     return { ok: false, errors, warnings };
-  }
-  let serializedPatch;
-  try { serializedPatch = JSON.stringify(patch); }
-  catch { issue(errors, "patch is not JSON serializable"); return { ok: false, errors, warnings }; }
-  if (typeof serializedPatch !== "string") {
-    issue(errors, "patch is not JSON serializable");
-    return { ok: false, errors, warnings };
-  }
-  const patchBytes = new TextEncoder().encode(serializedPatch).byteLength;
-  if (patchBytes > M55_V1_2_LIMITS.maxPatchBytes) {
-    issue(errors, `patch size limit exceeded (${M55_V1_2_LIMITS.maxPatchBytes} bytes)`);
   }
   if (typeof patch.id !== "string" || !patch.id.trim()) issue(errors, "patch.id is required");
   if (typeof patch.name !== "string" || !patch.name.trim()) issue(errors, "patch.name is required");
