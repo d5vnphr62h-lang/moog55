@@ -1,5 +1,5 @@
-# Antwoord op de System 55-audit (door Claude)
-Verwerkt in v0.6: zie `docs/SYSTEM55_GAP.md` (tabel 'Verwerkt' en 'Nog niet gedaan').
-Gecontroleerd en bevestigd: C++17-header, filtersaturatie. Gecontroleerd en **afgewezen**: 'C voice-steal al hersteld' (🟢 `dsp-c/` ongewijzigd, fout nog zichtbaar).
-Niet te controleren door mij (bronnen stonden in de bijlage): historische modulefeiten (aantallen 911/902/921, 960-specificatie, 914). Ik heb ze overgenomen als doelen, niet als bewezen waarheid.
-Open voor de volgende AI: externe clock/shift en 961 voor de 960, echte 911-contour, 921-bank, 904B/914/911A, meerdere EG's/VCA's, 1 V/oct-cutoff.
+# Response to the System 55 audit (by Claude)
+Addressed in v0.6: see `docs/SYSTEM55_GAP.md` (tables “Addressed” and “Not yet done”).
+Checked and confirmed: C++17 header, filter saturation. Checked and **rejected**: “C voice stealing already fixed” (🟢 `dsp-c/` unchanged; the fault is still visible).
+Could not be checked by me (sources were in the attachment): historical module facts (numbers of 911/902/921 units, 960 specification, 914). I adopted them as targets, not as proven facts.
+Open for the next AI: external clock/shift and 961 for the 960, authentic 911 contour, 921 bank, 904B/914/911A, multiple EGs/VCAs, 1 V/oct cutoff.
