@@ -121,8 +121,29 @@ static void test_voice_record_size_and_engine_bound(void)
            (unsigned long)sizeof(m55_voice_t), (unsigned long)sizeof(m55_engine_t));
 }
 
+/* Slot-addressed notes must stay on their voice even when the other voice is idle
+ * and this one is still releasing (formerly swapped channels and stuck a note). */
+static void test_slot_addressing_survives_release_tails(void)
+{
+    m55_engine_t e;
+    m55_patch_t p = duo_patch();
+    m55_engine_init(&e, 48000.0f);
+    m55_engine_set_patch(&e, &p);
+    send(&e, M55_EVT_NOTE_ON, 48u, 100u, 1u);
+    send(&e, M55_EVT_NOTE_OFF, 48u, 0u, 1u);
+    send(&e, M55_EVT_NOTE_ON, 50u, 100u, 1u);
+    assert(e.voices[0].gate && e.voices[0].active_note == 50u);
+    send(&e, M55_EVT_NOTE_ON, 70u, 100u, 2u);
+    send(&e, M55_EVT_NOTE_PITCH, 40u, 0u, 0u);
+    assert(e.voices[0].active_note == 40u && e.voices[1].active_note == 70u);
+    send(&e, M55_EVT_NOTE_OFF, 70u, 0u, 2u);
+    send(&e, M55_EVT_NOTE_OFF, 40u, 0u, 1u);
+    assert(!e.voices[0].gate && !e.voices[1].gate);
+}
+
 int main(void)
 {
+    test_slot_addressing_survives_release_tails();
     test_two_independent_voice_slots_with_poly_mode_off();
     test_channel_addressed_pitch_handoff_isolated();
     test_note_off_is_channel_independent();

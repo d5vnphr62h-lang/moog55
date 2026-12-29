@@ -161,10 +161,13 @@ static int patch_voice_limit(const m55_patch_t *p)
     if (p->m55_952_mode == M55_952_DUO) return 2;
     return p->poly_mode ? M55_MAX_VOICES : 1;
 }
-static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t velocity) {
+/* DUO only: param_id 1/2 addresses voice 0/1; 0 keeps automatic allocation. */
+static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t velocity, uint16_t slot) {
     int index = 0;
     const int voice_limit = patch_voice_limit(p);
-    if (voice_limit > 1) {
+    if (p->m55_952_mode == M55_952_DUO && (slot == 1u || slot == 2u)) {
+        index = (int)slot - 1;
+    } else if (voice_limit > 1) {
         index = -1;
         for (int i = 0; i < voice_limit; ++i) {
             if (!e->voices[i].gate && (p->env_model == M55_ENV_MODEL_911_DUAL
@@ -210,10 +213,11 @@ static void note_on(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint8_t
     v->trig_samples_rem = (uint32_t)fmaxf(1.0f, floorf(0.001f * e->sample_rate + 0.5f));
     v->age = ++e->voice_clock;
 }
-static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note) {
+static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note, uint16_t slot) {
     const int count = patch_voice_limit(p);
     for (int i = 0; i < count; ++i) {
         m55_voice_t *v = &e->voices[i];
+        if (p->m55_952_mode == M55_952_DUO && slot != 0u && slot != (uint16_t)(i + 1)) continue;
         if (v->gate && v->active_note == note) {
             v->gate = false;
             if (v->env_stage != M55_ENV_IDLE && v->env_stage != M55_ENV_RELEASE) {
@@ -431,9 +435,9 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         m55_event_t event;
         while (pop_event(e, &event)) {
             if (event.type == M55_EVT_NOTE_ON) {
-                if (event.velocity == 0u) note_off(e, p, event.note);
-                else note_on(e, p, event.note, event.velocity);
-            } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note);
+                if (event.velocity == 0u) note_off(e, p, event.note, event.param_id);
+                else note_on(e, p, event.note, event.velocity, event.param_id);
+            } else if (event.type == M55_EVT_NOTE_OFF) note_off(e, p, event.note, event.param_id);
             else if (event.type == M55_EVT_NOTE_PITCH) {
                 /* A priority handoff changes mono pitch without dropping gate
                  * or manufacturing a new envelope trigger edge. */

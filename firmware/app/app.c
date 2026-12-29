@@ -244,13 +244,14 @@ static int queue_external_cv(uint8_t index, float value)
     return queued;
 }
 
-static int queue_note(uint8_t note, uint8_t velocity, int on)
+static int queue_note_slot(uint8_t note, uint8_t velocity, int on, uint16_t slot)
 {
     m55_event_t event;
     memset(&event, 0, sizeof event);
     event.type = on ? M55_EVT_NOTE_ON : M55_EVT_NOTE_OFF;
     event.note = note;
     event.velocity = on ? velocity : 0u;
+    event.param_id = slot;
     if (on) {
         /* If the non-critical region is full, reject the new gate and leave
          * reserved queue capacity for subsequent releases. */
@@ -261,6 +262,11 @@ static int queue_note(uint8_t note, uint8_t velocity, int on)
     /* Even the reserved release region can fill. Never silently strand a gate. */
     request_audio_panic();
     return 0;
+}
+
+static int queue_note(uint8_t note, uint8_t velocity, int on)
+{
+    return queue_note_slot(note, velocity, on, 0u);
 }
 
 /* Idempotent ownership: one engine gate per pitch, regardless of overlapping sources. */
@@ -354,7 +360,7 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
              * before the old B Note Off is consumed by the note-based engine. */
             for (channel = 0u; channel < 2u; ++channel) {
                 if (m55_952_duo_gate[channel] && !next_gate[channel]) {
-                    if (!queue_note(m55_952_duo_note[channel], 0u, 0)) {
+                    if (!queue_note_slot(m55_952_duo_note[channel], 0u, 0, (uint16_t)(channel + 1u))) {
                         result = 0;
                         goto done;
                     }
@@ -371,7 +377,8 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             }
             for (channel = 0u; channel < 2u; ++channel) {
                 if (!m55_952_duo_gate[channel] && next_gate[channel]) {
-                    if (!queue_note(next_note[channel], velocity ? velocity : 100u, 1)) {
+                    if (!queue_note_slot(next_note[channel], velocity ? velocity : 100u, 1,
+                                         (uint16_t)(channel + 1u))) {
                         request_audio_panic();
                         result = 0;
                         goto done;
