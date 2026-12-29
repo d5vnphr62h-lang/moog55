@@ -224,7 +224,52 @@ expect_out USB BE 12 41
 out
 tap HOME
 wait 30
-expect preset 14
+expect preset 1
+expect home_view 1
+tap SEL
+wait 20
+expect home_module 1
+tap EDIT
+wait 20
+expect home_view 0
+expect edit_page 1
+expect edit_mode 1
+# HOME does not lock EDIT: lock it and walk SEL back to page 0.
+tap EDIT
+wait 20
+expect edit_mode 0
+tap HOME
+wait 20
+expect preset 1
+expect home_view 1
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+tap SEL
+wait 20
+expect edit_page 0
+tap HOME
+wait 20
+expect home_view 0
 tap OCT+
 wait 30
 expect octave 1
@@ -232,8 +277,9 @@ tap OCT-
 wait 30
 expect octave 0
 
-# Factory bank contains fourteen protected patches; HOME recalls the separate INIT buffer.
-turn PRESET 14
+# Factory bank contains fourteen protected patches; HOME is navigation only and never loads INIT.
+# HOME no longer recalls INIT, so count from preset 1.
+turn PRESET 8
 wait 30
 expect preset 9
 turn PRESET 2
@@ -241,9 +287,13 @@ wait 30
 expect preset 11
 tap HOME
 wait 30
-expect preset 14
+expect preset 11
+expect home_view 1
+tap HOME
+wait 20
+expect home_view 0
 # PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.
-turn PRESET -2
+turn PRESET 1
 wait 30
 expect preset 12
 turn PRESET 1
@@ -370,6 +420,8 @@ tap ENV
 wait 20
 spin K2 2
 tap SAVE
+wait 20
+tap SAVE
 wait 80
 expect user_saved 1
 # Sequence/arp metadata is part of the same durable user patch record.
@@ -380,6 +432,10 @@ wait 20
 turn K1 7
 wait 30
 expect seq_bpm 107
+tap SAVE
+wait 20
+tap SAVE
+wait 20
 tap SAVE
 wait 80
 expect user_saved 1
@@ -412,6 +468,10 @@ expect reverb_mix 30
 spin K2 1
 wait 20
 expect reverb_decay_ms 2050
+tap SAVE
+wait 20
+tap SAVE
+wait 20
 tap SAVE
 wait 80
 expect user_saved 1
@@ -784,6 +844,10 @@ expect arp_swing 75
 tap ARP
 wait 5
 tap SAVE
+wait 20
+tap SAVE
+wait 20
+tap SAVE
 wait 80
 expect user_saved 1
 spin PRESET 1
@@ -812,6 +876,9 @@ expect preset 18
 midi USB BF 28 40
 wait 30
 expect vcf_cutoff 4586
+# Empty slot: two SAVE taps commit; a third would reopen save mode.
+tap SAVE
+wait 20
 tap SAVE
 wait 80
 expect user_saved 1
