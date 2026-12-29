@@ -630,6 +630,86 @@ static const char *const PAGE_NAMES[PAGE_COUNT] = {
     "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE"
 };
 
+/* The two navigation encoders select a System 55 module family and then
+ * an instance within that family. They never edit patch or DSP state. */
+enum {
+    GROUP_OSC, GROUP_MIX, GROUP_FILTER, GROUP_ENVELOPE,
+    GROUP_MOD, GROUP_AMP, GROUP_FX, GROUP_VOICE, GROUP_COUNT
+};
+
+static const char *const GROUP_NAMES[GROUP_COUNT] = {
+    "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE"
+};
+
+static uint8_t page_group(uint8_t page)
+{
+    if (page <= PAGE_VCO3) return GROUP_OSC;
+    if (page == PAGE_MIX) return GROUP_MIX;
+    if (page == PAGE_VCF) return GROUP_FILTER;
+    if (page >= PAGE_EG && page <= PAGE_EG_B) return GROUP_ENVELOPE;
+    if (page == PAGE_LFO) return GROUP_MOD;
+    if (page == PAGE_VCA) return GROUP_AMP;
+    if (page == PAGE_FX || page == PAGE_REVERB) return GROUP_FX;
+    return GROUP_VOICE;
+}
+
+static uint8_t group_page_count(uint8_t group)
+{
+    switch (group) {
+    case GROUP_OSC: return 3u;
+    case GROUP_ENVELOPE: return 3u;
+    case GROUP_FX: return 2u;
+    default: return 1u;
+    }
+}
+
+static uint8_t group_page_at(uint8_t group, uint8_t index)
+{
+    switch (group) {
+    case GROUP_OSC: return (uint8_t)(PAGE_VCO1 + (index % 3u));
+    case GROUP_MIX: return PAGE_MIX;
+    case GROUP_FILTER: return PAGE_VCF;
+    case GROUP_ENVELOPE: return (uint8_t)(PAGE_EG + (index % 3u));
+    case GROUP_MOD: return PAGE_LFO;
+    case GROUP_AMP: return PAGE_VCA;
+    case GROUP_FX: return (uint8_t)(PAGE_FX + (index % 2u));
+    default: return PAGE_952;
+    }
+}
+
+static uint8_t page_group_index(uint8_t page)
+{
+    const uint8_t group = page_group(page);
+    if (group == GROUP_OSC) return (uint8_t)(page - PAGE_VCO1);
+    if (group == GROUP_ENVELOPE) return (uint8_t)(page - PAGE_EG);
+    if (group == GROUP_FX) return (uint8_t)(page - PAGE_FX);
+    return 0u;
+}
+
+static void navigate_algorithm(int32_t turns)
+{
+    int32_t next;
+    if (!turns) return;
+    next = ((int32_t)page_group(edit_page) + turns) % GROUP_COUNT;
+    if (next < 0) next += GROUP_COUNT;
+    edit_page = group_page_at((uint8_t)next, 0u);
+    home_selected_module = edit_page;
+    redraw = 1u;
+}
+
+static void navigate_select(int32_t turns)
+{
+    const uint8_t group = page_group(edit_page);
+    const int32_t count = group_page_count(group);
+    int32_t next;
+    if (!turns || count < 2) return;
+    next = ((int32_t)page_group_index(edit_page) + turns) % count;
+    if (next < 0) next += count;
+    edit_page = group_page_at(group, (uint8_t)next);
+    home_selected_module = edit_page;
+    redraw = 1u;
+}
+
 static float fclamp(float value, float lo, float hi)
 {
     return value < lo ? lo : value > hi ? hi : value;
@@ -827,13 +907,12 @@ static void ensure_dual_eg(m55_patch_t *p)
 
 static void select_edit_page(uint8_t page)
 {
+    /* Page navigation is non-destructive, including while EDIT is locked.
+     * The dual-911 model is materialized only when an EG-A/EG-B parameter is
+     * actually edited in edit_parameter(). */
     edit_page = (uint8_t)(page % PAGE_COUNT);
-    if (edit_page == PAGE_EG_A || edit_page == PAGE_EG_B) {
-        m55_patch_t p = ui_patch;
-        ensure_dual_eg(&p);
-        if (p.env_model != ui_patch.env_model) commit_ui_patch(&p);
-    }
-    redraw = 1;
+    home_selected_module = edit_page;
+    redraw = 1u;
 }
 
 
@@ -2024,18 +2103,26 @@ void app_input_only(void)
         seq_input();
     } else if (arp_enabled) {
         arp_input();
-    } else if (edit_mode && !home_view) {
-        /* HOME is navigation only: K1-K4 must not edit behind the overview. */
-        static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
-        uint8_t i;
-        for (i = 0; i < 4u; ++i) {
-            turns = read_panel_encoder(roles[i]);
-            if (turns) edit_parameter(i, turns);
-        }
     } else {
-        /* Drain edit encoders while locked so stale detents cannot apply later. */
-        (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
-        (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+        /* ALGORITHM selects the module family; SELECT chooses an instance
+         * inside that family. Both remain usable while EDIT is locked. */
+        turns = read_panel_encoder(EN_ALGO);
+        if (turns) navigate_algorithm(turns);
+        turns = read_panel_encoder(EN_SELECT);
+        if (turns) navigate_select(turns);
+
+        if (edit_mode && !home_view) {
+            static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
+            uint8_t i;
+            for (i = 0; i < 4u; ++i) {
+                turns = read_panel_encoder(roles[i]);
+                if (turns) edit_parameter(i, turns);
+            }
+        } else {
+            /* Drain edit encoders while locked so stale detents cannot apply later. */
+            (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
+            (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+        }
     }
     flush_patch_update();
     flush_fx_update();
@@ -2384,9 +2471,10 @@ static void draw(void)
     cv_text(4, 3, &FONT_B, line, C_WHITE);
     cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
     cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
-    cv_text(8, 56, &FONT_B, PAGE_NAMES[edit_page], C_HI);
-    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
-    /* rows 80..118 stay free for the module diagram */
+    cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
+    cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
+    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT LOCK", edit_mode ? C_HI : C_DIM);
+    /* rows 88..118 stay free for the module diagram */
     cv_text(8, 124, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
     cv_text(148, 124, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
     int_text((int32_t)plat_cpu_pct(), line);
