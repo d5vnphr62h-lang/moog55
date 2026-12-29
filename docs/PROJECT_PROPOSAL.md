@@ -175,6 +175,10 @@ In the #178 code: **14 factory patches + INIT + 4 user slots = 19 positions** (`
 
 At the [#172](https://github.com/d5vnphr62h-lang/moog55/pull/172) HEAD (not re-measured for #178): image 581,564 B, static RAM 40,924 B, pool 273,860 / 344,064 B (70,204 B free).
 
+### Superseded PRs (closed 2026-12-29, branches kept)
+
+#150, #160, #165, #172 and #173 are contained commit-for-commit in #178. #170, #171, #174, #176 and #177 are integrated there in a later form. Start from #178; do not restart work from these branches. Still open and **not** fully in #178: #169 (two newer English translation commits), #175 (patch-editor data layer), #179, #180/#181 (control surface, on top of #178), #182/#183 (documentation).
+
 ## 8. Evidence and status vocabulary
 
 Every claim must be labelled at the correct evidence level:
