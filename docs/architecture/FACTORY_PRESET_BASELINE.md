@@ -1,19 +1,19 @@
-# Baseline-inventaris fabrieks-presets — M55 Pocket
+# Factory Preset Baseline Inventory — M55 Pocket
 
-**Baselinebron:** `main` op commit `1d26a9df839d86fc3f7d576098d504b62ca99c76`  
-**Inventarisdatum:** 2026-12-23  
-**Status:** broninventaris vastgelegd; CI-renderfingerprints gegenereerd in artifact `m55-protected-preset-baseline` op host validation run `51197764376` (PR-head `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`); artifact-inhoud nog niet als golden baseline goedgekeurd of gepind  
-**Bescherming:** alle 13 slots blijven behouden en onveranderlijk tijdens analyse en migratie.
+**Baseline source:** `main` at commit `1d26a9df839d86fc3f7d576098d504b62ca99c76`  
+**Inventory date:** 2026-12-23  
+**Status:** Source inventory recorded; CI render fingerprints generated in artifact `m55-protected-preset-baseline` on host validation run `51197764376` (PR head `44280aa23c28d41c4e1d13273c0e5dc60b77ddd8`); artifact contents have not yet been approved or pinned as the golden baseline.  
+**Protection:** All 13 slots remain preserved and immutable during analysis and migration.
 
-## 1. Besluit over de bibliotheek
+## 1. Library Decision
 
-Alle 13 bestaande fabriekspatches blijven in de bibliotheek. Een latere keuze om zes patches als favorieten of snelkeuze te tonen is uitsluitend presentatie/selectie in de UI. De overige zeven blijven toegankelijk, behouden hun slotnummer en worden niet verwijderd, hernoemd of overschreven.
+All 13 existing factory patches remain in the library. Any later choice to show six patches as favorites or quick selections is a presentation/selection decision in the UI only. The other seven remain accessible, keep their slot numbers and must not be deleted, renamed or overwritten.
 
-## 2. Broninventaris
+## 2. Source Inventory
 
-De SHA hieronder is de Git blob-SHA van het ongewijzigde JSON-bestand op de genoemde baselinecommit. Daarmee is de exacte broninhoud identificeerbaar.
+The SHA below is the Git blob SHA of the unchanged JSON file at the stated baseline commit. It identifies the exact source content.
 
-| Slot | Preset | Herkomststatus | Modules | Opgeslagen kabels | AUDIO-type |
+| Slot | Preset | Provenance status | Modules | Stored cables | AUDIO type |
 |---:|---|---|---:|---:|---:|
 | 1 | LUCKY MAN | HISTORICAL | 9 | 0 | 0 |
 | 2 | TOMITA CHOIR | HISTORICAL | 10 | 1 | 0 |
@@ -29,21 +29,21 @@ De SHA hieronder is de Git blob-SHA van het ongewijzigde JSON-bestand op de geno
 | 12 | TD SCHULZE SEQ | RECONSTRUCTION | 12 | 2 | 0 |
 | 13 | M55 INIT | INSPIRED | 9 | 1 | 0 |
 
-**Totaal:** 13 presets, 16 opgeslagen kabels, waarvan 2 AUDIO-type oscillator-FM-kabels en 14 CV-kabels.
+**Total:** 13 presets, 16 stored cables: 2 AUDIO-type oscillator-FM cables and 14 CV cables.
 
-## 3. Kritieke bevinding: dit is nog geen vrij patchbare audioweg
+## 3. Critical Finding: This Is Not Yet a Freely Patchable Audio Path
 
-De twee kabels met signaaltype AUDIO zijn:
-- slot 5: `VCO2.OUT -> VCO1.FM`;
-- slot 7: `VCO3.OUT -> VCO2.FM`.
+The two cables with signal type AUDIO are:
+- Slot 5: `VCO2.OUT -> VCO1.FM`;
+- Slot 7: `VCO3.OUT -> VCO2.FM`.
 
-Dit zijn oscillator-FM/modulatieverbindingen, geen routes door de 984-mixer, 904A-filter, 902-VCA en OUT. De huidige patchdata heeft geen expliciete AUDIO-route tussen die hoofdmodules. De hoorbare signaalweg wordt nog grotendeels door de bestaande interne enginevolgorde en parameterarrays (`mix[]`, `noiseMix`) bepaald.
+These are oscillator-FM/modulation connections, not routes through the 984 mixer, 904A filter, 902 VCA and OUT. The current patch data contains no explicit AUDIO route between those main modules. The audible signal path is still largely determined by the existing internal engine order and parameter arrays (`mix[]`, `noiseMix`).
 
-Dat is de nulmeting die de nieuwe architectuur moet veranderen. De migratie zal expliciete audiokabels toevoegen; de originele schema-1-bestanden blijven als historische bronfixtures beschikbaar.
+This is the baseline that the new architecture must change. Migration will add explicit audio cables; the original schema-1 files remain available as historical source fixtures.
 
-## 4. Exacte bronidentiteiten
+## 4. Exact Source Identities
 
-| Slot | Bestand | Git blob SHA |
+| Slot | File | Git blob SHA |
 |---:|---|---|
 | 1 | `patches/01-lucky-man.json` | `3dd1e1ada47c1fb8f388411f96636279381df538` |
 | 2 | `patches/02-tomita-choir.json` | `f4314d158c022475e3dd9bc907602a0b3350b611` |
@@ -59,39 +59,39 @@ Dat is de nulmeting die de nieuwe architectuur moet veranderen. De migratie zal 
 | 12 | `patches/12-tangerine-schulze.json` | `44e9c5fe4db98bf87989638a2ff44bbabaf31517` |
 | 13 | `patches/13-init.json` | `9cc05f8bc2fae7c09d126fd1aa444db3326251a8` |
 
-## 5. Renderfingerprint — reproduceerbaar protocol
+## 5. Render Fingerprint — Reproducible Protocol
 
-`tests/preset_baseline.js` rendert elke patch met de JS DSP-engine en schrijft `tests/build/preset_baseline.json` als CI-artifact.
+`tests/preset_baseline.js` renders every patch with the JS DSP engine and writes `tests/build/preset_baseline.json` as a CI artifact.
 
-- 48 kHz, 3 seconden, blokken van 128 samples.
-- Poly patches: gelijktijdige noten 48, 55 en 64; mono patches: noot 55; velocity 100.
-- Note-off op frame 96.000 (2 seconden).
-- Externe CV-ingangen vast op 0,7 en 0,5.
-- SHA-256 over de volledige output als IEEE-754 float32 little-endian.
-- RMS, piek, eerste 500 ms RMS, laatste 500 ms RMS, non-finite en samples boven absolute waarde 1.
-- De fingerprint is de droge engine-uitvoer vóór de afzonderlijke FX/outputketen. FX-instellingen worden wel in het rapport opgenomen.
-- Dit is een software-referentie, geen opname van een fysieke FM-1.
+- 48 kHz, 3 seconds, blocks of 128 samples.
+- Polyphonic patches: simultaneous notes 48, 55 and 64; monophonic patches: note 55; velocity 100.
+- Note Off at frame 96,000 (2 seconds).
+- External CV inputs fixed at 0.7 and 0.5.
+- SHA-256 over the complete output as IEEE-754 float32 little-endian.
+- RMS, peak, first 500 ms RMS, final 500 ms RMS, non-finite values and samples above absolute value 1.
+- The fingerprint is the dry engine output before the separate FX/output chain. FX settings are included in the report.
+- This is a software reference, not a recording from a physical FM-1.
 
-De eerste geslaagde CI-run heeft het artifact gegenereerd. De renderhashes en bronhashes moeten nog worden beoordeeld en expliciet als goedgekeurde golden baseline worden vastgelegd; tot die review is het artifact alleen een reproduceerbare momentopname. Een hash alleen is geen bewijs van subjectieve klankgelijkheid; voor de migratie vergelijken we ook sampletraces/metrics en luisteren we waar mogelijk naar de referentie.
+The first successful CI run generated the artifact. The render hashes and source hashes still need review and explicit approval as the golden baseline; until then, the artifact is only a reproducible snapshot. A hash alone does not prove subjective sound equivalence; migration review must also compare sample traces/metrics and, where possible, listen to the reference.
 
-## 6. Acceptatie en bescherming
+## 6. Acceptance and Protection
 
-1. Exact 13 JSON-bestanden en unieke preset-ID's.
-2. Alle 13 schema-1-patches valideren.
-3. Alle renders zijn eindig; geen NaN/Inf.
-4. De originele presetbestanden blijven byte-identiek aan de baselineblob-SHA's.
-5. Nieuwe schema-/migratiefixtures worden apart opgeslagen; geen in-place wijziging.
-6. Oude en gemigreerde renders worden later met identieke engine, eventreeks en sample rate vergeleken.
-7. Geen merge, geen wijziging aan `main`, geen firmwareflash/deployment zonder expliciete toestemming.
+1. Exactly 13 JSON files and unique preset IDs.
+2. All 13 schema-1 patches validate.
+3. All renders are finite; no NaN/Inf.
+4. The original preset files remain byte-identical to the baseline blob SHAs.
+5. New schema/migration fixtures are stored separately; no in-place changes.
+6. Old and migrated renders are later compared using identical engine, event sequence and sample rate.
+7. No merge, no change to `main`, and no firmware flash/deployment without explicit permission.
 
-## 7. Automatische bronintegriteitscontrole
+## 7. Automatic Source Integrity Check
 
-De bronidentiteiten uit sectie 4 zijn vastgelegd in `tests/reference/factory_preset_source_sha1.json`. De test `tests/factory_preset_integrity.test.js` controleert:
+The source identities in section 4 are recorded in `tests/reference/factory_preset_source_sha1.json`. The test `tests/factory_preset_integrity.test.js` checks:
 
-- exact dezelfde 13 JSON-bestandsnamen; toevoeging, verwijdering of hernoeming faalt;
-- de Git blob-SHA-1 van de exacte ruwe bestandsbytes, berekend volgens Git's `blob <length>\0<content>`-formaat;
-- per bestand de verwachte `id`, `index` (slotnummer) en `name`.
+- exactly the same 13 JSON filenames; adding, deleting or renaming a file fails;
+- the Git blob SHA-1 of the exact raw file bytes, calculated using Git's `blob <length>\0<content>` format;
+- the expected `id`, `index` (slot number) and `name` for each file.
 
-De test draait als stap 8a in `tests/run_all.sh`, vóór de renderfingerprinttest. De bronmanifestreferentie is vastgepind op baselinecommit `1d26a9df839d86fc3f7d576098d504b62ca99c76`; de test werkt die manifestgegevens nooit automatisch bij.
+The test runs as step 8a in `tests/run_all.sh`, before the render-fingerprint test. The source manifest is pinned to baseline commit `1d26a9df839d86fc3f7d576098d504b62ca99c76`; the test never updates the manifest automatically.
 
-Een bedoelde wijziging aan een fabriekspreset moet dus eerst expliciet worden beoordeeld. Alleen na afzonderlijke toestemming mag de bronmanifestreferentie worden aangepast. Deze controle staat los van de SHA-256-renderfingerprints: bronidentiteit en hoorbare engine-uitvoer zijn twee verschillende regressiecontracten.
+An intended change to a factory preset must therefore be reviewed explicitly first. The source manifest may be updated only with separate authorization. This check is distinct from the SHA-256 render fingerprints: source identity and audible engine output are two different regression contracts.
