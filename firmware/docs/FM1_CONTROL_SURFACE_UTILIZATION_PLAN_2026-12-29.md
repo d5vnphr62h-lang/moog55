@@ -109,7 +109,30 @@ The 240x240 screen should show, without relying on external documentation:
 
 Do not display a parameter as adjustable unless its control path reaches the canonical engine/aux state and is covered by a test. Keep the four parameter cells aligned with physical K1–K4.
 
-## 6. Implementation sequence
+## 6. K1–K4 parameter inventory (source-audited)
+
+The current UI label function and `edit_parameter()` were compared page by page. This is the actual mapping; reserved slots are intentionally not assigned invented controls.
+
+| Page | K1 | K2 | K3 | K4 | Status |
+|---|---|---|---|---|---|
+| VCO 1–3 | Waveform | Base frequency | Pulse width | FM index | 4/4 implemented |
+| MIX | VCO 1 level | VCO 2 level | VCO 3 level | Noise level | 4/4 implemented |
+| VCF | Cutoff | Resonance | Unassigned | Unassigned | 2/4 implemented |
+| Legacy EG | Attack | Decay | Sustain | Release | 4/4 implemented |
+| EG-A / EG-B | Attack | Decay | Sustain | Release | 4/4 implemented; dual model materializes only on edit |
+| LFO | Waveform | Rate | Pitch modulation depth | Amplitude modulation depth | 4/4 implemented |
+| VCA / OUT | Response curve | Base gain | Glide | Patch master gain | 4/4 implemented |
+| FX | Drive | Delay mix | Delay time | Delay feedback | 4/4 implemented |
+| REVERB | Reverb mix | Decay | Unassigned | Unassigned | 2/4 implemented |
+| 952 MODE | Voice mode | Priority | Retrigger rule | Unassigned | 3/4 implemented |
+
+Notes:
+- Physical MASTER remains the global output control; the VCA page's MASTER parameter is the patch-level `master_gain`, not a duplicate physical control.
+- The VCF, REVERB and 952 unused positions remain visibly marked unavailable. No additional DSP feature is implied.
+- The label buffer was enlarged to 12 bytes so the eight-character label `FEEDBACK` is no longer truncated to seven characters.
+- Main patch view now includes compact on-screen hints for ALGORITHM/SELECT navigation and the ENV/LFO/GLO/FX shortcuts.
+
+## 7. Implementation sequence
 
 1. Add host-testable navigation state and family-to-page mapping for SELECT and ALGORITHM in the ordinary patch view.
 2. Add TFT family/module focus and clear EDIT lock / K1–K4 soft labels.
@@ -118,7 +141,7 @@ Do not display a parameter as adjustable unless its control path reaches the can
 5. Audit button state feedback, especially REC, PLAY, ARP, SEQ, SAVE, and EDIT.
 6. Validate all 7 encoders, 14 buttons, and 27 keys with a hardware acceptance matrix on both known flash variants.
 
-## 7. Required regression and acceptance tests
+## 8. Required regression and acceptance tests
 
 - SELECT traverses only valid module instances in the active family, including reverse direction and wrap/clamp policy.
 - ALGORITHM traverses the eight defined families and selects a deterministic default page for each.
@@ -132,7 +155,7 @@ Do not display a parameter as adjustable unless its control path reaches the can
 - All existing host, persistence, target-package, and static FM1Kit checks remain green on the same candidate HEAD.
 - Physical verification records each control separately; screen-fit success is not a proxy for control validation.
 
-## 8. Evidence boundary and exclusions
+## 9. Evidence boundary and exclusions
 
 - **Owner-confirmed hardware evidence:** full 240x240 TFT area is visible on the photographed firmware build.
 - **Source-verified:** control handling and current context restrictions described in section 3.
