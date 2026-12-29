@@ -10,6 +10,7 @@ DEST = ROOT / "firmware" / "app" / "dsp"
 FILES = (
     "m55_dsp.c",
     "m55_dsp.h",
+    "m55_patch_editor.h",
     "modules/m55_902.c",
     "modules/m55_902.h",
     "modules/m55_984.c",
@@ -67,7 +68,15 @@ def main() -> None:
     )
     module_952_dst.write_text(module_952_text, encoding="utf-8")
 
-    print(f"synchronized {len(FILES) + 4} canonical M55 DSP files from {SOURCE}")
+    # The patch editor is a pure-C main-loop transaction/view-model layer.
+    # Stage it as a top-level DSP translation unit for fm1-base's scanner.
+    editor_src = SOURCE / "m55_patch_editor.c"
+    editor_dst = DEST / "m55_patch_editor.c"
+    if not editor_src.is_file():
+        raise SystemExit(f"missing canonical M55 patch editor: {editor_src}")
+    shutil.copy2(editor_src, editor_dst)
+
+    print(f"synchronized {len(FILES) + 5} canonical M55 DSP files from {SOURCE}")
 
 if __name__ == "__main__":
     main()
