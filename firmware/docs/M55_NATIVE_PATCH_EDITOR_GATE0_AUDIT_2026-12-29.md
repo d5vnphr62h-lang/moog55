@@ -247,3 +247,48 @@ An exhaustive C test fixture has now been added at `engine-c/test_m55_cable_comp
 - **SOURCE-VERIFIED:** stored cables are distinct from WebPlayer/native fixed and derived topology; fixed signal chain and controller/envelope paths are not additional stored cable slots.
 - **CI-PROVEN (code/test HEAD `61707a1`):** exhaustive 120-cell typed compatibility oracle test; canonical engine C regression suite passed. Current PR HEAD adds documentation only after that tested code HEAD.
 - **STILL OPEN:** exact editor control precedence; amount contract and backward-compatible handling; duplicate semantics; native controller-path display inventory and recipe eligibility.
+
+
+## 13. Gate 1 — bounded cable transaction layer implemented and host-validated
+
+The first native C implementation slice is now present:
+
+- `engine-c/m55_patch_editor.h`
+- `engine-c/m55_patch_editor.c`
+- `engine-c/test_m55_patch_editor.c`
+- `engine-c/build_and_test.sh` includes the new test.
+
+The API is a main-loop helper, not an audio-thread API. It performs no heap allocation and works on a caller-owned `m55_patch_t`. A successful operation changes the supplied candidate; every failure leaves the patch byte-for-byte unchanged.
+
+Verified behaviours covered by the test:
+- typed compatibility validation through `m55_cable_compatible()`;
+- finite amount range [-1.0, +1.0];
+- rejection of duplicate exact `(src,dst,sig_type)` tuples;
+- acceptance of the same endpoints with distinct legal signal types;
+- update of amount/enabled state;
+- removal with bounded array compaction;
+- full 12-slot capacity handling;
+- invalid index, invalid tuple, non-finite and out-of-range amount rejection;
+- byte-for-byte unchanged state on all tested failure paths.
+
+The persistence validator was not changed. Legacy ±8 values remain a separate compatibility/migration issue; the new editor API only creates or edits values in the engine-effective range.
+
+### CI evidence
+
+- **PASSED:** M55 FM-1 host validation run #1318 — run ID `52435451226`.
+- Exact tested code/test HEAD: `636e46c547caf2b7efad9f73f895d94106b7b8d9`.
+- Canonical engine C regression suite passed, including both the 120-cell compatibility matrix and the new patch-editor transaction tests.
+- The full host workflow also passed its remaining host acceptance steps.
+- Current PR HEAD `b27d591dd962cb9e6c82d4c483aac18669b68292` is one documentation-only commit beyond the tested code/test HEAD. GitHub compare confirms that no code/test files changed after the tested commit.
+
+**Evidence classification:** CI-PROVEN for the bounded cable transaction helper on host. This is not yet PI32v2 target-build evidence for the new helper, not a physical FM-1 UI implementation, and not hardware acceptance.
+
+## 14. Gate 1 remaining work
+
+The transaction helper is complete for this slice, but Gate 1 is not complete as a whole. Remaining work:
+1. Add bounded Module View and Matrix View model builders over the same canonical patch state.
+2. Add Cable View row projection that distinguishes stored cables from fixed/derived paths.
+3. Add a Recipe View proposal structure only after recipe tuples and native semantics are verified.
+4. Integrate successful candidate edits with the existing app commit function without changing SAVE semantics or mode ownership.
+5. Verify target compiler, stack usage, static RAM and firmware package headroom.
+6. Keep physical control mapping and all FM-1 ergonomics hardware-pending.
