@@ -2061,13 +2061,13 @@ void app_input_only(void)
         }
         redraw = 1u;
     }
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
+    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
         select_edit_page(edit_page == PAGE_EG_A ? PAGE_EG_B : PAGE_EG_A);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
+    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
         select_edit_page(PAGE_LFO);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
+    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
         select_edit_page(PAGE_VCA);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
+    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
         if (edit_page == PAGE_FX) select_edit_page(PAGE_REVERB);
         else select_edit_page(PAGE_FX);
     }
@@ -2556,13 +2556,14 @@ static void draw_cable_editor(void)
     static const char *const signal_names[M55_SIG_COUNT] = { "AUDIO", "CV", "GATE", "TRIG" };
     char line[24];
     uint8_t i;
+    const uint8_t first = (uint8_t)((cable_selected / 4u) * 4u);
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 24, C_LINE);
     cv_text(6, 3, &FONT_B, "EDIT / PATCH CABLES", C_WHITE);
     cv_text(8, 29, &FONT_XS, "STORED CABLES", C_GRAY);
-    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES && i < 4u; ++i) {
+    for (i = first; i < ui_patch.cable_count && i < M55_MAX_CABLES && i < (uint8_t)(first + 4u); ++i) {
         const m55_cable_t *c = &ui_patch.cables[i];
-        const uint32_t y = 48u + (uint32_t)i * 24u;
+        const uint32_t y = 48u + (uint32_t)(i - first) * 24u;
         const uint16_t color = i == cable_selected ? C_HI : (c->enabled ? C_WHITE : C_DIM);
         int_text((int32_t)i + 1, line);
         cv_text(8, y, &FONT_XS, line, color);
