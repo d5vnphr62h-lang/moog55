@@ -10,6 +10,8 @@ DEST = ROOT / "firmware" / "app" / "dsp"
 FILES = (
     "m55_dsp.c",
     "m55_dsp.h",
+    "m55_patch_editor.c",
+    "m55_patch_editor.h",
     "modules/m55_902.c",
     "modules/m55_902.h",
     "modules/m55_984.c",
