@@ -1,14 +1,14 @@
-# Rapport: <onderwerp>
-Datum: · Door: · Versie (`web/sw.js` CACHE of git-hash): v0.5.0
+# Report: <topic>
+Date: · Author: · Version (`web/sw.js` CACHE or git hash): v0.5.0
 
-## Samenvatting (max. 3 regels)
+## Summary (max. 3 lines)
 
-## Bevindingen
-| # | Ernst (hoog/middel/laag) | 🟢/🔵 | Wat | Bewijs (commando, uitvoer, screenshot) | Voorstel |
+## Findings
+| # | Severity (high/medium/low) | 🟢/🔵 | What | Evidence (command, output, screenshot) | Proposal |
 |---|---|---|---|---|---|
 
-## Wat ik NIET heb kunnen testen
+## What I Could NOT Test
 
-## Voorgestelde wijzigingen (diff -u of bestandsnamen)
+## Proposed Changes (diff -u or file names)
 
-## Testresultaat na wijziging (`sh tests/run_all.sh`, samenvatting)
+## Test Result After Changes (`sh tests/run_all.sh`, summary)
