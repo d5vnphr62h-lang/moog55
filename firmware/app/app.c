@@ -2344,30 +2344,81 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static uint8_t home_module_active(uint8_t module)
+{
+    uint8_t i;
+    uint8_t cable_active = 0u;
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+        const m55_cable_t *c = &ui_patch.cables[i];
+        if (c->enabled && c->amount != 0.0f) {
+            /* Stored cable endpoints are part of the active patch graph. */
+            if ((module <= PAGE_VCO3 && c->dst <= M55_DST_VCO3_SYNC) ||
+                (module == PAGE_LFO && c->dst == M55_DST_LFO_RATE) ||
+                (module == PAGE_VCF && c->dst == M55_DST_VCF_CUTOFF) ||
+                (module == PAGE_VCA && c->dst == M55_DST_VCA_GAIN))
+                cable_active = 1u;
+        }
+    }
+    switch (module) {
+    case PAGE_VCO1: return (uint8_t)(ui_patch.mix[0] > 0.001f || cable_active);
+    case PAGE_VCO2: return (uint8_t)(ui_patch.mix[1] > 0.001f || cable_active);
+    case PAGE_VCO3: return (uint8_t)(ui_patch.mix[2] > 0.001f || cable_active);
+    case PAGE_MIX: return 1u;
+    case PAGE_VCF: return 1u;
+    case PAGE_EG: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_LEGACY_ADSR);
+    case PAGE_EG_A:
+    case PAGE_EG_B: return (uint8_t)(ui_patch.env_model == M55_ENV_MODEL_911_DUAL);
+    case PAGE_LFO: return (uint8_t)(ui_patch.lfo_pitch > 0.001f || ui_patch.lfo_amp > 0.001f || cable_active);
+    case PAGE_VCA: return 1u;
+    case PAGE_FX: return (uint8_t)(ui_aux.fx.drive > 0.001f || ui_aux.fx.delay_mix > 0.001f);
+    case PAGE_REVERB: return (uint8_t)(ui_aux.fx.reverb_mix > 0.001f);
+    case PAGE_952: return (uint8_t)(ui_patch.m55_952_mode != M55_952_OFF);
+    default: return 0u;
+    }
+}
+
 static void draw_home(void)
 {
     static const char *const modules[PAGE_COUNT] = {
-        "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEGACY",
+        "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEG",
         "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952"
     };
     char line[24];
     uint8_t i;
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 24, C_LINE);
-    cv_text(6, 3, &FONT_B, "PATCH OVERVIEW", C_WHITE);
-    cv_text(8, 32, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
-    cv_text(8, 52, &FONT_XS, "SELECT MODULE", C_GRAY);
+    int_text((int32_t)preset_index + 1, line);
+    cv_text(5, 3, &FONT_B, line, C_WHITE);
+    cv_text(27, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
+    cv_text(190, 3, &FONT_XS, "HOME", C_WHITE);
+    cv_text(8, 29, &FONT_XS, "MODEL 55  /  PATCH MODULES", C_GRAY);
+
+    /* Compact module overview: active state is derived from the current patch,
+     * while selection is shown independently with a bright outer frame. */
     for (i = 0u; i < PAGE_COUNT; ++i) {
-        const uint32_t x = 8u + (uint32_t)(i % 3u) * 78u;
-        const uint32_t y = 76u + (uint32_t)(i / 3u) * 27u;
-        const uint16_t color = i == home_selected_module ? C_HI : C_WHITE;
-        cv_rect(x - 3u, y - 3u, 70u, 22u, i == home_selected_module ? C_HI : C_LINE);
-        cv_text(x, y, &FONT_XS, modules[i], color);
+        const uint32_t col = (uint32_t)(i % 3u);
+        const uint32_t row = (uint32_t)(i / 3u);
+        const uint32_t x = 6u + col * 78u;
+        const uint32_t y = 48u + row * 32u;
+        const uint8_t active = home_module_active(i);
+        const uint16_t edge = i == home_selected_module ? C_HI : (active ? C_HI : C_LINE);
+        const uint16_t ink = active ? C_WHITE : C_DIM;
+        cv_rect(x, y, 72u, 26u, edge);
+        cv_rect(x + 1u, y + 1u, 70u, 24u, active ? C_LINE : C_BLACK);
+        cv_text(x + 5u, y + 3u, &FONT_XS, modules[i], ink);
+        cv_text(x + 5u, y + 15u, &FONT_XS, active ? "ACTIVE" : "IDLE", active ? C_HI : C_DIM);
     }
-    int_text((int32_t)ui_patch.cable_count, line);
-    cv_text(8, 198, &FONT_XS, "PATCH CABLES", C_GRAY);
-    cv_text(104, 198, &FONT_B, line, C_WHITE);
-    cv_text(8, 222, &FONT_XS, "SEL NEXT MODULE  HOME BACK  EDIT PARAMETERS", C_GRAY);
+    cv_rect(6, 190, 228, 1, C_LINE);
+    cv_text(8, 197, &FONT_XS, "CPU", C_GRAY);
+    int_text((int32_t)plat_cpu_pct(), line);
+    cv_text(34, 195, &FONT_B, line, C_WHITE);
+    cv_text(58, 197, &FONT_XS, "%", C_GRAY);
+    cv_text(92, 197, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
+    if (ui_patch.m55_952_mode == M55_952_DUO)
+        cv_text(146, 197, &FONT_XS, "DUO", C_HI);
+    else if (ui_patch.m55_952_mode == M55_952_MONO_RETRIG)
+        cv_text(146, 197, &FONT_XS, "RETRIG", C_HI);
+    cv_text(8, 220, &FONT_XS, "SEL MODULE   HOME BACK   EDIT PARAMETERS", C_GRAY);
     cv_blit(0, 0);
 }
 
