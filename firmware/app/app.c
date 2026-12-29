@@ -2588,7 +2588,7 @@ static void draw_cable_editor(void)
     value_text(cable_draft_amount, 2u, line);
     cv_text(150, 201, &FONT_XS, "K4", C_GRAY);
     cv_text(174, 201, &FONT_XS, line, C_WHITE);
-    cv_text(8, 222, &FONT_XS, "SEL ADD  REC DELETE  HOME EXIT", C_GRAY);
+    cv_text(8, 222, &FONT_XS, "SEL ADD  REC DEL  GLO ROUTE  HOME EXIT", C_GRAY);
     cv_blit(0, 0);
 }
 
