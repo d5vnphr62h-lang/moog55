@@ -69,6 +69,7 @@ static uint8_t cable_selected;
 static uint8_t cable_draft_src;
 static uint8_t cable_draft_dst;
 static uint8_t cable_draft_sig;
+static uint8_t cable_replace_mode;
 static float cable_draft_amount;
 static uint8_t user_save_ok;
 static uint8_t save_mode;
@@ -1985,15 +1986,20 @@ void app_input_only(void)
         if (cable_view) {
             m55_patch_t candidate = ui_patch;
             m55_cable_t cable;
+            m55_patch_edit_result_t result;
             cable.src = cable_draft_src;
             cable.dst = cable_draft_dst;
             cable.sig_type = (m55_sig_type_t)cable_draft_sig;
             cable.amount = cable_draft_amount;
             cable.enabled = true;
-            if (m55_patch_editor_add_cable(&candidate, &cable) == M55_PATCH_EDIT_OK) {
+            if (cable_replace_mode && cable_selected < candidate.cable_count)
+                (void)m55_patch_editor_remove_cable(&candidate, cable_selected);
+            result = m55_patch_editor_add_cable(&candidate, &cable);
+            if (result == M55_PATCH_EDIT_OK) {
                 commit_ui_patch(&candidate);
                 cable_selected = (uint8_t)(candidate.cable_count - 1u);
-                text_copy(status_line, sizeof status_line, "CABLE ADDED");
+                cable_replace_mode = 0u;
+                text_copy(status_line, sizeof status_line, "CABLE ROUTED");
             } else {
                 text_copy(status_line, sizeof status_line, "INVALID / DUP / FULL");
             }
@@ -2001,6 +2007,7 @@ void app_input_only(void)
         } else if (edit_mode && !home_view) {
             cable_view = 1u;
             cable_selected = 0u;
+            cable_replace_mode = 0u;
             cable_draft_src = M55_SRC_VCO1_OUT;
             cable_draft_dst = M55_DST_VCF_CUTOFF;
             cable_draft_sig = M55_SIG_CV;
@@ -2024,6 +2031,20 @@ void app_input_only(void)
     if (seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         seq_recording = (uint8_t)!seq_recording;
         text_copy(status_line, sizeof status_line, seq_recording ? "STEP REC ON" : "STEP REC OFF");
+        redraw = 1u;
+    }
+    if (cable_view && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO))) {
+        if (cable_selected < ui_patch.cable_count) {
+            const m55_cable_t *selected = &ui_patch.cables[cable_selected];
+            cable_draft_src = selected->src;
+            cable_draft_dst = selected->dst;
+            cable_draft_sig = (uint8_t)selected->sig_type;
+            cable_draft_amount = selected->amount;
+            cable_replace_mode = 1u;
+            text_copy(status_line, sizeof status_line, "ROUTE SELECTED CABLE");
+        } else {
+            text_copy(status_line, sizeof status_line, "SELECT CABLE FIRST");
+        }
         redraw = 1u;
     }
 
@@ -2555,7 +2576,7 @@ static void draw_cable_editor(void)
     if (ui_patch.cable_count == 0u)
         cv_text(8, 51, &FONT_XS, "NO STORED CABLES", C_DIM);
     cv_rect(6, 145, 228, 1, C_LINE);
-    cv_text(8, 151, &FONT_XS, "NEW / ROUTE", C_HI);
+    cv_text(8, 151, &FONT_XS, cable_replace_mode ? "REROUTE SELECTED" : "NEW / ROUTE", C_HI);
     cv_text(8, 169, &FONT_XS, "K1 SOURCE", C_GRAY);
     cv_text(82, 169, &FONT_XS, source_names[cable_draft_src % M55_SRC_COUNT], C_WHITE);
     cv_text(8, 185, &FONT_XS, "K2 DEST", C_GRAY);
