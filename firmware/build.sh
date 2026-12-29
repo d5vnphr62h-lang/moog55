@@ -28,6 +28,9 @@ if ! git -C "$BASE_DIR/bsp" apply --reverse --check "$LOADER_PATCH" >/dev/null 2
   git -C "$BASE_DIR/bsp" apply "$LOADER_PATCH"
 fi
 
+# Compile and verify both supported JEDEC identities plus app/loader flash gates.
+sh "$FW_DIR/tests/check_dual_nor_support.sh" "$BASE_DIR"
+
 python3 "$FW_DIR/sync_engine.py"
 python3 "$FW_DIR/generate_factory_patches.py"
 
