@@ -38,11 +38,11 @@ Use this only with the physical FM-1 still running official V16. Do not select t
 
 1. Connect the FM-1 to the Android device over USB-MIDI and open M55 Pocket in Chrome. Open **FM-1 / MIDI**.
 2. Select the detected FM-1 as **IN**. Select **STOCK MIDI** as the protocol profile. Leave RemoteFM1 SysEx opt-in off.
-3. For one physical control at a time, press **KNOP/TOETS LEREN** and enter the intended M55 target name (for example `k1`, `k2`, `select`, or a supported button target). The prompt lists valid targets.
+3. For one physical control at a time, press **LEARN CONTROL** and enter the intended M55 target name (for example `k1`, `k2`, `select`, or a supported button target). The prompt lists valid targets.
 4. Move only that one encoder or press only that one button once. A successful capture adds a `LEARN <target> <= cc/note chN #M` entry to the MIDI log and exits learn mode. If no entry appears, record the control as **not captured**; do not guess its MIDI number.
 5. Repeat for each control, recording the physical label, target, captured source (CC or Note), channel, number, and observed direction/step behavior. Test one control at a time to avoid ambiguous captures.
 6. Verify each learned control changes only its intended M55 function. For an encoder, test both directions and note whether it behaves as absolute or relative. For a button, verify press and release behavior. A learned button mapping is triggered by Note On or positive CC; Note Off is not used to create the mapping.
-7. If a capture is wrong, correct it by learning that target again. Use **WIS** only if you deliberately want to clear all learned mappings.
+7. If a capture is wrong, correct it by learning that target again. Use **CLEAR** only if you deliberately want to clear all learned mappings.
 
 | Physical V16 control | M55 target | Captured source | MIDI channel | Number | Behavior / result |
 |---|---|---|---:|---:|---|
