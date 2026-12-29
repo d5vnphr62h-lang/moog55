@@ -50,9 +50,12 @@ The shared conceptual layer defines:
 
 - stable module type IDs and independently addressable module instances;
 - parameter names, units, ranges, defaults and scaling;
-- typed ports and cable compatibility;
-- signal scope (voice, global, event/control);
-- patch schema, cable data and migration rules;
+- explicit input/output jacks with stable `MODULE.PORT` identifiers;
+- patch-cable connectivity between compatible ports, including AUDIO, CV, GATE and TRIGGER signal types;
+- cable depth/level, polarity, signal scope (voice, global, event/control), fan-in/fan-out and connection-removal semantics;
+- patch schema, cable data and migration rules.
+
+**Patching is a core product feature, not a diagram decoration.** A cable saved in JSON must correspond to a real route in the DSP engine; removing it must remove that route. The owner-approved target is fully free patching: no hidden, normalled or automatic default audio paths. An unconnected audio input receives no signal. The current WebPlayer model still contains fixed/default audio routes and does not expose every visually drawn node as a user-patchable endpoint; this is a known gap, not completed behaviour. The [module reference](FM1_FIRMWARE_MODULE_REFERENCE.md) lists the current endpoint maps, examples and per-module connectivity gaps.
 - module and patch capability status;
 - common behavioural test vectors.
 
