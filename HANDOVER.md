@@ -69,6 +69,6 @@ A great deal already exists (see `docs/REFERENCES.md`): the official SDK `m-vave
 ## Pitfalls
 - CSS selector `#b-pre+` crashes the script (`+` is a combinator).
 - `AudioWorklet.addModule` with a blob URL fails from `file://`; the standalone build falls back to a data URL (Chromium ✔, Safari unknown).
-- Playwright `evaluate("x=(s)=>…")` invokes a returned function: terminate with `;​0`.
+- Playwright `evaluate("x=(s)=>…")` invokes a returned function: terminate with `;0`.
 - The C engine output level is low; the web layer applies ×3 make-up + limiter.
 - Never describe the status as "proven": the tests establish host/browser behavior.
