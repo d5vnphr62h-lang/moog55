@@ -30,6 +30,8 @@ static m55_952_ctrl_t m55_952_ctrl;
 static uint8_t m55_952_runtime_active;
 static uint8_t m55_952_runtime_duo_active;
 static uint8_t m55_952_config_pending;
+static volatile uint8_t m55_952_config_drain_pending;
+static volatile uint8_t m55_952_config_drain_complete;
 static uint8_t m55_952_runtime_gate;
 static uint8_t m55_952_runtime_note;
 static uint8_t m55_952_duo_gate[2];
@@ -179,19 +181,30 @@ static void apply_952_patch_config(void)
     m55_952_duo_gate[0] = m55_952_duo_gate[1] = 0u;
     m55_952_duo_note[0] = m55_952_duo_note[1] = 0u;
     m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    patch_pending = 1u;
 }
 
 static void request_952_patch_config(void)
 {
-    if (any_note_owner()) {
-        /* Keep routing under the current mode until every existing owner has
-         * delivered its Note Off. This preserves the legacy release path and
-         * prevents a mode edit from stranding a held gate. The new mode is
-         * applied atomically by owner_change() after the final release. */
+    if (any_note_owner() || m55_952_config_drain_pending) {
+        /* Keep the old engine voice limit and app routing until all current
+         * Note Off events have crossed the audio boundary. Only then may the
+         * new mode become visible to the renderer. */
         m55_952_config_pending = 1u;
         return;
     }
     apply_952_patch_config();
+}
+
+static void apply_deferred_952_config_after_audio(void)
+{
+    const uint32_t irq = plat_lock();
+    if (m55_952_config_drain_pending && m55_952_config_drain_complete &&
+        !any_note_owner())
+        apply_952_patch_config();
+    plat_unlock(irq);
 }
 
 static int queue_pitch_only(uint8_t note, uint16_t channel)
@@ -415,8 +428,10 @@ static int owner_change(uint8_t note, uint8_t source, int on, uint8_t velocity)
             if (last_note == note) last_note = -1;
         }
     }
-    if (m55_952_config_pending && !any_note_owner())
-        apply_952_patch_config();
+    if (m55_952_config_pending && !any_note_owner()) {
+        m55_952_config_drain_pending = 1u;
+        m55_952_config_drain_complete = 0u;
+    }
 done:
     plat_unlock(irq);
     return result;
@@ -641,7 +656,14 @@ static float adjust_relative(float value, int32_t turns, float minimum, float ma
 
 static void flush_patch_update(void)
 {
-    if (patch_pending && m55_engine_try_set_patch(&engine, &ui_patch))
+    m55_patch_t effective_patch;
+    if (!patch_pending) return;
+    effective_patch = ui_patch;
+    if (m55_952_config_pending || m55_952_config_drain_pending) {
+        effective_patch.m55_952_mode = m55_952_runtime_duo_active ? M55_952_DUO
+            : m55_952_runtime_active ? M55_952_MONO_RETRIG : M55_952_OFF;
+    }
+    if (m55_engine_try_set_patch(&engine, &effective_patch))
         patch_pending = 0u;
 }
 
@@ -1784,7 +1806,9 @@ void app_init(void)
     m55_952_ctrl_init(&m55_952_ctrl);
     m55_952_runtime_active = 0u;
     m55_952_config_pending = 0u;
-    m55_952_runtime_gate = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    m55_952_runtime_gate = 0u
     m55_952_runtime_note = 0u;
     memset(arp_midi_owners, 0, sizeof arp_midi_owners);
     memset(arp_note_refcount, 0, sizeof arp_note_refcount);
@@ -1836,6 +1860,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         }
         offset += count;
     }
+    if (n != 0u && m55_952_config_drain_pending)
+        m55_952_config_drain_complete = 1u;
 }
 
 void app_panic(void)
@@ -1872,6 +1898,7 @@ void app_input_only(void)
 
     touch_poll();
     reset_note_ownership_after_panic();
+    apply_deferred_952_config_after_audio();
     midi_monitor_links();
     update_usb_host_audio_mode();
     midi_input();
