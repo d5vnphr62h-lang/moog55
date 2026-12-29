@@ -1,35 +1,35 @@
-# Rapport: meta-analyse FM-1 (V16, handleiding, community) getoetst voor Moog 55
-Datum: 2026-12-22 · Door: Claude · Repo vergeleken: `main` (ondiepe fetch van vandaag)
+# Report: FM-1 Meta-Analysis (V16, Manual, Community) Checked Against Moog 55
+Date: 2026-12-22 · Author: Claude · Repository compared: `main` (shallow fetch from that day)
 
-Bewijs: 🔵 = gelezen (repo of zoekfragment van een webpagina, niet de volledige pagina). Niets gebouwd of op hardware getest.
+Evidence: 🔵 = read (repository or webpage search snippet, not the complete page). Nothing was built or tested on hardware.
 
-## Overnemen
-| Punt | Opmerking |
+## Adopt
+| Item | Note |
 |---|---|
-| Vaste routingmatrix, geen heap in de audiocallback, statische structs | Past bij `engine-c/` |
-| Eén C-kern, eerst op de host met -Werror/ASan/UBSan | Gebeurt al |
-| Eén parametertabel (ID, CC, bereik, curve) voor firmware en web | Nog te maken |
-| V16: effecten op CC70–93, CC7 = master volume, PLAY/STOP vasthouden = panic | 🔵 bevestigd door meerdere bronnen en `docs/REFERENCES.md`. Geldt voor de **stock** firmware, niet vanzelf voor onze eigen M55-firmware |
+| Fixed routing matrix, no heap allocation in the audio callback, static structs | Fits `engine-c/` |
+| One C core, host-first with -Werror/ASan/UBSan | Already underway |
+| One parameter table (ID, CC, range, curve) for firmware and web | Still to be created |
+| V16: effects on CC70–93, CC7 = master volume, holding PLAY/STOP = panic | 🔵 confirmed by multiple sources and `docs/REFERENCES.md`. Applies to **stock** firmware, not automatically to our own M55 firmware |
 
-## Corrigeren of aanvullen
-1. **Web player is geen WebAssembly.** `web/m55-worklet.js` is een JS-port in een AudioWorklet. WASM uit dezelfde C-bron is een voorstel (roadmap P2), geen bestaande situatie.
-2. **Tweerichtings-MIDI met stock V16 is niet aangetoond.** `docs/FM1_MIDI_TWOWAY_BLE.md`: de handleiding documenteert geen verzending van encoders/knoppen. De eigenaar ontving via Bluetooth niets bruikbaars terug. SRC_HW-tagging helpt pas bij eigen firmware.
-3. **Flash-veiligheid is te zwak beschreven.** Een backup van voices is geen firmwarebackup. 🔵 m-bootloader-README: de stock bootloader start firmware ongecontroleerd. 🔵 MvaveFM1Unbricker-README: nieuwere toestellen hebben een andere flashchip (0xB36014) en kunnen vastlopen; V16 loopt tot 0xA8FFF, voorbij het bereik dat de gewone restore schrijft (0x4000–0x92FFF). Dus vóór elke flash: flashchip-ID vaststellen, volledige flashdump, herstelroute via USB-kabel klaar.
-4. **Licentie ontbreekt.** `fm1_open` is GPL-3.0 en de SDK-engine heeft aparte voorwaarden (`docs/FIRMWARE_FEASIBILITY.md`).
-5. **Audioformaat ontbreekt.** SDK: 44,1 kHz, blokken van 128 frames, float toegestaan.
-6. **CPU is het echte risico.** Host: 14,6–18,7 % van één x86-kern bij 8 stemmen (repo). Dat zegt niets betrouwbaars over de AC791N. Meten in fm1-emu vóór ontwerpkeuzes over polyfonie.
-7. **Niet geverifieerd:** V15 CC1 = filtertype, ratchets 1–4, GarageBand-gedrag, throttling van 15–30 ms (ontwerpkeuze, geen meting).
+## Correct or supplement
+1. **The web player is not WebAssembly.** `web/m55-worklet.js` is a JavaScript port running in an AudioWorklet. Building WASM from the same C source is a proposal (roadmap P2), not the current implementation.
+2. **Two-way MIDI with stock V16 has not been demonstrated.** `docs/FM1_MIDI_TWOWAY_BLE.md`: the manual does not document encoder/button transmission. The owner received no useful return traffic over Bluetooth. SRC_HW tagging helps only with our own firmware.
+3. **Flash safety is described too weakly.** A voice backup is not a firmware backup. 🔵 The m-bootloader README says the stock bootloader starts firmware without validation. 🔵 The MvaveFM1Unbricker README says newer devices use another flash chip (0xB36014) and can become stuck; V16 extends to 0xA8FFF, beyond the range written by ordinary restore (0x4000–0x92FFF). Therefore, before any flash: identify the flash chip, make a complete flash dump and prepare a recovery route using a USB cable.
+4. **No license has been added.** `fm1_open` is GPL-3.0 and the SDK engine has separate terms (`docs/FIRMWARE_FEASIBILITY.md`).
+5. **Audio format is missing.** SDK: 44.1 kHz, blocks of 128 frames, float is allowed.
+6. **CPU is the real risk.** Host: 14.6–18.7% of one x86 core at 8 voices (repository measurement). This says nothing reliable about the AC791N. Measure in fm1-emu before making polyphony design decisions.
+7. **Not verified:** V15 CC1 = filter type, ratchets 1–4, GarageBand behavior, 15–30 ms throttling (a design choice, not a measurement).
 
-## Verouderd in onze eigen repo
-`docs/FIRMWARE_ROADMAP.md` noemt de stock-engine nog 12 stemmen (V16: 8 parts, 20 stemmen) en kent de nieuwere herstelmiddelen en de flashchip-variant niet.
+## Outdated information in our repository
+`docs/FIRMWARE_ROADMAP.md` still lists 12 voices for the stock engine (V16: 8 parts, 20 voices) and does not include the newer recovery tools or flash-chip variant.
 
-## Volgorde
-1. Parametertabel als één bron (web + C).
-2. `engine-c` op 44,1 kHz / 128 frames, libm vervangen, parity houden.
-3. WASM-build en fm1-emu met CPU-meting.
-4. Pas daarna hardware, op een toestel met bekende flashchip en werkende herstelroute.
+## Sequence
+1. Make the parameter table the single source of truth (web + C).
+2. Run `engine-c` at 44.1 kHz / 128 frames, replace libm, preserve parity.
+3. Build WASM and run it in fm1-emu with CPU measurement.
+4. Only then proceed to hardware, on a device with a known flash chip and a working recovery route.
 
-## Bronnen
+## Sources
 - https://thesynthsource.com/fm-1-midi-guide/
 - https://synthanatomy.com/2026/10/m-vave-fm-1-a-budget-friendly-dx-7-style-desktop-fm-polysynth.html
 - https://github.com/jvitkauskas/m-bootloader
