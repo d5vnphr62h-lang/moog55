@@ -2,6 +2,7 @@
  * The M55 renderer remains canonical in ../../engine-c and is synchronized at build time. */
 #include "app.h"
 #include "m55_dsp.h"
+#include "m55_patch_editor.h"
 #include "modules/m55_952_ctrl.h"
 #include "factory_patches.h"
 #include "factory_aux.h"
@@ -64,6 +65,7 @@ static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t home_view;
 static uint8_t home_selected_module;
+static uint8_t cable_cursor;
 static uint8_t user_save_ok;
 static uint8_t save_mode;
 static uint8_t save_target_slot;
@@ -623,12 +625,103 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_CABLES, PAGE_COUNT
 };
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "PATCH CABLES"
 };
+
+/* The two navigation encoders select a System 55 module family and then
+ * an instance within that family. They never edit patch or DSP state. */
+enum {
+    GROUP_OSC, GROUP_MIX, GROUP_FILTER, GROUP_ENVELOPE,
+    GROUP_MOD, GROUP_AMP, GROUP_FX, GROUP_VOICE, GROUP_PATCHING, GROUP_COUNT
+};
+
+static const char *const GROUP_NAMES[GROUP_COUNT] = {
+    "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE", "PATCHING"
+};
+
+static uint8_t page_group(uint8_t page)
+{
+    if (page <= PAGE_VCO3) return GROUP_OSC;
+    if (page == PAGE_MIX) return GROUP_MIX;
+    if (page == PAGE_VCF) return GROUP_FILTER;
+    if (page >= PAGE_EG && page <= PAGE_EG_B) return GROUP_ENVELOPE;
+    if (page == PAGE_LFO) return GROUP_MOD;
+    if (page == PAGE_VCA) return GROUP_AMP;
+    if (page == PAGE_FX || page == PAGE_REVERB) return GROUP_FX;
+    if (page == PAGE_CABLES) return GROUP_PATCHING;
+    return GROUP_VOICE;
+}
+
+static uint8_t group_page_count(uint8_t group)
+{
+    switch (group) {
+    case GROUP_OSC: return 3u;
+    case GROUP_ENVELOPE: return 3u;
+    case GROUP_FX: return 2u;
+    default: return 1u;
+    }
+}
+
+static uint8_t group_page_at(uint8_t group, uint8_t index)
+{
+    switch (group) {
+    case GROUP_OSC: return (uint8_t)(PAGE_VCO1 + (index % 3u));
+    case GROUP_MIX: return PAGE_MIX;
+    case GROUP_FILTER: return PAGE_VCF;
+    case GROUP_ENVELOPE: return (uint8_t)(PAGE_EG + (index % 3u));
+    case GROUP_MOD: return PAGE_LFO;
+    case GROUP_AMP: return PAGE_VCA;
+    case GROUP_FX: return (uint8_t)(PAGE_FX + (index % 2u));
+    case GROUP_PATCHING: return PAGE_CABLES;
+    default: return PAGE_952;
+    }
+}
+
+static uint8_t page_group_index(uint8_t page)
+{
+    const uint8_t group = page_group(page);
+    if (group == GROUP_OSC) return (uint8_t)(page - PAGE_VCO1);
+    if (group == GROUP_ENVELOPE) return (uint8_t)(page - PAGE_EG);
+    if (group == GROUP_FX) return (uint8_t)(page - PAGE_FX);
+    return 0u;
+}
+
+static void navigate_algorithm(int32_t turns)
+{
+    int32_t next;
+    if (!turns) return;
+    next = ((int32_t)page_group(edit_page) + turns) % GROUP_COUNT;
+    if (next < 0) next += GROUP_COUNT;
+    edit_page = group_page_at((uint8_t)next, 0u);
+    home_selected_module = edit_page;
+    redraw = 1u;
+}
+
+static void navigate_select(int32_t turns)
+{
+    const uint8_t group = page_group(edit_page);
+    const int32_t count = group_page_count(group);
+    int32_t next;
+    if (!turns) return;
+    if (edit_page == PAGE_CABLES) {
+        int32_t next_cable = (int32_t)cable_cursor + turns;
+        if (next_cable < 0) next_cable = 0;
+        if (next_cable > (int32_t)M55_MAX_CABLES - 1) next_cable = (int32_t)M55_MAX_CABLES - 1;
+        cable_cursor = (uint8_t)next_cable;
+        redraw = 1u;
+        return;
+    }
+    if (count < 2) return;
+    next = ((int32_t)page_group_index(edit_page) + turns) % count;
+    if (next < 0) next += count;
+    edit_page = group_page_at(group, (uint8_t)next);
+    home_selected_module = edit_page;
+    redraw = 1u;
+}
 
 static float fclamp(float value, float lo, float hi)
 {
@@ -827,13 +920,12 @@ static void ensure_dual_eg(m55_patch_t *p)
 
 static void select_edit_page(uint8_t page)
 {
+    /* Page navigation is non-destructive, including while EDIT is locked.
+     * The dual-911 model is materialized only when an EG-A/EG-B parameter is
+     * actually edited in edit_parameter(). */
     edit_page = (uint8_t)(page % PAGE_COUNT);
-    if (edit_page == PAGE_EG_A || edit_page == PAGE_EG_B) {
-        m55_patch_t p = ui_patch;
-        ensure_dual_eg(&p);
-        if (p.env_model != ui_patch.env_model) commit_ui_patch(&p);
-    }
-    redraw = 1;
+    home_selected_module = edit_page;
+    redraw = 1u;
 }
 
 
@@ -2024,18 +2116,30 @@ void app_input_only(void)
         seq_input();
     } else if (arp_enabled) {
         arp_input();
-    } else if (edit_mode && !home_view) {
-        /* HOME is navigation only: K1-K4 must not edit behind the overview. */
-        static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
-        uint8_t i;
-        for (i = 0; i < 4u; ++i) {
-            turns = read_panel_encoder(roles[i]);
-            if (turns) edit_parameter(i, turns);
-        }
     } else {
-        /* Drain edit encoders while locked so stale detents cannot apply later. */
-        (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
-        (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+        /* ALGORITHM selects the module family; SELECT chooses an instance
+         * inside that family. Both remain usable while EDIT is locked. */
+        turns = read_panel_encoder(EN_ALGO);
+        if (turns) navigate_algorithm(turns);
+        turns = read_panel_encoder(EN_SELECT);
+        if (turns) navigate_select(turns);
+
+        if (edit_page == PAGE_CABLES) {
+            /* Cable View is deliberately read-only in this first UI slice. */
+            (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
+            (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+        } else if (edit_mode && !home_view) {
+            static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
+            uint8_t i;
+            for (i = 0; i < 4u; ++i) {
+                turns = read_panel_encoder(roles[i]);
+                if (turns) edit_parameter(i, turns);
+            }
+        } else {
+            /* Drain edit encoders while locked so stale detents cannot apply later. */
+            (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
+            (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+        }
     }
     flush_patch_update();
     flush_fx_update();
@@ -2122,74 +2226,74 @@ static void value_text(float value, uint32_t decimals, char *out)
     out[n] = 0;
 }
 
-static void parameter_label_value(uint8_t page, uint8_t knob, char *label, char *value)
+static void parameter_label_value(uint8_t page, uint8_t knob, char label[12], char *value)
 {
     const m55_patch_t *p = &ui_patch;
     const uint8_t vco = page <= PAGE_VCO3 ? page : 0u;
     static const char *const wave_names[4] = { "SINE", "TRI", "SAW", "SQUARE" };
     switch (page) {
     case PAGE_VCO1: case PAGE_VCO2: case PAGE_VCO3:
-        if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[(unsigned)p->vco_wave[vco] < 4u ? p->vco_wave[vco] : 0u]); }
-        else if (knob == 1u) { text_copy(label, 8, "FREQ"); value_text(p->vco_base_hz[vco], 0, value); }
-        else if (knob == 2u) { text_copy(label, 8, "P WIDTH"); value_text(p->vco_pw[vco], 2, value); }
-        else { text_copy(label, 8, "FM INDEX"); value_text(p->vco_fm_index[vco], 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "WAVE"); text_copy(value, 16, wave_names[(unsigned)p->vco_wave[vco] < 4u ? p->vco_wave[vco] : 0u]); }
+        else if (knob == 1u) { text_copy(label, 12, "FREQ"); value_text(p->vco_base_hz[vco], 0, value); }
+        else if (knob == 2u) { text_copy(label, 12, "P WIDTH"); value_text(p->vco_pw[vco], 2, value); }
+        else { text_copy(label, 12, "FM INDEX"); value_text(p->vco_fm_index[vco], 2, value); }
         break;
     case PAGE_MIX:
-        text_copy(label, 8, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
+        text_copy(label, 12, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
         value_text(knob == 3u ? p->noise_mix : p->mix[knob], 2, value);
         break;
     case PAGE_VCF:
-        if (knob == 0u) { text_copy(label, 8, "CUTOFF"); value_text(p->vcf_cutoff_hz, 0, value); }
-        else if (knob == 1u) { text_copy(label, 8, "RESON"); value_text(p->vcf_resonance, 2, value); }
-        else { text_copy(label, 8, "RESERVED"); text_copy(value, 16, "--"); }
+        if (knob == 0u) { text_copy(label, 12, "CUTOFF"); value_text(p->vcf_cutoff_hz, 0, value); }
+        else if (knob == 1u) { text_copy(label, 12, "RESON"); value_text(p->vcf_resonance, 2, value); }
+        else { text_copy(label, 12, "RESERVED"); text_copy(value, 16, "--"); }
         break;
     case PAGE_EG:
-        if (knob == 0u) { text_copy(label, 8, "ATTACK"); value_text(p->env_attack_s * 1000.0f, 0, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(p->env_decay_s * 1000.0f, 0, value); }
-        else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
-        else { text_copy(label, 8, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
+        if (knob == 0u) { text_copy(label, 12, "ATTACK"); value_text(p->env_attack_s * 1000.0f, 0, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DECAY"); value_text(p->env_decay_s * 1000.0f, 0, value); }
+        else if (knob == 2u) { text_copy(label, 12, "SUSTAIN"); value_text(p->env_sustain, 2, value); }
+        else { text_copy(label, 12, "RELEASE"); value_text(p->env_release_s * 1000.0f, 0, value); }
         break;
     case PAGE_EG_A:
     case PAGE_EG_B: {
         const m55_911_params_t *eg = page == PAGE_EG_A ? &p->eg_a_params : &p->eg_b_params;
-        if (knob == 0u) { text_copy(label, 8, "ATTACK"); value_text(eg->attack_s * 1000.0f, 0, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DECAY"); value_text(eg->decay_s * 1000.0f, 0, value); }
-        else if (knob == 2u) { text_copy(label, 8, "SUSTAIN"); value_text(eg->sustain, 2, value); }
-        else { text_copy(label, 8, "RELEASE"); value_text(eg->release_s * 1000.0f, 0, value); }
+        if (knob == 0u) { text_copy(label, 12, "ATTACK"); value_text(eg->attack_s * 1000.0f, 0, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DECAY"); value_text(eg->decay_s * 1000.0f, 0, value); }
+        else if (knob == 2u) { text_copy(label, 12, "SUSTAIN"); value_text(eg->sustain, 2, value); }
+        else { text_copy(label, 12, "RELEASE"); value_text(eg->release_s * 1000.0f, 0, value); }
         break;
     }
     case PAGE_FX:
-        if (knob == 0u) { text_copy(label, 8, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DLY MIX"); value_text(ui_aux.fx.delay_mix, 2, value); }
-        else if (knob == 2u) { text_copy(label, 8, "DLY MS"); value_text(ui_aux.fx.delay_time * 1000.0f, 0, value); }
-        else { text_copy(label, 8, "FEEDBACK"); value_text(ui_aux.fx.delay_feedback, 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "DRIVE"); value_text(ui_aux.fx.drive, 2, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DLY MIX"); value_text(ui_aux.fx.delay_mix, 2, value); }
+        else if (knob == 2u) { text_copy(label, 12, "DLY MS"); value_text(ui_aux.fx.delay_time * 1000.0f, 0, value); }
+        else { text_copy(label, 12, "FEEDBACK"); value_text(ui_aux.fx.delay_feedback, 2, value); }
         break;
         case PAGE_REVERB:
-        if (knob == 0u) { text_copy(label, 8, "REV MIX"); value_text(ui_aux.fx.reverb_mix, 2, value); }
-        else if (knob == 1u) { text_copy(label, 8, "DECAY S"); value_text(ui_aux.fx.reverb_decay, 2, value); }
-        else { text_copy(label, 8, "--"); text_copy(value, 16, "N/A"); }
+        if (knob == 0u) { text_copy(label, 12, "REV MIX"); value_text(ui_aux.fx.reverb_mix, 2, value); }
+        else if (knob == 1u) { text_copy(label, 12, "DECAY S"); value_text(ui_aux.fx.reverb_decay, 2, value); }
+        else { text_copy(label, 12, "--"); text_copy(value, 16, "N/A"); }
         break;
 case PAGE_LFO:
-        if (knob == 0u) { text_copy(label, 8, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
-        else if (knob == 1u) { text_copy(label, 8, "RATE"); value_text(p->lfo_rate_hz, 2, value); }
-        else if (knob == 2u) { text_copy(label, 8, "PMD"); value_text(p->lfo_pitch, 2, value); }
-        else { text_copy(label, 8, "AMD"); value_text(p->lfo_amp, 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
+        else if (knob == 1u) { text_copy(label, 12, "RATE"); value_text(p->lfo_rate_hz, 2, value); }
+        else if (knob == 2u) { text_copy(label, 12, "PMD"); value_text(p->lfo_pitch, 2, value); }
+        else { text_copy(label, 12, "AMD"); value_text(p->lfo_amp, 2, value); }
         break;
     case PAGE_952: {
         static const char *const modes[3] = { "OFF", "MONO", "DUO" };
         static const char *const prios[3] = { "LOW", "HIGH", "LAST" };
         static const char *const rules[3] = { "NONE", "ANY NEW", "EXTREME" };
-        if (knob == 0u) { text_copy(label, 8, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
-        else if (knob == 1u) { text_copy(label, 8, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
-        else if (knob == 2u) { text_copy(label, 8, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
-        else { text_copy(label, 8, "--"); text_copy(value, 16, "--"); }
+        if (knob == 0u) { text_copy(label, 12, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
+        else if (knob == 1u) { text_copy(label, 12, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
+        else if (knob == 2u) { text_copy(label, 12, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
+        else { text_copy(label, 12, "--"); text_copy(value, 16, "--"); }
         break;
     }
     default:
-        if (knob == 0u) { text_copy(label, 8, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
-        else if (knob == 1u) { text_copy(label, 8, "VCA"); value_text(p->vca_base_gain, 2, value); }
-        else if (knob == 2u) { text_copy(label, 8, "GLIDE MS"); value_text(p->glide_s * 1000.0f, 0, value); }
-        else { text_copy(label, 8, "MASTER"); value_text(p->master_gain, 2, value); }
+        if (knob == 0u) { text_copy(label, 12, "CURVE"); text_copy(value, 16, p->vca_exponential ? "EXP" : "LINEAR"); }
+        else if (knob == 1u) { text_copy(label, 12, "VCA"); value_text(p->vca_base_gain, 2, value); }
+        else if (knob == 2u) { text_copy(label, 12, "GLIDE MS"); value_text(p->glide_s * 1000.0f, 0, value); }
+        else { text_copy(label, 12, "MASTER"); value_text(p->master_gain, 2, value); }
         break;
     }
 }
@@ -2197,7 +2301,7 @@ case PAGE_LFO:
 /* One of the four knob boxes, laid out like the strip in web/lcd.js. */
 static void draw_parameter(uint8_t knob)
 {
-    char label[8] = "", value[16] = "";
+    char label[12] = "", value[16] = "";
     const int32_t x = (int32_t)knob * 60 + 1;
     const uint16_t edge = edit_mode ? C_HI : C_DIM;
     parameter_label_value(edit_page, knob, label, value);
@@ -2344,11 +2448,69 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+static const char *const CABLE_SOURCE_NAMES[M55_SRC_COUNT] = {
+    "VCO1", "VCO2", "VCO3", "LFO", "EG1", "NOISE", "VCF", "TRIG1", "EXT1", "EXT2", "EG2"
+};
+static const char *const CABLE_DEST_NAMES[M55_DST_COUNT] = {
+    "VCO1 OCT", "VCO1 FM", "VCO2 OCT", "VCO2 FM", "VCO3 OCT",
+    "VCF CUTOFF", "VCA GAIN", "LFO RATE", "VCO1 PWM", "VCO2 PWM",
+    "VCO3 PWM", "VCO3 FM", "VCO2 SYNC", "VCO3 SYNC"
+};
+static const char *const CABLE_SIGNAL_NAMES[M55_SIG_COUNT] = {
+    "AUDIO", "CV", "GATE", "TRIG"
+};
+
+static void draw_cables(void)
+{
+    m55_patch_editor_cable_view_t view;
+    char line[24];
+    uint8_t first, i;
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(6, 3, &FONT_B, "PATCH CABLES", C_WHITE);
+    int_text((int32_t)ui_patch.cable_count, line);
+    cv_text(184, 3, &FONT_B, line, C_HI);
+    cv_text(8, 30, &FONT_XS, "SELECT SCROLLS  EDIT LOCKED", C_GRAY);
+    if (m55_patch_editor_build_cable_view(&ui_patch, &view) != M55_PATCH_EDIT_OK) {
+        cv_text(8, 74, &FONT_B, "INVALID CABLE DATA", C_HI);
+        cv_blit(0, 0);
+        return;
+    }
+    if (view.row_count && cable_cursor >= view.row_count) cable_cursor = (uint8_t)(view.row_count - 1u);
+    first = cable_cursor > 5u ? (uint8_t)(cable_cursor - 5u) : 0u;
+    if (view.row_count == 0u) {
+        cv_text(8, 78, &FONT_B, "NO STORED CABLES", C_WHITE);
+        cv_text(8, 106, &FONT_XS, "ENGINE ROUTING IS EMPTY", C_GRAY);
+    } else {
+        for (i = first; i < view.row_count && i < (uint8_t)(first + 6u); ++i) {
+            const m55_cable_t *c = &view.rows[i].cable;
+            const uint32_t y = 52u + (uint32_t)(i - first) * 27u;
+            const uint16_t color = i == cable_cursor ? C_HI : C_WHITE;
+            int_text((int32_t)i + 1, line);
+            cv_text(6, y, &FONT_XS, line, color);
+            if (c->src < M55_SRC_COUNT && c->dst < M55_DST_COUNT && c->sig_type < M55_SIG_COUNT) {
+                cv_text(26, y, &FONT_XS, CABLE_SOURCE_NAMES[c->src], color);
+                cv_text(76, y, &FONT_XS, ">", C_GRAY);
+                cv_text(88, y, &FONT_XS, CABLE_DEST_NAMES[c->dst], color);
+                cv_text(8, y + 12u, &FONT_XS, CABLE_SIGNAL_NAMES[c->sig_type], C_GRAY);
+                value_text(c->amount, 2u, line);
+                cv_text(78, y + 12u, &FONT_XS, line, C_WHITE);
+                cv_text(184, y + 12u, &FONT_XS, c->enabled ? "ON" : "OFF", c->enabled ? C_HI : C_DIM);
+            } else {
+                cv_text(26, y, &FONT_XS, "INVALID TUPLE", C_HI);
+            }
+        }
+    }
+    cv_rect(0, 224, 240, 16, C_LINE);
+    cv_text(4, 224, &FONT_XS, "ALGO PATCHING  SELECT CABLE", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void draw_home(void)
 {
     static const char *const modules[PAGE_COUNT] = {
         "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEGACY",
-        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952"
+        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952", "CABLES"
     };
     char line[24];
     uint8_t i;
@@ -2377,6 +2539,7 @@ static void draw(void)
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     if (home_view) { draw_home(); return; }
+    if (edit_page == PAGE_CABLES) { draw_cables(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
@@ -2384,9 +2547,12 @@ static void draw(void)
     cv_text(4, 3, &FONT_B, line, C_WHITE);
     cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
     cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
-    cv_text(8, 56, &FONT_B, PAGE_NAMES[edit_page], C_HI);
-    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT OFF", edit_mode ? C_HI : C_DIM);
-    /* rows 80..118 stay free for the module diagram */
+    cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
+    cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
+    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT LOCK", edit_mode ? C_HI : C_DIM);
+    /* Direct physical-control hints: navigation remains available while EDIT is locked. */
+    cv_text(8, 94, &FONT_XS, "ALGO GROUP   SELECT MODULE", C_GRAY);
+    cv_text(8, 110, &FONT_XS, "ENV EG-A/B  LFO LFO  GLO VCA  FX FX/REV", C_GRAY);
     cv_text(8, 124, &FONT_XS, "USB MIDI / AUDIO", C_GRAY);
     cv_text(148, 124, &FONT_XS, FM1B_BLE ? "BLE MIDI" : "BLE OFF", FM1B_BLE ? C_HI : C_DIM);
     int_text((int32_t)plat_cpu_pct(), line);
@@ -2398,7 +2564,7 @@ static void draw(void)
     for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
     /* bottom bar */
     cv_rect(0, 224, 240, 16, C_LINE);
-    cv_text(4, 224, &FONT_XS, "M55 POCKET", C_GRAY);
+    cv_text(4, 224, &FONT_XS, "SEL PAGE  HOME MENU", C_GRAY);
     cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
     cv_blit(0, 0);
 }
