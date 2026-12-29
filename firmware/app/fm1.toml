@@ -11,6 +11,8 @@ cpu2 = false
 usb_audio_in = true
 usb_audio_out = true
 usb_midi_last = true
+# On UC25HQ80/newer FM-1 units, use the documented 12 MHz panel clock.
+lcd_slow_newer = true
 tagline = "Moog System 55-inspired FM-1 instrument"
 description = "A first owner-testable M55 Pocket firmware prototype for the M-VAVE FM-1."
 tags = ["synth"]
