@@ -7,6 +7,7 @@ on:
       - claude/m55-fw-candidate-2026-12-27
       - claude/m55-base-2026-12-28
       - integration/m55-pr163-169-reconciliation-2026-12-28
+      - integration/m55-first-flash-2026-12-29
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
       - feat/m55-952-mono-retrigger-controller-2026-12-28
     paths:
@@ -20,6 +21,7 @@ on:
   push:
     branches:
       - integration/m55-first-flash-2026-12-29
+      - fix/m55-dual-nor-compat-2026-12-29
       - firmware/first-flashable-mvp-plan-2026-12-18
       - firmware/moog960-8stage-2026-12-18
       - feature/stereo-render-parity-2026-12-18
