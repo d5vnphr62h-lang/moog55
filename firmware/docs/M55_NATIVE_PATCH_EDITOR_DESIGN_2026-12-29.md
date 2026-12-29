@@ -251,3 +251,16 @@ The pre-existing user-patch persistence validator accepts a wider range (±8) th
 `engine-c/test_m55_patch_editor.c` exercises valid/invalid typed cables, finite/range checks, duplicate rejection, distinct legal signal types on shared endpoints, update, disable, remove, capacity and byte-for-byte failure atomicity. It is included in `engine-c/build_and_test.sh`.
 
 This is a Gate 1 engine/helper slice only. It does not yet add Module View, Matrix View, Cable View or Recipe View to the firmware screen.
+
+
+## Gate 1 — fixed-size view-model projections
+
+The native C layer now also exposes fixed-size, allocation-free projections:
+
+- **Module View projection:** for one destination and signal type, enumerates only compatible source candidates and reports whether each exact typed cable is stored, enabled and its current amount.
+- **Matrix View projection:** builds legal-source bitmasks for every destination/signal-type cell and separate bitmasks for currently enabled stored cables.
+- **Cable View projection:** copies only the stored cable slots, retaining slot index and enabled state. It does not insert fixed/derived audio paths or controller routes into the editable cable list.
+
+All projections read the same `m55_patch_t`; none owns a second patch model. They are data projections only, not a rendered screen or control-navigation implementation.
+
+The host test now checks Module View candidate/connected state, Matrix View legal and connected masks, and Cable View stored slot projection. The new projections remain subject to target compiler and memory/stack review before app integration.
