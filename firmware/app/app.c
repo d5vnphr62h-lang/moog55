@@ -2005,23 +2005,28 @@ void app_input_only(void)
                 text_copy(status_line, sizeof status_line, "INVALID / DUP / FULL");
             }
             redraw = 1u;
-        } else if (edit_mode && !home_view) {
-            cable_view = 1u;
-            cable_selected = 0u;
-            cable_replace_mode = 0u;
-            cable_draft_src = M55_SRC_VCO1_OUT;
-            cable_draft_dst = M55_DST_VCF_CUTOFF;
-            cable_draft_sig = M55_SIG_CV;
-            cable_draft_amount = 0.50f;
-            redraw = 1u;
         } else if (home_view) {
             home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
             edit_page = home_selected_module;
             redraw = 1u;
         } else {
+            /* Preserve the established SEL page-navigation contract in EDIT. */
             select_edit_page((uint8_t)(edit_page + 1u));
             home_selected_module = edit_page;
         }
+    }
+    if (!seq_ui_mode && !arp_enabled && !cable_view && edit_mode && !home_view &&
+        (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+        /* REC is otherwise unused in the normal editor; use it to enter the
+         * patch-cable editor without stealing SEL from module navigation. */
+        cable_view = 1u;
+        cable_selected = 0u;
+        cable_replace_mode = 0u;
+        cable_draft_src = M55_SRC_VCO1_OUT;
+        cable_draft_dst = M55_DST_VCF_CUTOFF;
+        cable_draft_sig = M55_SIG_CV;
+        cable_draft_amount = 0.50f;
+        redraw = 1u;
     }
     if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         arp_set_latch((uint8_t)!ui_aux.arp.latch);
