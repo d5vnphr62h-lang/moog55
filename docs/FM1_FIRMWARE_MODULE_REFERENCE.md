@@ -58,6 +58,123 @@ The firmware build synchronizes canonical `engine-c/` source into generated `fir
 
 This table is a capability summary, not permission to advertise every historical module as implemented.
 
+## 3.1 Patch-cable interconnectivity — the instrument is a signal graph
+
+The module reference is not only a catalogue of isolated DSP blocks. The defining modular behaviour is the ability to connect module outputs to compatible inputs using explicit patch cables. A module is useful in a patch because its outputs can drive other modules' inputs; the cable's signal type and amount determine how that connection behaves.
+
+### Cable data model
+
+Each user-authored cable in a patch JSON has this shape:
+
+```json
+{
+  "from": "EG.OUT",
+  "to": "VCF.CV",
+  "type": "CV",
+  "amount": 0.45
+}
+```
+
+- `from`: stable source endpoint `MODULE.PORT`;
+- `to`: stable destination endpoint `MODULE.PORT`;
+- `type`: one of the current schema signal labels `AUDIO`, `CV`, `GATE` or `TRIGGER`;
+- `amount`: signed connection depth/level, currently validated to the range -1.0…+1.0.
+
+A cable must be legal for its source, destination and signal type. The validator uses the endpoint maps in [`web/model.js`](../web/model.js) and the compatibility check in [`web/m55-worklet.js`](../web/m55-worklet.js). The C engine also checks cable compatibility. Never add a cable just because two module names appear adjacent on the display.
+
+### Current user-patchable endpoints in the WebPlayer schema
+
+The following is the endpoint inventory actually present in the inspected `web/model.js` on the integration candidate. It is not a claim that every historical panel port is implemented.
+
+| Source module | Patchable output endpoint(s) | Signal role |
+|---|---|---|
+| VCO1, VCO2, VCO3 | `VCO1.OUT`, `VCO2.OUT`, `VCO3.OUT` | Oscillator audio |
+| NOISE | `NOISE.OUT` | Noise audio |
+| VCF | `VCF.OUT` | Filter audio |
+| LFO | `LFO.OUT` | Low-frequency modulation source |
+| EG / EGA / EGB | `EG.OUT`, `EGA.OUT`, `EGB.OUT` | Envelope/control voltage |
+| EG / EGA / EGB | `EG.TRIG`, `EGA.TRIG`, `EGB.TRIG` | Trigger/event source |
+| S960 | `S960.CV2`, `S960.CV3` | Sequencer control-voltage rows 2 and 3 |
+
+| Destination module | Patchable input endpoint(s) | Signal role |
+|---|---|---|
+| VCO1 | `VCO1.CV`, `VCO1.FM`, `VCO1.PW` | Pitch CV, frequency modulation, pulse-width modulation |
+| VCO2 | `VCO2.CV`, `VCO2.FM`, `VCO2.PW`, `VCO2.SYNC` | Pitch CV, frequency modulation, pulse-width modulation, sync |
+| VCO3 | `VCO3.CV`, `VCO3.FM`, `VCO3.PW`, `VCO3.SYNC` | Pitch CV, frequency modulation, pulse-width modulation, sync |
+| VCF | `VCF.CV` | Filter cutoff modulation |
+| VCA | `VCA.CV` | Amplifier gain modulation |
+| LFO | `LFO.RATE` | LFO rate modulation |
+
+The current schema's endpoint maps do **not** expose every visually drawn node as a patchable endpoint. For example, `MIX.IN`, `MIX.OUT`, `VCF.IN`, `VCA.IN`, `VCA.OUT`, `FX.IN`, `FX.OUT` and `OUT.IN` are used in the model's rendered signal-flow illustration, but are not all present in the user-cable `SRC_MAP`/`DST_MAP`. Do not promise that users can drag a cable to any displayed jack until the endpoint schema, engine graph and validator support it.
+
+### Signal types and intended use
+
+- **AUDIO:** audible waveform/signal path, e.g. oscillator or noise into a mixer/filter input. Audio connections must not be silently substituted for CV connections.
+- **CV:** continuous control value, e.g. envelope or LFO into oscillator pitch, pulse width, filter cutoff or amplifier gain.
+- **GATE:** sustained high/low state associated with a held key or gate source. Gate duration matters.
+- **TRIGGER:** event/pulse that starts or advances an operation. It is not interchangeable with a held gate.
+
+The validator's compatibility function is authoritative for the current accepted combinations. The labels above describe the semantic intent; do not infer that every source can connect to every destination with every type.
+
+### How the graph reaches the sound engine
+
+The current WebPlayer data flow is:
+
+1. Patch JSON stores the cable list.
+2. `M55MODEL.validate()` checks endpoint existence, signal type, compatibility, amount range and maximum cable count.
+3. `M55MODEL.toEngine()` translates endpoint names to engine source/destination IDs and supplies the signal type and amount.
+4. The DSP engine consumes the translated connections.
+5. `M55MODEL.connections()` derives the diagram's cable rendering from patch state and some engine/default topology.
+
+The source comment in `web/model.js` explicitly states that `connections()` is intended to derive what the LCD draws from the same fields that `toEngine()` reads. Tests should preserve this invariant: a cable shown as a user patch must correspond to an actual audible/control route, and removing or muting that cable must remove its effect.
+
+### Important current-state gap: fixed paths versus fully free patching
+
+The current `connections()` renderer still draws several fixed/default routes (for example VCOs/noise into MIX, MIX into VCF, VCF into VCA, and VCA into OUT), marked internally as `normal`. These are not equivalent to user-inserted patch cords. The current endpoint maps also do not expose all those drawn internal connections as arbitrary user cables.
+
+The owner's approved target is **fully free patching with no hidden, normalled or automatic default audio connections**: every audio route must be explicitly represented by patch data, and an unconnected audio input must receive no signal. This is the intended architecture, not a claim that the current integration branch has completed it. Treat the difference as open implementation work and consult [Draft PR #134](https://github.com/d5vnphr62h-lang/moog55/pull/134) before modifying the graph.
+
+### Canonical cable examples
+
+**Envelope controls filter cutoff:**
+
+```json
+{
+  "from": "EG.OUT",
+  "to": "VCF.CV",
+  "type": "CV",
+  "amount": 0.45
+}
+```
+
+This is present in [PULSE VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json).
+
+**Envelope and LFO both modulate filter cutoff:**
+
+```json
+"cables": [
+  { "from": "EG.OUT", "to": "VCF.CV", "type": "CV", "amount": 0.55 },
+  { "from": "LFO.OUT", "to": "VCF.CV", "type": "CV", "amount": 0.12 }
+]
+```
+
+This pattern is present in [SOLAR BRASS VAR](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json).
+
+These examples are real patch JSON cable records, not a promise that the current firmware has a complete arbitrary cable graph for all historical modules.
+
+### Requirements for every new module's cable contract
+
+Before a module is considered patchable, document:
+- [ ] Every input and output jack with a stable `MODULE.PORT` identifier.
+- [ ] Whether each port accepts/emits AUDIO, CV, GATE or TRIGGER (and any narrower subtype).
+- [ ] Units, nominal range, polarity, scaling and whether the signal is audio-rate or control/event-rate.
+- [ ] Voice/global scope and how polyphonic voice identity is preserved.
+- [ ] Permitted source/destination pairs and whether multiple cables may feed an input.
+- [ ] Summing, fan-out, attenuation, clipping and connection-removal behaviour.
+- [ ] What happens when no cable is connected (no implicit normaling under the approved free-patching target).
+- [ ] JSON validation, C DSP routing, WebPlayer rendering and tests all agree.
+- [ ] A real patch JSON example demonstrates the connection and the audible/control consequence.
+
 ## 4. Oscillator system — 921 / 921A / 921B
 
 **Historical behaviour**
@@ -80,6 +197,8 @@ This table is a capability summary, not permission to advertise every historical
 - Patch examples: [PULSE VAR JSON](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/14-m55-disco-pulse-var.json), [SOLAR BRASS VAR JSON](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/patches/15-m55-solar-brass-var.json), [all patch JSON](../patches/).
 - DSP: [`m55_921.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_921.c), [`m55_921.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_921.h), [engine integration](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c).
 
+**Patch-cable interconnectivity:** oscillator outputs are available as `VCO1.OUT`, `VCO2.OUT` and `VCO3.OUT` audio sources. Their control destinations include each oscillator's `.CV`, `.FM` and `.PW`; VCO2 and VCO3 also expose `.SYNC`. The current model also generates keyboard/sequence pitch-control routes to the VCO CV destinations. The exact accepted signal types are enforced by the engine compatibility function.
+
 **Open work:** explicit 921A driver model, full 921B instance count and bus topology, independent oscillator state and routing, sync/FM semantics, and tests for each historical input path.
 
 ## 5. Noise source — 903A
@@ -89,6 +208,8 @@ This table is a capability summary, not permission to advertise every historical
 **FM-1 firmware behaviour:** the canonical renderer contains white-noise generation and a Paul-Kellet-style pink-noise filter state. This is an engine source, not yet a complete independently patchable 903A panel with historically verified ports and levels.
 
 **JSON / code starting points:** [patch JSON bank](../patches/), including the noise parameters and module membership in the patch files; [engine noise implementation](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c); [module model](../web/model.js).
+
+**Patch-cable interconnectivity:** `NOISE.OUT` is a patchable audio source. Current patches also use the noise level in the M55 summing path; do not mistake a level parameter or a rendered MIX cable for a separately patchable 903A output-to-mixer jack until that endpoint is added to the cable schema.
 
 **Open work:** exact output levels, independent source instances, complete port contract and graph routing tests.
 
@@ -100,6 +221,8 @@ This table is a capability summary, not permission to advertise every historical
 
 **JSON / code starting points:** [patch JSON bank](../patches/); [`m55_984.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_984.c), [`m55_984.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_984.h).
 
+**Patch-cable interconnectivity:** the intended role is to receive multiple audio sources and sum them. However, the current user cable maps do not expose `MIX.IN` or `MIX.OUT` as arbitrary patch endpoints. The rendered VCO/NOISE → MIX → VCF path is currently shown as fixed/default topology, not as user-authored cables. A true free-patching implementation must add explicit mixer input/output ports and route each connection from patch data.
+
 **Open work:** explicit channel ports and levels, graph integration, fan-in limits and tests. The owner's chosen graph direction is fully free patching with no hidden/normalled audio paths; see [Draft PR #134](https://github.com/d5vnphr62h-lang/moog55/pull/134).
 
 ## 7. Low-pass filter — 904A
@@ -109,6 +232,8 @@ This table is a capability summary, not permission to advertise every historical
 **FM-1 firmware behaviour:** a dedicated four-pole 904A-inspired filter step exists. It retains the renderer's 2× oversampling, nonlinear stage saturation and calibrated (D5) and legacy coefficient paths. The implementation is an engineering reconstruction, not a component-exact circuit simulation. Its coefficient and cutoff limits are implementation details, not a claim that every historical electrical specification is reproduced.
 
 **JSON / code starting points:** [patch JSON bank](../patches/), especially patches that include `VCF` and `EG.OUT → VCF.CV` cables; [`m55_904a.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_904a.c), [`m55_904a.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_904a.h), [DSP integration](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c).
+
+**Patch-cable interconnectivity:** `VCF.CV` is a patchable CV destination. `VCF.OUT` is a patchable audio source. The current model's fixed/default `MIX.OUT → VCF.IN` input route is not yet a user-patchable endpoint; the future free-patching graph must expose the filter audio input explicitly and must not feed it automatically.
 
 **Open work:** separate module instance state, explicit typed cutoff CV inputs, full graph integration, audible patch tests and parity fixtures.
 
@@ -120,6 +245,8 @@ This table is a capability summary, not permission to advertise every historical
 
 **JSON / code starting points:** [patch JSON bank](../patches/) for current module/cable schema examples; [module model and validation](../web/model.js). There is no dedicated 904B firmware module JSON or production C kernel verified at this baseline.
 
+**Patch-cable interconnectivity:** target ports should include a typed audio input/output path plus the documented voltage-control inputs. No 904B endpoints are currently exposed by the inspected patch schema; do not draw or accept 904B patch cords yet.
+
 **Open work:** source-checked topology, dedicated DSP, port/parameter contract, tests and explicit firmware integration.
 
 ## 9. Fixed filter bank — 914
@@ -129,6 +256,8 @@ This table is a capability summary, not permission to advertise every historical
 **FM-1 firmware behaviour:** no separate production 914 filter-bank implementation is verified.
 
 **JSON / code starting points:** [patch JSON bank](../patches/) for the canonical patch structure. No 914-specific firmware JSON or C module kernel is verified at this baseline.
+
+**Patch-cable interconnectivity:** the future 914 contract needs an audio input, audio output and explicit band-control inputs or parameters. No 914 patchable endpoints are currently exposed.
 
 **Open work:** source-level band frequencies and bandwidths, gain controls, summing behaviour, independent state, graph ports and tests.
 
@@ -159,6 +288,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 - Integration: [`m55_dsp.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c), [`firmware/app/app.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/app.c).
 - Historical source: [911 specification scan](https://modularsynthesis.com/moog/911/911%20Envelope%20Generator%20specifications.pdf).
 
+**Patch-cable interconnectivity:** current schema exposes `EG.OUT`, `EGA.OUT` and `EGB.OUT` as control-voltage sources, and `EG.TRIG`, `EGA.TRIG`, `EGB.TRIG` as trigger sources. The current generic trigger destination map does not expose a distinct `911.GATE` input; gate routing shown in the rendered diagram must not be confused with a user-patchable gate cable. The envelope's actual gate/trigger caller path must be traced and documented before claiming arbitrary patch-trigger control.
+
 **Open work:** confirm the exact production call path in the current candidate, document trigger/switch semantics, align parameters to the historic 911, and add C/JS/firmware parity plus gate/retrigger/release regression tests.
 
 ## 11. Dual Trigger Delay — 911A
@@ -168,6 +299,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 **FM-1 firmware behaviour:** a complete independent 911A module with two channels and historical concurrent/sequential semantics is not verified. Do not describe a generic event delay or sequencer scheduler as a 911A.
 
 **JSON / code starting points:** [patch JSON bank](../patches/) for trigger-related patch schema examples. No 911A-specific JSON definition or complete C module is verified at this baseline.
+
+**Patch-cable interconnectivity:** a complete 911A would need explicit trigger input and delayed trigger output ports for each of its two channels. No such 911A endpoints are currently exposed by the patch cable schema.
 
 **Open work:** two-channel state model, switch-trigger semantics, timing accuracy, retrigger/cancel behaviour, port contract and tests.
 
@@ -179,6 +312,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 
 **JSON / code starting points:** [patch JSON bank](../patches/), where `VCA`/output parameters and envelope cables are represented; [`m55_902.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_902.c), [`m55_902.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/modules/m55_902.h), [DSP integration](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/engine-c/m55_dsp.c).
 
+**Patch-cable interconnectivity:** `VCA.CV` is a patchable CV destination. The current rendered `VCF.OUT → VCA.IN` audio path and `VCA.OUT` output path are not all exposed as arbitrary user cable endpoints. The free-patching target requires explicit audio input/output endpoints and no automatic signal path.
+
 **Open work:** independent instances, explicit control-input types, linear/exponential response calibration, 80 dB reference validation and graph tests.
 
 ## 13. Attenuator — 995
@@ -189,6 +324,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 
 **JSON / code starting points:** [patch JSON bank](../patches/) for cable amount examples and [`web/model.js`](../web/model.js) for current cable/parameter mapping. No 995-specific firmware JSON or module kernel is verified.
 
+**Patch-cable interconnectivity:** a 995 should expose a typed input and output for the signal being attenuated, preserving AUDIO/CV/GATE/TRIGGER semantics where supported. No dedicated 995 input/output endpoints are currently present.
+
 **Open work:** bipolar/unipolar scaling, signal-domain rules, explicit input/output ports and tests.
 
 ## 14. Dual multiples — 994
@@ -198,6 +335,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 **FM-1 firmware behaviour:** no complete independently patchable 994 module is verified. Existing graph fan-out or shared-source routing is not automatically a 994 implementation.
 
 **JSON / code starting points:** [patch JSON bank](../patches/) and [`web/model.js`](../web/model.js) for current cable representation. No 994-specific firmware JSON or C module is verified.
+
+**Patch-cable interconnectivity:** a 994 should expose two independently addressable input-to-multiple-output groups. No dedicated 994 endpoints are currently present; implicit engine fan-out is not equivalent to a visible, patchable 994 module.
 
 **Open work:** two independent groups, fan-out limits, signal scope, load/connection semantics and tests.
 
@@ -215,6 +354,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 
 **JSON / code starting points:** [patch JSON bank](../patches/) — every patch contains `s960` stage/row metadata; [`firmware/app/s960_scheduler.h`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/s960_scheduler.h), [`firmware/app/app.c`](https://github.com/d5vnphr62h-lang/moog55/blob/integration/m55-first-flash-2026-12-29/firmware/app/app.c), [`web/transport.js`](../web/transport.js).
 
+**Patch-cable interconnectivity:** the current patch schema exposes `S960.CV2` and `S960.CV3` as sources. The diagram may also show sequencer-generated pitch/trigger routes to oscillators and envelopes. These control relationships are currently partly generated by the model/transport rather than being fully represented as arbitrary user cable endpoints. A complete modular 960 must define row outputs, clock/advance inputs, gate/trigger outputs and permitted destinations explicitly.
+
 **Open work:** verify the complete original switch/clock/trigger semantics, source/destination graph integration, precise CV voltage calibration and parity with the WebPlayer.
 
 ## 16. Interface — 961
@@ -225,6 +366,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 
 **JSON / code starting points:** [patch JSON bank](../patches/) for event/cable examples; [`web/model.js`](../web/model.js) for current signal type mapping. No 961-specific firmware JSON or C module is verified.
 
+**Patch-cable interconnectivity:** the 961 should bridge explicitly typed trigger/switch/audio-threshold inputs and trigger outputs. No 961 endpoints are currently exposed; generic event sources are not a complete 961 interface.
+
 **Open work:** typed trigger/switch interfaces, thresholds, pulse/hold duration, conversion direction and regression tests.
 
 ## 17. Sequential Switch — 962
@@ -234,6 +377,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 **FM-1 firmware behaviour:** a complete standalone 962 signal switch is not verified. The 960's 8/16/24-stage chain is not a substitute for the 962's signal-selection function.
 
 **JSON / code starting points:** [patch JSON bank](../patches/) for current signal schema examples; [`web/model.js`](../web/model.js) for module and connection mapping. No dedicated 962 firmware JSON or C module is verified.
+
+**Patch-cable interconnectivity:** the 962 should expose three selectable signal inputs, one output and a trigger/advance input. The current patch schema does not expose these 962 ports; 960 chain length is sequencer progression, not cable-based signal switching.
 
 **Open work:** three input channels, output, trigger advance, reset and hold behaviour, and graph tests.
 
@@ -246,6 +391,8 @@ The contour rises to Emax when the external trigger switch closes, decays to Esu
 **FM-1 firmware behaviour:** no complete independent 992/993 panel models with original routing/switch behaviour are verified. Hard-coded engine connections are not a substitute for user-editable panel routing.
 
 **JSON / code starting points:** [patch JSON bank](../patches/) and [`web/model.js`](../web/model.js) for current cables and typed-signal mappings. No 992/993-specific firmware JSON or module kernels are verified.
+
+**Patch-cable interconnectivity:** 992/993 functions are routing relationships between control-voltage, trigger, envelope and amplifier endpoints. A future implementation must represent their selectable routes as patch data or explicit panel state with validation. Fixed internal connections are not equivalent to a user-configurable routing panel.
 
 **Open work:** switch state, permitted routes, panel configuration, trigger routing and validation.
 
@@ -299,7 +446,7 @@ The patch files currently use schema 1 and contain the following high-level fiel
 - `play`: intended play/use notes;
 - `modules`: module IDs used by the patch;
 - `params`: current patch parameter values;
-- `cables`: source, destination, signal type and amount;
+- `cables`: source, destination, signal type and amount; this is the user-authored inter-module signal graph, not merely a visual wire list;
 - `fx`: effects state;
 - `macros`: four parameter bindings;
 - `seq`: pattern-sequencer settings and pattern data;
