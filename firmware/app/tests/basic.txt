@@ -390,6 +390,8 @@ tap ENV
 wait 20
 spin K2 2
 tap SAVE
+wait 20
+tap SAVE
 wait 80
 expect user_saved 1
 # Sequence/arp metadata is part of the same durable user patch record.
@@ -400,6 +402,10 @@ wait 20
 turn K1 7
 wait 30
 expect seq_bpm 107
+tap SAVE
+wait 20
+tap SAVE
+wait 20
 tap SAVE
 wait 80
 expect user_saved 1
@@ -432,6 +438,10 @@ expect reverb_mix 30
 spin K2 1
 wait 20
 expect reverb_decay_ms 2050
+tap SAVE
+wait 20
+tap SAVE
+wait 20
 tap SAVE
 wait 80
 expect user_saved 1
@@ -804,6 +814,10 @@ expect arp_swing 75
 tap ARP
 wait 5
 tap SAVE
+wait 20
+tap SAVE
+wait 20
+tap SAVE
 wait 80
 expect user_saved 1
 spin PRESET 1
@@ -832,6 +846,10 @@ expect preset 18
 midi USB BF 28 40
 wait 30
 expect vcf_cutoff 4586
+tap SAVE
+wait 20
+tap SAVE
+wait 20
 tap SAVE
 wait 80
 expect user_saved 1
