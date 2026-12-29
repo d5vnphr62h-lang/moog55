@@ -1,110 +1,109 @@
-# AI-werkverdeling — M55 Pocket / Moog System 55
+# AI Work Allocation — M55 Pocket / Moog System 55
 
-**Datum:** 2026-12-17  
-**Doel:** één gedeeld instrument bouwen: een bespeelbare System 55-webplayer en een daarop aansluitende, zelfstandige FM-1-firmware. De webplayer is ontwikkel-/testhost; firmware voor de fysieke M-VAVE FM-1 is het uiteindelijke hardwaredoel.
+**Date:** 2026-12-17  
+**Goal:** build one shared instrument: a playable System 55 web player and a corresponding standalone FM-1 firmware. The web player is the development/test host; firmware for the physical M-VAVE FM-1 is the ultimate hardware target.
 
-Dit document is de actuele taakverdeling. Het vervangt oudere, conflicterende suggesties over parallelle herimplementaties. Het verleent geen toestemming voor merges, firmwareflash, licentiewijzigingen of builds die expliciet door een veiligheidsgrens worden geblokkeerd.
+This document is the current task allocation. It supersedes older, conflicting suggestions for parallel reimplementations. It does not authorize merges, firmware flashing, license changes or builds explicitly blocked by a safety boundary.
 
-## 1. Eigenaar / ChatGPT — integratie en implementatie
+## 1. Owner / ChatGPT — Integration and Implementation
 
-ChatGPT is technisch coördinator en eigenaar van de samenhangende implementatie. Geen losse parallelle syntheseprojecten.
+ChatGPT is the technical coordinator and owner of the integrated implementation. Do not create separate parallel synthesizer projects.
 
-### Primaire taak: webplayer
-1. Werk verder in de bestaande `web/`-app; geen herstart of generieke nieuwe synthesizer-UI.
-2. Behoud de herkenbare FM-1 landscape-interface, het 240×240 LCD, de 27 speeltoetsen F3–G5, bestaande encoder-/knopbediening en alle 13 bestaande patches.
-3. Maak de System 55-moduleketen daadwerkelijk hoorbaar en patchgestuurd: 950 Keyboard/Gate → 921 VCO → 984 Mixer → 904A Ladder Filter → 902 VCA → audio output, met twee onafhankelijke 911-contouren en 903A-noise.
-4. Houd AUDIO, CV, GATE en TRIGGER als expliciete signaaldomeinen. Een getekende kabel moet een echte DSP-verbinding voorstellen; geen decoratieve patchbay.
-5. Behoud bestaande transport-/MIDI-functionaliteit en test note-on/off, STOP/PANIC, voice release, patchwissels, encoderbediening en disconnect-gedrag.
-6. Los de UI-provenance op via onafhankelijke herschrijving van `web/index.html` en `web/style.css`, met behoud van het bestaande DOM-contract. Geen auteursverklaring namens de eigenaar invullen en geen code uit een bron met onduidelijke rechten kopiëren.
+### Primary task: web player
+1. Continue in the existing `web/` app; do not restart or create a generic new synthesizer UI.
+2. Preserve the recognizable FM-1 landscape interface, 240×240 LCD, 27 playable keys F3–G5, existing encoder/button controls and all 13 existing patches.
+3. Make the System 55 module chain genuinely audible and patch-controlled: 950 Keyboard/Gate → 921 VCO → 984 Mixer → 904A Ladder Filter → 902 VCA → audio output, with two independent 911 contours and 903A noise.
+4. Keep AUDIO, CV, GATE and TRIGGER as explicit signal domains. A drawn cable must represent a real DSP connection; no decorative patch bay.
+5. Preserve existing transport/MIDI functionality and test note-on/off, STOP/PANIC, voice release, patch changes, encoder controls and disconnect behavior.
+6. Resolve UI provenance through an independent rewrite of `web/index.html` and `web/style.css`, preserving the existing DOM contract. Do not make an authorship declaration on the owner's behalf or copy code with unclear rights.
 
-### Parallelle taak: firmware
-1. Behandel `engine-c/` als kandidaat voor de gedeelde portable DSP-kern; `dsp-c/` v0.3.1 blijft bevroren.
-2. Houd web-, host- en FM-1-adapters gescheiden van de gedeelde DSP-kern.
-3. Bewaak realtime-eisen: geen allocatie, locks, I/O of onbegrensde bewerkingen in de audio-callback; vaste geheugenlimieten; correcte eventqueue en sample-accurate events.
-4. Werk firmwarevoorbereiding en hostonafhankelijke tests parallel uit, maar claim geen targetbuild of hardwarewerking zonder bewijs.
-5. Geen firmwareflash zonder expliciete toestemming, bewezen herstelprocedure en stock-back-up.
+### Parallel task: firmware
+1. Treat `engine-c/` as a candidate for the shared portable DSP core; `dsp-c/` v0.3.1 remains frozen.
+2. Keep web, host and FM-1 adapters separate from the shared DSP core.
+3. Enforce real-time requirements: no allocation, locks, I/O or unbounded operations in the audio callback; fixed memory limits; correct event queue and sample-accurate events.
+4. Develop firmware preparation and host-independent tests in parallel, but do not claim a target build or hardware operation without evidence.
+5. No firmware flashing without explicit authorization, a proven recovery procedure and a stock backup.
 
-### Werkregels
-- Inspecteer eerst de bestaande main en relevante PR's; integreer bewust, kopieer geen prototypes blind.
-- Voer beschikbare tests uit en rapporteer exact welke tests wel/niet zijn uitgevoerd.
-- Commit alleen afgebakende, gecontroleerde wijzigingen. Geen PR's mergen zonder expliciete toestemming van de eigenaar.
-- Geen root-LICENSE, SPDX-headers of licentiewijziging zolang provenance/compatibiliteit niet is opgelost.
-- Geen omzeiling van een geblokkeerde firmwarebuild. Vraag toestemming voor de exacte buildactie en directory.
+### Working rules
+- Inspect existing main and relevant PRs first; integrate deliberately and do not copy prototypes blindly.
+- Run available tests and report exactly which tests were and were not executed.
+- Commit only bounded, reviewed changes. Do not merge PRs without explicit owner authorization.
+- No root LICENSE, SPDX headers or license changes until provenance/compatibility is resolved.
+- Do not bypass a blocked firmware build. Ask permission for the exact build action and directory.
 
-## 2. Claude — onafhankelijke implementatiereview en gerichte engineering
+## 2. Claude — Independent Implementation Review and Focused Engineering
 
-Claude werkt vanaf de actuele GitHub-main en beoordeelt concrete commits/branches van de hoofdimplementatie. Claude bouwt niet een tweede webplayer en start geen alternatieve architectuur.
+Claude works from the current GitHub main and reviews concrete commits/branches from the primary implementation. Claude does not build a second web player or start an alternative architecture.
 
-### Opdracht A — review van de System 55-vertical-slice
-- Controleer de modulegraph en signaalroutering tegen de hierboven beschreven signaalketen.
-- Controleer of patchdata, DSP-routing, LCD-moduleweergave en kabelweergave dezelfde bron van waarheid gebruiken.
-- Controleer de twee onafhankelijke 911-instanties, gate/trigger-semantiek, VCO-pitch/FM/sync, mixer-headroom, filterstabiliteit en VCA-envelope.
-- Controleer dat alle 13 patches, 27 speeltoetsen en FM-1-bedieningen intact blijven.
-- Geef reproduceerbare bevindingen met bestand/pad, functie, ernst, testgeval en voorgestelde minimale correctie.
+### Assignment A — review the System 55 vertical slice
+- Check the module graph and signal routing against the signal chain above.
+- Check whether patch data, DSP routing, LCD module display and cable display share one source of truth.
+- Check the two independent 911 instances, gate/trigger semantics, VCO pitch/FM/sync, mixer headroom, filter stability and VCA envelope.
+- Check that all 13 patches, 27 playable keys and FM-1 controls remain intact.
+- Provide reproducible findings with file/path, function, severity, test case and proposed minimal correction.
 
-### Opdracht B — firmware-review
-- Controleer de C-engine API/ABI en de adaptergrenzen voor fm1-base.
-- Verifieer upstream-contracten uitsluitend aan de gepinde bronversies; noteer exacte BSP-submodule-SHA, toolchain en onopgeloste aannames.
-- Beoordeel callbackveiligheid, geheugen, eventqueue, outputformaat en haalbare teststrategie.
-- Scheid broninspectie, hostsim-build, targetbuild en fysieke hardwaretest expliciet.
+### Assignment B — firmware review
+- Check the C engine API/ABI and adapter boundaries for fm1-base.
+- Verify upstream contracts only against pinned source versions; record exact BSP submodule SHA, toolchain and unresolved assumptions.
+- Assess callback safety, memory, event queue, output format and feasible test strategy.
+- Explicitly distinguish source inspection, host-simulator build, target build and physical hardware test.
 
-### Claude-output
-- Lever een compacte review met bevindingen en prioriteit; voeg waar nuttig een testvoorstel toe.
-- Wijzig geen licenties, flash geen hardware en merge geen PR.
-- Vermijd een algemene overdrachtsbrief of duplicaat van bestaande statusdocumenten.
-- Als Claude code aanpast, alleen een kleine, afgebakende fix op een aparte branch met tests en een duidelijke diff; geen brede herimplementatie. De hoofdimplementatie en integratie blijven bij ChatGPT.
+### Claude output
+- Deliver a concise review with findings and priority; add a test proposal where useful.
+- Do not change licenses, flash hardware or merge a PR.
+- Avoid a generic handover letter or duplicate status document.
+- If Claude changes code, make only a small, bounded fix on a separate branch with tests and a clear diff; no broad reimplementation. Primary implementation and integration remain with ChatGPT.
 
-## 3. Gemini — onafhankelijke audit, geen codeproductie
+## 3. Gemini — Independent Audit, No Code Production
 
-Gemini krijgt uitsluitend afgebakende onderzoek- en reviewvragen. De gebruiker geeft Gemini de opdracht via een plakdocument/prompt. Gemini schrijft niet in de repository, maakt geen commits/PR's en wijzigt geen code, patches, licenties of projectbestanden.
+Gemini receives only bounded research and review questions. The user assigns the task through a pasted document/prompt. Gemini does not write to the repository, create commits/PRs or modify code, patches, licenses or project files.
 
-### Gemini-taak 1 — audit van PR #26–#28
-Beoordeel de bestaande geïsoleerde prototypes voor 911-envelope, 984-mixer en 902-VCA/keten:
-- C11-correctheid, randgevallen, finite-value handling en numerieke stabiliteit.
-- Trigger versus gate, onafhankelijke envelope-instanties en voice-/polyfoniegedrag.
-- Realtime-geschiktheid: vaste looptijd, geen allocatie/locks/I/O in processing.
-- Testdekking en ontbrekende acceptatietests.
-- Geef per prototype: behouden / aanpassen / afwijzen, met exacte technische onderbouwing. Niet zelf een vervangende implementatie schrijven.
+### Gemini task 1 — audit PRs #26–#28
+Assess the existing isolated prototypes for the 911 envelope, 984 mixer and 902 VCA/chain:
+- C11 correctness, edge cases, finite-value handling and numerical stability.
+- Trigger versus gate, independent envelope instances and voice/polyphony behavior.
+- Real-time suitability: fixed execution time, no allocation/locks/I/O in processing.
+- Test coverage and missing acceptance tests.
+- For each prototype, recommend keep / modify / reject with exact technical rationale. Do not write a replacement implementation.
 
-### Gemini-taak 2 — gerichte RemoteFM1-broncontrole
-- Lees uitsluitend de expliciet relevante RemoteFM1-bronindex en gepinde bronbestanden die de repository noemt.
-- Verifieer MIDI-berichtmapping voor 27 toetsen, knoppen, encoder-relative modes, MASTER en eventuele LED/schermfeedback.
-- Onderscheid gedocumenteerd protocol van aannames en van daadwerkelijk op fysieke hardware geobserveerd gedrag.
-- Controleer per relevant bestand de upstream-licentievermelding en hergebruikgrenzen; geen algemene licentieconclusie zonder bestandsniveau-bewijs.
-- Houd de RemoteFM1/AUv3/host-bridge-laag gescheiden van de eigen M55-modulaire DSP-engine.
+### Gemini task 2 — focused RemoteFM1 source verification
+- Read only the explicitly relevant RemoteFM1 source index and pinned source files referenced by the repository.
+- Verify MIDI message mapping for 27 keys, buttons, encoder-relative modes, MASTER and any LED/display feedback.
+- Distinguish documented protocol, assumptions and behavior actually observed on physical hardware.
+- Check upstream license notices and reuse boundaries for each relevant file; do not make a general license conclusion without file-level evidence.
+- Keep the RemoteFM1/AUv3/host-bridge layer separate from the custom M55 modular DSP engine.
 
-### Gemini-output
-- Lever alleen een auditrapport/tekst aan de gebruiker of als voorgestelde feedbacktekst.
-- Geen code, bestanden, commits, branches, PR's, merges of licentiewijzigingen.
-- Geen nieuwe architectuur voorstellen die de bestaande M55 Pocket-richting of FM-1-hardwarebeperkingen negeert.
+### Gemini output
+- Deliver only an audit report/text to the user or proposed feedback text.
+- No code, files, commits, branches, PRs, merges or license changes.
+- Do not propose a new architecture that ignores the existing M55 Pocket direction or FM-1 hardware constraints.
 
-## 4. Gedeelde acceptatiecriteria
+## 4. Shared Acceptance Criteria
 
-- Webplayer blijft de bestaande FM-1-layout tonen en is bruikbaar in landscape.
-- Exact 27 toetsen blijven altijd noten spelen; toetsen worden niet hergebruikt als menunavigatie.
-- Alle 13 bestaande patches blijven selecteerbaar en laden zonder regressie.
-- Een zichtbare patchkabel correspondeert met een echte, gevalideerde DSP-route.
-- STOP/PANIC beëindigt actieve noten en transport veilig; gate-release en voice-stealing zijn getest.
-- De C-kern en JS-engine worden op overeengekomen scenario's vergeleken met meetbare toleranties.
-- Firmwareclaims worden gelabeld als brongelezen, hostsim-getest, targetgebouwd of fysiek getest; deze statussen zijn niet onderling uitwisselbaar.
-- Geen merge of flash zonder expliciete toestemming van de eigenaar.
+- The web player continues to show the existing FM-1 layout and remains usable in landscape.
+- Exactly 27 keys always play notes; keys are not repurposed for menu navigation.
+- All 13 existing patches remain selectable and load without regression.
+- Every visible patch cable corresponds to a real, validated DSP route.
+- STOP/PANIC safely terminates active notes and transport; gate release and voice stealing are tested.
+- The C core and JS engine are compared on agreed scenarios with measurable tolerances.
+- Firmware claims are labelled as source-inspected, host-simulator-tested, target-built or physically tested; these statuses are not interchangeable.
+- No merge or flash without explicit owner authorization.
 
-## 5. Huidige status bij aanvang
+## 5. Status at the Start of This Assignment
 
-- PR #26–#28 zijn losse prototypes en niet geïntegreerd in de hoofdengine.
-- PR #30 beschrijft de System 55-vertical-slice, maar implementeert die niet.
-- De firmwarebasis en callbackcontracten zijn gedeeltelijk brongelezen; hostsim-build en fysieke FM-1-test zijn niet aangetoond.
-- UI-provenance is nog niet opgelost; onafhankelijke herschrijving van de twee UI-bestanden is de gekozen route.
-- De gekozen licentiekoers voor nieuwe eigen M55-code is MPL-2.0, maar de root-LICENSE wordt niet geplaatst voordat provenance en hergebruikgrenzen zijn vastgesteld.
+- PRs #26–#28 are isolated prototypes and are not integrated into the main engine.
+- PR #30 describes the System 55 vertical slice but does not implement it.
+- Firmware foundations and callback contracts have been partially inspected in source; host-simulator build and physical FM-1 test have not been demonstrated.
+- UI provenance remains unresolved; an independent rewrite of the two UI files is the chosen route.
+- The selected license direction for new original M55 code is MPL-2.0, but no root LICENSE is to be added until provenance and reuse boundaries are established.
 
-**Kort samengevat:** ChatGPT integreert en bouwt. Claude reviewt concrete implementaties en firmware-readiness. Gemini doet onafhankelijke, afgebakende audits en levert alleen feedback; Gemini schrijft niets in de repository.
+**In short:** ChatGPT integrates and builds. Claude reviews concrete implementations and firmware readiness. Gemini performs independent, bounded audits and provides feedback only; Gemini writes nothing to the repository.
 
-
-## 4. Maintainer status update — 2026-12-17
+## 4. Maintainer Status Update — 2026-12-17
 
 ### ChatGPT integration work
-- Consolidated PR #36 and its 911 review-fix PR #37; merged the combined change to `main` as `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`.
-- Closed the duplicate/older standalone module proposals #26–#28 and the superseded PR #36. Their history remains available; unique ideas not included in the integrated patch model are documented in the closure comments.
+- Consolidated PR #36 and its 911 review-fix PR #37; merged the combined change into `main` as `eb4a4ee69bcde05ec13d04092bf078d8e4eda178`.
+- Closed duplicate/older standalone module proposals #26–#28 and superseded PR #36. Their history remains available; unique ideas not included in the integrated patch model are documented in the closure comments.
 - Added the compatibility-safe next-step design at `docs/911_EG_A_EG_B_INTEGRATION_PLAN.md`.
 - Added GitHub Actions host validation at `.github/workflows/ci.yml`; main and PR #38 host-suite runs completed successfully.
 - Merged PR #41/#42 for MIDI hardening and USB/BLE transport, stock/RemoteFM1 profile separation, MIDI OUT and V16 key-LED mirror.
