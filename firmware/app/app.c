@@ -960,10 +960,11 @@ static void seq_tick(void)
     if (step->gate) {
         note = (int32_t)step->note + (int32_t)octave_shift * 12;
         note = clamp(note, 0, 127);
-        if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, step->accent ? 127u : 90u)) {
+        const uint8_t velocity = (uint8_t)(90u + (((uint16_t)step->accent * 37u + 50u) / 100u));
+        if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, velocity)) {
             seq_gate_note = (uint8_t)note;
             seq_gate_active = 1u;
-            send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, step->accent ? 127u : 90u, 1);
+            send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, velocity, 1);
             seq_gate_off_tick = start_tick + (interval * seq->gate_percent) / 100u;
         } else {
             text_copy(status_line, sizeof status_line, "SEQ EVENT QUEUE FULL");
@@ -986,7 +987,7 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
     step = &pattern->steps[seq_cursor];
     step->note = (uint8_t)clamp((int32_t)note, 24, 96);
     step->gate = 1u;
-    step->accent = velocity >= 112u;
+    step->accent = (uint8_t)clamp((((int32_t)velocity - 90) * 100 + 18) / 37, 0, 100);
     if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
     seq_cursor = (uint8_t)((seq_cursor + 1u) % pattern->length);
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
@@ -1098,7 +1099,7 @@ static void seq_input(void)
             if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
         }
         turns = read_panel_encoder(EN_K3);
-        if (turns) step->accent = (uint8_t)!step->accent;
+        if (turns) step->accent = step->accent ? 0u : 100u;
         turns = read_panel_encoder(EN_K4);
         if (turns) pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16);
     }

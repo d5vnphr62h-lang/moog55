@@ -346,7 +346,7 @@ Own design under a documented sound name
 
 System-based reconstruction (separate sequencer, oscillator, filter, contour generators)
 
-**Speelgedrag:** PLAY start de 960-stijl sequencer: rij 1 = toonhoogte (SEQ 960 CV1), rij 2 = filter-CV (CV2 > VCF), trigger per stap. SEQ-knop > SELECT = stage, ALGORITHM = rij, knop 1 = spanning, knop 2 = NORMAL/SKIP/STOP.
+**Speelgedrag:** PLAY starts the 16-step FM-1 MIDI-note ostinato; use the pattern sequencer for the driving prog-rock sequence.
 
 **Bron:** Sound On Sound, described in the brief — Named in the project brief by the user; no URL supplied and not independently checked.
 
@@ -379,7 +379,7 @@ System-based reconstruction (separate sequencer, oscillator, filter, contour gen
 
 Style reconstruction: evolving sequence, layered oscillators, slow LFO, filter movement
 
-**Speelgedrag:** PLAY: 962-stijl keten van 16 stappen (rij 1 daarna rij 2 als toonhoogte); verander tijdens het spelen stappen, stage-modi en de keten (SEQ-knop pagina 1).
+**Speelgedrag:** PLAY starts the 16-step FM-1 MIDI-note pattern: a continuous Berlin School-style analog pulse.
 
 **Bron:** Tangerine Dream / Klaus Schulze style, described in the brief — Named in the project brief by the user; no URL supplied and not independently checked.
 
@@ -446,6 +446,73 @@ Neutral starting patch
 | ARP.CV | VCO3.CV | CV | ctl |  |
 | ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
 | EG.OUT | VCF.CV | CV | patch | +45% |
+
+## 14 PULSE VAR — INSPIRED
+
+Own M55 patch inspired by 16th-note modular pulse architecture
+
+**Speelgedrag:** Start open/zacht. Zoekpad: verkort decay, verhoog res richting 0.75-0.88 en tem cutoff + dly.fb.
+
+**Bron:** I Feel Love modular pulse context (user brief) — No original preset settings or melody copied; deliberate parameter offset applied.
+
+**Staat in de bron:** only the general pulse/arpeggio reference is named; no original patch data or sequence used
+
+**Reconstructiekeuzes:** all parameters, cables, macros, seq and s960 fields; deliberate offset: opener cutoff (1850 Hz), lagere res (0.28) en langere decay (0.42s) + neutrale 4-staps pulse
+
+| van | naar | type | soort | diepte |
+|---|---|---|---|---|
+| VCO1.OUT | MIX.IN | AUDIO | normal | +95% |
+| VCO2.OUT | MIX.IN | AUDIO | normal | +22% |
+| MIX.OUT | VCF.IN | AUDIO | normal | +100% |
+| VCF.OUT | VCA.IN | AUDIO | normal | +100% |
+| EG.OUT | VCA.CV | CV | normal | +85% |
+| VCA.OUT | FX.IN | AUDIO | normal | +100% |
+| FX.OUT | OUT.IN | AUDIO | normal | +100% |
+| KBD.CV | VCO1.CV | CV | ctl |  |
+| KBD.CV | VCO2.CV | CV | ctl |  |
+| KBD.GATE | EG.GATE | GATE | ctl |  |
+| SEQ.CV | VCO1.CV | CV | ctl |  |
+| SEQ.CV | VCO2.CV | CV | ctl |  |
+| SEQ.TRIG | EG.GATE | TRIGGER | ctl |  |
+| ARP.CV | VCO1.CV | CV | ctl |  |
+| ARP.CV | VCO2.CV | CV | ctl |  |
+| ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+| EG.OUT | VCF.CV | CV | patch | +45% |
+
+## 15 SOLAR BRASS VAR — INSPIRED
+
+Own M55 dual-VCO brass/pad patch with deliberate drift and slow filter contour
+
+**Speelgedrag:** Begint als een gedempte pad. Zoekpad: trek attack omlaag, stem fine dichter bij +/-4c en open rev.mix.
+
+**Bron:** Chariots of Fire brass-pad reference (user brief) — No original patch data copied; deliberate detune and attack offset applied.
+
+**Staat in de bron:** only the general brass/anthem reference is named; no original settings used
+
+**Reconstructiekeuzes:** all parameters, cables, macros, seq and s960 fields; deliberate offset: bredere detune (-18/+22c), tragere attack (0.45s) en gedempte cutoff (920 Hz); poly=false voor M55 v1-baseline
+
+| van | naar | type | soort | diepte |
+|---|---|---|---|---|
+| VCO1.OUT | MIX.IN | AUDIO | normal | +85% |
+| VCO2.OUT | MIX.IN | AUDIO | normal | +72% |
+| MIX.OUT | VCF.IN | AUDIO | normal | +100% |
+| VCF.OUT | VCA.IN | AUDIO | normal | +100% |
+| EG.OUT | VCA.CV | CV | normal | +85% |
+| VCA.OUT | FX.IN | AUDIO | normal | +100% |
+| FX.OUT | OUT.IN | AUDIO | normal | +100% |
+| KBD.CV | VCO1.CV | CV | ctl |  |
+| KBD.CV | VCO2.CV | CV | ctl |  |
+| KBD.GATE | EG.GATE | GATE | ctl |  |
+| SEQ.CV | VCO1.CV | CV | ctl |  |
+| SEQ.CV | VCO2.CV | CV | ctl |  |
+| SEQ.TRIG | EG.GATE | TRIGGER | ctl |  |
+| ARP.CV | VCO1.CV | CV | ctl |  |
+| ARP.CV | VCO2.CV | CV | ctl |  |
+| ARP.TRIG | EG.GATE | TRIGGER | ctl |  |
+| LFO.OUT | VCO1.CV | CV | depth | +6% |
+| LFO.OUT | VCO2.CV | CV | depth | +6% |
+| EG.OUT | VCF.CV | CV | patch | +55% |
+| LFO.OUT | VCF.CV | CV | patch | +12% |
 
 
 Soorten: `patch` = kabel in de engine-patchlijst; `depth` = ingebouwde modulatiediepte (PMD/AMD); `normal` = vaste interne verbinding; `ctl` = toetsen/sequencer/arp → noteOn/gate.

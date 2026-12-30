@@ -22,17 +22,17 @@
       "v0.7: cutoff 1500 Hz -> 757 Hz en res 0.5 -> 0.43 behouden de toon van v0.6 na de filterkalibratie (zelfde echte filterhoek en terugkoppeling); niet beluisterd"
     ]
   },
-  "play": "PLAY start de 960-stijl sequencer: rij 1 = toonhoogte (SEQ 960 CV1), rij 2 = filter-CV (CV2 > VCF), trigger per stap. SEQ-knop > SELECT = stage, ALGORITHM = rij, knop 1 = spanning, knop 2 = NORMAL/SKIP/STOP.",
+  "play": "PLAY starts the 16-step FM-1 MIDI-note ostinato; use the pattern sequencer for the driving prog-rock sequence.",
   "modules": [
     "EG",
     "KBD",
     "MIX",
     "OUT",
-    "S960",
     "VCA",
     "VCF",
     "VCO1",
-    "VCO2"
+    "VCO2",
+    "SEQ"
   ],
   "params": {
     "poly": false,
@@ -118,94 +118,94 @@
     "eg.d"
   ],
   "seq": {
-    "bpm": 140,
+    "bpm": 136,
     "rate": "1/16",
     "gate": 0.5,
     "swing": 50,
     "pat": 0,
     "patterns": [
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 48,
+            "n": 40,
             "g": 1,
-            "a": 1
+            "a": 0.95
+          },
+          {
+            "n": 52,
+            "g": 1,
+            "a": 0.75
+          },
+          {
+            "n": 43,
+            "g": 1,
+            "a": 0.8
+          },
+          {
+            "n": 45,
+            "g": 1,
+            "a": 0.85
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 50,
+            "g": 1,
+            "a": 0.75
           },
           {
             "n": 48,
             "g": 1,
-            "a": 0
+            "a": 0.8
           },
           {
-            "n": 55,
+            "n": 47,
             "g": 1,
-            "a": 0
+            "a": 0.85
           },
           {
-            "n": 48,
+            "n": 40,
             "g": 1,
-            "a": 1
+            "a": 0.95
           },
           {
-            "n": 51,
+            "n": 52,
             "g": 1,
-            "a": 0
+            "a": 0.75
           },
           {
-            "n": 48,
+            "n": 43,
             "g": 1,
-            "a": 0
+            "a": 0.8
           },
           {
-            "n": 58,
+            "n": 45,
             "g": 1,
-            "a": 0
+            "a": 0.85
           },
           {
-            "n": 55,
+            "n": 47,
             "g": 1,
-            "a": 0
+            "a": 0.9
           },
           {
-            "n": 48,
+            "n": 45,
             "g": 1,
-            "a": 0
+            "a": 0.75
           },
           {
-            "n": 48,
+            "n": 43,
             "g": 1,
-            "a": 0
+            "a": 0.8
           },
           {
-            "n": 55,
+            "n": 42,
             "g": 1,
-            "a": 0
-          },
-          {
-            "n": 48,
-            "g": 1,
-            "a": 0
-          },
-          {
-            "n": 51,
-            "g": 1,
-            "a": 0
-          },
-          {
-            "n": 48,
-            "g": 1,
-            "a": 0
-          },
-          {
-            "n": 58,
-            "g": 1,
-            "a": 0
-          },
-          {
-            "n": 55,
-            "g": 1,
-            "a": 0
+            "a": 0.7
           }
         ]
       },
@@ -1485,7 +1485,7 @@
         ]
       }
     ],
-    "kind": "960"
+    "kind": "FM1"
   },
   "arp": {
     "on": false,

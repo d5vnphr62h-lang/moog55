@@ -11,6 +11,12 @@ on:
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
+      - "tests/song_patterns.test.js"
+      - "tests/transport.test.js"
+      - "patches/**"
+      - "web/model.js"
+      - "web/transport.js"
+      - "web/patches.js"
       - "tests/engine.test.js"
       - "tests/911_parity.js"
       - "tests/911_parity_dump.c"
@@ -27,6 +33,12 @@ on:
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
+      - "tests/song_patterns.test.js"
+      - "tests/transport.test.js"
+      - "patches/**"
+      - "web/model.js"
+      - "web/transport.js"
+      - "web/patches.js"
       - "tests/engine.test.js"
       - "tests/911_parity.js"
       - "tests/911_parity_dump.c"
@@ -56,8 +68,20 @@ jobs:
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
+      - name: Validate factory patch source and generated browser bundle
+        run: |
+          node tools/build_patches.js
+          git diff --exit-code -- web/patches.js docs/PATCH_LIBRARY.md
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
+      - name: Run web sequencer and song-pattern regressions
+        run: |
+          node tests/transport.test.js
+          node tests/song_patterns.test.js
+      - name: Rebuild standalone player and verify committed bundle
+        run: |
+          python3 tools/build_standalone.py
+          git diff --exit-code -- dist/m55-pocket.html
       - name: Verify standalone bundle contains current dual 911 worklet
         run: |
           python3 - <<'PY'

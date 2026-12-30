@@ -149,7 +149,11 @@ def generate_aux() -> None:
                 note = int(st["n"])
                 if not 0 <= note <= 127:
                     raise SystemExit(f"{path.name}: step note outside MIDI range")
-                step_rows.append("{ %d, %d, %d }" % (note, 1 if st["g"] else 0, 1 if st["a"] else 0))
+                accent = float(st["a"])
+                if not 0.0 <= accent <= 1.0:
+                    raise SystemExit(f"{path.name}: step accent outside 0..1")
+                accent_percent = int(round(accent * 100.0))
+                step_rows.append("{ %d, %d, %d }" % (note, 1 if st["g"] else 0, accent_percent))
             pattern_rows.append("{ .length = %d, .steps = { %s } }" %
                                 (int(pat["len"]), ", ".join(step_rows)))
         kind = "M55_SEQ_960" if q.get("kind") == "960" else "M55_SEQ_PATTERN"

@@ -1,5 +1,5 @@
 /* M55 Pocket user patch persistence.
- * Schema 3 stores DSP (including dual 911 envelopes) + sequence/arp/960/FX metadata; schema 1/2 migrate in RAM.
+ * Schema 4 stores DSP (including dual 911 envelopes) + sequence/arp/960/FX metadata; schema 1/2/3 migrate in RAM.
  * fm1-base supplies CRC-checked A/B sectors and torn-write-safe commits. */
 #include "user_patches.h"
 #include "factory_aux.h"
@@ -316,7 +316,7 @@ static int aux_valid(const m55_patch_aux_t *a)
         if (a->seq.patterns[p].length < 1u || a->seq.patterns[p].length > M55_SEQ_STEP_COUNT) return 0;
         for (s = 0; s < M55_SEQ_STEP_COUNT; ++s) {
             const m55_seq_step_t *st = &a->seq.patterns[p].steps[s];
-            if (st->note > 127u || st->gate > 1u || st->accent > 1u) return 0;
+            if (st->note > 127u || st->gate > 1u || st->accent > 100u) return 0;
         }
     }
     for (r = 0; r < 3u; ++r) {
@@ -326,6 +326,27 @@ static int aux_valid(const m55_patch_aux_t *a)
     }
     for (s = 0; s < 8u; ++s) if (a->s960.stage[s] > 2u) return 0;
     return 1;
+}
+
+/* Schema 2/3 stored accent as a binary flag. Convert it to the schema-4
+ * 0..100 percent scale without changing the old unaccented/accented meaning. */
+static int aux_legacy_valid(const m55_patch_aux_t *a)
+{
+    uint32_t p, s;
+    if (!aux_valid(a)) return 0;
+    for (p = 0; p < M55_SEQ_PATTERN_COUNT; ++p)
+        for (s = 0; s < M55_SEQ_STEP_COUNT; ++s)
+            if (a->seq.patterns[p].steps[s].accent > 1u) return 0;
+    return 1;
+}
+
+static void aux_migrate_legacy_accent(m55_patch_aux_t *a)
+{
+    uint32_t p, s;
+    for (p = 0; p < M55_SEQ_PATTERN_COUNT; ++p)
+        for (s = 0; s < M55_SEQ_STEP_COUNT; ++s)
+            a->seq.patterns[p].steps[s].accent =
+                a->seq.patterns[p].steps[s].accent ? 100u : 0u;
 }
 
 static uint32_t user_object(uint8_t slot)
@@ -363,11 +384,12 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
         if (n != (int)sizeof previous_v3 || previous_v3.magic != USER_PATCH_MAGIC ||
             previous_v3.schema != USER_PATCH_PREVIOUS_SCHEMA ||
             previous_v3.state_bytes != sizeof(m55_saved_patch_v3_t) ||
-            !aux_valid(&previous_v3.state.aux))
+            !aux_legacy_valid(&previous_v3.state.aux))
             return 0;
         patch_from_v3(&out->dsp, &previous_v3.state.dsp);
         if (!patch_valid(&out->dsp)) return 0;
         aux_copy(&out->aux, &previous_v3.state.aux);
+        aux_migrate_legacy_accent(&out->aux);
         return 1;
     }
     /* Schema 2 stored the expanded DSP patch plus sequence/arp/960/FX state. */
@@ -376,11 +398,12 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
         if (n != (int)sizeof previous_v2 || previous_v2.magic != USER_PATCH_MAGIC ||
             previous_v2.schema != USER_PATCH_SCHEMA_2 ||
             previous_v2.state_bytes != sizeof(m55_saved_patch_v2_t) ||
-            !aux_valid(&previous_v2.state.aux))
+            !aux_legacy_valid(&previous_v2.state.aux))
             return 0;
         patch_from_v2(&out->dsp, &previous_v2.state.dsp);
         if (!patch_valid(&out->dsp)) return 0;
         aux_copy(&out->aux, &previous_v2.state.aux);
+        aux_migrate_legacy_accent(&out->aux);
         return 1;
     }
     /* Schema 1 stored only the schema-2 DSP patch. Preserve its ADSR behavior
