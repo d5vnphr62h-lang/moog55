@@ -62,6 +62,23 @@ m55_preset_import_result_t m55_preset_import_dsp(
             return M55_PRESET_IMPORT_RANGE;
     }
 
+    {
+        const m55_911_params_t *eg[2] = { &in->eg_a, &in->eg_b };
+        for (i = 0; i < 2u; ++i) {
+            const m55_911_params_t *p = eg[i];
+            const float values[5] = { p->delay_s, p->attack_s, p->decay_s, p->sustain, p->release_s };
+            unsigned k;
+            for (k = 0; k < 5u; ++k)
+                if (!isfinite(values[k])) return M55_PRESET_IMPORT_NONFINITE;
+            if (p->delay_s < 0.0f || p->delay_s > 10.0f ||
+                p->attack_s < 0.0f || p->attack_s > 10.0f ||
+                p->decay_s < 0.0f || p->decay_s > 10.0f ||
+                p->sustain < 0.0f || p->sustain > 1.0f ||
+                p->release_s < 0.0f || p->release_s > 10.0f)
+                return M55_PRESET_IMPORT_RANGE;
+        }
+    }
+
     for (i = 0; i < in->cable_count; ++i) {
         const m55_cable_t *c = &in->cables[i];
         if (c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT ||
