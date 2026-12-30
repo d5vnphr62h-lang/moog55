@@ -44,7 +44,7 @@
       p.name = 'USER ' + (slot + 1);
       if (saved.state === 'corrupt') flash('USER SLOT CORRUPT');
     }
-    S.patch = p; S.s960 = clone(p.s960); const s960Saved = lsGet('m55.s960.' + p.id); if (s960Saved) { try { const q = JSON.parse(s960Saved); if (q && Array.isArray(q.rows) && q.rows.length === 3) S.s960 = q; } catch (e) { /* ignore broken local settings */ } } S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    S.patch = p; S.s960 = clone(p.s960); const s960Saved = lsGet('m55.s960.override'); if (s960Saved) { try { const q = JSON.parse(s960Saved); if (q && q.presetIndex === i && q.config && Array.isArray(q.config.rows) && q.config.rows.length === 3) S.s960 = q.config; else lsSet('m55.s960.override', ''); } catch (e) { lsSet('m55.s960.override', ''); } } S.idx = i; S.no = i + 1; lsSet('m55.preset', String(i)); S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0; S.seqSelect = false; S.saveMode = 0;
     if (A.ready) { A.panic(); commit(); }
     flash(p.origin.status);
@@ -222,7 +222,7 @@
     if (nv !== cur) {
       FM1LINK.state.logEvent('APP', 'PARAM ' + d.label + ' · ' + Mo.format(d, nv));
       d.set(s, nv);
-      if (d.key.startsWith('s960.')) { S.patch.s960 = clone(S.s960); lsSet('m55.s960.' + S.patch.id, JSON.stringify(S.s960)); }
+      if (d.key.startsWith('s960.')) { S.patch.s960 = clone(S.s960); lsSet('m55.s960.override', JSON.stringify({ presetIndex: S.idx, config: S.s960 })); }
       if (d.key === 'arp.on') setArp(!!nv);
       if (d.key === 'kbd.mode') A.panic();
       commit();
@@ -618,7 +618,7 @@
   }
 
   /* ---------- start ---------- */
-  loadPatch(0);
+  loadPatch(clamp(Number(lsGet('m55.preset') || 0), 0, PRESET_COUNT - 1));
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
