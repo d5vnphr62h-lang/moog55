@@ -15,7 +15,7 @@
 
   const S = {
     idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
-    ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
+    ctl: { SEQ: false, ARP: false, S960: false }, seqKind: lsGet('m55.seq.kind') === '960' ? '960' : 'pattern', seqSelect: false, s960: null, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
@@ -31,7 +31,7 @@
     let p = clone(PATCHES[i]);
     const saved = lsGet('m55.user.' + p.id);
     if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    S.patch = p; S.s960 = clone(p.s960); const s960Saved = lsGet('m55.s960.' + p.id); if (s960Saved) { try { const q = JSON.parse(s960Saved); if (q && Array.isArray(q.rows) && q.rows.length === 3) S.s960 = q; } catch (e) { /* ignore broken local settings */ } } S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
     S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
     if (A.ready) { A.panic(); commit(); }
     flash(p.origin.status);
@@ -70,7 +70,7 @@
       FM1LINK.noteOff(route.channel, n, false, route.outputId);
       if (!q.length) midiOutSeqNotes.delete(n);
     },
-    getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.patch.s960, transpose: S.oct * 12 }),
+    getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.s960, transpose: S.oct * 12 }),
     ext: (i, v, w) => A.ext(i, v, w), onHalt: () => { S.ctl.S960 = false; S.ctl.SEQ = false; flash('STOP (960)'); },
     onStep: (st) => S.stepQ.push(st), rand: Math.random,
   });
@@ -83,10 +83,10 @@
   }
   function toggleSeq() {
     if (!A.ready) return;
-    FM1LINK.state.logEvent('APP', 'TRANSPORT ' + (S.ctl.SEQ || S.ctl.S960 ? 'STOP' : (S.patch.seq.kind === '960' ? 'START 960' : 'START SEQ')));
+    FM1LINK.state.logEvent('APP', 'TRANSPORT ' + (S.ctl.SEQ || S.ctl.S960 ? 'STOP' : (S.seqKind === '960' ? 'START 960' : 'START SEQ')));
     if (S.ctl.SEQ || S.ctl.S960) { tr.stop(); S.ctl.SEQ = false; S.ctl.S960 = false; flash('STOP'); return; }
     if (S.ctl.ARP) { tr.stop(); S.ctl.ARP = false; S.patch.arp.on = false; }
-    if (S.patch.seq.kind === '960') { S.ctl.S960 = true; tr.start('S960'); flash('PLAY 960'); }
+    if (S.seqKind === '960') { S.ctl.S960 = true; tr.start('S960'); flash('PLAY 960'); }
     else { S.ctl.SEQ = true; tr.start('SEQ'); flash('PLAY'); }
   }
   setInterval(() => tr.tick(), 25);
@@ -114,8 +114,8 @@
     if (routeMidi && linkCfg.profile === 'stock' && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
-    if (S.rec && S.mode === 'SEQ' && S.patch.seq.kind === '960') {
-      const c = S.patch.s960; c.rows[S.row][S.cursor % 8] = clamp(Math.round((note - c.root) / 12 * 12) / 12, 0, c.ranges[S.row]); S.cursor = (S.cursor + 1) % 8;
+    if (S.rec && S.mode === 'SEQ' && S.seqKind === '960') {
+      const c = S.s960; c.rows[S.row][S.cursor % 8] = clamp(Math.round((note - c.root) / 12 * 12) / 12, 0, c.ranges[S.row]); S.cursor = (S.cursor + 1) % 8;
     } else if (S.rec && S.mode === 'SEQ') {
       const st = S.patch.seq.patterns[S.patch.seq.pat].steps[S.cursor]; st.n = clamp(note, 24, 96); st.g = 1; S.cursor = (S.cursor + 1) % Math.max(1, S.patch.seq.patterns[S.patch.seq.pat].len);
     }
@@ -157,7 +157,7 @@
   addEventListener('keyup', (e) => { if (kbHeld.delete(e.key)) releaseNote('k' + e.key); });
 
   /* ---------- pages / knob assignment ---------- */
-  const editMods = () => Mo.activeModules(S.patch, S.ctl);
+  const editMods = () => Mo.activeModules(S.patch, { ...S.ctl, seqKind: S.seqKind });
   function layout() {
     const P = S.patch, m = S.mode; let keys, focus = null, pages = 1, hl = new Set(), view = 'graph';
     const pg = (mod) => { const l = Mo.pagesFor(P, mod); pages = l.length; return l[Math.min(S.page, l.length - 1)]; };
@@ -169,13 +169,13 @@
       case 'FX': focus = 'FX'; keys = pg('FX'); break;
       case 'GLO': focus = 'KBD'; pages = 2; keys = S.page % 2 ? ['glo.ch', 'out.master'] : ['kbd.glide', 'kbd.mode', 'kbd.octave', 'glo.bend']; break;
       case 'ARP': focus = 'ARP'; keys = pg('ARP'); break;
-      case 'SEQ': focus = P.seq.kind === '960' ? 'S960' : 'SEQ'; keys = pg(focus); break;
+      case 'SEQ': focus = S.seqKind === '960' ? 'S960' : 'SEQ'; if (S.seqSelect) { keys = []; view = 'seq-select'; } else keys = pg(focus); break;
     }
     if (S.list) view = 'list';
     if (focus) hl.add(focus);
     return { keys: keys.slice(0, 4), focus, pages, hl, view };
   }
-  const state = () => ({ patch: S.patch, step: S.patch.seq.kind === '960' && S.mode === 'SEQ' || S.mode === 'EDIT' && editMods()[S.modIdx % editMods().length] === 'S960' ? S.cursor % 8 : S.cursor, row: S.row, g: S.g });
+  const state = () => ({ patch: S.patch, s960: S.s960, seqKind: S.seqKind, step: S.seqKind === '960' && S.mode === 'SEQ' || S.mode === 'EDIT' && editMods()[S.modIdx % editMods().length] === 'S960' ? S.cursor % 8 : S.cursor, row: S.row, g: S.g });
   function knobDesc(i) { const L = layout(); const k = L.keys[i]; return k ? Mo.PARAMS[k] : null; }
 
   function turnK(i, delta) {
@@ -187,6 +187,7 @@
     if (nv !== cur) {
       FM1LINK.state.logEvent('APP', 'PARAM ' + d.label + ' · ' + Mo.format(d, nv));
       d.set(s, nv);
+      if (d.key.startsWith('s960.')) { S.patch.s960 = clone(S.s960); lsSet('m55.s960.' + S.patch.id, JSON.stringify(S.s960)); }
       if (d.key === 'arp.on') setArp(!!nv);
       if (d.key === 'kbd.mode') A.panic();
       commit();
@@ -197,7 +198,7 @@
   function turnSelect(dir) {
     if (S.list) { moveCable(dir); return; }
     if (S.mode === 'EDIT') { const l = editMods(); S.modIdx = (S.modIdx + dir + l.length) % l.length; S.page = 0; }
-    else if (S.mode === 'SEQ') { const nn = S.patch.seq.kind === '960' ? 8 : 16; S.cursor = (S.cursor % nn + dir + nn) % nn; }
+    else if (S.mode === 'SEQ' && !S.seqSelect) { const nn = S.seqKind === '960' ? 8 : 16; S.cursor = (S.cursor % nn + dir + nn) % nn; }
     else if (S.mode === 'HOME') {
       const l = editMods(), i = l.indexOf(S.homeFocus);
       const n = i < 0 ? (dir > 0 ? 0 : l.length - 1) : i + dir;
@@ -206,7 +207,7 @@
     else { const L = layout(); S.page = (S.page + dir + L.pages) % L.pages; }
   }
   function moveCable(dir) {
-    const l = Mo.connections(S.patch, S.ctl); if (!l.length) return;
+    const l = Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }); if (!l.length) return;
     S.cableIdx = (S.cableIdx + dir + l.length) % l.length; S.cableSel = l[S.cableIdx];
   }
 
@@ -238,7 +239,8 @@
     setRot(name, (rot[name] || 0) + dir * 24);
     if (name === 'presets') loadPatch(S.idx + dir);
     else if (name === 'select') turnSelect(dir);
-    else if (name === 'algorithm' && S.mode === 'SEQ' && S.patch.seq.kind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
+    else if (name === 'algorithm' && S.mode === 'SEQ' && S.seqSelect) { S.seqKind = S.seqKind === '960' ? 'pattern' : '960'; lsSet('m55.seq.kind', S.seqKind); S.cursor = 0; S.row = 0; flash(S.seqKind === '960' ? 'MOOG 960 SELECTED' : 'PATTERN SELECTED'); }
+    else if (name === 'algorithm' && S.mode === 'SEQ' && S.seqKind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
     else if (name === 'algorithm' && S.mode === 'SEQ') { const q = S.patch.seq; q.pat = (q.pat + dir + 16) % 16; flash('PATTERN ' + (q.pat + 1)); }
     else if (name === 'algorithm') { S.list = false; moveCable(dir); flash(S.cableSel ? S.cableSel.from + '>' + S.cableSel.to : '', 1800); }
   }
@@ -248,15 +250,16 @@
   function pressFn(fn) {
     FM1LINK.state.logEvent('APP', 'BUTTON ' + fn + ' · mode ' + S.mode);
     if (MODE_BTN.includes(fn)) {
+      if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.page = 0; S.list = false; S.rec = false; } return; }
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
       else { S.mode = fn; S.page = 0; S.list = false; }
       return;
     }
     switch (fn) {
-      case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SEL': if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
+      case 'SAVE': S.patch.s960 = clone(S.s960); lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
       case 'PLAY': toggleSeq(); break;
-      case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
+      case 'REC': if (S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDIT ONLY'); break; } S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.seqSelect = false; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
   $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
@@ -572,7 +575,7 @@
     const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl,
       live: { env: L.env, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
-      cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
+      cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, { ...S.ctl, seqKind: S.seqKind }), cableIdx: S.cableIdx, seqSelect: S.seqSelect, seqKind: S.seqKind };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
     $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
