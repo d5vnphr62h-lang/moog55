@@ -601,6 +601,7 @@ static int test_duo_extreme_reselection_and_release_orders(void)
 
 int main(void)
 {
+    if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
     if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
     if (test_duo_source_disconnect_cleanup() != 0) return 1;
