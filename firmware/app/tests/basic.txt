@@ -607,6 +607,9 @@ wait 20
 expect s960_running 0
 
 # STOP stage completes its gate and halts the 960 clock.
+# Earlier chained-row setup left the editor cursor on stage 1; select stage 0.
+spin SELECT -1
+wait 5
 spin K2 2
 tap PLAY
 wait 450
