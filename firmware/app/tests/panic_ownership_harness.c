@@ -29,6 +29,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t co
 static uint32_t last_midi_packet;
 static uint32_t last_midi_destinations;
 static unsigned midi_send_count;
+static uint8_t midi_note_off_seen[128];
 
 uint32_t plat_lock(void)
 {
@@ -49,6 +50,8 @@ void plat_midi_send(uint32_t packet, uint32_t destinations)
 {
     last_midi_packet = packet;
     last_midi_destinations = destinations;
+    if (((packet >> 8) & 0xF0u) == 0x80u)
+        midi_note_off_seen[(packet >> 16) & 0x7Fu] = 1u;
     ++midi_send_count;
 }
 
@@ -400,7 +403,9 @@ static int test_duo_queue_exhaustion_panic_recovery(void)
     m55_event_t filler;
     int32_t audio[2] = {0, 0};
     unsigned filled = 0u;
-    reset_duo_app_fixture();
+    if (reset_duo_app_fixture() != 0) return 1;
+    memset(midi_note_off_seen, 0, sizeof midi_note_off_seen);
+    midi_send_count = 0u;
 
     if (!owner_change(48u, 0u, 1, 100u) ||
         !owner_change(72u, 1u, 1, 100u))
@@ -408,6 +413,10 @@ static int test_duo_queue_exhaustion_panic_recovery(void)
     app_render(audio, 1u, 4096u);
     if (!engine.voices[0].gate || !engine.voices[1].gate)
         return fail("both DUO gates were not active before queue exhaustion");
+    send_owned_key_midi(48u, 0u, 100u, 1);
+    send_owned_key_midi(72u, 1u, 100u, 1);
+    if (!midi_output_any(48u) || !midi_output_any(72u))
+        return fail("could not establish external MIDI ownership for both DUO pitches");
 
     memset(&filler, 0, sizeof filler);
     filler.type = M55_EVT_NOTE_OFF;
@@ -430,10 +439,14 @@ static int test_duo_queue_exhaustion_panic_recovery(void)
     if (engine.voices[0].gate || engine.voices[1].gate ||
         m55_952_duo_gate[0] || m55_952_duo_gate[1])
         return fail("DUO panic recovery left a stale voice gate or app channel owner");
-    if (owner_any(48u) || owner_any(72u))
-        return fail("DUO panic recovery left stale source ownership");
+    if (owner_any(48u) || owner_any(72u) || midi_output_any(48u) || midi_output_any(72u))
+        return fail("DUO panic recovery left stale internal or external source ownership");
+    if (!midi_note_off_seen[48u] || !midi_note_off_seen[72u])
+        return fail("DUO panic did not emit external MIDI Note Off for both active pitches");
+    if (last_midi_destinations != (TO_USB | TO_BLE))
+        return fail("DUO panic Note Off did not target both external MIDI transports");
 
-    puts("PASS M55-952-DUO-PANIC-01: critical release exhaustion closes both DUO voices and resets ownership.");
+    puts("PASS M55-952-DUO-PANIC-01: critical release exhaustion closes both DUO voices, clears internal/external ownership, and emits both MIDI Note Offs.");
     return 0;
 }
 
