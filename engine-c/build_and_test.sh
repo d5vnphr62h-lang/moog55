@@ -43,6 +43,8 @@ $CC $SAN_CFLAGS -I. test_m55_filter_stability.c m55_dsp.c modules/m55_984.c modu
 $CC $SAN_CFLAGS -I. test_m55_voice_steal.c m55_dsp.c modules/m55_984.c modules/m55_902.c modules/m55_911.c modules/m55_904a.c modules/m55_921.c -lm -o test_m55_voice_steal_san
 ./test_m55_voice_steal_san
 
-# Strict, failure-atomic native DSP preset import contract.
-$CC $CFLAGS -I. m55_preset_import.c m55_dsp.c modules/m55_984.c modules/m55_902.c modules/m55_911.c modules/m55_904a.c modules/m55_921.c test_m55_preset_import.c -lm -o test_m55_preset_import
+# Generate native C inputs from the canonical JSON fixture, then exercise all 17.
+python3 ../tests/generate_m55_native_preset_fixture.py ../tests/fixtures/m55-17-presets.json /tmp/m55_17_presets_native_generated.h
+# Strict, failure-atomic native DSP preset import and JSON adapter contract.
+$CC $CFLAGS -I/tmp -I. m55_preset_import.c m55_dsp.c modules/m55_984.c modules/m55_902.c modules/m55_911.c modules/m55_904a.c modules/m55_921.c test_m55_preset_import.c -lm -o test_m55_preset_import
 ./test_m55_preset_import
