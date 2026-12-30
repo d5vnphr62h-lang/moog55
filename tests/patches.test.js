@@ -59,6 +59,21 @@ t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   }
 });
 
+t('sequencer type and Moog 960 settings are instrument state, not patch metadata', () => {
+  const patch = clone(patches[0]);
+  const s960 = clone(patch.s960);
+  const state = { patch, s960, seqKind: 'pattern', row: 0, step: 0 };
+  Mo.PARAMS['seq.kind'].set(state, 1);
+  assert.strictEqual(state.seqKind, '960');
+  assert.strictEqual(patch.seq.kind, 'pattern');
+  Mo.PARAMS['s960.val'].set(state, 1.25);
+  assert(Math.abs(state.s960.rows[0][0] - 1.25) < 1e-9);
+  assert.notStrictEqual(state.s960, patch.s960);
+  assert(Mo.activeModules(patch, { seqKind: '960' }).includes('S960'));
+  assert(Mo.connections(patch, { seqKind: '960' }).some(c => c.from === 'S960.CV1'));
+  assert.strictEqual(Mo.pagesFor(patch, 'SEQ').length, 2);
+  assert.strictEqual(Mo.pagesFor(patch, 'S960').length, 2);
+});
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
 });
