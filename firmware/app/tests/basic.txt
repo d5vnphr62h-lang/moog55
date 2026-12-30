@@ -435,6 +435,8 @@ expect user_saved 1
 tap SEQ
 wait 20
 tap SEL
+wait 10
+tap SEL
 wait 20
 turn K1 7
 wait 30
@@ -581,6 +583,7 @@ spin K4 1
 wait 10
 expect s960_root 49
 expect s960_row3_time 1
+spin K4 1
 tap SEL
 wait 10
 spin ALGO 1
@@ -638,6 +641,7 @@ tap SEL
 wait 10
 spin K1 300
 spin K1 300
+spin K1 1
 wait 10
 expect s960_clock_x100 2000
 tap SEL
