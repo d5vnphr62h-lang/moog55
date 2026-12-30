@@ -186,3 +186,14 @@ Create one Draft integration line from #186's exact head, not from #190 or #178 
 The principal omission is confirmed: #190 was continued from #178 without the #181/#186 UI line. This explains why the flashed candidate still presents the older HOME/module navigation behaviour. The corrective path is a single #191 Draft integration based on #186, with #190's sequencer changes and #187's DUO tests added only after the two persistence-safety gates are closed and exact-head CI is run.
 
 No existing PR should be merged into main as a shortcut. PR #191 must be reviewed as one coherent candidate with one final commit identity and one exact package digest.
+
+
+## 10. Exact-head CI qualification for #190
+
+The PR description's statement that host and target CI are running must not be read as a completed exact-HEAD validation.
+
+- Commit `8448c53d6c485afb8599d2ee909968a75d1ce986`: the host run failed the SKIP and REST expectations; the chained-row expectation passed. The target job succeeded and produced a package, while the dependent FM1Kit audit was queued.
+- Commit `3a6ff7f4351adb51dded67cd0a9f823b373584b6`: a test-only cursor reset was pushed to select stage 0 before the STOP/SKIP/REST sequence. At the time of this audit, no PR workflow run was returned for this exact commit.
+- Therefore there is no completed positive host validation for the exact audited #190 HEAD in the available run evidence. The earlier target package is not an exact-HEAD package, and its queued FM1Kit job is not a pass.
+
+The #190 test correction does not change the HOME/control-surface omission. It addresses a separate 960 test-fixture cursor issue. Exact-head host, target and FM1Kit evidence must be regenerated after #190 is ported into the #186-based #192 line.
