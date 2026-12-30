@@ -49,7 +49,7 @@ typedef struct {
 typedef struct {
     float rows[3][8];
     float ranges[3];
-    uint8_t stage[8]; /* 0 NORMAL, 1 SKIP, 2 STOP */
+    uint8_t stage[8]; /* 0 NORMAL, 1 SKIP, 2 STOP, 3 REST (clock-preserving) */
     uint8_t chain;
     float clock;
     float gate;

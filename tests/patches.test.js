@@ -21,6 +21,33 @@ t('13 patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
+t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
+  const expected = {
+    'lucky-man': [120,[62,62,66,66,69,69,71,71,74,74,73,71,69,69,62,62],[1,0,1,0,1,0,1,0,1,0,1,1,1,0,1,0],[.90,0,.80,0,.85,0,.80,0,.95,0,.75,.75,.90,0,.85,0]],
+    'tomita-choir': [72,[60,60,60,60,60,60,60,60,64,64,64,64,64,64,64,64],[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[.85,0,0,0,0,0,0,0,.80,0,0,0,0,0,0,0]],
+    'frankenstein': [124,[45,45,45,45,57,57,57,57,48,48,43,43,45,45,45,45],[1,0,0,0,1,0,0,0,1,0,1,0,1,0,0,0],[1,0,0,0,.85,0,0,0,.90,0,.80,0,.95,0,0,0]],
+    'pop-corn': [138,[74,74,72,72,74,74,69,69,65,65,69,69,62,62,62,62],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,0,0],[.90,0,.80,0,.85,0,.80,0,.85,0,.75,0,.95,0,0,0]],
+    'karn-evil-9': [136,[40,52,43,45,40,50,48,47,40,52,43,45,47,45,43,42],Array(16).fill(1),[.95,.75,.80,.85,.90,.75,.80,.85,.95,.75,.80,.85,.90,.75,.80,.70]],
+    'tangerine-schulze': [118,[48,55,51,60,48,55,58,55,48,55,51,60,50,53,55,46],Array(16).fill(1),[.90,.65,.75,.70,.85,.65,.80,.65,.90,.65,.75,.70,.85,.70,.80,.65]]
+  };
+  for (const [id, [bpm, notes, gates, accents]] of Object.entries(expected)) {
+    const p = patches.find(x => x.id === id);
+    assert(p, id + ' factory patch missing');
+    assert.strictEqual(p.seq.kind, 'pattern', id + ' must use the 16-step pattern sequencer');
+    assert.strictEqual(p.seq.bpm, bpm);
+    assert.strictEqual(p.seq.rate, '1/16');
+    assert.strictEqual(p.seq.pat, 0);
+    const pat = p.seq.patterns[0];
+    assert.strictEqual(pat.len, 16);
+    assert.strictEqual(pat.steps.length, 16);
+    for (let i = 0; i < 16; i++) {
+      assert.strictEqual(pat.steps[i].n, notes[i], id + ' note step ' + (i + 1));
+      assert.strictEqual(pat.steps[i].g, gates[i], id + ' gate step ' + (i + 1));
+      assert(Math.abs(pat.steps[i].a - accents[i]) < 1e-9, id + ' accent step ' + (i + 1));
+    }
+  }
+});
+
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
 });
