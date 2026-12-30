@@ -14,7 +14,7 @@
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
+    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0, saveMode: 0, saveTargetSlot: 0, saveUntil: 0,
     ctl: { SEQ: false, ARP: false, S960: false }, seqKind: lsGet('m55.seq.kind') === '960' ? '960' : 'pattern', seqSelect: false, s960: null, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
@@ -26,16 +26,51 @@
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
+  const USER_SLOT_COUNT = 4, PRESET_COUNT = PATCHES.length + USER_SLOT_COUNT;
+  const userSlotKey = slot => 'm55.user.slot.' + slot;
+  function userSlotState(slot) {
+    const raw = lsGet(userSlotKey(slot)); if (!raw) return { state: 'empty', patch: null };
+    try { const patch = JSON.parse(raw); return Mo.validate(patch).length ? { state: 'corrupt', patch: null } : { state: 'valid', patch }; }
+    catch (e) { return { state: 'corrupt', patch: null }; }
+  }
   function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
+    i = (i + PRESET_COUNT) % PRESET_COUNT; stopTransport(); S.ctl.ARP = false;
+    let p;
+    if (i < PATCHES.length) p = clone(PATCHES[i]);
+    else {
+      const slot = i - PATCHES.length, saved = userSlotState(slot);
+      p = saved.state === 'valid' ? clone(saved.patch) : clone(PATCHES[PATCHES.length - 1]);
+      p.id = saved.state === 'valid' ? p.id : 'user-slot-' + (slot + 1);
+      p.name = 'USER ' + (slot + 1);
+      if (saved.state === 'corrupt') flash('USER SLOT CORRUPT');
+    }
     S.patch = p; S.s960 = clone(p.s960); const s960Saved = lsGet('m55.s960.' + p.id); if (s960Saved) { try { const q = JSON.parse(s960Saved); if (q && Array.isArray(q.rows) && q.rows.length === 3) S.s960 = q; } catch (e) { /* ignore broken local settings */ } } S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
-    S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
+    S.patch.arp.on = false; S.page = 0; S.modIdx = 0; S.seqSelect = false; S.saveMode = 0;
     if (A.ready) { A.panic(); commit(); }
     flash(p.origin.status);
     FM1LINK.state.logEvent('APP', 'PATCH geladen · ' + String(S.no).padStart(3, '0') + ' · ' + p.name);
+  }
+  function savePrompt() {
+    const slot = userSlotState(S.saveTargetSlot);
+    return slot.state === 'corrupt' ? 'SLOT CORRUPT - REFUSED' : slot.state === 'valid' ? 'SAVE AGAIN TO OVERWRITE' : 'SAVE TO USER SLOT?';
+  }
+  function saveCurrent() {
+    if (S.saveMode === 0) {
+      let slot = S.idx >= PATCHES.length ? S.idx - PATCHES.length : -1;
+      if (slot < 0) { slot = 0; while (slot < USER_SLOT_COUNT && userSlotState(slot).state !== 'empty') slot++; }
+      if (slot >= USER_SLOT_COUNT) { flash('NO EMPTY USER SLOT'); return; }
+      S.saveTargetSlot = slot; S.saveMode = 1; S.saveUntil = performance.now() + 10000;
+      if (userSlotState(slot).state === 'corrupt') { S.saveMode = 0; flash('SLOT CORRUPT - REFUSED'); }
+      else flash(savePrompt());
+      return;
+    }
+    const status = userSlotState(S.saveTargetSlot).state;
+    if (status === 'corrupt') { S.saveMode = 0; flash('SLOT CORRUPT - REFUSED'); return; }
+    if (S.saveMode === 1 && status === 'valid') { S.saveMode = 2; S.saveUntil = performance.now() + 10000; flash('SAVE AGAIN TO CONFIRM'); return; }
+    S.patch.s960 = clone(S.s960); S.patch.name = 'USER ' + (S.saveTargetSlot + 1);
+    lsSet(userSlotKey(S.saveTargetSlot), JSON.stringify(S.patch));
+    S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1; S.saveMode = 0;
+    flash('USER PATCH SAVED'); FM1LINK.state.logEvent('APP', 'USER PATCH SAVED · USER ' + (S.saveTargetSlot + 1));
   }
   function selectedOutputId() {
     const c = FM1LINK.state.cfg;
@@ -237,7 +272,7 @@
   function encStep(name, dir) {
     FM1LINK.state.logEvent('APP', 'ENCODER ' + name.toUpperCase() + ' · ' + (dir > 0 ? '+1' : '-1'));
     setRot(name, (rot[name] || 0) + dir * 24);
-    if (name === 'presets') loadPatch(S.idx + dir);
+    if (name === 'presets') { if (S.saveMode) { S.saveTargetSlot = (S.saveTargetSlot + dir + USER_SLOT_COUNT) % USER_SLOT_COUNT; S.saveMode = 1; S.saveUntil = performance.now() + 10000; flash(savePrompt()); } else loadPatch(S.idx + dir); }
     else if (name === 'select') turnSelect(dir);
     else if (name === 'algorithm' && S.mode === 'SEQ' && S.seqSelect) { S.seqKind = S.seqKind === '960' ? 'pattern' : '960'; lsSet('m55.seq.kind', S.seqKind); S.cursor = 0; S.row = 0; flash(S.seqKind === '960' ? 'MOOG 960 SELECTED' : 'PATTERN SELECTED'); }
     else if (name === 'algorithm' && S.mode === 'SEQ' && S.seqKind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
@@ -250,14 +285,15 @@
   function pressFn(fn) {
     FM1LINK.state.logEvent('APP', 'BUTTON ' + fn + ' · mode ' + S.mode);
     if (MODE_BTN.includes(fn)) {
+      if (fn === 'HOME' && S.saveMode) { S.saveMode = 0; flash('SAVE CANCELLED'); return; }
       if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.page = 0; S.list = false; S.rec = false; } return; }
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
       else { S.mode = fn; S.page = 0; S.list = false; }
       return;
     }
     switch (fn) {
-      case 'SEL': if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
-      case 'SAVE': S.patch.s960 = clone(S.s960); lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
+      case 'SEL': if (S.saveMode) { flash('PRESS SAVE TO CONFIRM'); } else if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
+      case 'SAVE': saveCurrent(); break;
       case 'PLAY': toggleSeq(); break;
       case 'REC': if (S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDIT ONLY'); break; } S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.seqSelect = false; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
@@ -553,7 +589,7 @@
   const cv = $('#tft'), g2 = cv.getContext('2d');
   let lastDraw = 0;
   function frame(t) {
-    requestAnimationFrame(frame); if (t - lastDraw < 33) return; lastDraw = t;
+    requestAnimationFrame(frame); if (S.saveMode && performance.now() >= S.saveUntil) { S.saveMode = 0; flash('SAVE TIMEOUT'); } if (t - lastDraw < 33) return; lastDraw = t;
     const now = A.now(), mt = A.meter;
     while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; }
     const L = S.live; let env = 0; for (const e of (mt.env || [])) env = Math.max(env, e);
@@ -572,7 +608,7 @@
     if (S.cableSel) caption = `${S.cableSel.from}>${S.cableSel.to} ${S.cableSel.type} ${S.cableSel.kind}${S.cableSel.kind === 'ctl' ? '' : ' ' + Math.round(S.cableSel.amount * 100) + '%'}`;
     else if (S.homeFocus) { const m = Mo.MODULES[S.homeFocus]; caption = `${S.homeFocus} · ${m.type} ${m.name}`; }
     const active = S.msgUntil > performance.now();
-    const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl,
+    const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl, saveMode: S.saveMode, saveTarget: S.saveTargetSlot + 1, savePrompt: S.saveMode ? savePrompt() : '',
       live: { env: L.env, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, { ...S.ctl, seqKind: S.seqKind }), cableIdx: S.cableIdx, seqSelect: S.seqSelect, seqKind: S.seqKind };
