@@ -2061,16 +2061,17 @@ void app_input_only(void)
             redraw = 1u;
         } else {
             if (arp_enabled) arp_stop(); else arp_start();
+            if (arp_enabled) home_view = 0u;
             if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
         }
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         seq_settings_page = (uint8_t)!seq_settings_page;
         redraw = 1u;
-    } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (arp_enabled && !home_view && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         arp_settings_page = (uint8_t)!arp_settings_page;
         redraw = 1u;
-    } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (!seq_ui_mode && (!arp_enabled || home_view) && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         if (home_view) {
             home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
             edit_page = home_selected_module;
@@ -2117,7 +2118,7 @@ void app_input_only(void)
 
     if (seq_ui_mode) {
         seq_input();
-    } else if (arp_enabled) {
+    } else if (arp_enabled && !home_view) {
         arp_input();
     } else {
         /* ALGORITHM selects the module family; SELECT chooses an instance
@@ -2131,7 +2132,8 @@ void app_input_only(void)
             /* Cable View is deliberately read-only in this first UI slice. */
             (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
             (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
-        } else if (edit_mode && !home_view) {
+        } else if (edit_mode || home_view) {
+            /* HOME: K1-K4 act directly on the highlighted module. */
             static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
             uint8_t i;
             for (i = 0; i < 4u; ++i) {
@@ -2156,7 +2158,9 @@ void app_input_only(void)
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
         if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
-        home_view = (uint8_t)!home_view;
+        /* From the sequencer HOME always returns to the modules. */
+        if (seq_ui_mode) { seq_ui_mode = 0u; seq_recording = 0u; home_view = 1u; }
+        else home_view = (uint8_t)!home_view;
         if (home_view) {
             home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
             text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
@@ -2554,11 +2558,11 @@ static void draw_home(void)
 {
     const uint8_t sel = PAGE_NODE[home_selected_module];
     uint8_t used[N_COUNT] = {0};
-    char line[24];
-    uint8_t i, lane = 0u, shown = 0u, total = 0u;
+    uint8_t i, lane = 0u;
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
+    if (edit_page < PAGE_COUNT) cv_text(168, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
     /* fixed audio path: bus above the top row, VCF into VCA */
     cv_rect(24, 23, 145, 2, C_DIM);
     for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
@@ -2601,27 +2605,19 @@ static void draw_home(void)
         w = (a == sel || b == sel) ? 3u : 1u;
         home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
     }
-    /* cables of the selected module, in words */
-    cv_rect(0, 208, 240, 32, C_LINE);
-    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
-        const m55_cable_t *c = &ui_patch.cables[i];
-        if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
-        if (SRC_NODE[c->src] != sel && DST_JACK[c->dst].node != sel) continue;
-        ++total;
-        if (shown >= 2u) continue;
-        cv_text(6, 209u + 15u * shown, &FONT_XS, NODE[SRC_NODE[c->src]].name, SRC_COLOR[c->src]);
-        cv_text(62, 209u + 15u * shown, &FONT_XS, ">", C_GRAY);
-        cv_text(80, 209u + 15u * shown, &FONT_XS, NODE[DST_JACK[c->dst].node].name, C_WHITE);
-        int_text((int32_t)(c->amount * 100.0f), line);
-        cv_text(150, 209u + 15u * shown, &FONT_XS, line, C_WHITE);
-        ++shown;
-    }
-    if (!total) cv_text(6, 216, &FONT_XS,
-                        sel == N_COUNT ? "CABLE LIST SELECTED" : "ALGO/SELECT   HOME=EDIT", C_GRAY);
-    else if (total > shown) {
-        int_text((int32_t)(total - shown), line);
-        cv_text(206, 224, &FONT_XS, "+", C_GRAY);
-        cv_text(216, 224, &FONT_XS, line, C_GRAY);
+    /* K1-K4 of the highlighted module, live from the working patch. */
+    if (sel == N_COUNT) {
+        cv_text(6, 214, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
+    } else {
+        for (i = 0u; i < 4u; ++i) {
+            char label[12] = "", value[16] = "";
+            const int32_t x = (int32_t)i * 60 + 1;
+            parameter_label_value(edit_page, i, label, value);
+            if (edit_page == PAGE_VCF && i > 1u) { label[0] = '-'; label[1] = 0; value[0] = 0; }
+            cv_rect(x, 207, 58, 33, C_LINE);
+            cv_text(x + 3, 208, &FONT_XS, label, C_GRAY);
+            cv_text(x + 3, 224, &FONT_XS, value, C_HI);
+        }
     }
     cv_blit(0, 0);
 }
@@ -2630,8 +2626,8 @@ static void draw(void)
 {
     char line[24];
     if (seq_ui_mode) { draw_seq(); return; }
-    if (arp_enabled) { draw_arp(); return; }
     if (home_view) { draw_home(); return; }
+    if (arp_enabled) { draw_arp(); return; }
     if (edit_page == PAGE_CABLES) { draw_cables(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */

@@ -4,6 +4,35 @@ wait 100
 expect cv_cuts 0
 # The firmware starts on the HOME patch view; leave it for the module tests.
 expect home_view 1
+# K1-K4 act on the highlighted module (VCO1) directly on HOME.
+expect preset 0
+expect vco1_hz 440
+turn K2 1
+wait 30
+expect vco1_hz 451
+# HOME never restores the factory values.
+tap HOME
+wait 20
+expect home_view 0
+tap HOME
+wait 20
+expect home_view 1
+expect vco1_hz 451
+# The sequencer is left by HOME, back to the modules, edit kept.
+tap SEQ
+wait 20
+tap HOME
+wait 20
+expect seq_ui_mode 0
+expect home_view 1
+expect vco1_hz 451
+# Changing preset restores the original preset.
+turn PRESET 1
+wait 30
+turn PRESET -1
+wait 30
+expect preset 0
+expect vco1_hz 440
 tap HOME
 wait 20
 expect home_view 0
@@ -564,7 +593,7 @@ expect seq_kind 0
 tap SEQ
 wait 20
 expect seq_ui_mode 1
-expect seq_toggles 3
+expect seq_toggles 4
 tap PLAY
 wait 90
 expect seq_running 1
