@@ -2535,6 +2535,18 @@ static const uint16_t SRC_COLOR[M55_SRC_COUNT] = {
     0x4D9F, 0x4D9F, 0x4D9F, 0xFD20, 0x07E0, 0xC618, 0xF81F, 0xFFE0, 0xF800, 0xF800, 0x07FF
 };
 
+/* One route: leave the source, run along lane ly, enter the destination. */
+static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t w, uint16_t col)
+{
+    const uint32_t ax = NODE[a].x + 36u, bx = NODE[b].x + dx + 4u;
+    const uint32_t ay = NODE[a].y < 100u ? NODE[a].y + 26u : NODE[a].y;
+    const uint32_t by = NODE[b].y < 100u ? NODE[b].y + 26u : NODE[b].y;
+    cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
+    cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
+    cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
+    cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
+}
+
 static void draw_home(void)
 {
     const uint8_t sel = PAGE_NODE[home_selected_module];
@@ -2554,6 +2566,13 @@ static void draw_home(void)
         if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
         used[SRC_NODE[c->src]] = used[DST_JACK[c->dst].node] = 1u;
     }
+    /* Modules and routes that work without a stored cable (mirrors the voice
+     * path in m55_dsp.c): mixer inputs, keyboard, VCA envelope, LFO depths. */
+    const uint8_t vca_env = ui_patch.env_model == M55_ENV_MODEL_911_DUAL ? N_EGB : N_EGA;
+    for (i = 0u; i < 3u; ++i) if (ui_patch.mix[i] > 0.0f) used[N_VCO1 + i] = 1u;
+    used[N_MIX] = used[N_VCF] = used[N_VCA] = used[N_KBD] = used[vca_env] = 1u;
+    if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
+    if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
     for (i = 0u; i < N_COUNT; ++i) {
         const uint16_t edge = i == sel ? C_HI : used[i] ? C_WHITE : C_LINE;
         cv_rect(NODE[i].x, NODE[i].y, 44, 26, edge);
@@ -2561,9 +2580,14 @@ static void draw_home(void)
         cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
                 i == sel ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
+    home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
+    if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 137u, 1u, C_GRAY);
+    if (ui_patch.lfo_amp > 0.0f) home_route(N_LFO, N_VCA, 12u, 132u, 1u, C_GRAY);
+    if (ui_patch.lfo_pitch > 0.0f)
+        for (i = 0u; i < 3u; ++i) home_route(N_LFO, (uint8_t)(N_VCO1 + i), 36u, 127u, 1u, C_GRAY);
     for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
         const m55_cable_t *c = &ui_patch.cables[i];
-        uint32_t ax, ay, bx, by, ly, w;
+        uint32_t w;
         uint8_t a, b;
         uint16_t col;
         if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
@@ -2571,16 +2595,7 @@ static void draw_home(void)
         b = DST_JACK[c->dst].node;
         col = SRC_COLOR[c->src];
         w = (a == sel || b == sel) ? 3u : 1u;
-        ax = NODE[a].x + 36u;
-        bx = NODE[b].x + DST_JACK[c->dst].dx + 4u;
-        ay = NODE[a].y < 100u ? NODE[a].y + 26u : NODE[a].y;
-        by = NODE[b].y < 100u ? NODE[b].y + 26u : NODE[b].y;
-        ly = 60u + (uint32_t)lane * 7u;
-        ++lane;
-        cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
-        cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
-        cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
-        cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
+        home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
     }
     /* cables of the selected module, in words */
     cv_rect(0, 208, 240, 32, C_LINE);
