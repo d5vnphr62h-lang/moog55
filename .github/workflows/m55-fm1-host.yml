@@ -58,6 +58,8 @@ jobs:
 
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
+      - name: Validate and render isolated 17-preset bundle
+        run: node tests/m55-17-presets.test.js
       - name: Verify standalone bundle contains current dual 911 worklet
         run: |
           python3 - <<'PY'
