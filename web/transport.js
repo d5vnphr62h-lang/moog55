@@ -85,7 +85,7 @@ const M55TRANSPORT = (() => {
       if (this.kind === 'SEQ') {
         const s = cfg.seq, pt = s.patterns[s.pat], n = Math.max(1, Math.min(16, pt.len));
         index = this.idx % n; const st = pt.steps[index];
-        if (st && st.g) { note = st.n + (cfg.transpose || 0); vel = st.a ? 127 : 90; }
+        if (st && st.g) { note = st.n + (cfg.transpose || 0); const accent = Math.max(0, Math.min(1, Number(st.a) || 0)); vel = 90 + Math.round(accent * 37); }
       } else {
         const a = cfg.arp, held = this.o.getHeld();
         if (held.length) { if (!this.hadHeld) this.latched = []; for (const h of held) if (!this.latched.includes(h)) this.latched.push(h); this.hadHeld = true; } else this.hadHeld = false;
