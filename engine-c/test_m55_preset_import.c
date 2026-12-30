@@ -1,4 +1,5 @@
 #include "m55_preset_import.h"
+#include "m55_17_presets_native_generated.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -62,6 +63,22 @@ int main(void)
     assert(m55_preset_import_dsp(&in, &engine.current_patch, &out) == M55_PRESET_IMPORT_CABLE_INVALID);
     in = valid_input(); in.attack = INFINITY;
     assert(m55_preset_import_dsp(&in, &engine.current_patch, &out) == M55_PRESET_IMPORT_NONFINITE);
+
+    /* Exercise every JSON fixture through the native typed DSP conversion. */
+    for (unsigned n = 0; n < 17u; ++n) {
+        m55_patch_t converted;
+        m55_preset_import_result_t result =
+            m55_preset_import_dsp(&native_presets[n], &engine.current_patch, &converted);
+        if (result != M55_PRESET_IMPORT_OK) {
+            fprintf(stderr, "native JSON adapter fixture %s rejected: %d\\n",
+                    native_preset_ids[n], (int)result);
+            return 10;
+        }
+        assert(strcmp(converted.name, native_preset_ids[n] == NULL ? "" : native_presets[n].name) == 0);
+        assert(converted.cable_count == native_presets[n].cable_count);
+    }
+    puts("17 JSON fixtures: native DSP adapter conversion 17/17 passed");
+
     puts("native preset DSP import: strict validation and failure atomicity passed");
     return 0;
 }
