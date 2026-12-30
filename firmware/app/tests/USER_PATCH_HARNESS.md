@@ -26,10 +26,11 @@ GitHub Actions runs this command on the isolated
 
 | Test | Contract |
 |---|---|
-| M55-SLOT-01 | Four independent slots; distinct patch and auxiliary sentinels survive a simulated process restart. |
-| M55-MIG-01 | Schema-1 ADSR conversion, canonical INIT auxiliary metadata, and schema-3 rewrite on next SAVE. |
-| M55-MIG-02 | Schema-2 DSP/auxiliary preservation, legacy ADSR conversion, and schema-3 rewrite on next SAVE. |
-| M55-CORR-01 | Wrong magic/schema/record length, invalid DSP/auxiliary data, and unknown record size are rejected. |
+| M55-SLOT-01 | Four independent slots; distinct patch and auxiliary sentinels, including 0/100% accent values, survive a simulated process restart. |
+| M55-MIG-01 | Schema-1 ADSR conversion, canonical INIT auxiliary metadata, and schema-4 rewrite on next SAVE. |
+| M55-MIG-02 | Schema-2 DSP/auxiliary preservation, legacy ADSR conversion, binary-to-percent accent migration, and schema-4 rewrite on next SAVE. |
+| M55-MIG-03 | Schema-3 dual-911 DSP preservation, binary-to-percent accent migration, and schema-4 rewrite on next SAVE. |
+| M55-CORR-01 | Wrong magic/schema/record length, invalid DSP/auxiliary data (including accent values above 100%), and unknown record size are rejected. |
 | M55-POWER-01 | App-layer save-error propagation and preservation of the previously stored object in the mock. This is not a physical power-cut or fm1-base A/B-sector test. |
 | M55-API-BOUNDARY | Invalid slot and null pointer handling. |
 | M55-MIG-01-FAIL-CLOSED | Schema-1 migration fails closed if the factory INIT auxiliary lookup fails. |
