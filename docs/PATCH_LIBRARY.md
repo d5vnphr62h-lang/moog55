@@ -346,7 +346,7 @@ Own design under a documented sound name
 
 System-based reconstruction (separate sequencer, oscillator, filter, contour generators)
 
-**Speelgedrag:** PLAY start de 960-stijl sequencer: rij 1 = toonhoogte (SEQ 960 CV1), rij 2 = filter-CV (CV2 > VCF), trigger per stap. SEQ-knop > SELECT = stage, ALGORITHM = rij, knop 1 = spanning, knop 2 = NORMAL/SKIP/STOP.
+**Speelgedrag:** PLAY starts the 16-step FM-1 MIDI-note ostinato; use the pattern sequencer for the driving prog-rock sequence.
 
 **Bron:** Sound On Sound, described in the brief — Named in the project brief by the user; no URL supplied and not independently checked.
 
@@ -379,7 +379,7 @@ System-based reconstruction (separate sequencer, oscillator, filter, contour gen
 
 Style reconstruction: evolving sequence, layered oscillators, slow LFO, filter movement
 
-**Speelgedrag:** PLAY: 962-stijl keten van 16 stappen (rij 1 daarna rij 2 als toonhoogte); verander tijdens het spelen stappen, stage-modi en de keten (SEQ-knop pagina 1).
+**Speelgedrag:** PLAY starts the 16-step FM-1 MIDI-note pattern: a continuous Berlin School-style analog pulse.
 
 **Bron:** Tangerine Dream / Klaus Schulze style, described in the brief — Named in the project brief by the user; no URL supplied and not independently checked.
 
