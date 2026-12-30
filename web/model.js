@@ -197,8 +197,8 @@ const M55MODEL = (() => {
     FX: [['fx.rev.mix', 'fx.rev.decay', 'fx.dly.mix', 'fx.dly.time'], ['fx.dly.fb', 'fx.drive']],
     KBD: [['kbd.glide', 'kbd.mode', 'kbd.octave']],
     OUT: [['out.master']],
-    SEQ: [['seq.note', 'seq.on', 'seq.acc', 'seq.len'], ['seq.bpm', 'seq.rate', 'seq.gate', 'seq.swing'], ['seq.pat', 'seq.kind']],
-    S960: [['s960.val', 's960.stage', 's960.range', 's960.chain'], ['s960.clock', 's960.gate', 's960.root', 's960.r3t'], ['seq.kind']],
+    SEQ: [['seq.note', 'seq.on', 'seq.acc', 'seq.len'], ['seq.bpm', 'seq.rate', 'seq.gate', 'seq.swing']],
+    S960: [['s960.val', 's960.stage', 's960.range', 's960.chain'], ['s960.clock', 's960.gate', 's960.root', 's960.r3t']],
     ARP: [['arp.mode', 'arp.oct', 'arp.rate', 'arp.on'], ['arp.gate', 'arp.swing', 'arp.bpm', 'arp.latch']],
   };
   /* pages of a module = its fixed pages + every patch cable that ends in or starts at it (4 per page) */
