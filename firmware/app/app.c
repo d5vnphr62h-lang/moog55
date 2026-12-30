@@ -1026,6 +1026,15 @@ static void s960_tick(uint32_t now)
     redraw = 1u;
 }
 
+static uint8_t seq_step_velocity(uint8_t accent)
+{
+    /* Preserve legacy boolean accents (0/1) in saved user patterns while
+     * allowing factory patterns to carry the full 0..127 accent level. */
+    if (accent == 0u) return 90u;
+    if (accent == 1u) return 127u;
+    return (uint8_t)(90u + ((uint16_t)accent * 37u + 63u) / 127u);
+}
+
 static void seq_tick(void)
 {
     const uint32_t now = seq_clock_ticks();
@@ -1055,10 +1064,11 @@ static void seq_tick(void)
     if (step->gate) {
         note = (int32_t)step->note + (int32_t)octave_shift * 12;
         note = clamp(note, 0, 127);
-        if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, step->accent ? 127u : 90u)) {
+        const uint8_t velocity = seq_step_velocity(step->accent);
+        if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, velocity)) {
             seq_gate_note = (uint8_t)note;
             seq_gate_active = 1u;
-            send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, step->accent ? 127u : 90u, 1);
+            send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, velocity, 1);
             seq_gate_off_tick = start_tick + (interval * seq->gate_percent) / 100u;
         } else {
             text_copy(status_line, sizeof status_line, "SEQ EVENT QUEUE FULL");
@@ -1081,7 +1091,7 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
     step = &pattern->steps[seq_cursor];
     step->note = (uint8_t)clamp((int32_t)note, 24, 96);
     step->gate = 1u;
-    step->accent = velocity >= 112u;
+    step->accent = velocity >= 112u ? 127u : 0u;
     if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
     seq_cursor = (uint8_t)((seq_cursor + 1u) % pattern->length);
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
@@ -1193,7 +1203,7 @@ static void seq_input(void)
             if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
         }
         turns = read_panel_encoder(EN_K3);
-        if (turns) step->accent = (uint8_t)!step->accent;
+        if (turns) step->accent = step->accent ? 0u : 127u;
         turns = read_panel_encoder(EN_K4);
         if (turns) pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16);
     }
@@ -2299,7 +2309,7 @@ static void draw_seq(void)
                 const uint32_t y = 122u + (uint32_t)(i / 4u) * 22u;
                 int_text((int32_t)i + 1, cell);
                 cv_text(x, y, &FONT_XS, cell, i == seq_cursor ? C_HI : C_GRAY);
-                cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
+                cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent >= 64u ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
             }
         }
         cv_text(8, 207, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
