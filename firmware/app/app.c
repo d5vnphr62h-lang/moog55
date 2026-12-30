@@ -1113,6 +1113,7 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
 static void s960_input(void)
 {
     static const float ranges[3] = { 2.0f, 4.0f, 8.0f };
+    m55_s960_config_t before = s960_config;
     m55_s960_config_t *s = &s960_config;
     int32_t turns = read_panel_encoder(EN_ALGO);
     if (turns) {
@@ -1164,7 +1165,8 @@ static void s960_input(void)
         turns = read_panel_encoder(EN_K4);
         if (turns) s->chain = (uint8_t)clamp((int32_t)s->chain + turns, 1, 3);
     }
-    (void)settings_store();
+    if (memcmp(&before, s, sizeof before) != 0)
+        (void)settings_store();
     redraw = 1u;
 }
 
