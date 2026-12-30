@@ -523,9 +523,9 @@ expect seq_step_accent 95
 tap SEQ
 wait 20
 tap PLAY
-wait 10
+wait 40
 expect seq_running 1
-expect seq_gate 1
+expect_out USB 90 28 7D
 tap PLAY
 wait 30
 expect seq_running 0
@@ -544,9 +544,9 @@ expect seq_step_accent 90
 tap SEQ
 wait 20
 tap PLAY
-wait 10
+wait 40
 expect seq_running 1
-expect seq_gate 1
+expect_out USB 90 30 7B
 tap PLAY
 wait 30
 expect seq_running 0
