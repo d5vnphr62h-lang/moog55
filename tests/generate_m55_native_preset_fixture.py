@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate a C fixture from the canonical 17-preset JSON fixture.
 
+The generator runs in CI before the native C importer regression test.
+
 This is a test adapter only. It maps the JSON DSP subset into the typed native
 import boundary; it does not persist presets or convert FX/SEQ/ARP/S960 data.
 """
