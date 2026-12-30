@@ -2480,7 +2480,7 @@ static void draw_cables(void)
     first = cable_cursor > 5u ? (uint8_t)(cable_cursor - 5u) : 0u;
     if (view.row_count == 0u) {
         cv_text(8, 78, &FONT_B, "NO STORED CABLES", C_WHITE);
-        cv_text(8, 106, &FONT_XS, "ENGINE ROUTING IS EMPTY", C_GRAY);
+        cv_text(8, 106, &FONT_XS, "FIXED ROUTES ARE NOT LISTED", C_GRAY);
     } else {
         for (i = first; i < view.row_count && i < (uint8_t)(first + 6u); ++i) {
             const m55_cable_t *c = &view.rows[i].cable;
