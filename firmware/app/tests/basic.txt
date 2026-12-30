@@ -613,10 +613,13 @@ wait 450
 expect s960_running 0
 expect seq_gate 0
 
-# SKIP consumes no clock time; the playhead advances to stage 2 immediately.
+# SKIP consumes no clock time: configure stage 0 as SKIP, then stage 1
+# (the next NORMAL stage) must play immediately without waiting a clock interval.
 spin K2 1
 wait 5
 spin SELECT -1
+wait 5
+spin K2 1
 wait 5
 spin K2 1
 wait 5
