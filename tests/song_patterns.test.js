@@ -15,6 +15,7 @@ for (const [file, name, bpm, expected] of cases) {
   const patch = require('../patches/' + file);
   assert.strictEqual(patch.name, name);
   assert.strictEqual(patch.seq.kind, 'FM1', name + ' must use the 16-step pattern sequencer');
+  assert(patch.modules.includes('SEQ'), name + ' must expose the sequencer module');
   assert.strictEqual(patch.seq.bpm, bpm);
   assert.strictEqual(patch.seq.rate, '1/16');
   assert.strictEqual(patch.seq.pat, 0);
