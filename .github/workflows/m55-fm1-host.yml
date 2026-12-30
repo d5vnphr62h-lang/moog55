@@ -74,6 +74,10 @@ jobs:
         run: |
           node tests/transport.test.js
           node tests/song_patterns.test.js
+      - name: Rebuild standalone player and verify committed bundle
+        run: |
+          python3 tools/build_standalone.py
+          git diff --exit-code -- dist/m55-pocket.html
       - name: Verify standalone bundle contains current dual 911 worklet
         run: |
           python3 - <<'PY'
