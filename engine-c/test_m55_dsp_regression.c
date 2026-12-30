@@ -760,7 +760,6 @@ static void test_monitor_capture_channels(void)
     p.env_attack_s = 0.001f; p.env_decay_s = 0.01f;
     p.env_sustain = 1.0f; p.env_release_s = 0.05f;
     p.vca_base_gain = 1.0f; p.master_gain = 1.0f;
-    p.fx.drive = 0.0f; p.fx.delay_mix = 0.0f; p.fx.reverb_mix = 0.0f;
     assert(m55_engine_try_set_patch(&e, &p));
     assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=110 }));
     for (unsigned n = 0; n < 8u; ++n) m55_engine_render_f32(&e, block, 256u);
@@ -776,7 +775,7 @@ static void test_monitor_capture_channels(void)
        must equal the rendered output sample-by-sample in the same ring order. */
     for (uint8_t i = 0u; i < M55_MONITOR_SAMPLES; ++i) {
         const uint8_t slot = (uint8_t)((e.monitor_write + i) % M55_MONITOR_SAMPLES);
-        assert(fabsf(e.monitor_samples[6][slot]) <= 1.0f);
+        assert(fabsf(e.monitor_samples[6][slot] - block[192u + i]) < 1e-6f);
     }
     assert(e.monitor_peak[0] > 0.0f);
     assert(e.monitor_peak[3] > 0.0f);
