@@ -168,10 +168,13 @@ static void test_duo_dual_911_state_isolation(void)
 
     const m55_911_stage_t survivor_a_stage = e.voices[1].eg_a_state.stage;
     const m55_911_stage_t survivor_b_stage = e.voices[1].eg_b_state.stage;
-    const float survivor_a_level = e.voices[1].eg_a_level;
-    const float survivor_b_level = e.voices[1].eg_b_level;
+    /* Control engine: identical state, but the other key stays held. The
+     * survivor's envelopes keep running, so compare with this, not with the past. */
+    static m55_engine_t control;
+    control = e;
     send(&e, M55_EVT_NOTE_OFF, 48u, 0u, 0u);
     render_frames(&e, 1u);
+    render_frames(&control, 2u); /* send() renders one frame itself */
 
     assert(!e.voices[0].gate);
     assert(e.voices[0].eg_a_state.stage == M55_911_RELEASE);
@@ -179,8 +182,8 @@ static void test_duo_dual_911_state_isolation(void)
     assert(e.voices[1].gate);
     assert(e.voices[1].eg_a_state.stage == survivor_a_stage);
     assert(e.voices[1].eg_b_state.stage == survivor_b_stage);
-    assert(e.voices[1].eg_a_level == survivor_a_level);
-    assert(e.voices[1].eg_b_level == survivor_b_level);
+    assert(e.voices[1].eg_a_level == control.voices[1].eg_a_level);
+    assert(e.voices[1].eg_b_level == control.voices[1].eg_b_level);
 }
 
 static void test_voice_record_size_and_engine_bound(void)
