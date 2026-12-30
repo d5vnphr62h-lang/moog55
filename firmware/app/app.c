@@ -1173,6 +1173,9 @@ static void s960_input(void)
         ui_aux.s960 = *s;
         if (preset_index == M55_INIT_PATCH_INDEX)
             base_aux.s960 = *s;
+        /* reserved is a backwards-compatible validity flag in settings_t:
+         * older records have zero and continue to use patch defaults. */
+        settings.reserved = 1u;
         (void)settings_store();
     }
     redraw = 1u;
@@ -1534,10 +1537,16 @@ static void select_preset(int index, int initial)
     preset_index = (uint8_t)index;
     ui_patch = p;
     ui_aux = aux;
-    /* 960 data is patch-scoped. The settings record stores the last active
-     * state for recovery, but selecting a patch always loads that patch's
-     * own 960 configuration rather than reusing another patch's settings. */
-    s960_config = ui_aux.s960;
+    /* Factory/user patch data is the default 960 configuration. A deliberate
+     * live 960 edit is stored as a settings override for the currently selected
+     * preset; restore it only when booting that same preset. Selecting another
+     * patch clears the override so one patch can never inherit another's rows. */
+    if (initial && settings.reserved == 1u && settings.preset == (uint8_t)index)
+        s960_config = settings.s960;
+    else {
+        s960_config = ui_aux.s960;
+        if (!initial) settings.reserved = 0u;
+    }
     request_952_patch_config();
     edit_page = PAGE_VCO1;
     patch_pending = 0u;
