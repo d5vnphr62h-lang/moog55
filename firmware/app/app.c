@@ -79,6 +79,7 @@ static uint8_t save_target_slot;
 static uint32_t save_mode_deadline_ms;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
+/* Sequencer selection and 960 state are global instrument state, not patch metadata. */
 static uint8_t seq_kind = M55_SEQ_PATTERN;
 static m55_s960_config_t s960_config;
 static uint8_t seq_toggle_count;

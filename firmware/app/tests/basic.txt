@@ -650,6 +650,8 @@ turn PRESET 1
 wait 30
 turn PRESET -1
 wait 30
+expect seq_kind 1
+expect s960_clock_x100 2000
 tap SEQ
 wait 20
 
