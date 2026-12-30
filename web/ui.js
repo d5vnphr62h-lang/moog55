@@ -40,7 +40,7 @@
     else {
       const slot = i - PATCHES.length, saved = userSlotState(slot);
       p = saved.state === 'valid' ? clone(saved.patch) : clone(PATCHES[PATCHES.length - 1]);
-      p.id = saved.state === 'valid' ? p.id : 'user-slot-' + (slot + 1);
+      p.id = 'user-slot-' + (slot + 1);
       p.name = 'USER ' + (slot + 1);
       if (saved.state === 'corrupt') flash('USER SLOT CORRUPT');
     }
@@ -67,7 +67,7 @@
     const status = userSlotState(S.saveTargetSlot).state;
     if (status === 'corrupt') { S.saveMode = 0; flash('SLOT CORRUPT - REFUSED'); return; }
     if (S.saveMode === 1 && status === 'valid') { S.saveMode = 2; S.saveUntil = performance.now() + 10000; flash('SAVE AGAIN TO CONFIRM'); return; }
-    S.patch.s960 = clone(S.s960); S.patch.name = 'USER ' + (S.saveTargetSlot + 1);
+    S.patch.s960 = clone(S.s960); S.patch.id = 'user-slot-' + (S.saveTargetSlot + 1); S.patch.name = 'USER ' + (S.saveTargetSlot + 1);
     lsSet(userSlotKey(S.saveTargetSlot), JSON.stringify(S.patch));
     S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1; S.saveMode = 0;
     flash('USER PATCH SAVED'); FM1LINK.state.logEvent('APP', 'USER PATCH SAVED · USER ' + (S.saveTargetSlot + 1));
