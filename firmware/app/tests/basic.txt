@@ -595,11 +595,13 @@ expect s960_cursor 1
 expect s960_chain 2
 
 # Chaining reaches row 2 as the next pitch source after the first eight stages.
+# KARN EVIL 9's row-2 first value is 0.2, so root 49 produces MIDI 51.
+# Its patch-scoped 4.6 Hz clock reaches stage 8 after about 1.74 seconds.
 tap PLAY
-wait 2070
+wait 1800
 expect s960_running 1
 expect s960_play_step 8
-expect s960_note 49
+expect s960_note 51
 tap PLAY
 wait 20
 expect s960_running 0
@@ -628,13 +630,14 @@ wait 20
 expect s960_running 0
 
 # Third chained row becomes the pitch source at stage 17.
+# KARN EVIL 9's third row starts at 2.0; root 49 therefore produces MIDI 73.
 spin K2 2
 spin K4 1
 tap PLAY
-wait 4060
+wait 3500
 expect s960_running 1
 expect s960_play_step 16
-expect s960_note 49
+expect s960_note 73
 tap PLAY
 wait 20
 expect s960_running 0
