@@ -325,8 +325,121 @@ static int test_duo_mode_change_waits_for_audio_release_drain(void)
     return 0;
 }
 
+static void reset_duo_app_fixture(void)
+{
+    memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
+    memset(&engine, 0, sizeof engine);
+    panic_pending = 0u;
+    panic_ownership_reset_pending = 0u;
+    panic_audio_pending = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    patch_pending = 0u;
+    m55_engine_init(&engine, 44100.0f);
+    ui_patch = engine.current_patch;
+    ui_patch.poly_mode = false;
+    ui_patch.m55_952_mode = M55_952_DUO;
+    request_952_patch_config();
+    flush_patch_update();
+    {
+        int32_t audio[2] = {0, 0};
+        app_render(audio, 1u, 4096u);
+    }
+    if (engine.current_patch.m55_952_mode != M55_952_DUO) {
+        (void)fail("DUO app fixture did not install DUO mode");
+    }
+}
+
+static int test_duo_cross_source_owner_overlap(void)
+{
+    int32_t audio[2] = {0, 0};
+    reset_duo_app_fixture();
+
+    /* Two independent MIDI source tokens own pitch 48; another source owns 72. */
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(48u, 16u, 1, 100u) ||
+        !owner_change(72u, 17u, 1, 100u))
+        return fail("could not establish overlapping DUO source owners");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || engine.voices[0].active_note != 48u ||
+        !engine.voices[1].gate || engine.voices[1].active_note != 72u)
+        return fail("DUO did not allocate the two unique pitches to separate voices");
+
+    if (!owner_change(48u, 0u, 0, 0u))
+        return fail("first source release for shared pitch failed");
+    if (!owner_any(48u) || !m55_952_duo_gate[0] || !m55_952_duo_gate[1])
+        return fail("first source release cleared a pitch still owned by another source");
+
+    if (!owner_change(48u, 16u, 0, 0u))
+        return fail("final source release for low pitch failed");
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate != true || engine.voices[0].active_note != 72u)
+        return fail("surviving high pitch was not handed to DUO voice A");
+    if (engine.voices[1].gate)
+        return fail("released DUO voice B remained gated after survivor handoff");
+    if (owner_any(48u) || !owner_any(72u))
+        return fail("source ownership table disagreed with surviving DUO pitch");
+
+    if (!owner_change(72u, 17u, 0, 0u))
+        return fail("final surviving DUO pitch release failed");
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate)
+        return fail("final DUO source release left a voice gated");
+
+    puts("PASS M55-952-DUO-OWN-01: overlapping source ownership, deduplicated pitch, and survivor handoff.");
+    return 0;
+}
+
+static int test_duo_queue_exhaustion_panic_recovery(void)
+{
+    m55_event_t filler;
+    int32_t audio[2] = {0, 0};
+    unsigned filled = 0u;
+    reset_duo_app_fixture();
+
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(72u, 1u, 1, 100u))
+        return fail("could not establish both DUO voices before queue exhaustion");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || !engine.voices[1].gate)
+        return fail("both DUO gates were not active before queue exhaustion");
+
+    memset(&filler, 0, sizeof filler);
+    filler.type = M55_EVT_NOTE_OFF;
+    filler.note = 1u;
+    while (m55_engine_push_event_critical(&engine, filler)) ++filled;
+    if (filled == 0u)
+        return fail("could not saturate critical event queue");
+
+    if (owner_change(48u, 0u, 0, 0u) != 0)
+        return fail("expected DUO release publication to fail at full critical queue");
+    if (!panic_pending || !panic_ownership_reset_pending || !panic_audio_pending)
+        return fail("DUO critical release exhaustion did not arm panic barrier");
+
+    app_render(audio, 1u, 4096u);
+    if (panic_audio_pending)
+        return fail("audio side did not complete DUO panic recovery");
+    reset_note_ownership_after_panic();
+    if (panic_pending || panic_audio_pending || panic_ownership_reset_pending)
+        return fail("DUO panic barrier did not fully complete");
+    if (engine.voices[0].gate || engine.voices[1].gate ||
+        m55_952_duo_gate[0] || m55_952_duo_gate[1])
+        return fail("DUO panic recovery left a stale voice gate or app channel owner");
+    if (owner_any(48u) || owner_any(72u))
+        return fail("DUO panic recovery left stale source ownership");
+
+    puts("PASS M55-952-DUO-PANIC-01: critical release exhaustion closes both DUO voices and resets ownership.");
+    return 0;
+}
+
 int main(void)
 {
+    if (test_duo_cross_source_owner_overlap() != 0) return 1;
+    if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
     if (test_952_app_owner_routing() != 0) return 1;
     if (test_duo_mode_change_waits_for_audio_release_drain() != 0) return 1;
     if (run_case(0) != 0) return 1;
