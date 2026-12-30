@@ -437,10 +437,70 @@ static int test_duo_queue_exhaustion_panic_recovery(void)
     return 0;
 }
 
+
+
+static int test_duo_source_disconnect_cleanup(void)
+{
+    int32_t audio[2] = {0, 0};
+    unsigned tail;
+    unsigned head;
+
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* USB and BLE-host both own C3; BLE-host also owns C5. This models
+     * independent channel tokens within the transport being disconnected. */
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(48u, 16u, 1, 100u) ||
+        !owner_change(72u, 17u, 1, 100u))
+        return fail("could not establish DUO owners before source disconnect");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || engine.voices[0].active_note != 48u ||
+        !engine.voices[1].gate || engine.voices[1].active_note != 72u)
+        return fail("both DUO voices were not active before source disconnect");
+
+    /* This is the exact cleanup path used by the BLE-host link-drop monitor. */
+    midi_release_source_range(16u, 16u);
+    if (owner_any(72u) || !owner_any(48u))
+        return fail("BLE source disconnect did not clear only its own source tokens");
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
+    if ((head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP != 1u ||
+        engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 72u ||
+        engine.evt_ring[tail].param_id != 2u)
+        return fail("BLE source disconnect did not queue only voice B Note Off");
+
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || engine.voices[0].active_note != 48u ||
+        engine.voices[1].gate)
+        return fail("BLE disconnect released the surviving USB-owned DUO voice");
+
+    /* The USB owner is still live; only its own disconnect may release C3. */
+    midi_release_source_range(0u, 16u);
+    if (owner_any(48u))
+        return fail("USB disconnect left stale ownership for its final DUO pitch");
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
+    if ((head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP != 1u ||
+        engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 48u ||
+        engine.evt_ring[tail].param_id != 1u)
+        return fail("USB disconnect did not queue only voice A Note Off");
+
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate)
+        return fail("DUO gates remained active after both source disconnects");
+
+    puts("PASS M55-952-DUO-DISCONNECT-01: transport-range cleanup releases only disconnected owners and preserves the surviving source voice.");
+    return 0;
+}
+
+
 int main(void)
 {
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
     if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
+    if (test_duo_source_disconnect_cleanup() != 0) return 1;
     if (test_952_app_owner_routing() != 0) return 1;
     if (test_duo_mode_change_waits_for_audio_release_drain() != 0) return 1;
     if (run_case(0) != 0) return 1;
