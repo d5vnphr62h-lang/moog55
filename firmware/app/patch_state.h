@@ -18,7 +18,7 @@ enum {
 typedef struct {
     uint8_t note;
     uint8_t gate;
-    uint8_t accent;
+    uint8_t accent; /* 0..100 accent percent; mapped to MIDI velocity 90..127 */
 } m55_seq_step_t;
 
 typedef struct {
