@@ -20,6 +20,8 @@ t('SEQ: gate length, rests, accents, swing 66% gives long-short pairs', () => {
   const r = rig({ seq: s, arp: {} }); r.tr.start('SEQ'); r.run(1.2);
   const ons = r.ev.filter(e => e.k === 'on'); assert(!ons.some(e => e.n === 62), 'rest must not sound');
   assert.strictEqual(ons.find(e => e.n === 64).v, 127);
+  s.steps[3].a = 0.5; const r2 = rig({ seq: s, arp: {} }); r2.tr.start('SEQ'); r2.run(0.7);
+  assert.strictEqual(r2.ev.find(e => e.k === 'on' && e.n === 65).v, 109, 'fractional accent must map to firmware velocity');
   const times = r.steps.map(x => x.when); const d01 = times[1] - times[0], d12 = times[2] - times[1];
   assert(Math.abs(d01 - 0.25 * 0.66) < 1e-9 && Math.abs(d12 - 0.25 * 0.34) < 1e-9, `${d01} ${d12}`);
   const off0 = r.ev.find(e => e.k === 'off' && e.n === 60); assert(Math.abs(off0.w - (times[0] + d01 * .5)) < 1e-9);
@@ -73,6 +75,12 @@ t('960: SKIP takes no time; STOP plays the stage then halts the clock', () => {
   assert.deepStrictEqual(r.ev.filter(e => e.k === 'on').map(e => e.n), [48, 50, 51], 'stage 2 skipped, stage 4 = STOP');
   assert.strictEqual(r.halted(), 1); assert.strictEqual(r.tr.running, false);
   const ons = r.ev.filter(e => e.k === 'on'); assert(Math.abs(ons[1].w - ons[0].w - 0.25) < 1e-9, 'skip must not add time');
+});
+t('960: REST stages advance the clock and CV rows without emitting a note', () => {
+  const r = rig960(mk960({ stage: [0, 3, 0, 0, 0, 0, 0, 0] })); r.tr.start('S960'); r.run(.7);
+  assert.deepStrictEqual(r.ev.filter(e => e.k === 'on').map(e => e.n), [48, 50, 51]);
+  assert.deepStrictEqual(r.steps.slice(0, 3).map(s => s.index), [0, 1, 2]);
+  assert(r.ext.some(e => e.i === 0 && e.w > 0.3), 'row CV must continue during REST');
 });
 t('960: row 3 timing scales step duration; 962 chain of 24 walks rows 1,2,3 for pitch', () => {
   const r = rig960(mk960({ r3t: true, rows: [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], [0, 4, 2, 2, 2, 2, 2, 2]] })); r.tr.start('S960'); r.run(1);
