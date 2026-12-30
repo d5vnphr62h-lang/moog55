@@ -81,3 +81,44 @@ The API accepts a typed, normalized DSP input record and a caller-supplied base 
 The C regression is now part of `engine-c/build_and_test.sh`, which is run by the M55 host validation workflow.
 
 **Important boundary:** this is the native typed DSP conversion layer, not yet a complete JSON parser/adapter and not a complete 17-preset migration. It does not yet convert the JSON FX/sequence/arp/S960 auxiliary state or produce a structured unsupported-field report. It is not linked into firmware and has no storage calls. Host CI for the new regression is pending at the time of this document update.
+
+
+## Follow-up runtime audit and CI evidence — 2026-12-30
+
+### Host CI result for the typed DSP slice
+
+The host workflow completed successfully on commit `71e037dec8c7d63df0635e3478fb5ff01df35c52` (run [#1565](https://github.com/d5vnphr62h-lang/moog55/actions/runs/52769762877)). The canonical C regression step logged:
+
+- `17 JSON fixtures: native DSP adapter conversion 17/17 passed`
+- `native preset DSP import: strict validation and failure atomicity passed`
+
+This validates the generated fixture-to-typed-record test adapter and the parser-independent DSP converter on the host. It does not validate JSON parsing in firmware, auxiliary-state conversion, native firmware persistence, or physical FM-1 operation.
+
+### Refined auxiliary-field classification
+
+The follow-up inspection covered `firmware/app/patch_state.h`, `firmware/app/app.c`, `firmware/app/s960_scheduler.h`, `engine-c/m55_dsp.h`, and `engine-c/m55_dsp.c`.
+
+| Area | Native representation | Runtime evidence | Migration classification |
+|---|---|---|---|
+| FX | `m55_patch_aux_t.fx` and `m55_fx_params_t` carry drive, delay mix/time/feedback and reverb mix/decay. | `app.c` copies all six values into `m55_engine_try_set_fx()`; native engine has FX state, queues and DSP processing. | **Native runtime path exists.** A converter still needs explicit unit/range mapping and tests proving all six fields survive conversion and produce expected behaviour. Do not equate field presence with parity. |
+| Pattern sequencer | `m55_seq_config_t`: BPM, rate, gate, swing, selected pattern/kind, 16 patterns × 16 steps (note/gate/accent). | `app.c` has pattern stepping, recording and UI access; pattern and S960 kinds are branched explicitly. | **Native firmware runtime exists.** JSON rate strings and percentage values require explicit conversion; fixture-by-fixture round-trip and timing tests remain outstanding. |
+| Arpeggiator | `m55_arp_config_t`: mode, octaves, rate, gate, swing, BPM, latch; seven native modes. | `app.c` contains scheduling, mode-specific note ordering, latch handling and parameter UI. | **Native firmware runtime exists.** Exact source enum-to-native enum mapping and timing/ordering parity must be tested before migration. |
+| Moog 960 | `m55_s960_config_t`: 3×8 row values, ranges, 8 stage flags, chain, clock, gate, root and row-3 time. | `app.c` calls `s960_tick()` for `M55_SEQ_960`; scheduler helpers are present in `s960_scheduler.h`. | **Native firmware runtime path exists.** The 17-preset source audited here supplies only zero/default S960-shaped data, so it contains no populated S960 sequence to migrate or validate. Do not invent sequence contents. |
+| FX/SEQ/ARP/S960 JSON aux adapter | JSON fixture fields to the native structs above. | The current generator and `m55_preset_import_dsp()` only populate the DSP patch; they do not populate `m55_patch_aux_t`. | **Convertible, but not implemented in the current adapter.** Add a separate strict aux conversion layer with explicit enum maps, range checks and loss reporting. |
+| Macro bindings | Four JSON macro target definitions; no equivalent native four-entry target/binding table identified in the inspected native patch structs. | No matching native runtime binding path established by this inspection. | **Unsupported / no native path demonstrated.** Preserve externally or report explicitly as unsupported; never silently discard. |
+
+### Additional converter boundary finding
+
+The native typed DSP converter copies the supplied base patch and overwrites DSP fields only. It has no auxiliary argument or output, so a successful 17/17 DSP conversion says nothing about FX, sequence, arp, S960 or macro preservation. The test generator is a host fixture adapter, not a production JSON parser.
+
+### Next safe implementation slice
+
+1. Add a separate typed auxiliary input/output conversion API for FX, sequencer, arpeggiator and S960; keep it independent of storage.
+2. Use explicit string-to-enum tables for sequencer rates/kinds and arpeggiator modes. Reject unknown names.
+3. Validate all 16×16 step records and all 3×8 S960 values, including finite/range checks and stage enum values.
+4. Emit a structured per-preset loss report for macros and any metadata not represented natively.
+5. Extend generated fixture tests to assert every represented aux field, not just successful DSP conversion.
+6. Add scheduler/runtime tests for sequencer, arp and S960; test FX handoff and audible output separately.
+7. Keep the 16-persistent-patch / current firmware factory-count discrepancy as a hard stop for any persistence or bank integration.
+
+No firmware storage, factory bank, persistent user slot, or hardware state was changed by this follow-up.
