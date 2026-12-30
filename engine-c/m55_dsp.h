@@ -51,6 +51,8 @@ extern "C" {
 
 #define M55_MAX_VOICES 8
 #define M55_MAX_CABLES 12
+#define M55_MONITOR_CHANNELS 6u
+#define M55_MONITOR_SAMPLES 64u
 #define M55_EVENT_QUEUE_CAP 128u
 #define M55_EVENT_QUEUE_CRITICAL_RESERVE 16u
 #define M55_PATCH_QUEUE_CAP 8u
@@ -137,6 +139,11 @@ typedef struct {
     m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail; uint32_t dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
     float bend, ext[2]; float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
+    /* Fixed-size oscilloscope telemetry. Audio thread writes; UI copies under
+     * its platform audio-IRQ lock. Channels: VCO1/2/3, MIX, VCF, VCA/OUT. */
+    float monitor_samples[M55_MONITOR_CHANNELS][M55_MONITOR_SAMPLES];
+    float monitor_rms[M55_MONITOR_CHANNELS], monitor_peak[M55_MONITOR_CHANNELS];
+    uint8_t monitor_write, monitor_count;
 } m55_engine_t;
 
 void m55_engine_init(m55_engine_t *eng, float sample_rate);
