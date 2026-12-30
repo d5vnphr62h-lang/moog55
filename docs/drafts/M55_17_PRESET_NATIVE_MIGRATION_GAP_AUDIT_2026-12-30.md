@@ -122,3 +122,16 @@ The native typed DSP converter copies the supplied base patch and overwrites DSP
 7. Keep the 16-persistent-patch / current firmware factory-count discrepancy as a hard stop for any persistence or bank integration.
 
 No firmware storage, factory bank, persistent user slot, or hardware state was changed by this follow-up.
+
+
+### Source-level semantics resolved after the follow-up
+
+A focused read of `web/model.js` and the sequencer/arpeggiator paths in `firmware/app/app.c` resolves two of the previously open mappings:
+
+- **`seq.kind = "FM1"` maps to `M55_SEQ_PATTERN` (0).** The JS model explicitly labels the module `FM1*` as “digital 16-step pattern sequencer, NOT the 960”; its selector maps `FM1` to the pattern branch and `960` to the Moog 960 branch. Native `app.c` likewise dispatches `M55_SEQ_960` to `s960_tick()` and otherwise uses the pattern sequencer. This is an evidence-backed exact mapping, not a guess.
+- **`arp.on` is a runtime activation command/state, not a member of `m55_arp_config_t`.** The JS model stores it as a separate patch property. Native `app.c` uses the separate volatile `arp_enabled` state; `arp_start()`/ `arp_stop()` control it, while `ui_aux.arp` stores the persistent arp parameters. A typed aux converter targeting only `m55_patch_aux_t` cannot preserve `arp.on`. The adapter must either return it as a separate activation intent in its result or report it explicitly as unrepresented; it must not silently drop it or start the arp as a side effect of conversion.
+- **Gate and swing units are direct percentage mappings.** JS fixture values are normalized ratios for gate and percentage values for swing; native fields are integer percentages. The app scheduler multiplies intervals by `gate_percent / 100` and computes swing from `swing_percent / 100`. Convert gate ratio to integer percent only after checking the source is finite and in the supported 0.20–1.00 range; swing must be an integer in the native 50–75 range.
+- **Rate mismatch remains real and unresolved.** JS model and native UI expose only `1/8`, `1/16`, and `1/32`, whereas the JSON fixture includes `1/4`. Do not extend or reinterpret the native rate enum in this converter. `1/4` must produce a specific unsupported-rate result until an owner-approved timing/semantics change is made.
+- **Arp activation is not a storage write or runtime start.** Conversion should remain pure: it may return the source `arp.on` flag separately for a later caller decision, but it must not mutate global `arp_enabled`, start scheduling, or trigger notes.
+
+These findings narrow the next implementation: map `FM1` exactly to pattern mode; preserve `arp.on` outside the native parameter struct as explicit activation metadata; reject `1/4`; and convert gate ratios to integer percentages with strict range checks. No bank or persistence conclusion is changed.
