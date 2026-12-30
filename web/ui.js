@@ -288,7 +288,7 @@
       if (fn === 'HOME' && S.saveMode) { S.saveMode = 0; flash('SAVE CANCELLED'); return; }
       if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.page = 0; S.list = false; S.rec = false; } return; }
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
-      else { S.mode = fn; S.page = 0; S.list = false; }
+      else { S.mode = fn; S.page = 0; S.list = false; S.seqSelect = false; }
       return;
     }
     switch (fn) {
