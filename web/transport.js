@@ -73,8 +73,10 @@ const M55TRANSPORT = (() => {
       let dur = 1 / c.clock; if (c.r3t) dur *= Math.pow(2, 1 - 2 * (v3 / c.ranges[2]));
       const gateLen = Math.max(0.005, dur * c.gate), note = c.root + Math.round(12 * v1);
       if (this.o.ext) { this.o.ext(0, v2 / c.ranges[1], t); this.o.ext(1, v3 / c.ranges[2], t); }
-      if (this.sounding.has(note)) this.o.noteOff(note, t);
-      this.o.noteOn(note, 100, t); this.o.noteOff(note, t + gateLen); this.sounding.set(note, t + gateLen);
+      if (c.stage[col] !== 3) {
+        if (this.sounding.has(note)) this.o.noteOff(note, t);
+        this.o.noteOn(note, 100, t); this.o.noteOff(note, t + gateLen); this.sounding.set(note, t + gateLen);
+      }
       for (const [nn, end] of this.sounding) if (end < t) this.sounding.delete(nn);
       this.o.onStep({ kind: 'S960', index: pos, col, row, when: t, note });
       if (c.stage[col] === 2) { this.halting = true; this.haltAt = t + gateLen; }   /* STOP: the stage plays, then the clock halts */
@@ -85,7 +87,7 @@ const M55TRANSPORT = (() => {
       if (this.kind === 'SEQ') {
         const s = cfg.seq, pt = s.patterns[s.pat], n = Math.max(1, Math.min(16, pt.len));
         index = this.idx % n; const st = pt.steps[index];
-        if (st && st.g) { note = st.n + (cfg.transpose || 0); vel = st.a ? 127 : 90; }
+        if (st && st.g) { note = st.n + (cfg.transpose || 0); vel = Math.round(90 + Math.max(0, Math.min(1, Number(st.a) || 0)) * 37); }
       } else {
         const a = cfg.arp, held = this.o.getHeld();
         if (held.length) { if (!this.hadHeld) this.latched = []; for (const h of held) if (!this.latched.includes(h)) this.latched.push(h); this.hadHeld = true; } else this.hadHeld = false;
