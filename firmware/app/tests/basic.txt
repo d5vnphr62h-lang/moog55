@@ -547,9 +547,9 @@ tap SEQ
 wait 10
 
 # Native Moog 960 runtime: select it independently of the active sound preset.
-turn PRESET 3
+turn PRESET 7
 wait 40
-expect preset 10
+expect preset 14
 tap SEQ
 wait 20
 spin ALGO 1
