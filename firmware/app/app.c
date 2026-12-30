@@ -22,8 +22,17 @@ typedef struct {
     uint32_t magic;
     int8_t octave;
     uint8_t preset;
-    uint8_t reserved[2];
+    uint8_t seq_kind;
+    uint8_t reserved;
+    m55_s960_config_t s960;
 } settings_t;
+
+typedef struct {
+    uint32_t magic;
+    int8_t octave;
+    uint8_t preset;
+    uint8_t reserved[2];
+} settings_legacy_t;
 
 static m55_engine_t engine PLAT_POOL;
 static m55_952_ctrl_t m55_952_ctrl;
@@ -70,6 +79,8 @@ static uint8_t save_target_slot;
 static uint32_t save_mode_deadline_ms;
 static uint8_t user_load_ok;
 static uint8_t seq_ui_mode;
+static uint8_t seq_kind = M55_SEQ_PATTERN;
+static m55_s960_config_t s960_config;
 static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
 static uint8_t seq_recording;
@@ -882,7 +893,7 @@ static void arp_stop(void);
 static void seq_stop(void)
 {
     seq_release_note();
-    if (ui_aux.seq.kind == M55_SEQ_960) {
+    if (seq_kind == M55_SEQ_960) {
         (void)queue_external_cv(0u, 0.0f);
         (void)queue_external_cv(1u, 0.0f);
     }
@@ -901,7 +912,7 @@ static void seq_start(void)
     s960_index = 0u;
     s960_stop_after_gate = 0u;
     seq_next_tick = seq_clock_ticks() + 480000u; /* 20 ms count-in */
-    if (ui_aux.seq.kind == M55_SEQ_960) {
+    if (seq_kind == M55_SEQ_960) {
         seq_next_tick = seq_clock_ticks() + 1440000u; /* match webplayer's 60 ms count-in */
         text_copy(status_line, sizeof status_line, "MOOG 960 PLAY");
         redraw = 1u;
@@ -944,7 +955,7 @@ static uint32_t s960_step_ticks(float seconds)
 
 static void s960_tick(uint32_t now)
 {
-    const m55_s960_config_t *s = &ui_aux.s960;
+    const m55_s960_config_t *s = &s960_config;
     const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
     uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
     uint32_t start_tick;
@@ -1044,7 +1055,7 @@ static void seq_tick(void)
     m55_seq_step_t *step;
     int32_t note;
     if (!seq_playing) return;
-    if (ui_aux.seq.kind == M55_SEQ_960) { s960_tick(now); return; }
+    if (seq_kind == M55_SEQ_960) { s960_tick(now); return; }
 
     if (seq_gate_active && tick_due(now, seq_gate_off_tick))
         seq_release_note();
@@ -1085,7 +1096,7 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
 {
     m55_seq_pattern_t *pattern;
     m55_seq_step_t *step;
-    if (!seq_ui_mode || !seq_recording || ui_aux.seq.kind != M55_SEQ_PATTERN) return;
+    if (!seq_ui_mode || !seq_recording || seq_kind != M55_SEQ_PATTERN) return;
     pattern = &ui_aux.seq.patterns[ui_aux.seq.pattern];
     if (seq_cursor >= 16u) seq_cursor = 0u;
     step = &pattern->steps[seq_cursor];
@@ -1102,7 +1113,7 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
 static void s960_input(void)
 {
     static const float ranges[3] = { 2.0f, 4.0f, 8.0f };
-    m55_s960_config_t *s = &ui_aux.s960;
+    m55_s960_config_t *s = &s960_config;
     int32_t turns = read_panel_encoder(EN_ALGO);
     if (turns) {
         s960_row = (uint8_t)clamp((int32_t)s960_row + turns, 0, 2);
@@ -1153,7 +1164,7 @@ static void s960_input(void)
         turns = read_panel_encoder(EN_K4);
         if (turns) s->chain = (uint8_t)clamp((int32_t)s->chain + turns, 1, 3);
     }
-    if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+    (void)settings_store();
     redraw = 1u;
 }
 
@@ -1162,7 +1173,7 @@ static void seq_input(void)
     int32_t turns;
     m55_seq_config_t *seq = &ui_aux.seq;
     m55_seq_pattern_t *pattern;
-    if (seq->kind == M55_SEQ_960) { s960_input(); return; }
+    if (seq_kind == M55_SEQ_960) { s960_input(); return; }
     turns = read_panel_encoder(EN_ALGO);
     if (turns) {
         int32_t next = ((int32_t)seq->pattern + turns) % (int32_t)M55_SEQ_PATTERN_COUNT;
@@ -1531,21 +1542,46 @@ static void select_preset(int index, int initial)
 
 static void settings_load(void)
 {
-    if (plat_store_load(OBJ_SETTINGS, &settings, sizeof settings) != (int)sizeof settings ||
-        settings.magic != SETTINGS_MAGIC || settings.octave < -2 || settings.octave > 2 || settings.preset >= M55_PRESET_SLOT_COUNT) {
-        memset(&settings, 0, sizeof settings);
-        settings.magic = SETTINGS_MAGIC;
+    settings_legacy_t legacy;
+    int loaded = plat_store_load(OBJ_SETTINGS, &settings, sizeof settings);
+    if (loaded == (int)sizeof settings && settings.magic == SETTINGS_MAGIC &&
+        settings.octave >= -2 && settings.octave <= 2 &&
+        settings.preset < M55_PRESET_SLOT_COUNT &&
+        settings.seq_kind <= M55_SEQ_960) {
+        octave_shift = settings.octave;
+        preset_index = settings.preset;
+        seq_kind = settings.seq_kind;
+        s960_config = settings.s960;
+        return;
     }
-    octave_shift = settings.octave;
-    preset_index = settings.preset;
+    if (plat_store_load(OBJ_SETTINGS, &legacy, sizeof legacy) == (int)sizeof legacy &&
+        legacy.magic == SETTINGS_MAGIC && legacy.octave >= -2 &&
+        legacy.octave <= 2 && legacy.preset < M55_PRESET_SLOT_COUNT) {
+        octave_shift = legacy.octave;
+        preset_index = legacy.preset;
+        seq_kind = M55_SEQ_PATTERN;
+        return;
+    }
+    memset(&settings, 0, sizeof settings);
+    settings.magic = SETTINGS_MAGIC;
+    octave_shift = 0;
+    preset_index = 0;
+    seq_kind = M55_SEQ_PATTERN;
 }
 
-static void settings_save(void)
+static int settings_store(void)
 {
     settings.magic = SETTINGS_MAGIC;
     settings.octave = octave_shift;
     settings.preset = preset_index;
-    if (plat_store_save(OBJ_SETTINGS, &settings, sizeof settings) == 0)
+    settings.seq_kind = seq_kind;
+    settings.s960 = s960_config;
+    return plat_store_save(OBJ_SETTINGS, &settings, sizeof settings);
+}
+
+static void settings_save(void)
+{
+    if (settings_store() == 0)
         text_copy(status_line, sizeof status_line, "SETTINGS SAVED");
     else
         text_copy(status_line, sizeof status_line, "SAVE FAILED");
@@ -1926,7 +1962,7 @@ void app_input_only(void)
             key_velocity[k] = velocity;
             if (arp_enabled) {
                 arp_add_held(note);
-            } else if (seq_ui_mode && seq_recording && ui_aux.seq.kind == M55_SEQ_PATTERN) {
+            } else if (seq_ui_mode && seq_recording && seq_kind == M55_SEQ_PATTERN) {
                 seq_record_note(note, velocity);
             }
             if (!arp_enabled) {
@@ -1967,7 +2003,7 @@ void app_input_only(void)
         if (!seq_ui_mode && arp_enabled) arp_stop();
         seq_ui_mode = (uint8_t)!seq_ui_mode;
         ++seq_toggle_count;
-        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 0u; text_copy(status_line, sizeof status_line, "SEQ EDIT"); }
+        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 2u; text_copy(status_line, sizeof status_line, "SELECT SEQUENCER"); }
         redraw = 1u;
     }
     if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
@@ -1980,7 +2016,7 @@ void app_input_only(void)
         }
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
-        seq_settings_page = (uint8_t)!seq_settings_page;
+        seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
         redraw = 1u;
     } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         arp_settings_page = (uint8_t)!arp_settings_page;
@@ -2001,7 +2037,12 @@ void app_input_only(void)
         if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
         redraw = 1u;
     }
-    if (seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+    if (seq_ui_mode && seq_settings_page == 2u && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+        seq_kind = (uint8_t)(seq_kind == M55_SEQ_PATTERN ? M55_SEQ_960 : M55_SEQ_PATTERN);
+        (void)settings_store();
+        text_copy(status_line, sizeof status_line, seq_kind == M55_SEQ_960 ? "MOOG 960 SELECTED" : "PATTERN SELECTED");
+        redraw = 1u;
+    } else if (seq_ui_mode && seq_settings_page != 2u && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         seq_recording = (uint8_t)!seq_recording;
         text_copy(status_line, sizeof status_line, seq_recording ? "STEP REC ON" : "STEP REC OFF");
         redraw = 1u;
@@ -2030,7 +2071,7 @@ void app_input_only(void)
         else select_edit_page(PAGE_FX);
     }
 
-    if (seq_ui_mode) {
+    if (seq_ui_mode && seq_settings_page != 2u) {
         seq_input();
     } else if (arp_enabled) {
         arp_input();
@@ -2222,8 +2263,17 @@ static void draw_seq(void)
     char line[24];
     const m55_seq_config_t *seq = &ui_aux.seq;
     const m55_seq_pattern_t *pat = &seq->patterns[seq->pattern];
-    if (seq->kind == M55_SEQ_960) {
-        const m55_s960_config_t *s = &ui_aux.s960;
+    if (seq_settings_page == 2u) {
+        cv_begin(240, 240, C_BLACK);
+        cv_text(8, 8, &FONT_B, "SEQUENCER SELECT", C_WHITE);
+        cv_text(8, 62, &FONT_B, seq_kind == M55_SEQ_960 ? "MOOG 960" : "PATTERN", C_HI);
+        cv_text(8, 104, &FONT_XS, "REC: CHANGE TYPE", C_GRAY);
+        cv_text(8, 130, &FONT_XS, "SEL: OPEN EDITOR", C_GRAY);
+        cv_text(8, 218, &FONT_XS, "PLAY: START / STOP", C_GRAY);
+        return;
+    }
+    if (seq_kind == M55_SEQ_960) {
+        const m55_s960_config_t *s = &s960_config;
         static const char *const stage_names[3] = { "N", "S", "T" };
         cv_begin(240, 240, C_BLACK);
         cv_text(8, 8, &FONT_B, "MOOG 960 / 962", C_WHITE);
@@ -2533,9 +2583,9 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "seq_pattern"))
         *got = ui_aux.seq.pattern;
     else if (!strcmp(what, "seq_kind"))
-        *got = ui_aux.seq.kind;
+        *got = seq_kind;
     else if (!strcmp(what, "s960_running"))
-        *got = seq_playing && ui_aux.seq.kind == M55_SEQ_960;
+        *got = seq_playing && seq_kind == M55_SEQ_960;
     else if (!strcmp(what, "s960_note"))
         *got = seq_gate_active ? (int)seq_gate_note : -1;
     else if (!strcmp(what, "s960_index"))
@@ -2547,15 +2597,15 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "s960_cursor"))
         *got = s960_cursor;
     else if (!strcmp(what, "s960_stage"))
-        *got = ui_aux.s960.stage[s960_cursor];
+        *got = s960_config.stage[s960_cursor];
     else if (!strcmp(what, "s960_chain"))
-        *got = ui_aux.s960.chain;
+        *got = s960_config.chain;
     else if (!strcmp(what, "s960_root"))
-        *got = ui_aux.s960.root;
+        *got = s960_config.root;
     else if (!strcmp(what, "s960_clock_x100"))
-        *got = (int)(ui_aux.s960.clock * 100.0f + 0.5f);
+        *got = (int)(s960_config.clock * 100.0f + 0.5f);
     else if (!strcmp(what, "s960_row3_time"))
-        *got = ui_aux.s960.row3_time;
+        *got = s960_config.row3_time;
     else if (!strcmp(what, "s960_cv1"))
         *got = (int)(engine.ext[0] * 1000.0f + 0.5f);
     else if (!strcmp(what, "s960_cv2"))
