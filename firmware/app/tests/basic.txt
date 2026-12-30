@@ -599,7 +599,7 @@ tap PLAY
 wait 1820
 expect s960_running 1
 expect s960_play_step 8
-expect s960_note 48
+expect s960_note 49
 tap PLAY
 wait 20
 expect s960_running 0
@@ -631,7 +631,7 @@ tap PLAY
 wait 3560
 expect s960_running 1
 expect s960_play_step 16
-expect s960_note 48
+expect s960_note 49
 tap PLAY
 wait 20
 expect s960_running 0
