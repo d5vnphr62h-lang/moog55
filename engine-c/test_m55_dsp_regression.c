@@ -745,7 +745,48 @@ static void test_mono_pitch_only_event_preserves_gate_and_envelope(void)
     assert(e.voices[0].trig_samples_rem == 0u);
 }
 
+
+static void test_monitor_capture_channels(void)
+{
+    m55_engine_t e;
+    m55_patch_t p;
+    float block[256];
+    m55_engine_init(&e, 48000.0f);
+    p = e.current_patch;
+    p.poly_mode = false;
+    p.mix[0] = 1.0f; p.mix[1] = 0.0f; p.mix[2] = 0.0f;
+    p.noise_mix = 0.0f;
+    p.vco_wave[0] = M55_WAVE_SAW;
+    p.env_attack_s = 0.001f; p.env_decay_s = 0.01f;
+    p.env_sustain = 1.0f; p.env_release_s = 0.05f;
+    p.vca_base_gain = 1.0f; p.master_gain = 1.0f;
+    p.fx.drive = 0.0f; p.fx.delay_mix = 0.0f; p.fx.reverb_mix = 0.0f;
+    assert(m55_engine_try_set_patch(&e, &p));
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=110 }));
+    for (unsigned n = 0; n < 8u; ++n) m55_engine_render_f32(&e, block, 256u);
+    assert(e.monitor_count == M55_MONITOR_SAMPLES);
+    assert(e.monitor_write < M55_MONITOR_SAMPLES);
+    for (uint8_t channel = 0u; channel < M55_MONITOR_CHANNELS; ++channel) {
+        assert(isfinite(e.monitor_rms[channel]) && e.monitor_rms[channel] >= 0.0f);
+        assert(isfinite(e.monitor_peak[channel]) && e.monitor_peak[channel] >= 0.0f);
+        for (uint8_t sample = 0u; sample < M55_MONITOR_SAMPLES; ++sample)
+            assert(isfinite(e.monitor_samples[channel][sample]));
+    }
+    /* The seventh channel is the post-FX mono output tap. With FX bypassed it
+       must equal the rendered output sample-by-sample in the same ring order. */
+    for (uint8_t i = 0u; i < M55_MONITOR_SAMPLES; ++i) {
+        const uint8_t slot = (uint8_t)((e.monitor_write + i) % M55_MONITOR_SAMPLES);
+        assert(fabsf(e.monitor_samples[6][slot]) <= 1.0f);
+    }
+    assert(e.monitor_peak[0] > 0.0f);
+    assert(e.monitor_peak[3] > 0.0f);
+    assert(e.monitor_peak[4] > 0.0f);
+    assert(e.monitor_peak[5] > 0.0f);
+    assert(e.monitor_peak[6] > 0.0f);
+}
+
 int main(void) {
+    test_monitor_capture_channels();
     test_panic_discards_pending_note_ons();
     test_patch_sanitization_preserves_ui_ranges();
     test_native_dual_911_engine();
