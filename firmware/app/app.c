@@ -10,6 +10,7 @@
 #include "touch.h"
 #include "s960_scheduler.h"
 #include <string.h>
+#include <math.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
@@ -2556,7 +2557,7 @@ static void draw_home(void)
         cv_text(146, 197, &FONT_XS, "DUO", C_HI);
     else if (ui_patch.m55_952_mode == M55_952_MONO_RETRIG)
         cv_text(146, 197, &FONT_XS, "RETRIG", C_HI);
-    cv_text(8, 220, &FONT_XS, "SEL MODULE   HOME BACK   EDIT PARAMETERS", C_GRAY);
+    cv_text(8, 220, &FONT_XS, "SEL MODULE  LFO MONITOR  EDIT", C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -2612,7 +2613,7 @@ static void draw_cable_editor(void)
 
 static void draw_monitor(void)
 {
-    static const char *const names[M55_MONITOR_CHANNELS] = {"VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "VCA / OUT"};
+    static const char *const names[M55_MONITOR_CHANNELS] = {"VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "VCA", "OUTPUT"};
     float samples[M55_MONITOR_SAMPLES];
     float rms, peak;
     uint8_t count, write, i;
