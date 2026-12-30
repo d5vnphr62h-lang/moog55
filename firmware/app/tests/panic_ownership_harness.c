@@ -599,12 +599,60 @@ static int test_duo_extreme_reselection_and_release_orders(void)
     return 0;
 }
 
+
+static int test_duo_back_to_back_transport_disconnects(void)
+{
+    int32_t audio[2] = {0, 0};
+    unsigned tail, head, count;
+
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* USB owns C3; BLE owns the same C3 plus C5. Disconnect both
+     * transports before the audio callback consumes either release. */
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(48u, 16u, 1, 100u) ||
+        !owner_change(72u, 17u, 1, 100u))
+        return fail("could not establish overlapping USB/BLE DUO ownership");
+    if (expect_duo_state(1u, 48u, 1u, 72u,
+                         "both DUO voices were not active before back-to-back disconnects") != 0)
+        return 1;
+
+    midi_release_source_range(16u, 16u);
+    midi_release_source_range(0u, 16u);
+    if (owner_any(48u) || owner_any(72u))
+        return fail("back-to-back disconnect left stale source ownership");
+
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
+    count = (head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP;
+    if (count != 2u)
+        return fail("back-to-back disconnect did not publish exactly two channel releases");
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 72u ||
+        engine.evt_ring[tail].param_id != 2u)
+        return fail("BLE disconnect did not release only the HIGH channel first");
+    tail = (tail + 1u) % M55_EVENT_QUEUE_CAP;
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 48u ||
+        engine.evt_ring[tail].param_id != 1u)
+        return fail("USB disconnect did not release the remaining LOW channel second");
+
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate ||
+        m55_952_duo_gate[0] || m55_952_duo_gate[1])
+        return fail("back-to-back disconnect left a DUO voice or app channel gated");
+
+    puts("PASS M55-952-DUO-DISCONNECT-02: back-to-back USB/BLE disconnects publish ordered channel releases without stale ownership.");
+    return 0;
+}
+
 int main(void)
 {
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
     if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
     if (test_duo_source_disconnect_cleanup() != 0) return 1;
+    if (test_duo_back_to_back_transport_disconnects() != 0) return 1;
     if (test_952_app_owner_routing() != 0) return 1;
     if (test_duo_mode_change_waits_for_audio_release_drain() != 0) return 1;
     if (run_case(0) != 0) return 1;
