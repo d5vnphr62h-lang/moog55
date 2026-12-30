@@ -71,6 +71,10 @@ t('sequencer type and Moog 960 settings are instrument state, not patch metadata
   assert.notStrictEqual(state.s960, patch.s960);
   assert(Mo.activeModules(patch, { seqKind: '960' }).includes('S960'));
   assert(Mo.connections(patch, { seqKind: '960' }).some(c => c.from === 'S960.CV1'));
+  const legacy960 = patches.find(p => p.seq.kind === '960');
+  assert(legacy960, 'factory bank should retain its 960 default configuration');
+  assert(!Mo.activeModules(legacy960, { seqKind: 'pattern' }).includes('S960'), 'patch metadata must not override global sequencer type');
+  assert(Mo.activeModules(legacy960, { seqKind: '960' }).includes('S960'));
   assert.strictEqual(Mo.pagesFor(patch, 'SEQ').length, 2);
   assert.strictEqual(Mo.pagesFor(patch, 'S960').length, 2);
 });
