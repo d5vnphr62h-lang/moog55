@@ -1,13 +1,25 @@
 # M55 Pocket v0.7
 
-A Moog System 55-inspired synthesizer web app with an **FM-1 control panel** (27 piano keys, 240×240 display), 13 patches with real patch cables, an arpeggiator, and a sequencer. Long-term goal: firmware for the M-VAVE FM-1.
+**The primary goal of the M55 project is to develop synthesizer firmware for the M-VAVE FM-1.** The webplayer in this repository is a test and development project: it provides a browser-based environment for experimenting with the synthesizer architecture, patching, controls, audio behaviour, and MIDI communication. It is not the primary product or the source of truth for the firmware.
+
+The longer-term goals are to:
+- Build a webplayer that emulates the behaviour and interface of the FM-1 firmware, using the firmware as its reference.
+- Integrate the FM-1 firmware with DAWs and music applications, including GarageBand on iOS.
+
+## Webplayer test environment
+
+The current webplayer includes an **FM-1-style control panel** (27 piano keys, 240×240 display), 13 patches with patch-cable routing, an arpeggiator, and a sequencer. These features support development and testing; their presence in the webplayer does not by itself establish that the corresponding functionality is implemented or validated in FM-1 firmware.
 
 - **Getting started:** Open `dist/m55-pocket.html` (or serve `web/` over HTTPS as a PWA), then tap to start audio. Rotate the phone: portrait orientation is rotated automatically.
 - **Quick controls:** HOME = patch diagram + 4 macros · EDIT + SELECT = choose a module · ENV/LFO/FX/GLO = pages · ARP: button 4 on page 1 = on/off · SEQ: SELECT chooses a step, button 1 = note · PLAY/STOP = sequencer · REC = step recording from the keys · SEL = list of all cables · ALGORITHM = select a cable · PRESETS = patch · SAVE = save in this browser. Full table: `docs/FM1_VS_M55_MAPPING.md`.
 - **Connect a physical FM-1:** Use the *FM-1 / MIDI* button (a browser runtime with Web MIDI, such as Chrome on Android or desktop; USB-C or paired Bluetooth MIDI). On iPhone/iPad, availability is determined by `navigator.requestMIDIAccess`; do not rely on the browser name or user-agent alone. See `docs/FM1_VS_M55_MAPPING.md` and `docs/FM1_MIDI_TWOWAY_BLE.md`.
 - **Sequencers:** PATTERN SEQ (FM-1 style, 16 patterns) and Moog 960 mode (SEQ button; page 3 switches the type).
+
+## Development and validation
+
 - **Tests:** `sh tests/run_all.sh` (C regression, JS↔C parity, all 27 MIDI keys, one-VCO/EG/VCF/VCA slice including CV cable insertion/removal, patch library, transport, headless UI).
-- **Roadmap and guidelines for all AI contributors:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`. **C engine v2 (firmware direction):** `engine-c/` (fixes, filter calibration, band-limited VCO, parity with JS); `dsp-c/` remains the unchanged v0.3.1 reference.
+- **Roadmap and guidelines for all AI contributors:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`.
+- **Firmware-oriented C engine:** `engine-c/` contains the v2 engine work, including fixes, filter calibration, a band-limited VCO, and parity work with the JavaScript reference. `dsp-c/` remains the unchanged v0.3.1 reference.
 - **Handover:** `HANDOVER.md` and `feedback/`.
 
-Status: **Host tests and headless Chromium run through CI. For manual FM-1 tests, the owner uses stock V16 or RemoteFM1 custom firmware, depending on the selected profile. FM1 Open V14 is not a test target. CI results do not prove physical USB/BLE or iOS browser compatibility.**
+**Validation status:** Host tests and headless Chromium run through CI. For manual FM-1 tests, the owner uses stock V16 or RemoteFM1 custom firmware, depending on the selected profile. FM1 Open V14 is not a test target. CI results do not prove physical USB/BLE or iOS browser compatibility. Webplayer test results must not be presented as proof of firmware functionality or hardware validation.
