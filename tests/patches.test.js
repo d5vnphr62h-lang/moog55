@@ -2,7 +2,9 @@
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
-const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+const patchFiles = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
+const orderedFiles = [...patchFiles.filter(f => f !== '13-init.json'), ...patchFiles.filter(f => f === '13-init.json')];
+const patches = orderedFiles.map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function render(patch, secs = 3.0) {
@@ -17,8 +19,17 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('13 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+t('WebPlayer bundle mirrors 14 firmware factory presets followed by RAM-only INIT', () => {
+  global.window = {};
+  require('../web/patches.js');
+  const web = global.window.M55_PATCHES;
+  assert.strictEqual(web.length, 15);
+  assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
+  assert.strictEqual(web[14].id, 'init');
+  assert.strictEqual(web[14].name, 'M55 INIT');
+});
+t('15 patches, unique ids, all validate', () => {
+  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 15);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
@@ -48,6 +59,24 @@ t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   }
 });
 
+t('sequencer type and Moog 960 settings are instrument state, not patch metadata', () => {
+  const patch = clone(patches[0]);
+  const s960 = clone(patch.s960);
+  const state = { patch, s960, seqKind: 'pattern', row: 0, step: 0 };
+  Mo.PARAMS['seq.kind'].set(state, 1);
+  assert.strictEqual(state.seqKind, '960');
+  assert.strictEqual(patch.seq.kind, 'pattern');
+  Mo.PARAMS['s960.val'].set(state, 1.25);
+  assert(Math.abs(state.s960.rows[0][0] - 1.25) < 1e-9);
+  assert.notStrictEqual(state.s960, patch.s960);
+  assert(Mo.activeModules(patch, { seqKind: '960' }).includes('S960'));
+  assert(Mo.connections(patch, { seqKind: '960' }).some(c => c.from === 'S960.CV1'));
+  const legacy960 = clone(patch); legacy960.seq.kind = '960';
+  assert(!Mo.activeModules(legacy960, { seqKind: 'pattern' }).includes('S960'), 'patch metadata must not override global sequencer type');
+  assert(Mo.activeModules(legacy960, { seqKind: '960' }).includes('S960'));
+  assert.strictEqual(Mo.pagesFor(patch, 'SEQ').length, 2);
+  assert.strictEqual(Mo.pagesFor(patch, 'S960').length, 2);
+});
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
 });
