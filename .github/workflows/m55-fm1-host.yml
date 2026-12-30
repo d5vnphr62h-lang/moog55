@@ -68,6 +68,10 @@ jobs:
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
+      - name: Validate factory patch source and generated browser bundle
+        run: |
+          node tools/build_patches.js
+          git diff --exit-code -- web/patches.js docs/PATCH_LIBRARY.md
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
       - name: Run web sequencer and song-pattern regressions
