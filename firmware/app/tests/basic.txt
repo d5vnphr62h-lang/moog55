@@ -434,8 +434,6 @@ expect user_saved 1
 # Sequence/arp metadata is part of the same durable user patch record.
 tap SEQ
 wait 20
-spin ALGO -1
-wait 5
 tap SEL
 wait 20
 turn K1 7
