@@ -21,10 +21,12 @@ The test uses the current `web/model.js` validator and `web/m55-worklet.js` rend
 
 Validated in GitHub Actions:
 
-- Run #1526 — commit `39bfa71fce0c7eb72925435d1107799b89b4a03e`
+- Run #1527 — commit `cbb94b794e4fe142b45ea229290784b859f5efd9`
 - Result: **success**
 - Workflow: M55 FM-1 host validation
-- Run URL: https://github.com/d5vnphr62h-lang/moog55/actions/runs/52755389299
+- Run URL: https://github.com/d5vnphr62h-lang/moog55/actions/runs/52755747029
+
+Run #1526 also passed the same dedicated preset test before the Monitor's target-math refinement.
 
 The dedicated bundle test verifies:
 
@@ -42,7 +44,7 @@ The full host workflow also passed the canonical C regression suite, JS engine r
 
 The first render test found `FILTER PING` silent: all three oscillator mix levels and noise mix were zero, and its only stored cable was EG → VCF. The original source document was not edited.
 
-The isolated test fixture now adds VCO1 to the module list and sets VCO1 mix to 0.28 to provide a low-level excitation for the resonant filter. The revised fixture passes the full host validation.
+The isolated test fixture now adds VCO1 to the module list and sets VCO1 mix to 0.28 to provide a low-level excitation for the resonant filter. The revised fixture passes the full host validation. Its measured JS render remains quiet (RMS approximately 0.00061; peak approximately 0.00765), so its playback level still needs a deliberate listening/balance review.
 
 This is a proposed audible-patch correction, not yet an owner-approved change to the original bundle or factory library.
 
