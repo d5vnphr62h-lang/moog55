@@ -591,10 +591,10 @@
   function frame(t) {
     requestAnimationFrame(frame); if (S.saveMode && performance.now() >= S.saveUntil) { S.saveMode = 0; flash('SAVE TIMEOUT'); } if (t - lastDraw < 33) return; lastDraw = t;
     const now = A.now(), mt = A.meter;
-    while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; }
+    while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; else if (st.kind === 'S960' && S.mode === 'SEQ') { S.cursor = st.col; S.row = st.row; } }
     const L = S.live; let env = 0; for (const e of (mt.env || [])) env = Math.max(env, e);
     L.env = env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
-    L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.ARP) && env > 0.02 ? 1 : 0;
+    L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.S960 || S.ctl.ARP) && env > 0.02 ? 1 : 0;
     L.step = Math.max(0, 1 - (performance.now() - S.lastStepAt) / 140);
     let sq = 0; for (let i = 0; i < 256; i += 4) sq += L.scope[i] * L.scope[i]; L.audio = Math.min(1, Math.sqrt(sq / 64) * 4);
     const lay = layout(), P = S.patch, s = state();
@@ -618,7 +618,8 @@
   }
 
   /* ---------- start ---------- */
-  loadPatch(clamp(Number(lsGet('m55.preset') || 0), 0, PRESET_COUNT - 1));
+  const storedPreset = Number(lsGet('m55.preset') || 0);
+  loadPatch(Number.isInteger(storedPreset) ? clamp(storedPreset, 0, PRESET_COUNT - 1) : 0);
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
