@@ -10,7 +10,6 @@
 #include "touch.h"
 #include "s960_scheduler.h"
 #include <string.h>
-#include <math.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
@@ -2611,6 +2610,15 @@ static void draw_cable_editor(void)
     cv_blit(0, 0);
 }
 
+static float monitor_sqrt(float value)
+{
+    if (!(value > 0.0f)) return 0.0f;
+    float estimate = value > 1.0f ? value : 1.0f;
+    for (uint8_t iteration = 0u; iteration < 6u; ++iteration)
+        estimate = 0.5f * (estimate + value / estimate);
+    return estimate;
+}
+
 static void draw_monitor(void)
 {
     static const char *const names[M55_MONITOR_CHANNELS] = {"VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "VCA", "OUTPUT"};
@@ -2621,7 +2629,7 @@ static void draw_monitor(void)
     const uint32_t irq = plat_lock();
     count = engine.monitor_count; write = engine.monitor_write;
     memcpy(samples, engine.monitor_samples[monitor_channel], sizeof samples);
-    rms = sqrtf(engine.monitor_rms[monitor_channel]); peak = engine.monitor_peak[monitor_channel];
+    rms = monitor_sqrt(engine.monitor_rms[monitor_channel]); peak = engine.monitor_peak[monitor_channel];
     plat_unlock(irq);
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 24, C_LINE);
@@ -2641,17 +2649,23 @@ static void draw_monitor(void)
             cv_line(x1, y1, x2, y2, C_HI);
         }
     } else {
-        /* Eight fixed Goertzel-style bins, calculated on the UI thread from
-         * the captured 64-sample window; this is a visual aid, not calibrated FFT. */
+        /* Eight Goertzel bins, calculated on the UI thread. Coefficients
+         * are constants so the FM-1 target needs no trig/double math helpers. */
+        static const float coeff[8] = {
+            1.99036945f, 1.96157056f, 1.91388067f, 1.84775907f,
+            1.76384253f, 1.66293922f, 1.54602091f, 1.41421356f
+        };
         for (i = 0u; i < 8u; ++i) {
-            float re = 0.0f, im = 0.0f;
+            float s1 = 0.0f, s2 = 0.0f;
             for (uint8_t n = 0u; n < M55_MONITOR_SAMPLES; ++n) {
-                const float angle = 6.28318530718f * (float)(i + 1u) * (float)n / 64.0f;
-                re += samples[(write + n) % M55_MONITOR_SAMPLES] * cosf(angle);
-                im -= samples[(write + n) % M55_MONITOR_SAMPLES] * sinf(angle);
+                const float sample = samples[(write + n) % M55_MONITOR_SAMPLES];
+                const float s0 = sample + coeff[i] * s1 - s2;
+                s2 = s1;
+                s1 = s0;
             }
             {
-                const float magnitude = sqrtf(re * re + im * im) / 32.0f;
+                const float power = fclamp(s1 * s1 + s2 * s2 - coeff[i] * s1 * s2, 0.0f, 4096.0f);
+                const float magnitude = monitor_sqrt(power) / 32.0f;
                 const int32_t height = (int32_t)(fclamp(magnitude, 0.0f, 1.0f) * 82.0f);
                 const int32_t x = 17 + (int32_t)i * 27;
                 cv_rect((uint32_t)x, (uint32_t)(167 - height), 17u, (uint32_t)height, C_HI);
