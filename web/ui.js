@@ -69,7 +69,7 @@
     if (S.saveMode === 1 && status === 'valid') { S.saveMode = 2; S.saveUntil = performance.now() + 10000; flash('SAVE AGAIN TO CONFIRM'); return; }
     S.patch.s960 = clone(S.s960); S.patch.id = 'user-slot-' + (S.saveTargetSlot + 1); S.patch.name = 'USER ' + (S.saveTargetSlot + 1);
     lsSet(userSlotKey(S.saveTargetSlot), JSON.stringify(S.patch));
-    S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1; S.saveMode = 0;
+    S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1; lsSet('m55.preset', String(S.idx)); S.saveMode = 0;
     flash('USER PATCH SAVED'); FM1LINK.state.logEvent('APP', 'USER PATCH SAVED · USER ' + (S.saveTargetSlot + 1));
   }
   function selectedOutputId() {
