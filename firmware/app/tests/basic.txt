@@ -476,9 +476,9 @@ tap SEQ
 wait 10
 
 # Native firmware pattern data: assert each song preset's first MIDI step and fractional accent.
-turn PRESET -6
+turn PRESET -7
 wait 40
-expect preset 1
+expect preset 0
 expect seq_kind 0
 expect seq_bpm 120
 expect seq_step_note 62
@@ -487,7 +487,7 @@ expect seq_step_accent 90
 
 turn PRESET 1
 wait 40
-expect preset 2
+expect preset 1
 expect seq_kind 0
 expect seq_bpm 72
 expect seq_step_note 60
@@ -496,7 +496,7 @@ expect seq_step_accent 85
 
 turn PRESET 1
 wait 40
-expect preset 3
+expect preset 2
 expect seq_kind 0
 expect seq_bpm 124
 expect seq_step_note 45
@@ -505,7 +505,7 @@ expect seq_step_accent 100
 
 turn PRESET 1
 wait 40
-expect preset 4
+expect preset 3
 expect seq_kind 0
 expect seq_bpm 138
 expect seq_step_note 74
@@ -514,7 +514,7 @@ expect seq_step_accent 90
 
 turn PRESET 7
 wait 40
-expect preset 11
+expect preset 10
 expect seq_kind 0
 expect seq_bpm 136
 expect seq_step_note 40
@@ -535,7 +535,7 @@ wait 20
 
 turn PRESET 1
 wait 40
-expect preset 12
+expect preset 11
 expect seq_kind 0
 expect seq_bpm 118
 expect seq_step_note 48
@@ -553,7 +553,7 @@ expect seq_running 0
 expect seq_gate 0
 tap SEQ
 wait 20
-turn PRESET -5
+turn PRESET -1
 wait 40
 
 # Native arpeggiator: held physical key is transferred to arp ownership and released on stop.
