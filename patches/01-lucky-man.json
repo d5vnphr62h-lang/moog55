@@ -40,7 +40,8 @@
     "VCF",
     "EG",
     "VCA",
-    "OUT"
+    "OUT",
+    "SEQ"
   ],
   "params": {
     "poly": false,
