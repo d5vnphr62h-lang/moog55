@@ -38,7 +38,7 @@ WAVE = ["M55_WAVE_SINE", "M55_WAVE_TRIANGLE", "M55_WAVE_SAW", "M55_WAVE_RECT"]
 NOISE = ["M55_NOISE_WHITE", "M55_NOISE_PINK"]
 
 def f(x):
-    return f"{float(x):.9g}f"
+    \n    value = f"{float(x):.9g}"\n    if "." not in value and "e" not in value.lower():\n        value += ".0"\n    return value + "f"
 
 def eg(params, legacy):
     e = params.get(legacy)
