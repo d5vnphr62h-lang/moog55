@@ -49,7 +49,7 @@ bool m55_factory_aux_get(unsigned index, m55_patch_aux_t *out)
         for (unsigned s = 0; s < M55_SEQ_STEP_COUNT; ++s) {
             out->seq.patterns[p].steps[s].note = (uint8_t)(48u + (s % 24u));
             out->seq.patterns[p].steps[s].gate = 1;
-            out->seq.patterns[p].steps[s].accent = (uint8_t)(s & 1u);
+            out->seq.patterns[p].steps[s].accent = (uint8_t)((s & 1u) ? 100u : 0u);
         }
     }
     out->arp.mode = M55_ARP_UP; out->arp.octaves = 1;
@@ -108,6 +108,14 @@ static void init_valid_patch(m55_patch_t *p, const char *name)
     p->m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
 }
 
+static void set_legacy_binary_accents(m55_patch_aux_t *a)
+{
+    for (unsigned p = 0; p < M55_SEQ_PATTERN_COUNT; ++p)
+        for (unsigned s = 0; s < M55_SEQ_STEP_COUNT; ++s)
+            a->seq.patterns[p].steps[s].accent =
+                a->seq.patterns[p].steps[s].accent ? 1u : 0u;
+}
+
 static void init_saved(m55_saved_patch_t *s, const char *name)
 {
     memset(s, 0, sizeof *s);
@@ -163,6 +171,8 @@ static void test_all_four_slots_roundtrip(void)
         assert(strcmp(out.dsp.name, (const char[16]){ 'S','L','O','T','-',(char)('1'+i),0 })==0);
         assert(fabsf(out.dsp.master_gain-(0.25f+(float)i*0.25f))<1e-6f);
         assert(out.aux.seq.bpm==100u+i*10u);
+        assert(out.aux.seq.patterns[0].steps[0].accent==0u);
+        assert(out.aux.seq.patterns[0].steps[1].accent==100u);
         if (i == 2u) { assert(out.dsp.m55_952_mode==M55_952_MONO_RETRIG); assert(out.dsp.m55_952_priority==M55_952_PRIO_HIGH); assert(out.dsp.m55_952_retrig_rule==M55_952_RETRIG_NEW_EXTREME); }
         else { assert(out.dsp.m55_952_mode==M55_952_OFF); }
     }
@@ -173,6 +183,7 @@ static void test_schema3_migration_defaults_952_off(void)
 {
     reset_store();
     m55_saved_patch_t source, loaded; init_saved(&source,"SCHEMA3");
+    set_legacy_binary_accents(&source.aux);
     source.dsp.env_model=M55_ENV_MODEL_911_DUAL;
     source.dsp.eg_a_params=(m55_911_params_t){0.01f,0.02f,0.3f,0.4f,0.5f};
     source.dsp.eg_b_params=(m55_911_params_t){0.02f,0.03f,0.4f,0.5f,0.6f};
@@ -188,6 +199,8 @@ static void test_schema3_migration_defaults_952_off(void)
     assert(loaded.dsp.m55_952_mode==M55_952_OFF);
     assert(loaded.dsp.m55_952_priority==M55_952_PRIO_LOW);
     assert(loaded.dsp.m55_952_retrig_rule==M55_952_RETRIG_ANY_NEW_KEY);
+    assert(loaded.aux.seq.patterns[0].steps[0].accent==0u);
+    assert(loaded.aux.seq.patterns[0].steps[1].accent==100u);
     assert(m55_user_patch_save(0,&loaded)==0);
     user_patch_record_t upgraded;
     memcpy(&upgraded,store_bytes[object_for_slot(0)],sizeof upgraded);
@@ -198,6 +211,7 @@ static void test_schema2_migration_and_resave(void)
 {
     reset_store();
     m55_saved_patch_t source, loaded; init_saved(&source,"SCHEMA2");
+    set_legacy_binary_accents(&source.aux);
     source.dsp.env_attack_s=0.12f; source.dsp.env_decay_s=0.34f;
     source.dsp.env_sustain=0.56f; source.dsp.env_release_s=0.78f;
     source.aux.seq.bpm=137; source.aux.arp.octaves=3;
@@ -213,6 +227,8 @@ static void test_schema2_migration_and_resave(void)
     assert(fabsf(loaded.dsp.eg_b_params.release_s-0.78f)<1e-6f);
     assert(loaded.aux.seq.bpm==137 && loaded.aux.arp.octaves==3);
     assert(loaded.aux.s960.root==67 && fabsf(loaded.aux.fx.drive-0.71f)<1e-6f);
+    assert(loaded.aux.seq.patterns[0].steps[0].accent==0u);
+    assert(loaded.aux.seq.patterns[0].steps[1].accent==100u);
     assert(m55_user_patch_save(1,&loaded)==0);
     user_patch_record_t upgraded;
     memcpy(&upgraded,store_bytes[object_for_slot(1)],sizeof upgraded);
@@ -227,6 +243,7 @@ static void write_schema2_legacy_s960_record(float clock)
     m55_saved_patch_t source;
     init_saved(&source, "S960-LEGACY-CLOCK");
     source.aux.s960.clock = clock;
+    set_legacy_binary_accents(&source.aux);
     user_patch_record_v2_t old;
     memset(&old, 0, sizeof old);
     old.magic = USER_PATCH_MAGIC;
@@ -304,6 +321,8 @@ static void test_corrupt_records_rejected(void)
     bad=good; bad.state.dsp.m55_952_retrig_rule=(m55_952_retrig_rule_t)99; raw_write(0,&bad,sizeof bad);
     assert(m55_user_patch_load(0,&out)==0);
     bad=good; bad.state.aux.seq.bpm=0; raw_write(0,&bad,sizeof bad);
+    assert(m55_user_patch_load(0,&out)==0);
+    bad=good; bad.state.aux.seq.patterns[0].steps[0].accent=101u; raw_write(0,&bad,sizeof bad);
     assert(m55_user_patch_load(0,&out)==0);
     raw_write(0,&good,sizeof good-1u);
     assert(m55_user_patch_load(0,&out)==0);
