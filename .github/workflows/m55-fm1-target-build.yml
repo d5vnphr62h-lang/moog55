@@ -33,6 +33,7 @@ on:
       - feature/midiweb-ios-webmidi-bridge-2026-12-19
       - claude/m55-fw-candidate-2026-12-27
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
+      - feat/m55-home-moog55-overview-2026-12-29
     paths:
       - "engine-c/**"
       - "firmware/app/**"
