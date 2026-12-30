@@ -66,3 +66,18 @@ This is a material mismatch with the canonical bank decision. It must be reconci
 ## Decision
 
 **No native migration or firmware storage write is authorized by this audit.** The next safe implementation slice is an isolated converter plus C/JS parity tests, explicitly detached from the factory bank and user storage. The bank-contract discrepancy is a blocker for any later persistent integration.
+
+
+## First isolated native converter slice — 2026-12-30
+
+A parser-independent C DSP conversion boundary has now been added:
+
+- `engine-c/m55_preset_import.h`
+- `engine-c/m55_preset_import.c`
+- `engine-c/test_m55_preset_import.c`
+
+The API accepts a typed, normalized DSP input record and a caller-supplied base patch. It performs strict enum, range, finite-number, cable-compatibility, cable-capacity and duplicate-tuple checks. It builds into a local candidate and writes the caller's output only after all checks pass, so failure leaves the output byte-for-byte unchanged. The caller-supplied base preserves existing 952 defaults rather than the converter inventing them.
+
+The C regression is now part of `engine-c/build_and_test.sh`, which is run by the M55 host validation workflow.
+
+**Important boundary:** this is the native typed DSP conversion layer, not yet a complete JSON parser/adapter and not a complete 17-preset migration. It does not yet convert the JSON FX/sequence/arp/S960 auxiliary state or produce a structured unsupported-field report. It is not linked into firmware and has no storage calls. Host CI for the new regression is pending at the time of this document update.
