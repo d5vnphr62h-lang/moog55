@@ -1,6 +1,6 @@
 # M55 Oscillator Monitor — implementation note
 
-**Status:** implementation draft; CI and physical FM-1 validation pending.
+**Status:** host CI and FM-1 target package build passed; physical FM-1 validation pending.
 
 ## Purpose
 
@@ -45,3 +45,15 @@ The last tap is the final mono engine output. Stereo panning is not separately p
 5. Confirm the button/encoder mapping is discoverable and does not interfere with existing HOME/EDIT navigation.
 
 No firmware flash or merge is part of this change.
+
+## Build evidence — 2026-12-30
+
+- Host validation run #1527, commit `cbb94b794e4fe142b45ea229290784b859f5efd9`: **success**.
+- FM-1 target package run #389, same commit: target build and package creation **success**.
+- The initial target build exposed that the SDK toolchain did not provide the expected `sqrtf`/`cosf`/`sinf` declarations/runtime helpers in this app context. The Monitor was changed to a fixed-coefficient Goertzel implementation and a small bounded Newton square-root helper. The target build then passed without those unresolved helper references.
+- Artifact: `M55-Pocket-FM1-dev-package`, `m55pocket.fwsc`.
+- SHA-256 from the workflow manifest, independently recomputed from the downloaded artifact:
+  `d0b36508990107c24d3b5326a2af2890f13e2a70a4797e65984e552a12924025`.
+- Reported target sizes: flash 193,468 bytes; RAM 40,956 bytes; pool 275,712 bytes; app slot 581,564 bytes.
+
+This is target build/package evidence only. No package was flashed and no physical FM-1 behaviour has been validated.
