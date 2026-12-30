@@ -77,7 +77,7 @@ t('960: SKIP takes no time; STOP plays the stage then halts the clock', () => {
   const ons = r.ev.filter(e => e.k === 'on'); assert(Math.abs(ons[1].w - ons[0].w - 0.25) < 1e-9, 'skip must not add time');
 });
 t('960: REST stages advance the clock and CV rows without emitting a note', () => {
-  const r = rig960(mk960({ stage: [0, 3, 0, 0, 0, 0, 0, 0] })); r.tr.start('S960'); r.run(.7);
+  const r = rig960(mk960({ stage: [0, 3, 0, 0, 0, 0, 0, 0] })); r.tr.start('S960'); r.run(.9);
   assert.deepStrictEqual(r.ev.filter(e => e.k === 'on').map(e => e.n), [48, 50, 51]);
   assert.deepStrictEqual(r.steps.slice(0, 3).map(s => s.index), [0, 1, 2]);
   assert(r.ext.some(e => e.i === 0 && e.w > 0.3), 'row CV must continue during REST');
