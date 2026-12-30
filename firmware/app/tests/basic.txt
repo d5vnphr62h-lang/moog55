@@ -11,7 +11,10 @@ turn K2 1
 wait 30
 expect vco1_hz 451
 # HOME never restores the factory values.
-tap HOME
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
 tap HOME
@@ -25,6 +28,10 @@ tap HOME
 wait 20
 expect seq_ui_mode 0
 expect home_view 1
+# A second HOME stays on the modules.
+tap HOME
+wait 20
+expect home_view 1
 expect vco1_hz 451
 # Changing preset restores the original preset.
 turn PRESET 1
@@ -33,7 +40,10 @@ turn PRESET -1
 wait 30
 expect preset 0
 expect vco1_hz 440
-tap HOME
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
 
@@ -310,7 +320,10 @@ wait 20
 tap SEL
 wait 20
 expect edit_page 0
-tap HOME
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
 tap OCT+
@@ -332,7 +345,10 @@ tap HOME
 wait 30
 expect preset 11
 expect home_view 1
-tap HOME
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
 # PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.

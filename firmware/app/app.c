@@ -2158,15 +2158,12 @@ void app_input_only(void)
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
         if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
-        /* From the sequencer HOME always returns to the modules. */
-        if (seq_ui_mode) { seq_ui_mode = 0u; seq_recording = 0u; home_view = 1u; }
-        else home_view = (uint8_t)!home_view;
-        if (home_view) {
-            home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
-            text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
-        } else {
-            text_copy(status_line, sizeof status_line, "MODULE VIEW");
-        }
+        /* HOME always shows the modules; EDIT is the only way into details. */
+        seq_ui_mode = 0u;
+        seq_recording = 0u;
+        home_view = 1u;
+        home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
+        text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
         redraw = 1u;
         }
     }
