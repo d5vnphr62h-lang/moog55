@@ -1915,6 +1915,9 @@ void app_init(void)
     midi_ble_host_linked = (uint8_t)(plat_ble_linked() != 0);
     midi_ble_device_ready = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
     select_preset(preset_index, 1);
+    /* Agreed design: the instrument starts on the HOME patch view. */
+    home_view = 1u;
+    home_selected_module = edit_page;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -2572,6 +2575,7 @@ static void draw_home(void)
     for (i = 0u; i < 3u; ++i) if (ui_patch.mix[i] > 0.0f) used[N_VCO1 + i] = 1u;
     used[N_MIX] = used[N_VCF] = used[N_VCA] = used[N_KBD] = used[vca_env] = 1u;
     if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
+    if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
     for (i = 0u; i < N_COUNT; ++i) {
         const uint16_t edge = i == sel ? C_HI : used[i] ? C_WHITE : C_LINE;
@@ -2613,7 +2617,7 @@ static void draw_home(void)
         ++shown;
     }
     if (!total) cv_text(6, 216, &FONT_XS,
-                        sel == N_COUNT ? "CABLE LIST SELECTED" : "SEL = NEXT MODULE", C_GRAY);
+                        sel == N_COUNT ? "CABLE LIST SELECTED" : "ALGO/SELECT   HOME=EDIT", C_GRAY);
     else if (total > shown) {
         int_text((int32_t)(total - shown), line);
         cv_text(206, 224, &FONT_XS, "+", C_GRAY);

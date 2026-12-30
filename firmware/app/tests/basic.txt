@@ -2,6 +2,11 @@
 wait 100
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
+# The firmware starts on the HOME patch view; leave it for the module tests.
+expect home_view 1
+tap HOME
+wait 20
+expect home_view 0
 
 # SAVE selection expires after ten seconds without confirmation or navigation.
 tap SAVE
