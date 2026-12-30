@@ -35,7 +35,8 @@
     "EG",
     "VCA",
     "FX",
-    "OUT"
+    "OUT",
+    "SEQ"
   ],
   "params": {
     "poly": false,
