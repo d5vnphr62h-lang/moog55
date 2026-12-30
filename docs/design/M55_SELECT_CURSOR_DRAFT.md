@@ -23,7 +23,7 @@
 ON restores the previous values (from before OFF). After SAVE and reload, ON uses the factory value,
 or 1.0 for a level if there is none.
 
-## ChatGPT assignment GPT-7 (only after GPT-6 is done and the owner approved this draft)
+## ChatGPT assignment GPT-7 (approved by the owner 31-12; start after GPT-6)
 1. Implement on the GPT-6 integration branch; no new parallel branch.
 2. OFF state must not corrupt the patch: toggle OFF then ON gives byte-identical patch data (test this).
 3. Acceptance tests: cursor order; K1 on/off for VCO, NOISE, LFO, FX; K1-K4 on the bar; "ALWAYS ON" modules ignore K1; preset change restores; SAVE while OFF then load.
@@ -31,5 +31,5 @@ or 1.0 for a level if there is none.
 5. Post screenshot from the host build and `scripts/check_release_gate.sh` output on issue #168.
 6. Anything not done goes under **NOT INCLUDED** at the top of the PR.
 
-## Open for the owner
-- Should HOME always go to the module screen (details only via EDIT)? Proposed by Claude, not yet answered.
+## Owner decisions
+- Decided 31-12: the draft is approved, and HOME always goes to the module screen (done in #186 @786f5367).
