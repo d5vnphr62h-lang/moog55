@@ -425,6 +425,8 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         }
     }
     for (size_t frame = 0; frame < frames; ++frame) {
+        float monitor_vco[3] = {0.0f, 0.0f, 0.0f};
+        float monitor_mix = 0.0f, monitor_vcf = 0.0f, monitor_vca = 0.0f;
         const unsigned pt = atomic_load_explicit(&e->patch_tail, memory_order_relaxed);
         const unsigned ph = atomic_load_explicit(&e->patch_head, memory_order_acquire);
         if (pt != ph) {
@@ -562,6 +564,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 const float pulse_width = clamp_finite(p->vco_pw[osc_index] + pw_mod[osc_index], 0.05f, 0.95f, p->vco_pw[osc_index]);
                 const float sample = m55_921_process(phase_before, phase_step[osc_index], (uint8_t)p->vco_wave[osc_index], pulse_width, e->calibrated);
                 v->prev_osc_sample[osc_index] = sample;
+                monitor_vco[osc_index] += sample;
                 v->phase[osc_index] = wrap_phase(next_phase);
                 /* 984 input is assembled from the oscillator taps below. */
             }
@@ -570,13 +573,16 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 v->prev_osc_sample[1] * p->mix[1],
                 v->prev_osc_sample[2] * p->mix[2],
                 noise * p->noise_mix) / 3.0f;
+            monitor_mix += oscillator_sum;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = m55_904a_process(&v->vcf, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
+            monitor_vcf += filtered;
             float gain = m55_902_gain(
                 p->vca_base_gain, dual_911 ? eg_b : env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             {
                 const float voice_sample = filtered * gain;
+                monitor_vca += voice_sample;
                 mix += voice_sample;
                 if (out_left && out_right) {
                     /* Pitch-spread poly voices across a conservative stereo field.
@@ -592,6 +598,23 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         }
         const float voice_norm = active ? 1.0f / sqrtf((float)active) : 0.0f;
         const float normalized = mix * voice_norm;
+        {
+            const float norm = voice_norm;
+            const float taps[M55_MONITOR_CHANNELS] = {
+                monitor_vco[0] * norm, monitor_vco[1] * norm, monitor_vco[2] * norm,
+                monitor_mix * norm, monitor_vcf * norm, monitor_vca * norm
+            };
+            const uint8_t slot = e->monitor_write;
+            for (uint8_t channel = 0u; channel < M55_MONITOR_CHANNELS; ++channel) {
+                const float sample = clamp_finite(taps[channel], -4.0f, 4.0f, 0.0f);
+                e->monitor_samples[channel][slot] = sample;
+                e->monitor_rms[channel] += (sample * sample - e->monitor_rms[channel]) * (1.0f / (float)M55_MONITOR_SAMPLES);
+                if (fabsf(sample) > e->monitor_peak[channel]) e->monitor_peak[channel] = fabsf(sample);
+                else e->monitor_peak[channel] *= 0.995f;
+            }
+            e->monitor_write = (uint8_t)((slot + 1u) % M55_MONITOR_SAMPLES);
+            if (e->monitor_count < M55_MONITOR_SAMPLES) ++e->monitor_count;
+        }
         const float dry = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
         /* Keep the pre-FX stereo side finite but do not clip L/R independently:
          * independent clipping breaks the mono fold-down at high poly peaks. */
