@@ -16,6 +16,7 @@ on:
       - "tests/911_parity_dump.c"
       - "tests/m55-17-presets.test.js"
       - "tests/fixtures/m55-17-presets.json"
+      - "tests/generate_m55_native_preset_fixture.py"
       - "web/m55-worklet.js"
       - "dist/m55-pocket.html"
       - ".github/workflows/m55-fm1-host.yml"
