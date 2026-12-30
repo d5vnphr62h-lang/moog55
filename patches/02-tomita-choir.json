@@ -42,7 +42,8 @@
     "LFO",
     "VCA",
     "FX",
-    "OUT"
+    "OUT",
+    "SEQ"
   ],
   "params": {
     "poly": true,
