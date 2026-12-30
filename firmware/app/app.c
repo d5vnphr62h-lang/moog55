@@ -1864,6 +1864,7 @@ void app_init(void)
     ui_patch = engine.current_patch;
     (void)m55_factory_aux_get(M55_INIT_PATCH_INDEX, &base_aux);
     ui_aux = base_aux;
+    s960_config = base_aux.s960;
     settings_load();
     midi_usb_link_seen = plat_midi_out_link();
     midi_ble_host_linked = (uint8_t)(plat_ble_linked() != 0);
@@ -2037,12 +2038,7 @@ void app_input_only(void)
         if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
         redraw = 1u;
     }
-    if (seq_ui_mode && seq_settings_page == 2u && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
-        seq_kind = (uint8_t)(seq_kind == M55_SEQ_PATTERN ? M55_SEQ_960 : M55_SEQ_PATTERN);
-        (void)settings_store();
-        text_copy(status_line, sizeof status_line, seq_kind == M55_SEQ_960 ? "MOOG 960 SELECTED" : "PATTERN SELECTED");
-        redraw = 1u;
-    } else if (seq_ui_mode && seq_settings_page != 2u && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
+    if (seq_ui_mode && seq_settings_page != 2u && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
         seq_recording = (uint8_t)!seq_recording;
         text_copy(status_line, sizeof status_line, seq_recording ? "STEP REC ON" : "STEP REC OFF");
         redraw = 1u;
@@ -2071,7 +2067,15 @@ void app_input_only(void)
         else select_edit_page(PAGE_FX);
     }
 
-    if (seq_ui_mode && seq_settings_page != 2u) {
+    if (seq_ui_mode && seq_settings_page == 2u) {
+        int32_t mode_turns = read_panel_encoder(EN_ALGO);
+        if (mode_turns) {
+            seq_kind = (uint8_t)(seq_kind == M55_SEQ_PATTERN ? M55_SEQ_960 : M55_SEQ_PATTERN);
+            (void)settings_store();
+            text_copy(status_line, sizeof status_line, seq_kind == M55_SEQ_960 ? "MOOG 960 SELECTED" : "PATTERN SELECTED");
+            redraw = 1u;
+        }
+    } else if (seq_ui_mode) {
         seq_input();
     } else if (arp_enabled) {
         arp_input();
@@ -2267,7 +2271,7 @@ static void draw_seq(void)
         cv_begin(240, 240, C_BLACK);
         cv_text(8, 8, &FONT_B, "SEQUENCER SELECT", C_WHITE);
         cv_text(8, 62, &FONT_B, seq_kind == M55_SEQ_960 ? "MOOG 960" : "PATTERN", C_HI);
-        cv_text(8, 104, &FONT_XS, "REC: CHANGE TYPE", C_GRAY);
+        cv_text(8, 104, &FONT_XS, "ALGO: CHANGE TYPE", C_GRAY);
         cv_text(8, 130, &FONT_XS, "SEL: OPEN EDITOR", C_GRAY);
         cv_text(8, 218, &FONT_XS, "PLAY: START / STOP", C_GRAY);
         return;
