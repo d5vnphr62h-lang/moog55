@@ -16,7 +16,7 @@ echo "== 6. JS engine behaviour tests =="; node engine.test.js
 echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_perf.c $D/m55_dsp.c -lm -o build/perf && ./build/perf
 echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
 (cd .. && node tools/build_patches.js) && node patches.test.js
-echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
+echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js; node song_patterns.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
 echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
