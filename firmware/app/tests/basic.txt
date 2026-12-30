@@ -629,9 +629,21 @@ tap PLAY
 wait 20
 expect s960_running 0
 
-# Third chained row becomes the pitch source at stage 17.
-# KARN EVIL 9's third row starts at 2.0; root 49 therefore produces MIDI 73.
+# REST is distinct from SKIP: it emits no note but holds the 960 clock interval.
+# Stage 0 is currently SKIP; two turns select REST (stage 3).
 spin K2 2
+tap PLAY
+wait 75
+expect s960_running 1
+expect s960_play_step 0
+expect s960_note -1
+tap PLAY
+wait 20
+expect s960_running 0
+
+# Third chained row becomes the pitch source at stage 17.
+# Return stage 0 to NORMAL; KARN's third row starts at 2.0, root 49 => MIDI 73.
+spin K2 1
 spin K4 1
 tap PLAY
 wait 3500
