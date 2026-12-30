@@ -74,7 +74,7 @@ int main(void)
                     native_preset_ids[n], (int)result);
             return 10;
         }
-        assert(strcmp(converted.name, native_preset_ids[n] == NULL ? "" : native_presets[n].name) == 0);
+        assert(strcmp(converted.name, native_presets[n].name) == 0);
         assert(converted.cable_count == native_presets[n].cable_count);
     }
     puts("17 JSON fixtures: native DSP adapter conversion 17/17 passed");
