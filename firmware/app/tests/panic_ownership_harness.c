@@ -325,7 +325,7 @@ static int test_duo_mode_change_waits_for_audio_release_drain(void)
     return 0;
 }
 
-static void reset_duo_app_fixture(void)
+static int reset_duo_app_fixture(void)
 {
     memset(note_owners, 0, sizeof note_owners);
     memset(midi_output_owners, 0, sizeof midi_output_owners);
@@ -350,14 +350,15 @@ static void reset_duo_app_fixture(void)
         app_render(audio, 1u, 4096u);
     }
     if (engine.current_patch.m55_952_mode != M55_952_DUO) {
-        (void)fail("DUO app fixture did not install DUO mode");
+        return fail("DUO app fixture did not install DUO mode");
     }
+    return 0;
 }
 
 static int test_duo_cross_source_owner_overlap(void)
 {
     int32_t audio[2] = {0, 0};
-    reset_duo_app_fixture();
+    if (reset_duo_app_fixture() != 0) return 1;
 
     /* Two independent MIDI source tokens own pitch 48; another source owns 72. */
     if (!owner_change(48u, 0u, 1, 100u) ||
