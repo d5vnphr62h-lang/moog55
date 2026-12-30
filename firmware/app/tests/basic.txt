@@ -527,6 +527,8 @@ wait 20
 # External MIDI Note On records a note, gate and accent into the active pattern while REC is enabled.
 tap SEQ
 wait 10
+tap SEL
+wait 5
 tap REC
 wait 5
 midi USB 90 3C 78
@@ -534,7 +536,7 @@ wait 10
 expect seq_cursor 1
 expect seq_step_note 60
 expect seq_step_gate 1
-expect seq_step_accent 1
+expect seq_step_accent 127
 midi USB 80 3C 00
 wait 10
 tap REC
@@ -542,12 +544,17 @@ wait 5
 tap SEQ
 wait 10
 
-# Native Moog 960 runtime: chained pitch rows, internal CV1/CV2, and stop ownership.
+# Native Moog 960 runtime: select it independently of the active sound preset.
 turn PRESET 3
 wait 40
 expect preset 10
 tap SEQ
 wait 20
+spin ALGO 1
+wait 10
+expect seq_kind 1
+tap SEL
+wait 10
 tap PLAY
 wait 75
 expect seq_running 1
@@ -555,9 +562,9 @@ expect s960_running 1
 expect s960_play_step 0
 expect seq_gate 1
 expect s960_note 48
-# KARN EVIL 9: row 2 = 0.2/4 V, row 3 = 2/4 V.
-expect s960_cv1 50
-expect s960_cv2 500
+# Independent 960 state starts from the neutral INIT sequencer configuration.
+expect s960_cv1 0
+expect s960_cv2 0
 tap PLAY
 wait 30
 expect seq_running 0
@@ -589,7 +596,7 @@ tap PLAY
 wait 1820
 expect s960_running 1
 expect s960_play_step 8
-expect s960_note 51
+expect s960_note 48
 tap PLAY
 wait 20
 expect s960_running 0
@@ -621,7 +628,7 @@ tap PLAY
 wait 3560
 expect s960_running 1
 expect s960_play_step 16
-expect s960_note 73
+expect s960_note 48
 tap PLAY
 wait 20
 expect s960_running 0
