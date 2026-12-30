@@ -1546,9 +1546,10 @@ static void select_preset(int index, int initial)
      * live 960 edit is stored as a settings override for the currently selected
      * preset; restore it only when booting that same preset. Selecting another
      * patch clears the override so one patch can never inherit another's rows. */
-    if (initial && settings.reserved == 1u && settings.preset == (uint8_t)index)
+    if (initial && settings.reserved == 1u && settings.preset == (uint8_t)index) {
         s960_config = settings.s960;
-    else {
+        ui_aux.s960 = settings.s960;
+    } else {
         s960_config = ui_aux.s960;
         if (!initial) settings.reserved = 0u;
     }
