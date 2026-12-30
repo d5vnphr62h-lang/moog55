@@ -218,10 +218,22 @@ const LCD = (() => {
       ctx.fillText(`${c.type.slice(0, 5)} ${c.kind === 'ctl' || c.kind === 'normal' ? c.kind.slice(0, 4) : (c.amount >= 0 ? '+' : '') + Math.round(c.amount * 100) + '%'}`, 236, y); ctx.textAlign = 'left';
     }
   }
+  function seqSelect(ctx, v) {
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 24, 240, 200);
+    ctx.fillStyle = C.fg; ctx.font = F(12); ctx.textAlign = 'left';
+    ctx.fillText('SEQUENCER SELECT', 8, 48);
+    ctx.fillStyle = C.hi; ctx.font = F(17);
+    ctx.fillText(v.seqKind === '960' ? 'MOOG 960' : 'PATTERN', 8, 92);
+    ctx.fillStyle = C.dim; ctx.font = F(8);
+    ctx.fillText('ALGORITHM: CHANGE TYPE', 8, 132);
+    ctx.fillText('SEL: OPEN EDITOR', 8, 151);
+    ctx.fillText('PLAY: START / STOP', 8, 190);
+  }
   function draw(ctx, v) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 240, 240); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     topBar(ctx, v);
-    if (v.view === 'list') list(ctx, v);
+    if (v.seqSelect) seqSelect(ctx, v);
+    else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
       diagram(ctx, v, false);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
