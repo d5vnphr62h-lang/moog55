@@ -66,6 +66,9 @@ static uint8_t edit_mode;
 static uint8_t home_view;
 static uint8_t home_selected_module;
 static uint8_t cable_view;
+static uint8_t monitor_view;
+static uint8_t monitor_channel;
+static uint8_t monitor_spectrum;
 static uint8_t cable_selected;
 static uint8_t cable_draft_src;
 static uint8_t cable_draft_dst;
@@ -2055,6 +2058,7 @@ void app_input_only(void)
     }
 
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
+        monitor_view = 0u;
         cable_view = 0u;
         if (home_view) {
             home_view = 0u;
@@ -2067,10 +2071,12 @@ void app_input_only(void)
         }
         redraw = 1u;
     }
-    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
+    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO))) {
+        if (home_view) { monitor_view = (uint8_t)!monitor_view; redraw = 1u; }
+        else select_edit_page(PAGE_LFO);
+    }
+    if (!seq_ui_mode && !arp_enabled && !cable_view && !home_view && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
         select_edit_page(edit_page == PAGE_EG_A ? PAGE_EG_B : PAGE_EG_A);
-    if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
-        select_edit_page(PAGE_LFO);
     if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
         select_edit_page(PAGE_VCA);
     if (!seq_ui_mode && !arp_enabled && !cable_view && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
@@ -2124,6 +2130,12 @@ void app_input_only(void)
             } else text_copy(status_line, sizeof status_line, "NO CABLE SELECTED");
             redraw = 1u;
         }
+    } else if (monitor_view) {
+        turns = read_panel_encoder(EN_K1);
+        if (turns) { int32_t next = ((int32_t)monitor_channel + turns) % (int32_t)M55_MONITOR_CHANNELS; if (next < 0) next += M55_MONITOR_CHANNELS; monitor_channel = (uint8_t)next; redraw = 1u; }
+        turns = read_panel_encoder(EN_K2);
+        if (turns) { monitor_spectrum = (uint8_t)!monitor_spectrum; redraw = 1u; }
+        (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
     } else if (edit_mode && !home_view) {
         /* HOME is navigation only: K1-K4 must not edit behind the overview. */
         static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
@@ -2150,6 +2162,7 @@ void app_input_only(void)
         if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
         cable_view = 0u;
+        monitor_view = 0u;
         home_view = (uint8_t)!home_view;
         if (home_view) {
             home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
@@ -2597,9 +2610,65 @@ static void draw_cable_editor(void)
     cv_blit(0, 0);
 }
 
+static void draw_monitor(void)
+{
+    static const char *const names[M55_MONITOR_CHANNELS] = {"VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "VCA / OUT"};
+    float samples[M55_MONITOR_SAMPLES];
+    float rms, peak;
+    uint8_t count, write, i;
+    char line[24];
+    const uint32_t irq = plat_lock();
+    count = engine.monitor_count; write = engine.monitor_write;
+    memcpy(samples, engine.monitor_samples[monitor_channel], sizeof samples);
+    rms = sqrtf(engine.monitor_rms[monitor_channel]); peak = engine.monitor_peak[monitor_channel];
+    plat_unlock(irq);
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(6, 3, &FONT_B, "EDIT / MONITOR", C_WHITE);
+    cv_text(8, 31, &FONT_B, names[monitor_channel], C_HI);
+    cv_text(8, 49, &FONT_XS, monitor_spectrum ? "SPECTRUM - APPROX. BANDS" : "LIVE DSP WAVEFORM", C_GRAY);
+    cv_rect(8, 69, 224, 112, C_LINE);
+    cv_line(8, 125, 232, 125, C_DIM);
+    if (!monitor_spectrum) {
+        for (i = 1u; i < M55_MONITOR_SAMPLES; ++i) {
+            const uint8_t a = (uint8_t)((write + i - 1u) % M55_MONITOR_SAMPLES);
+            const uint8_t b = (uint8_t)((write + i) % M55_MONITOR_SAMPLES);
+            const int32_t x1 = 10 + (int32_t)(i - 1u) * 220 / 63;
+            const int32_t x2 = 10 + (int32_t)i * 220 / 63;
+            const int32_t y1 = 125 - (int32_t)(fclamp(samples[a], -1.0f, 1.0f) * 48.0f);
+            const int32_t y2 = 125 - (int32_t)(fclamp(samples[b], -1.0f, 1.0f) * 48.0f);
+            cv_line(x1, y1, x2, y2, C_HI);
+        }
+    } else {
+        /* Eight fixed Goertzel-style bins, calculated on the UI thread from
+         * the captured 64-sample window; this is a visual aid, not calibrated FFT. */
+        for (i = 0u; i < 8u; ++i) {
+            float re = 0.0f, im = 0.0f;
+            for (uint8_t n = 0u; n < M55_MONITOR_SAMPLES; ++n) {
+                const float angle = 6.28318530718f * (float)(i + 1u) * (float)n / 64.0f;
+                re += samples[(write + n) % M55_MONITOR_SAMPLES] * cosf(angle);
+                im -= samples[(write + n) % M55_MONITOR_SAMPLES] * sinf(angle);
+            }
+            {
+                const float magnitude = sqrtf(re * re + im * im) / 32.0f;
+                const int32_t height = (int32_t)(fclamp(magnitude, 0.0f, 1.0f) * 82.0f);
+                const int32_t x = 17 + (int32_t)i * 27;
+                cv_rect((uint32_t)x, (uint32_t)(167 - height), 17u, (uint32_t)height, C_HI);
+            }
+        }
+    }
+    cv_text(8, 190, &FONT_XS, "RMS", C_GRAY); value_text(rms, 2u, line); cv_text(43, 190, &FONT_XS, line, C_WHITE);
+    cv_text(112, 190, &FONT_XS, "PEAK", C_GRAY); value_text(peak, 2u, line); cv_text(151, 190, &FONT_XS, line, C_WHITE);
+    cv_text(8, 207, &FONT_XS, "K1 SIGNAL  K2 WAVE/SPEC", C_GRAY);
+    cv_text(8, 222, &FONT_XS, "LFO BACK TO HOME", C_DIM);
+    if (count < M55_MONITOR_SAMPLES) cv_text(177, 31, &FONT_XS, "FILLING", C_DIM);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
+    if (monitor_view) { draw_monitor(); return; }
     if (seq_ui_mode) { draw_seq(); return; }
     if (arp_enabled) { draw_arp(); return; }
     if (cable_view) { draw_cable_editor(); return; }
