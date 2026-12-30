@@ -29,7 +29,7 @@ t('WebPlayer bundle mirrors 14 firmware factory presets followed by RAM-only INI
   assert.strictEqual(web[14].name, 'M55 INIT');
 });
 t('15 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 15);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
