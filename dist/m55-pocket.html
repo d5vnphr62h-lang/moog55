@@ -1906,7 +1906,7 @@ const M55MODEL = (() => {
   /* modules to show: those listed in the patch + anything a live connection touches */
   function activeModules(patch, ctl) {
     const s = new Set(patch.modules);
-    if (patch.seq.kind === '960' || (ctl && ctl.seqKind === '960') || (ctl && ctl.S960)) s.add('S960');
+    if ((ctl && ctl.seqKind === '960') || (ctl && ctl.S960)) s.add('S960');
     ['VCF', 'VCA', 'EG', 'MIX', 'OUT'].forEach(m => s.add(m));
     if (patch.params.envModel === 1) { s.add('EGA'); s.add('EGB'); }
     for (const c of connections(patch, ctl)) { s.add(c.from.split('.')[0]); s.add(c.to.split('.')[0]); }
