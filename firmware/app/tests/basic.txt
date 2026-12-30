@@ -547,9 +547,9 @@ tap SEQ
 wait 10
 
 # Native Moog 960 runtime: select it independently of the active sound preset.
-turn PRESET 7
+turn PRESET 3
 wait 40
-expect preset 14
+expect preset 10
 tap SEQ
 wait 20
 spin ALGO 1
@@ -564,9 +564,9 @@ expect s960_running 1
 expect s960_play_step 0
 expect seq_gate 1
 expect s960_note 48
-# Independent 960 state starts from the neutral INIT sequencer configuration.
-expect s960_cv1 0
-expect s960_cv2 0
+# Factory patch 11 carries its own native 960 CV rows (CV2=0.05, CV3=0.5).
+expect s960_cv1 50
+expect s960_cv2 500
 tap PLAY
 wait 30
 expect seq_running 0
@@ -658,7 +658,8 @@ wait 30
 turn PRESET -1
 wait 30
 expect seq_kind 1
-expect s960_clock_x100 2000
+# Re-selecting the factory patch restores its patch-scoped 4.6 Hz clock.
+expect s960_clock_x100 460
 tap SEQ
 wait 20
 
