@@ -28,11 +28,11 @@
     "KBD",
     "MIX",
     "OUT",
-    "S960",
     "VCA",
     "VCF",
     "VCO1",
-    "VCO2"
+    "VCO2",
+    "SEQ"
   ],
   "params": {
     "poly": false,
