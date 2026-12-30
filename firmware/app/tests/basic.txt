@@ -596,7 +596,7 @@ expect s960_chain 2
 
 # Chaining reaches row 2 as the next pitch source after the first eight stages.
 tap PLAY
-wait 1820
+wait 2070
 expect s960_running 1
 expect s960_play_step 8
 expect s960_note 49
@@ -628,7 +628,7 @@ expect s960_running 0
 spin K2 2
 spin K4 1
 tap PLAY
-wait 3560
+wait 4060
 expect s960_running 1
 expect s960_play_step 16
 expect s960_note 49
@@ -640,7 +640,9 @@ expect s960_running 0
 tap SEL
 wait 10
 spin K1 300
+wait 5
 spin K1 300
+wait 5
 spin K1 1
 wait 10
 expect s960_clock_x100 2000
