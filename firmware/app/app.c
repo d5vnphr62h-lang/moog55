@@ -2431,30 +2431,103 @@ static void draw_arp(void)
     cv_blit(0, 0);
 }
 
+/* HOME patch view. Fixed module positions; every cable is exactly three
+ * rectangles (leave source, run in its own lane, enter destination), so there
+ * is no path finding and no per-frame state. Drawing only uses cv_rect/cv_text. */
+enum { N_VCO1, N_VCO2, N_VCO3, N_VCF, N_VCA, N_LFO, N_EGA, N_EGB, N_NOISE,
+       N_KBD, N_MIX, N_FX, N_EXT, N_COUNT };
+static const struct { uint8_t x, y; const char *name; } NODE[N_COUNT] = {
+    {2,28,"VCO1"}, {50,28,"VCO2"}, {98,28,"VCO3"}, {146,28,"VCF"}, {194,28,"VCA"},
+    {2,148,"LFO"}, {50,148,"EG-A"}, {98,148,"EG-B"}, {146,148,"NOISE"}, {194,148,"KBD"},
+    {98,178,"MIX"}, {146,178,"FX"}, {194,178,"EXT"}
+};
+/* Editor page -> node (pages: VCO1..3, MIX, VCF, EG legacy, EG-A, EG-B, LFO,
+ * VCA, FX, REVERB, 952). */
+static const uint8_t PAGE_NODE[PAGE_COUNT] = {
+    N_VCO1, N_VCO2, N_VCO3, N_MIX, N_VCF, N_EGA, N_EGA, N_EGB, N_LFO, N_VCA,
+    N_FX, N_FX, N_KBD
+};
+static const uint8_t SRC_NODE[M55_SRC_COUNT] = {
+    N_VCO1, N_VCO2, N_VCO3, N_LFO, N_EGA, N_NOISE, N_VCF, N_KBD, N_EXT, N_EXT, N_EGB
+};
+/* Destination node and jack offset: pitch 4, FM 12, PWM 20, sync 28, level 20. */
+static const struct { uint8_t node, dx; } DST_JACK[M55_DST_COUNT] = {
+    {N_VCO1,4}, {N_VCO1,12}, {N_VCO2,4}, {N_VCO2,12}, {N_VCO3,4}, {N_VCF,20},
+    {N_VCA,20}, {N_LFO,20}, {N_VCO1,20}, {N_VCO2,20}, {N_VCO3,20}, {N_VCO3,12},
+    {N_VCO2,28}, {N_VCO3,28}
+};
+static const uint16_t SRC_COLOR[M55_SRC_COUNT] = {
+    0x4D9F, 0x4D9F, 0x4D9F, 0xFD20, 0x07E0, 0xC618, 0xF81F, 0xFFE0, 0xF800, 0xF800, 0x07FF
+};
+
 static void draw_home(void)
 {
-    static const char *const modules[PAGE_COUNT] = {
-        "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "EG LEGACY",
-        "EG-A", "EG-B", "LFO", "VCA", "FX", "REVERB", "952"
-    };
+    const uint8_t sel = PAGE_NODE[home_selected_module];
+    uint8_t used[N_COUNT] = {0};
     char line[24];
-    uint8_t i;
+    uint8_t i, lane = 0u, shown = 0u, total = 0u;
     cv_begin(240, 240, C_BLACK);
-    cv_rect(0, 0, 240, 24, C_LINE);
-    cv_text(6, 3, &FONT_B, "PATCH OVERVIEW", C_WHITE);
-    cv_text(8, 32, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
-    cv_text(8, 52, &FONT_XS, "SELECT MODULE", C_GRAY);
-    for (i = 0u; i < PAGE_COUNT; ++i) {
-        const uint32_t x = 8u + (uint32_t)(i % 3u) * 78u;
-        const uint32_t y = 76u + (uint32_t)(i / 3u) * 27u;
-        const uint16_t color = i == home_selected_module ? C_HI : C_WHITE;
-        cv_rect(x - 3u, y - 3u, 70u, 22u, i == home_selected_module ? C_HI : C_LINE);
-        cv_text(x, y, &FONT_XS, modules[i], color);
+    cv_rect(0, 0, 240, 20, C_LINE);
+    cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
+    /* fixed audio path: bus above the top row, VCF into VCA */
+    cv_rect(24, 23, 145, 2, C_DIM);
+    for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
+    cv_rect(190, 40, 4, 2, C_DIM);
+
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+        const m55_cable_t *c = &ui_patch.cables[i];
+        if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
+        used[SRC_NODE[c->src]] = used[DST_JACK[c->dst].node] = 1u;
     }
-    int_text((int32_t)ui_patch.cable_count, line);
-    cv_text(8, 198, &FONT_XS, "PATCH CABLES", C_GRAY);
-    cv_text(104, 198, &FONT_B, line, C_WHITE);
-    cv_text(8, 222, &FONT_XS, "SEL NEXT MODULE  HOME BACK  EDIT PARAMETERS", C_GRAY);
+    for (i = 0u; i < N_COUNT; ++i) {
+        const uint16_t edge = i == sel ? C_HI : used[i] ? C_WHITE : C_LINE;
+        cv_rect(NODE[i].x, NODE[i].y, 44, 26, edge);
+        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 40, 22, C_BLACK);
+        cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
+                i == sel ? C_HI : used[i] ? C_WHITE : C_DIM);
+    }
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+        const m55_cable_t *c = &ui_patch.cables[i];
+        uint32_t ax, ay, bx, by, ly, w;
+        uint8_t a, b;
+        uint16_t col;
+        if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
+        a = SRC_NODE[c->src];
+        b = DST_JACK[c->dst].node;
+        col = SRC_COLOR[c->src];
+        w = (a == sel || b == sel) ? 3u : 1u;
+        ax = NODE[a].x + 36u;
+        bx = NODE[b].x + DST_JACK[c->dst].dx + 4u;
+        ay = NODE[a].y < 100u ? NODE[a].y + 26u : NODE[a].y;
+        by = NODE[b].y < 100u ? NODE[b].y + 26u : NODE[b].y;
+        ly = 60u + (uint32_t)lane * 7u;
+        ++lane;
+        cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
+        cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
+        cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
+        cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
+    }
+    /* cables of the selected module, in words */
+    cv_rect(0, 208, 240, 32, C_LINE);
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+        const m55_cable_t *c = &ui_patch.cables[i];
+        if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
+        if (SRC_NODE[c->src] != sel && DST_JACK[c->dst].node != sel) continue;
+        ++total;
+        if (shown >= 2u) continue;
+        cv_text(6, 209u + 15u * shown, &FONT_XS, NODE[SRC_NODE[c->src]].name, SRC_COLOR[c->src]);
+        cv_text(62, 209u + 15u * shown, &FONT_XS, ">", C_GRAY);
+        cv_text(80, 209u + 15u * shown, &FONT_XS, NODE[DST_JACK[c->dst].node].name, C_WHITE);
+        int_text((int32_t)(c->amount * 100.0f), line);
+        cv_text(150, 209u + 15u * shown, &FONT_XS, line, C_WHITE);
+        ++shown;
+    }
+    if (!total) cv_text(6, 216, &FONT_XS, "SEL = NEXT MODULE", C_GRAY);
+    else if (total > shown) {
+        int_text((int32_t)(total - shown), line);
+        cv_text(206, 224, &FONT_XS, "+", C_GRAY);
+        cv_text(216, 224, &FONT_XS, line, C_GRAY);
+    }
     cv_blit(0, 0);
 }
 
@@ -2497,7 +2570,8 @@ void app_frame(void)
 {
     static uint32_t last_cpu = 0xFFFFFFFFu, last_xruns = 0xFFFFFFFFu;
     const uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
-    if (cpu != last_cpu || xruns != last_xruns) {
+    /* HOME shows no CPU figures: do not repaint it for load changes. */
+    if (!home_view && (cpu != last_cpu || xruns != last_xruns)) {
         last_cpu = cpu;
         last_xruns = xruns;
         redraw = 1;
