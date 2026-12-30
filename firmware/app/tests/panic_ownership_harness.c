@@ -509,6 +509,96 @@ static int test_duo_source_disconnect_cleanup(void)
 }
 
 
+
+static int expect_duo_state(uint8_t low_gate, uint8_t low_note,
+                            uint8_t high_gate, uint8_t high_note,
+                            const char *context)
+{
+    int32_t audio[2] = {0, 0};
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate != (low_gate != 0u) ||
+        (low_gate && engine.voices[0].active_note != low_note))
+        return fail(context);
+    if (engine.voices[1].gate != (high_gate != 0u) ||
+        (high_gate && engine.voices[1].active_note != high_note))
+        return fail(context);
+    if (m55_952_duo_gate[0] != low_gate || m55_952_duo_gate[1] != high_gate)
+        return fail("DUO app channel gates disagree with expected LOW/HIGH state");
+    return 0;
+}
+
+static int test_duo_extreme_reselection_and_release_orders(void)
+{
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* Three interior/extreme transitions: middle notes must not disturb either
+     * channel; new extrema must update only their corresponding channel. */
+    if (!owner_change(60u, 0u, 1, 100u) ||
+        !owner_change(64u, 1u, 1, 100u) ||
+        !owner_change(67u, 2u, 1, 100u) ||
+        expect_duo_state(1u, 60u, 1u, 67u,
+                         "initial three-note LOW/HIGH allocation was incorrect") != 0)
+        return 1;
+    if (!owner_change(55u, 3u, 1, 100u) ||
+        expect_duo_state(1u, 55u, 1u, 67u,
+                         "new lower extreme did not update only LOW") != 0)
+        return 1;
+    if (!owner_change(72u, 4u, 1, 100u) ||
+        expect_duo_state(1u, 55u, 1u, 72u,
+                         "new upper extreme did not update only HIGH") != 0)
+        return 1;
+    if (!owner_change(64u, 1u, 0, 0u) ||
+        expect_duo_state(1u, 55u, 1u, 72u,
+                         "middle-note release changed an active extreme") != 0)
+        return 1;
+    if (!owner_change(55u, 3u, 0, 0u) ||
+        expect_duo_state(1u, 60u, 1u, 72u,
+                         "LOW release did not reselect the next-lowest held pitch") != 0)
+        return 1;
+    if (!owner_change(72u, 4u, 0, 0u) ||
+        expect_duo_state(1u, 60u, 1u, 67u,
+                         "HIGH release did not reselect the next-highest held pitch") != 0)
+        return 1;
+    if (!owner_change(60u, 0u, 0, 0u) ||
+        expect_duo_state(1u, 67u, 0u, 0u,
+                         "one-note remainder did not move to LOW with HIGH released") != 0)
+        return 1;
+    if (!owner_change(67u, 2u, 0, 0u) ||
+        expect_duo_state(0u, 0u, 0u, 0u,
+                         "final release left a DUO voice gated") != 0)
+        return 1;
+
+    /* Reverse release ordering catches channel identity assumptions: release
+     * HIGH first, then LOW, then the remaining note. */
+    if (reset_duo_app_fixture() != 0) return 1;
+    if (!owner_change(50u, 0u, 1, 100u) ||
+        !owner_change(60u, 1u, 1, 100u) ||
+        !owner_change(70u, 2u, 1, 100u) ||
+        !owner_change(80u, 3u, 1, 100u) ||
+        expect_duo_state(1u, 50u, 1u, 80u,
+                         "four-note initial LOW/HIGH allocation was incorrect") != 0)
+        return 1;
+    if (!owner_change(80u, 3u, 0, 0u) ||
+        expect_duo_state(1u, 50u, 1u, 70u,
+                         "HIGH-first release did not select next-highest pitch") != 0)
+        return 1;
+    if (!owner_change(50u, 0u, 0, 0u) ||
+        expect_duo_state(1u, 60u, 1u, 70u,
+                         "LOW-second release did not select next-lowest pitch") != 0)
+        return 1;
+    if (!owner_change(60u, 1u, 0, 0u) ||
+        expect_duo_state(1u, 70u, 0u, 0u,
+                         "single survivor did not transfer from HIGH to LOW") != 0)
+        return 1;
+    if (!owner_change(70u, 2u, 0, 0u) ||
+        expect_duo_state(0u, 0u, 0u, 0u,
+                         "reverse-order final release left a DUO gate active") != 0)
+        return 1;
+
+    puts("PASS M55-952-DUO-ORDER-01: 3/4-note extreme reselection, middle-note stability, and both release orders.");
+    return 0;
+}
+
 int main(void)
 {
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
