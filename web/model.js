@@ -134,7 +134,7 @@ const M55MODEL = (() => {
   def('seq.pat',   { label: 'PATTERN', mod: 'SEQ', kind: 'int', min: 1, max: 16, get: s => s.patch.seq.pat + 1, set: (s, v) => { s.patch.seq.pat = v - 1; } });
   def('seq.note',  { label: 'NOTE',  mod: 'SEQ', kind: 'int', min: 24, max: 96, get: s => cp(s).steps[s.step].n, set: (s, v) => { cp(s).steps[s.step].n = v; }, fmt: noteName });
   def('seq.on',    { label: 'STEP',  mod: 'SEQ', kind: 'enum', labels: ['REST', 'ON'], min: 0, max: 1, get: s => cp(s).steps[s.step].g ? 1 : 0, set: (s, v) => { cp(s).steps[s.step].g = v; } });
-  def('seq.acc',   { label: 'ACCENT', mod: 'SEQ', kind: 'enum', labels: ['-', 'ACC'], min: 0, max: 1, get: s => cp(s).steps[s.step].a ? 1 : 0, set: (s, v) => { cp(s).steps[s.step].a = v; } });
+  def('seq.acc',   { label: 'ACCENT', mod: 'SEQ', min: 0, max: 1, step: 0.01, get: s => cp(s).steps[s.step].a, set: (s, v) => { cp(s).steps[s.step].a = Math.max(0, Math.min(1, v)); }, fmt: v => Math.round(v * 100) + '%' });
   /* Moog 960 mode: 3 rows x 8 stages, 2/4/8 V ranges, NORMAL/SKIP/STOP, 962-style chaining to 24 stages, row 3 as timing */
   const c9 = (s) => s.patch.s960, RANGES = [2, 4, 8], STAGES = ['NORMAL', 'SKIP', 'STOP'];
   def('seq.kind',  { label: 'SEQ TYPE', mod: 'SEQ', kind: 'enum', labels: ['FM1 PAT', 'MOOG 960'], min: 0, max: 1, get: s => s.patch.seq.kind === '960' ? 1 : 0, set: (s, v) => { s.patch.seq.kind = v ? '960' : 'FM1'; } });
@@ -297,7 +297,7 @@ const M55MODEL = (() => {
     if (patch.macros.length !== 4) e('need exactly 4 macros');
     const sq = patch.seq;
     if (!sq.patterns || sq.patterns.length !== 16 || !(sq.pat >= 0 && sq.pat < 16)) e('seq needs 16 patterns and pat 0..15');
-    else for (const pt of sq.patterns) { if (pt.steps.length !== 16 || pt.len < 1 || pt.len > 16) e('pattern needs 16 steps and len 1..16'); for (const s of pt.steps) if (!(s.n >= 24 && s.n <= 96)) e('seq note out of range'); }
+    else for (const pt of sq.patterns) { if (pt.steps.length !== 16 || pt.len < 1 || pt.len > 16) e('pattern needs 16 steps and len 1..16'); for (const s of pt.steps) { if (!(s.n >= 24 && s.n <= 96)) e('seq note out of range'); if (s.g !== 0 && s.g !== 1) e('seq gate must be 0|1'); if (!(Number.isFinite(s.a) && s.a >= 0 && s.a <= 1)) e('seq accent out of range'); } }
     const q = patch.s960;
     if (!q || !['FM1', '960'].includes(sq.kind)) e('seq.kind must be FM1|960 and s960 must exist');
     else {
