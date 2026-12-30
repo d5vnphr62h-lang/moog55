@@ -1020,15 +1020,20 @@ static void s960_tick(uint32_t now)
     note = (int32_t)s->root + (int32_t)(12.0f * v1 + 0.5f);
     note = clamp(note, 0, 127);
     seq_release_note();
-    if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, 100u)) {
-        seq_gate_note = (uint8_t)note;
-        seq_gate_active = 1u;
-        send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 100u, 1);
-        /* The note is queued now, not at the ideal deadline. Gate length
-         * must therefore be measured from this actual dispatch time. */
-        seq_gate_off_tick = m55_s960_gate_deadline(now, gate_ticks);
-    } else {
-        text_copy(status_line, sizeof status_line, "960 NOTE QUEUE FULL");
+    /* REST (stage 3) consumes this full clock interval and updates CV rows,
+     * but deliberately emits no MIDI Note On. Unlike SKIP it never shortens
+     * the sequence or advances early. */
+    if (s->stage[col] != 3u) {
+        if (owner_change((uint8_t)note, OWNER_SEQ_SOURCE, 1, 100u)) {
+            seq_gate_note = (uint8_t)note;
+            seq_gate_active = 1u;
+            send_owned_key_midi(seq_gate_note, OWNER_SEQ_SOURCE, 100u, 1);
+            /* The note is queued now, not at the ideal deadline. Gate length
+             * must therefore be measured from this actual dispatch time. */
+            seq_gate_off_tick = m55_s960_gate_deadline(now, gate_ticks);
+        } else {
+            text_copy(status_line, sizeof status_line, "960 NOTE QUEUE FULL");
+        }
     }
 
     seq_cursor = (uint8_t)col;
@@ -1145,8 +1150,8 @@ static void s960_input(void)
                    0.0f, s->ranges[s960_row]);
         turns = read_panel_encoder(EN_K2);
         if (turns) {
-            int32_t stage = ((int32_t)s->stage[s960_cursor] + turns) % 3;
-            if (stage < 0) stage += 3;
+            int32_t stage = ((int32_t)s->stage[s960_cursor] + turns) % 4;
+            if (stage < 0) stage += 4;
             s->stage[s960_cursor] = (uint8_t)stage;
         }
         turns = read_panel_encoder(EN_K3);
@@ -2303,7 +2308,7 @@ static void draw_seq(void)
     }
     if (seq_kind == M55_SEQ_960) {
         const m55_s960_config_t *s = &s960_config;
-        static const char *const stage_names[3] = { "N", "S", "T" };
+        static const char *const stage_names[4] = { "N", "S", "T", "R" };
         cv_begin(240, 240, C_BLACK);
         cv_text(8, 8, &FONT_B, "MOOG 960 / 962", C_WHITE);
         cv_text(8, 30, &FONT_XS, seq_playing ? "RUNNING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
@@ -2341,11 +2346,11 @@ static void draw_seq(void)
                             (i == s960_cursor && r == s960_row) ? C_HI : C_WHITE);
                 }
             }
-            cv_text(8, 208, &FONT_XS, "N NORMAL  S SKIP  T STOP", C_GRAY);
+            cv_text(8, 208, &FONT_XS, "N NORMAL S SKIP T STOP R REST", C_GRAY);
             cv_text(8, 224, &FONT_XS, "ALGO ROW SELECT STAGE K1 CV K2 MODE K3 RANGE K4 CHAIN", C_GRAY);
             for (i = 0; i < 8u; ++i) {
                 const uint32_t x = 8u + (uint32_t)i * 28u;
-                cv_text(x, 198, &FONT_XS, stage_names[s->stage[i] < 3u ? s->stage[i] : 0u],
+                cv_text(x, 198, &FONT_XS, stage_names[s->stage[i] < 4u ? s->stage[i] : 0u],
                         i == s960_cursor ? C_HI : C_GRAY);
             }
         }
