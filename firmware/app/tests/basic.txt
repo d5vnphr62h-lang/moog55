@@ -273,6 +273,8 @@ tap SEL
 wait 20
 tap SEL
 wait 20
+tap SEL
+wait 20
 expect edit_page 0
 tap HOME
 wait 20
@@ -945,3 +947,20 @@ expect vcf_cutoff 4586
 
 # No screen drawn during this script may have been cut short.
 expect cv_cuts 0
+
+
+# Establish a known, locked INIT baseline before testing Cable View navigation.
+tap EDIT
+wait 20
+expect edit_mode 0
+turn PRESET -18
+wait 30
+expect preset 0
+expect wave1 1
+# Navigation must not change the preset, oscillator state, or EDIT lock.
+turn ALGO 8
+wait 20
+expect edit_page 13
+expect edit_mode 0
+expect preset 0
+expect wave1 1

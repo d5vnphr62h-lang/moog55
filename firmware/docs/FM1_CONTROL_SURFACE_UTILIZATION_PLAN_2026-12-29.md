@@ -1,6 +1,6 @@
 # M55 Pocket — FM-1 Control-Surface Utilization Plan
 Date: 2026-12-29
-Status: SOURCE AUDIT + FIRST NAVIGATION SLICE IMPLEMENTED — exact-head host CI pending
+Status: SOURCE AUDIT + FIRST NAVIGATION SLICE IMPLEMENTED — exact-head host and target compile/package passed
 Base: `fix/m55-dual-nor-compat-2026-12-29` at `a0aba87f518f56357d71974316302e874c307f0f`
 
 ## 1. Purpose
@@ -184,3 +184,68 @@ Fine tuning and noise color should be added as explicit module subpages after th
 - **Not yet proven:** physical encoder direction/detent counts, button state feedback, every key, sound parameter effect, and both flash variants on hardware.
 
 This branch does not merge anything, flash firmware, change licenses, or alter factory patches. The first navigation slice changes app-level UI routing only; it does not change DSP algorithms. Exact-head host CI is pending and physical encoder validation remains outstanding.
+
+
+## 11. Exact-head validation update — patch-editor data layer
+
+Validated on PR #181 head `1090e12ca9bcda52f10164453f29c8c5191bf744` (2026-12-29):
+
+- **PASS — HOST:** M55 FM-1 host validation run #1435, run ID `52595577773`. The canonical engine C regression suite, including the newly integrated cable-compatibility matrix and patch-editor transaction tests, completed successfully; the full host workflow completed successfully.
+- **PASS — TARGET COMPILE/PACKAGE:** M55 FM-1 target package run #375, run ID `52595577756`. The pinned FM-1 toolchain compiled `firmware/app/build/o2/dsp_m55_patch_editor.o`; package creation and the dual-JEDEC loader gate passed.
+- **Package identity:** the resulting `m55pocket.fwsc` is 617,092 bytes with SHA-256 `634f771b966565e036ea8f3351c788b14b14960bdd454ec204a5ec544c33a715`. The hash is identical to the preceding #181 target package because the editor API is not yet called by `app.c`; the object is compiled but its unreferenced functions are not linked into the final image. This is expected at this integration stage and is not evidence that the Cable View is implemented.
+- **Still open:** FM1Kit static package/recovery audit for run #375 was queued when this note was written. No runtime editor integration, linked-size delta, or physical control validation is claimed.
+
+The next UI step must use an explicit, reviewed physical-control mapping. Do not repurpose the existing ALGORITHM/SELECT navigation or EDIT protection implicitly. The data layer is now available to the app, but no cable editor view is presented to the musician yet.
+
+
+## 12. First native Cable View and physical-control proposal
+
+### Implemented in the app
+
+The first native Cable View is now reachable through the existing navigation model:
+
+1. Turn **ALGORITHM** to the **PATCHING** family.
+2. **SELECT** enters the CABLES page and scrolls the stored cable rows.
+3. The 240×240 TFT shows each stored row's slot, source, destination, signal type, amount and enabled state.
+4. Empty patches display an explicit empty state. Invalid stored tuples are identified rather than silently rendered as valid connections.
+5. The first slice is deliberately read-only. K1–K4 are drained on this page even when EDIT is enabled; no cable data can be modified accidentally.
+
+The view uses `m55_patch_editor_build_cable_view()` as its source and reads only the main-loop-owned `ui_patch`. It does not inspect the audio thread's `current_patch`.
+
+### Proposed physical control mapping for the editable Cable View
+
+This is a proposal for the next implementation slice, not yet active firmware behavior:
+
+| Physical control | Proposed role in Cable View | Safety rationale |
+|---|---|---|
+| ALGORITHM | Select PATCHING family | Preserves current global family navigation |
+| SELECT | Select/scroll cable row | No patch mutation |
+| EDIT | Enter/leave cable-edit mode | Reuses the existing explicit edit lock |
+| K1 | Select stored slot 1–12 | Selection only; no implicit overwrite |
+| K2 | Select source | Candidate list filtered by authoritative compatibility |
+| K3 | Select destination | Candidate list filtered by source + signal type |
+| K4 | Adjust amount | Bounded to the editor API's ±1.0 range |
+| SEL | Cycle signal type AUDIO/CV/GATE/TRIGGER | Changing type must revalidate the complete tuple |
+| FX | Toggle enabled state of selected cable | Contextual only while Cable View is active |
+| SAVE | Existing protected user-patch save flow | No new persistence path |
+| REC | Proposed add/remove action selector, followed by an explicit confirmation | Avoids destructive single-press deletion |
+| HOME | Return to patch overview | Keeps the established HOME role |
+
+Important interaction rules:
+- Adding a cable must never overwrite an occupied slot or silently replace a duplicate typed tuple.
+- Source/destination choices must be filtered using `m55_cable_compatible()`; invalid combinations must not be selectable.
+- A newly composed cable remains a pending candidate until an explicit ADD confirmation. Removing an existing cable requires a separate REMOVE selection and confirmation.
+- SAVE continues to use the existing protected user-slot flow. Cable edits must first commit into `ui_patch`; no parallel save format or direct flash writes.
+- Existing ARP, SEQ and 960 mappings retain precedence while those modes are active.
+- The EDIT lock remains authoritative. No K1–K4 detent may mutate a cable while locked.
+
+### Open design choice
+
+The proposed use of REC for ADD/REMOVE is not yet validated against the physical interaction contract. Before implementing destructive actions, inspect REC's exact normal-mode semantics and confirm that a press-and-confirm sequence is ergonomically acceptable. If not, prefer a non-destructive on-screen action selector plus a second confirmation on an existing context button. Do not introduce long-press semantics unless the panel API exposes reliable press duration.
+
+### Evidence boundary
+
+- **Source-implemented:** Cable View rendering and read-only row navigation.
+- **Host/target validation:** pending on the new exact head.
+- **Proposal only:** K1–K4 cable editing, SEL signal selection, FX enable toggle, REC add/remove confirmation.
+- **Not claimed:** physical hardware operation, touch interaction, or persistence of edits from the new view.
