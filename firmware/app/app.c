@@ -1167,8 +1167,14 @@ static void s960_input(void)
         turns = read_panel_encoder(EN_K4);
         if (turns) s->chain = (uint8_t)clamp((int32_t)s->chain + turns, 1, 3);
     }
-    if (memcmp(&before, s, sizeof before) != 0)
+    if (memcmp(&before, s, sizeof before) != 0) {
+        /* The active patch owns its 960 rows and global controls. Keep the
+         * patch mirror in sync so switching pages/types cannot lose edits. */
+        ui_aux.s960 = *s;
+        if (preset_index == M55_INIT_PATCH_INDEX)
+            base_aux.s960 = *s;
         (void)settings_store();
+    }
     redraw = 1u;
 }
 
@@ -1528,6 +1534,10 @@ static void select_preset(int index, int initial)
     preset_index = (uint8_t)index;
     ui_patch = p;
     ui_aux = aux;
+    /* 960 data is patch-scoped. The settings record stores the last active
+     * state for recovery, but selecting a patch always loads that patch's
+     * own 960 configuration rather than reusing another patch's settings. */
+    s960_config = ui_aux.s960;
     request_952_patch_config();
     edit_page = PAGE_VCO1;
     patch_pending = 0u;
@@ -2075,6 +2085,8 @@ void app_input_only(void)
         int32_t mode_turns = read_panel_encoder(EN_ALGO);
         if (mode_turns) {
             seq_kind = (uint8_t)(seq_kind == M55_SEQ_PATTERN ? M55_SEQ_960 : M55_SEQ_PATTERN);
+            if (seq_kind == M55_SEQ_960)
+                s960_config = ui_aux.s960;
             (void)settings_store();
             text_copy(status_line, sizeof status_line, seq_kind == M55_SEQ_960 ? "MOOG 960 SELECTED" : "PATTERN SELECTED");
             redraw = 1u;
