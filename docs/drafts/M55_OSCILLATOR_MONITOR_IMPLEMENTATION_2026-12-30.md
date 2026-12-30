@@ -11,7 +11,7 @@ The Monitor view exposes measured DSP signal samples so the player can see how p
 - From HOME, press the LFO control to open/close MONITOR.
 - K1 selects the measured signal.
 - K2 switches between waveform and spectrum.
-- HOME returns to the normal HOME/module navigation flow.
+- Press the LFO control again to close MONITOR and return to HOME/module navigation.
 
 ## Measured signal taps
 
