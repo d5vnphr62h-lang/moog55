@@ -523,7 +523,7 @@ expect seq_step_accent 95
 tap SEQ
 wait 20
 tap PLAY
-wait 40
+wait 10
 expect seq_running 1
 expect seq_gate 1
 tap PLAY
@@ -544,7 +544,7 @@ expect seq_step_accent 90
 tap SEQ
 wait 20
 tap PLAY
-wait 40
+wait 10
 expect seq_running 1
 expect seq_gate 1
 tap PLAY
