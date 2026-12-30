@@ -294,8 +294,8 @@
     switch (fn) {
       case 'SEL': if (S.saveMode) { flash('PRESS SAVE TO CONFIRM'); } else if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else if (S.mode === 'SEQ') { S.page = (S.page + 1) % layout().pages; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
       case 'SAVE': saveCurrent(); break;
-      case 'PLAY': toggleSeq(); break;
-      case 'REC': if (S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDIT ONLY'); break; } S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.seqSelect = false; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
+      case 'PLAY': if (S.mode === 'SEQ') toggleSeq(); else { stopTransport(); S.ctl.SEQ = false; S.ctl.S960 = false; S.ctl.ARP = false; A.panic(); flash('PANIC / RELEASE'); } break;
+      case 'REC': if (S.mode !== 'SEQ' || S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDITOR ONLY'); break; } S.rec = !S.rec; if (S.rec) { if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
   $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
