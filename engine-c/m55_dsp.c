@@ -598,23 +598,6 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         }
         const float voice_norm = active ? 1.0f / sqrtf((float)active) : 0.0f;
         const float normalized = mix * voice_norm;
-        {
-            const float norm = voice_norm;
-            const float taps[M55_MONITOR_CHANNELS] = {
-                monitor_vco[0] * norm, monitor_vco[1] * norm, monitor_vco[2] * norm,
-                monitor_mix * norm, monitor_vcf * norm, monitor_vca * norm
-            };
-            const uint8_t slot = e->monitor_write;
-            for (uint8_t channel = 0u; channel < M55_MONITOR_CHANNELS; ++channel) {
-                const float sample = clamp_finite(taps[channel], -4.0f, 4.0f, 0.0f);
-                e->monitor_samples[channel][slot] = sample;
-                e->monitor_rms[channel] += (sample * sample - e->monitor_rms[channel]) * (1.0f / (float)M55_MONITOR_SAMPLES);
-                if (fabsf(sample) > e->monitor_peak[channel]) e->monitor_peak[channel] = fabsf(sample);
-                else e->monitor_peak[channel] *= 0.995f;
-            }
-            e->monitor_write = (uint8_t)((slot + 1u) % M55_MONITOR_SAMPLES);
-            if (e->monitor_count < M55_MONITOR_SAMPLES) ++e->monitor_count;
-        }
         const float dry = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
         /* Keep the pre-FX stereo side finite but do not clip L/R independently:
          * independent clipping breaks the mono fold-down at high poly peaks. */
@@ -707,6 +690,23 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
             output = clamp_finite(output * (1.0f - 0.25f * e->fx_current.reverb_mix) +
                                   wet * e->fx_current.reverb_mix,
                                   -1.0f, 1.0f, 0.0f);
+        }
+        {
+            const float norm = voice_norm;
+            const float taps[M55_MONITOR_CHANNELS] = {
+                monitor_vco[0] * norm, monitor_vco[1] * norm, monitor_vco[2] * norm,
+                monitor_mix * norm, monitor_vcf * norm, monitor_vca * norm, output
+            };
+            const uint8_t slot = e->monitor_write;
+            for (uint8_t channel = 0u; channel < M55_MONITOR_CHANNELS; ++channel) {
+                const float sample = clamp_finite(taps[channel], -4.0f, 4.0f, 0.0f);
+                e->monitor_samples[channel][slot] = sample;
+                e->monitor_rms[channel] += (sample * sample - e->monitor_rms[channel]) * (1.0f / (float)M55_MONITOR_SAMPLES);
+                if (fabsf(sample) > e->monitor_peak[channel]) e->monitor_peak[channel] = fabsf(sample);
+                else e->monitor_peak[channel] *= 0.995f;
+            }
+            e->monitor_write = (uint8_t)((slot + 1u) % M55_MONITOR_SAMPLES);
+            if (e->monitor_count < M55_MONITOR_SAMPLES) ++e->monitor_count;
         }
         e->last_mono_sample = output;
         if (out) out[frame] = output;
