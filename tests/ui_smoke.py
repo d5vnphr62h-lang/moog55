@@ -133,5 +133,5 @@ assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_s
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
 assert res['portrait_transform'], res
 assert not errs, errs
-(out / 'ui-smoke-results.json').write_text(json.dumps(res, indent=1) + '\\n', encoding='utf-8')
+(out / 'ui-smoke-results.json').write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
 print(json.dumps(res, indent=1))
