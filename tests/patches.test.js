@@ -10,12 +10,12 @@ const initEntry = { file: '13-init.json', patch: JSON.parse(fs.readFileSync(path
 const patches = [...factoryEntries.map(entry => entry.patch), initEntry.patch];
 const bundleExpected = patches.map(p => JSON.parse(JSON.stringify(p)));
 bundleExpected.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
-for (const [id, name, firmwareNameCandidate] of [
-  ['factory-21', 'RAINGLASS GUITAR', 'RAINGLASS GTR'],
-  ['factory-33', 'SOLAR BRASS', 'CHARIOTS FIRE']
-]) {
+const aliasRegistry = JSON.parse(fs.readFileSync(path.join(root, 'shared', 'contracts', 'preset-aliases.json'), 'utf8'));
+for (const [id, alias] of Object.entries(aliasRegistry.aliases)) {
   const p = bundleExpected.find(x => x.id === id);
-  p.name = name; p.firmwareNameCandidate = firmwareNameCandidate; p.webplayerOnly = true;
+  p.name = alias.webplayerDisplayName;
+  p.firmwareNameCandidate = alias.firmwareNameCandidate;
+  p.webplayerOnly = true;
 }
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
