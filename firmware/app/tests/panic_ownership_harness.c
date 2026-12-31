@@ -10,9 +10,18 @@
 #include "app.h"
 
 static void lcd_sync(void) {}
+static uint32_t lcd_last_hash;
+static unsigned lcd_blit_count;
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *pixels)
 {
-    (void)x; (void)y; (void)w; (void)h; (void)pixels;
+    uint32_t hash = 2166136261u, i;
+    (void)x; (void)y;
+    if (pixels) for (i = 0u; i < w * h; ++i) {
+        hash ^= pixels[i];
+        hash *= 16777619u;
+    }
+    lcd_last_hash = hash;
+    ++lcd_blit_count;
 }
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
 {
@@ -850,6 +859,102 @@ static int test_home_always_on_modules_ignore_k1(void)
     return 0;
 }
 
+static void seed_page_parameters(uint8_t page)
+{
+    ui_patch.vco_wave[0] = ui_patch.vco_wave[1] = ui_patch.vco_wave[2] = M55_WAVE_SINE;
+    ui_patch.vco_base_hz[0] = ui_patch.vco_base_hz[1] = ui_patch.vco_base_hz[2] = 440.0f;
+    ui_patch.vco_pw[0] = ui_patch.vco_pw[1] = ui_patch.vco_pw[2] = 0.5f;
+    ui_patch.vco_fm_index[0] = ui_patch.vco_fm_index[1] = ui_patch.vco_fm_index[2] = 4.0f;
+    ui_patch.noise_mix = 0.7f;
+    ui_patch.noise_mode = M55_NOISE_WHITE;
+    ui_patch.mix[0] = ui_patch.mix[1] = ui_patch.mix[2] = 0.7f;
+    ui_patch.vcf_cutoff_hz = 1000.0f;
+    ui_patch.vcf_resonance = 0.48f;
+    ui_patch.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    ui_patch.env_attack_s = 0.2f; ui_patch.env_decay_s = 0.4f;
+    ui_patch.env_sustain = 0.5f; ui_patch.env_release_s = 0.6f;
+    ui_patch.eg_a_params.attack_s = ui_patch.eg_b_params.attack_s = 0.2f;
+    ui_patch.eg_a_params.decay_s = ui_patch.eg_b_params.decay_s = 0.4f;
+    ui_patch.eg_a_params.sustain = ui_patch.eg_b_params.sustain = 0.5f;
+    ui_patch.eg_a_params.release_s = ui_patch.eg_b_params.release_s = 0.6f;
+    ui_patch.lfo_wave = 0u; ui_patch.lfo_rate_hz = 1.0f;
+    ui_patch.lfo_pitch = 1.0f; ui_patch.lfo_amp = 1.0f;
+    ui_patch.vca_exponential = false; ui_patch.vca_base_gain = 0.7f;
+    ui_patch.glide_s = 1.5f; ui_patch.master_gain = 0.75f;
+    ui_patch.m55_952_mode = M55_952_OFF;
+    ui_patch.m55_952_priority = M55_952_PRIO_LOW;
+    ui_patch.m55_952_retrig_rule = M55_952_RETRIG_NONE;
+    ui_aux.fx.drive = 0.5f; ui_aux.fx.delay_mix = 0.5f;
+    ui_aux.fx.delay_time = 0.4f; ui_aux.fx.delay_feedback = 0.4f;
+    ui_aux.fx.reverb_mix = 0.5f; ui_aux.fx.reverb_decay = 2.0f;
+    (void)page;
+}
+
+static int test_page_knob_engine_and_screen_feedback(void)
+{
+    static const uint8_t pages[] = {
+        PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX, PAGE_VCF, PAGE_EG,
+        PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB,
+        PAGE_952, PAGE_NOISE
+    };
+    int32_t audio[2] = {0, 0};
+    unsigned pi, knob;
+    for (pi = 0u; pi < sizeof pages / sizeof pages[0]; ++pi) {
+        const uint8_t page = pages[pi];
+        reset_home_test_fixture();
+        home_view = 0u;
+        edit_mode = 1u;
+        edit_page = page;
+        seed_page_parameters(page);
+        commit_ui_patch(&ui_patch);
+        commit_ui_fx();
+        app_render(audio, 1u, 4096u);
+        for (knob = 0u; knob < 4u; ++knob) {
+            char before_label[12] = "", before_value[16] = "";
+            char after_label[12] = "", after_value[16] = "";
+            m55_patch_t patch_before;
+            m55_fx_params_t fx_before;
+            uint32_t before_hash;
+            const int fx_page = page == PAGE_FX || page == PAGE_REVERB;
+            int32_t turns;
+            parameter_label_value(page, (uint8_t)knob, before_label, before_value);
+            draw();
+            before_hash = lcd_last_hash;
+            memcpy(&patch_before, &engine.current_patch, sizeof patch_before);
+            memcpy(&fx_before, &engine.fx_current, sizeof fx_before);
+            turns = (page == PAGE_VCO1 || page == PAGE_VCO2 || page == PAGE_VCO3) && knob == 0u ? 1 :
+                    page == PAGE_NOISE && knob == 1u ? 1 :
+                    page == PAGE_LFO && knob == 0u ? 1 :
+                    page == PAGE_VCA && knob == 0u ? 1 :
+                    page == PAGE_952 && knob < 3u ? 1 : 32;
+            edit_parameter((uint8_t)knob, turns);
+            app_render(audio, 1u, 4096u);
+            draw();
+            parameter_label_value(page, (uint8_t)knob, after_label, after_value);
+            if (!before_label[0]) {
+                if (after_label[0] || after_value[0] || lcd_last_hash != before_hash)
+                    return fail("unused knob was not blank and inert on a module page");
+                if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) != 0 ||
+                    memcmp(&fx_before, &engine.fx_current, sizeof fx_before) != 0)
+                    return fail("unused knob changed an engine value");
+                continue;
+            }
+            if (strcmp(before_value, after_value) == 0)
+                return fail("used K1-K4 did not change the displayed parameter text");
+            if (lcd_last_hash == before_hash)
+                return fail("used K1-K4 did not change the rendered LCD frame");
+            if (fx_page) {
+                if (memcmp(&fx_before, &engine.fx_current, sizeof fx_before) == 0)
+                    return fail("FX/Reverb knob changed text but not the engine FX value");
+            } else if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) == 0) {
+                return fail("module knob changed text but not the engine patch value");
+            }
+        }
+    }
+    puts("PASS M55-PAGE-KNOB-FEEDBACK-01: every used page knob changes engine state and LCD text; unused knobs remain blank and inert.");
+    return 0;
+}
+
 static int test_home_parameter_bar_knobs(void)
 {
     reset_home_test_fixture();
@@ -951,6 +1056,7 @@ int main(void)
     if (test_home_module_off_on_roundtrip() != 0) return 1;
     if (test_home_always_on_modules_ignore_k1() != 0) return 1;
     if (test_home_parameter_bar_knobs() != 0) return 1;
+    if (test_page_knob_engine_and_screen_feedback() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
