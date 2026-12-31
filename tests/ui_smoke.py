@@ -95,6 +95,26 @@ with sync_playwright() as p:
     assert res['factory_patch_count'] == 32, res
     assert len(res['user_slots']) == 8 and all(x['stored'] and x['savedCutoff'] == x['loadedCutoff'] for x in res['user_slots']), res
     assert res['stored_preset_index'] == '40', res
+    # A true document reload must restore the last selected user slot and its saved patch data.
+    pg.reload(); pg.wait_for_timeout(500)
+    res['reload_persistence'] = pg.evaluate("({idx:M55APP.S.idx, cutoff:M55APP.S.patch.params.cutoff})")
+    assert res['reload_persistence'] == {'idx': 40, 'cutoff': 1859}, res
+    # Simulate quota/private-mode write failure: the UI must not claim that an overwrite succeeded.
+    res['storage_failure'] = pg.evaluate("""(() => {
+      M55APP.loadPatch(33);
+      M55APP.S.patch.params.cutoff = 1234;
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'm55.user.slot.0') throw new DOMException('quota exceeded', 'QuotaExceededError');
+        return original.call(this, key, value);
+      };
+      try {
+        M55APP.pressFn('SAVE'); M55APP.pressFn('SAVE'); M55APP.pressFn('SAVE');
+        const saved = JSON.parse(localStorage.getItem('m55.user.slot.0'));
+        return {idx:M55APP.S.idx, savedCutoff:saved.params.cutoff};
+      } finally { Storage.prototype.setItem = original; }
+    })()""")
+    assert res['storage_failure'] == {'idx': 33, 'savedCutoff': 900}, res
     # portrait
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(400); pg.screenshot(path=out / '40-portrait.png')
     res['portrait_transform'] = pg.evaluate("document.getElementById('stage').style.transform")
