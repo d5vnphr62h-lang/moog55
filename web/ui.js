@@ -629,7 +629,8 @@
 
   /* ---------- start ---------- */
   function storedPresetIndex() {
-    const schema = Number(lsGet('m55.bank.schema') || 1);
+    let schema = Number(lsGet('m55.bank.schema') || 1);
+    if (!Number.isInteger(schema) || schema < 1) schema = 1;
     let index = Number(lsGet('m55.preset') || 0);
     if (!Number.isInteger(index) || index < 0) index = 0;
     if (schema < Mo.PRESET_BANK.schema) {
