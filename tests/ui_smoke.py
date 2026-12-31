@@ -38,7 +38,7 @@ with sync_playwright() as p:
     snap('12-list', "M55APP.S.mode='HOME';M55APP.pressFn('SEL')")
     pg.evaluate("M55APP.pressFn('SEL')")
     # sequencer: Pop Corn + PLAY; count scheduled steps and measure timing of real step events
-    pg.evaluate("M55APP.loadPatch(3);M55APP.pressFn('SEQ')"); pg.wait_for_timeout(200)
+    pg.evaluate("M55APP.loadPatch(3);M55APP.pressFn('SEQ');M55APP.S.seqKind='pattern';M55APP.S.seqSelect=false"); pg.wait_for_timeout(200)
     pg.evaluate("window.__steps=[];const o=M55APP.tr.o.onStep;M55APP.tr.o.onStep=(s)=>{window.__steps.push(s.when);o(s)};0")
     pg.evaluate("M55APP.pressFn('PLAY')"); pg.wait_for_timeout(2500)
     st = pg.evaluate("window.__steps"); gaps = [round(b-a,4) for a,b in zip(st,st[1:])]
@@ -54,10 +54,10 @@ with sync_playwright() as p:
     pg.screenshot(path=out / '21-arp-playing.png')
     pg.evaluate("M55APP.releaseNote('a');M55APP.releaseNote('b');M55APP.releaseNote('c')")
     # Moog 960 mode (Karn Evil 9)
-    pg.evaluate("M55APP.loadPatch(10);M55APP.pressFn('SEQ')"); pg.wait_for_timeout(200)
+    pg.evaluate("M55APP.loadPatch(10);M55APP.pressFn('SEQ');M55APP.S.seqKind='960';M55APP.S.seqSelect=false"); pg.wait_for_timeout(200)
     pg.evaluate("window.__steps=[];const o2=M55APP.tr.o.onStep;M55APP.tr.o.onStep=(s)=>{window.__steps.push(s.when);o2(s)};0")
     pg.evaluate("M55APP.pressFn('PLAY')"); pg.wait_for_timeout(2200)
-    res['s960_kind'] = pg.evaluate("M55APP.S.patch.seq.kind"); res['s960_running'] = pg.evaluate("M55APP.S.ctl.S960")
+    res['s960_kind'] = pg.evaluate("M55APP.S.seqKind"); res['s960_running'] = pg.evaluate("M55APP.S.ctl.S960")
     res['s960_steps'] = pg.evaluate("window.__steps.length"); pg.screenshot(path=out / '22-s960-playing.png')
     pg.evaluate("M55APP.pressFn('PLAY')")
     # FM-1 hardware messages through the same handler the Web MIDI port uses
@@ -100,4 +100,13 @@ with sync_playwright() as p:
     res['portrait_transform'] = pg.evaluate("document.getElementById('stage').style.transform")
     b.close()
 res['console_errors'] = errs
+assert res['audio_state'] == 'running', res
+assert res['keys'] == [16, 11], res
+assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
+assert res['seq_steps'] > 0, res
+assert res['arp_on'] is True and res['arp_steps'] > 0, res
+assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
+assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
+assert res['portrait_transform'], res
+assert not errs, errs
 print(json.dumps(res, indent=1))
