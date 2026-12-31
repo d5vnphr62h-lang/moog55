@@ -1915,6 +1915,9 @@ void app_init(void)
     midi_ble_host_linked = (uint8_t)(plat_ble_linked() != 0);
     midi_ble_device_ready = (uint8_t)(plat_ble_device() == BLE_DEV_READY);
     select_preset(preset_index, 1);
+    /* Start on the complete patch topology; HOME is a stable destination. */
+    home_view = 1u;
+    home_selected_module = edit_page;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -2058,16 +2061,17 @@ void app_input_only(void)
             redraw = 1u;
         } else {
             if (arp_enabled) arp_stop(); else arp_start();
+            if (arp_enabled) home_view = 0u;
             if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
         }
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         seq_settings_page = (uint8_t)!seq_settings_page;
         redraw = 1u;
-    } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (arp_enabled && !home_view && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         arp_settings_page = (uint8_t)!arp_settings_page;
         redraw = 1u;
-    } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (!seq_ui_mode && (!arp_enabled || home_view) && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         if (home_view) {
             home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
             edit_page = home_selected_module;
@@ -2114,7 +2118,7 @@ void app_input_only(void)
 
     if (seq_ui_mode) {
         seq_input();
-    } else if (arp_enabled) {
+    } else if (arp_enabled && !home_view) {
         arp_input();
     } else {
         /* ALGORITHM selects the module family; SELECT chooses an instance
@@ -2153,14 +2157,13 @@ void app_input_only(void)
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
         if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
-        home_view = (uint8_t)!home_view;
-        if (home_view) {
+            /* HOME is idempotent and exits transient sequencer/record views. */
+            seq_ui_mode = 0u;
+            seq_recording = 0u;
+            home_view = 1u;
             home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
             text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
-        } else {
-            text_copy(status_line, sizeof status_line, "MODULE VIEW");
-        }
-        redraw = 1u;
+            redraw = 1u;
         }
     }
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
@@ -2556,6 +2559,12 @@ static void draw_home(void)
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
+    int_text((int32_t)plat_cpu_pct(), line);
+    cv_text(148, 3, &FONT_XS, "CPU", C_GRAY);
+    cv_text(168, 3, &FONT_XS, line, C_WHITE);
+    cv_text(198, 3, &FONT_XS, "XR", C_GRAY);
+    int_text((int32_t)plat_xruns(), line);
+    cv_text(216, 3, &FONT_XS, line, C_WHITE);
     /* fixed audio path: bus above the top row, VCF into VCA */
     cv_rect(24, 23, 145, 2, C_DIM);
     for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
@@ -2662,8 +2671,8 @@ void app_frame(void)
 {
     static uint32_t last_cpu = 0xFFFFFFFFu, last_xruns = 0xFFFFFFFFu;
     const uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
-    /* HOME shows no CPU figures: do not repaint it for load changes. */
-    if (!home_view && (cpu != last_cpu || xruns != last_xruns)) {
+    /* CPU/xrun telemetry is visible on HOME as well as in module detail. */
+    if (cpu != last_cpu || xruns != last_xruns) {
         last_cpu = cpu;
         last_xruns = xruns;
         redraw = 1;
