@@ -59,7 +59,7 @@ The first implementation should support a small deterministic DAG, not arbitrary
 - Keep the existing schema version unchanged only if the shared contract explicitly permits an optional additive field; otherwise introduce a versioned migration with tests. Do not silently reinterpret old records.
 - Verify every factory patch and INIT by before/after rendered signal fixtures and by structural graph assertions.
 
-## 6.1 Shared-schema compatibility gate (confirmed 2026-12-31)
+## 6. Shared-schema compatibility gate (confirmed 2026-12-31)
 
 The current shared contract at `shared/contracts/patch.schema.json` declares root-level `additionalProperties: false` and does not define `audioCables`. Therefore adding `audioCables` directly to the shared patch records would currently violate the shared schema. The field cannot be treated as an already-permitted optional additive extension.
 
