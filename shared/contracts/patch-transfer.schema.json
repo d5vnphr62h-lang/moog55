@@ -15,7 +15,7 @@
       "const": 1
     },
     "patch": {
-      "$ref": "patch.schema.json"
+      "$ref": "urn:m55:patch:v1"
     },
     "producer": {
       "type": "object",
@@ -41,5 +41,6 @@
       "type": "string"
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$id": "urn:m55:patch-transfer:v1"
 }
