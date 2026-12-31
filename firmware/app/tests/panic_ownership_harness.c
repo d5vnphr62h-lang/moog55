@@ -927,7 +927,10 @@ static int test_page_knob_engine_and_screen_feedback(void)
                     page == PAGE_LFO && knob == 0u ? 1 :
                     page == PAGE_VCA && knob == 0u ? 1 :
                     page == PAGE_952 && knob < 3u ? 1 : 32;
+            redraw = 0u;
             edit_parameter((uint8_t)knob, turns);
+            if (before_label[0] && !redraw)
+                return fail("used knob edit did not request a screen redraw");
             app_render(audio, 1u, 4096u);
             draw();
             parameter_label_value(page, (uint8_t)knob, after_label, after_value);
@@ -952,6 +955,41 @@ static int test_page_knob_engine_and_screen_feedback(void)
         }
     }
     puts("PASS M55-PAGE-KNOB-FEEDBACK-01: every used page knob changes engine state and LCD text; unused knobs remain blank and inert.");
+    return 0;
+}
+
+static int test_home_save_prompt_visible(void)
+{
+    uint32_t before_hash;
+    reset_home_test_fixture();
+    home_view = 1u;
+    preset_index = 0u;
+    save_mode = 0u;
+    text_copy(status_line, sizeof status_line, "READY");
+    draw_home();
+    before_hash = lcd_last_hash;
+    save_current();
+    if (!save_mode || strcmp(status_line, "SAVE TO USER SLOT?") != 0)
+        return fail("first SAVE press did not set the HOME prompt");
+    draw_home();
+    if (lcd_last_hash == before_hash)
+        return fail("first SAVE prompt did not change the HOME framebuffer");
+
+    test_user_slot_valid[0] = 1u;
+    preset_index = M55_USER_PRESET_FIRST;
+    save_mode = 0u;
+    save_current();
+    if (!save_mode || strcmp(status_line, "SAVE AGAIN TO OVERWRITE") != 0)
+        return fail("overwrite SAVE prompt was not set for an occupied user slot");
+    draw_home();
+    before_hash = lcd_last_hash;
+    save_current();
+    if (strcmp(status_line, "SAVE AGAIN TO CONFIRM") != 0)
+        return fail("second overwrite confirmation prompt was not set");
+    draw_home();
+    if (lcd_last_hash == before_hash)
+        return fail("overwrite confirmation did not change the HOME framebuffer");
+    puts("PASS M55-HOME-SAVE-PROMPT-01: initial SAVE and overwrite confirmation are visible on HOME.");
     return 0;
 }
 
@@ -1056,6 +1094,7 @@ int main(void)
     if (test_home_module_off_on_roundtrip() != 0) return 1;
     if (test_home_always_on_modules_ignore_k1() != 0) return 1;
     if (test_home_parameter_bar_knobs() != 0) return 1;
+    if (test_home_save_prompt_visible() != 0) return 1;
     if (test_page_knob_engine_and_screen_feedback() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
