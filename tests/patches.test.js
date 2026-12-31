@@ -3,8 +3,13 @@ const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), ass
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
 const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
-// Match the factory build's legacy pattern normalization before schema validation.
-patches.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
+// Validate a normalized copy for the legacy factory schema, but preserve the source
+// patch objects so the pattern-content tests still inspect the actual 16-step data.
+const patchesForValidation = patches.map(p => {
+  const q = clone(p);
+  if (q.seq && q.seq.kind === 'pattern' && q.s960) q.seq.kind = 'FM1';
+  return q;
+});
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function render(patch, secs = 3.0) {
@@ -21,7 +26,7 @@ const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(
 
 t('33 factory patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
-  for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
+  for (const p of patchesForValidation) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   const expected = {
