@@ -10,6 +10,7 @@ on:
       - "shared/**"
       - "tests/engine.test.js"
       - "tests/patches.test.js"
+      - "tests/shared_contract.test.js"
       - "tests/cabinet.test.js"
       - "tests/transport.test.js"
       - "tests/fm1link*.test.js"
@@ -47,3 +48,26 @@ jobs:
         env:
           REQUIRE_WEBPLAYER_BROWSER_TESTS: "1"
         run: sh webplayer-test.sh
+      - name: Record exact standalone artifact identity
+        shell: bash
+        run: |
+          commit="$(git rev-parse HEAD)"
+          digest="$(sha256sum dist/m55-pocket.html | cut -d' ' -f1)"
+          printf 'commit=%s\nartifact=dist/m55-pocket.html\nsha256=%s\n' "$commit" "$digest" > dist/BUILD-METADATA.txt
+          printf '%s  m55-pocket.html\n' "$digest" > dist/SHA256SUMS
+          {
+            echo "### Validated standalone WebPlayer"
+            echo "- Commit: $commit"
+            echo "- Artifact: dist/m55-pocket.html"
+            echo "- SHA-256: $digest"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload validated standalone WebPlayer
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55-webplayer-${{ github.sha }}
+          path: |
+            dist/m55-pocket.html
+            dist/BUILD-METADATA.txt
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
