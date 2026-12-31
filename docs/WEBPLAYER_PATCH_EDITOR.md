@@ -50,7 +50,7 @@ The shared patch data is under `shared/patches/`. The WebPlayer generator reads 
 - eight browser-local user slots;
 - Pattern Seq and Moog 960 remain separate sequencer modes.
 
-The six owner-approved song-linked 16-step patterns must remain unchanged. Browser-local save/reload behaviour is tested independently from firmware storage.
+The six owner-approved song-linked 16-step patterns must remain unchanged. Browser-local save/reload behaviour has dedicated Playwright test coverage, independent from firmware storage; the test result remains pending a completed browser workflow.
 
 The display aliases RAINGLASS GUITAR and SOLAR BRASS are separate presentation metadata from canonical patch identity. Their payload equivalence to firmware records must be explicitly verified before claiming that they are identical patches.
 
