@@ -172,7 +172,7 @@ const M55MODEL = (() => {
   const c9 = (s) => s.s960 || s.patch.s960, RANGES = [2, 4, 8], STAGES = ['NORMAL', 'SKIP', 'STOP', 'REST'];
   def('seq.kind',  { label: 'SEQ TYPE', mod: 'SEQ', kind: 'enum', labels: ['FM1 PAT', 'MOOG 960'], min: 0, max: 1, get: s => (s.seqKind || (s.patch.seq.kind === '960' ? '960' : 'pattern')) === '960' ? 1 : 0, set: (s, v) => { s.seqKind = v ? '960' : 'pattern'; } });
   def('s960.val',   { label: 'CV', mod: 'S960', min: 0, max: 8, get: s => c9(s).rows[s.row || 0][s.step], set: (s, v) => { c9(s).rows[s.row || 0][s.step] = Math.min(c9(s).ranges[s.row || 0], Math.round(v * 12) / 12); }, fmt: v => v.toFixed(2) + 'V' });
-  def('s960.stage', { label: 'STAGE', mod: 'S960', kind: 'enum', labels: STAGES, min: 0, max: 2, get: s => c9(s).stage[s.step], set: (s, v) => { c9(s).stage[s.step] = v; } });
+  def('s960.stage', { label: 'STAGE', mod: 'S960', kind: 'enum', labels: STAGES, min: 0, max: 3, get: s => c9(s).stage[s.step], set: (s, v) => { c9(s).stage[s.step] = v; } });
   def('s960.range', { label: 'RANGE', mod: 'S960', kind: 'enum', labels: ['2V', '4V', '8V'], min: 0, max: 2, get: s => RANGES.indexOf(c9(s).ranges[s.row || 0]), set: (s, v) => { const r = s.row || 0; c9(s).ranges[r] = RANGES[v]; c9(s).rows[r] = c9(s).rows[r].map(x => Math.min(x, RANGES[v])); } });
   def('s960.chain', { label: 'CHAIN', mod: 'S960', kind: 'int', min: 1, max: 3, get: s => c9(s).chain, set: (s, v) => { c9(s).chain = v; }, fmt: v => (8 * v) + ' ST' });
   def('s960.clock', { label: 'CLOCK', mod: 'S960', kind: 'log', min: 0.1, max: 20, get: s => c9(s).clock, set: (s, v) => { c9(s).clock = v; }, fmt: v => v.toFixed(v < 10 ? 2 : 1) + 'Hz' });
@@ -338,7 +338,7 @@ const M55MODEL = (() => {
       if (q.rows.length !== 3 || q.rows.some(r => r.length !== 8)) e('s960.rows must be 3x8');
       if (q.ranges.length !== 3 || q.ranges.some(r => ![2, 4, 8].includes(r))) e('s960.ranges must be 2|4|8');
       q.rows.forEach((r, i) => r.forEach(v => { if (!(v >= 0 && v <= q.ranges[i])) e('s960 value outside row range'); }));
-      if (q.stage.length !== 8 || q.stage.some(x => ![0, 1, 2, 3].includes(x))) e('s960.stage must be 8 x 0|1|2');
+      if (q.stage.length !== 8 || q.stage.some(x => ![0, 1, 2, 3].includes(x))) e('s960.stage must be 8 x 0|1|2|3');
       if (![1, 2, 3].includes(q.chain) || !(q.clock >= 0.1 && q.clock <= 20) || !(q.gate >= 0.1 && q.gate <= 1) || !(q.root >= 24 && q.root <= 72)) e('s960 clock/gate/root/chain out of range');
     }
     const ids = new Set(activeModules(patch, { SEQ: true, ARP: true }));
