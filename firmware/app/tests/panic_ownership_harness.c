@@ -1003,8 +1003,13 @@ static int test_home_knobs_edit_shown_values(void)
         parameter_label_value(PAGE_VCO1, knob, after_label, after_value);
         if (!before_label[0] || strcmp(before_value, after_value) == 0)
             return fail("HOME K1-K4 did not change the shown parameter text");
-        if (lcd_last_hash == before_hash)
+        if (lcd_last_hash == before_hash) {
+            printf("HOME LCD debug K%u page=%u cursor=%u selected=%u value=%s -> %s hash=%lu\n",
+                   (unsigned)(knob + 1u), (unsigned)edit_page, (unsigned)home_cursor_module,
+                   (unsigned)home_selected_module, before_value, after_value,
+                   (unsigned long)lcd_last_hash);
             return fail("HOME K1-K4 did not change the rendered overview");
+        }
         if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) == 0)
             return fail("HOME K1-K4 changed the screen but not the engine patch");
     }
