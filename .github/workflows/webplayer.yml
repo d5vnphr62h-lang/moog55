@@ -72,5 +72,7 @@ jobs:
             dist/m55-pocket.html
             dist/BUILD-METADATA.txt
             dist/SHA256SUMS
+            tests/build/shots/**
+            tests/build/standalone-shots/**
           if-no-files-found: error
           retention-days: 14
