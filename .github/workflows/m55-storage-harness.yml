@@ -7,6 +7,11 @@ on:
       - audit/m55-user-patch-harness
     paths:
       - "firmware/app/user_patches.c"
+      - "firmware/app/settings.c"
+      - "firmware/app/settings.h"
+      - "firmware/app/tests/settings_migration_harness.c"
+      - "firmware/app/app.c"
+      - "firmware/app/fm1.toml"
       - "firmware/app/patch_state.h"
       - "firmware/app/tests/user_patches_harness.c"
       - "firmware/app/tests/mocks/plat.h"
@@ -38,6 +43,14 @@ jobs:
             -Ifirmware/app/tests/mocks -Ifirmware/app -Iengine-c \
             firmware/app/tests/user_patches_harness.c \
             -lm -o /tmp/m55-user-patches-harness
+      - name: Compile strict settings migration harness
+        run: |
+          cc -std=c11 -O0 -g -Wall -Wextra -Werror -pedantic \
+            -Ifirmware/app -Iengine-c \
+            firmware/app/tests/settings_migration_harness.c firmware/app/settings.c \
+            -lm -o /tmp/m55-settings-migration-harness
+      - name: Run settings migration tests
+        run: /tmp/m55-settings-migration-harness
       - name: Run storage and migration tests
         run: /tmp/m55-user-patches-harness
 

@@ -7,34 +7,21 @@
 #include "factory_patches.h"
 #include "factory_aux.h"
 #include "user_patches.h"
+#include "settings.h"
 #include "touch.h"
 #include "s960_scheduler.h"
 #include <string.h>
 
 #define M55_PRESET_SLOT_COUNT (M55_TOTAL_BUILTIN_PATCHES + M55_USER_PATCH_COUNT)
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
+_Static_assert(M55_PRESET_SLOT_COUNT == M55_SETTINGS_NEW_PRESET_COUNT,
+               "settings bank migration preset count must match the firmware bank");
+_Static_assert(M55_INIT_PATCH_INDEX == M55_SETTINGS_OLD_INIT_INDEX + M55_SETTINGS_INDEX_SHIFT,
+               "settings bank migration INIT index mapping must remain exact");
 #define M55_SAVE_MODE_TIMEOUT_MS 10000u
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
 #define OWNER_LOCAL_BASE 64u
-#define SETTINGS_MAGIC 0x4D353531u
-
-typedef struct {
-    uint32_t magic;
-    int8_t octave;
-    uint8_t preset;
-    uint8_t seq_kind;
-    uint8_t reserved;
-    m55_s960_config_t s960;
-} settings_t;
-
-typedef struct {
-    uint32_t magic;
-    int8_t octave;
-    uint8_t preset;
-    uint8_t reserved[2];
-} settings_legacy_t;
-
 static m55_engine_t engine PLAT_POOL;
 static m55_952_ctrl_t m55_952_ctrl;
 static uint8_t m55_952_runtime_active;
@@ -102,7 +89,7 @@ static uint32_t seq_gate_off_tick;
 static uint8_t arp_enabled, arp_settings_page, arp_order_count, arp_latched_count;
 static uint8_t arp_order[NKEYS], arp_latched[NKEYS], arp_step_index, arp_gate_active, arp_gate_note;
 static uint32_t arp_next_tick, arp_gate_off_tick, arp_rng = 0x55A17EEDu;
-static settings_t settings;
+static m55_settings_t settings;
 static int settings_store(void);
 static uint32_t keys_prev, buttons_prev;
 /* Connection snapshots are main-loop-owned. USB's platform generation changes
@@ -1265,7 +1252,7 @@ static void s960_input(void)
             base_aux.s960 = *s;
         /* reserved is a backwards-compatible validity flag in settings_t:
          * older records have zero and continue to use patch defaults. */
-        settings.reserved = 1u;
+        settings.flags |= M55_SETTINGS_FLAG_960_OVERRIDE;
         (void)settings_store();
     }
     redraw = 1u;
@@ -1631,12 +1618,12 @@ static void select_preset(int index, int initial)
      * live 960 edit is stored as a settings override for the currently selected
      * preset; restore it only when booting that same preset. Selecting another
      * patch clears the override so one patch can never inherit another's rows. */
-    if (initial && settings.reserved == 1u && settings.preset == (uint8_t)index) {
+    if (initial && (settings.flags & M55_SETTINGS_FLAG_960_OVERRIDE) != 0u && settings.preset == (uint8_t)index) {
         s960_config = settings.s960;
         ui_aux.s960 = settings.s960;
     } else {
         s960_config = ui_aux.s960;
-        if (!initial) settings.reserved = 0u;
+        if (!initial) settings.flags &= (uint8_t)~M55_SETTINGS_FLAG_960_OVERRIDE;
     }
     request_952_patch_config();
     edit_page = PAGE_VCO1;
@@ -1656,28 +1643,20 @@ static void select_preset(int index, int initial)
 
 static void settings_load(void)
 {
-    settings_legacy_t legacy;
-    int loaded = plat_store_load(OBJ_SETTINGS, &settings, sizeof settings);
-    if (loaded == (int)sizeof settings && settings.magic == SETTINGS_MAGIC &&
-        settings.octave >= -2 && settings.octave <= 2 &&
-        settings.preset < M55_PRESET_SLOT_COUNT &&
-        settings.seq_kind <= M55_SEQ_960) {
+    uint8_t raw[sizeof settings];
+    uint8_t needs_store = 0u;
+    const int loaded = plat_store_load(OBJ_SETTINGS, raw, sizeof raw);
+    if (loaded > 0 && m55_settings_decode(raw, (uint32_t)loaded, &settings, &needs_store)) {
         octave_shift = settings.octave;
         preset_index = settings.preset;
         seq_kind = settings.seq_kind;
         s960_config = settings.s960;
-        return;
-    }
-    if (plat_store_load(OBJ_SETTINGS, &legacy, sizeof legacy) == (int)sizeof legacy &&
-        legacy.magic == SETTINGS_MAGIC && legacy.octave >= -2 &&
-        legacy.octave <= 2 && legacy.preset < M55_PRESET_SLOT_COUNT) {
-        octave_shift = legacy.octave;
-        preset_index = legacy.preset;
-        seq_kind = M55_SEQ_PATTERN;
+        if (needs_store) (void)settings_store();
         return;
     }
     memset(&settings, 0, sizeof settings);
-    settings.magic = SETTINGS_MAGIC;
+    settings.magic = M55_SETTINGS_MAGIC;
+    settings.flags = M55_SETTINGS_FLAG_BANK_V2;
     octave_shift = 0;
     preset_index = 0;
     seq_kind = M55_SEQ_PATTERN;
@@ -1685,7 +1664,8 @@ static void settings_load(void)
 
 static int settings_store(void)
 {
-    settings.magic = SETTINGS_MAGIC;
+    settings.magic = M55_SETTINGS_MAGIC;
+    settings.flags |= M55_SETTINGS_FLAG_BANK_V2;
     settings.octave = octave_shift;
     settings.preset = preset_index;
     settings.seq_kind = seq_kind;
