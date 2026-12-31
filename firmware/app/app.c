@@ -62,7 +62,15 @@ static uint8_t edit_page;
 static uint8_t edit_mode;
 static uint8_t home_view;
 static uint8_t home_selected_module;
+static uint8_t home_cursor_module;
+static uint8_t home_cursor_stop;
 static uint8_t cable_cursor;
+typedef struct {
+    uint8_t valid;
+    float levels[3];
+    uint8_t cable_enabled[M55_MAX_CABLES];
+} home_module_snapshot_t;
+static home_module_snapshot_t home_module_snapshots[12];
 static uint8_t user_save_ok;
 static uint8_t save_mode;
 static uint8_t save_target_slot;
@@ -622,11 +630,27 @@ static void panic_audio_thread(void)
 
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
-    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_CABLES, PAGE_COUNT
+    PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA,
+    PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_NOISE, PAGE_CABLES, PAGE_COUNT
 };
+enum {
+    HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO3, HOME_MOD_VCF,
+    HOME_MOD_VCA, HOME_MOD_LFO, HOME_MOD_EG_A, HOME_MOD_EG_B,
+    HOME_MOD_NOISE, HOME_MOD_KBD, HOME_MOD_MIX, HOME_MOD_FX,
+    HOME_MOD_COUNT
+};
+_Static_assert(HOME_MOD_COUNT == 12, "HOME module cursor contract changed");
+static const uint8_t HOME_MODULE_PAGE[HOME_MOD_COUNT] = {
+    PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_VCF, PAGE_VCA, PAGE_LFO,
+    PAGE_EG_A, PAGE_EG_B, PAGE_NOISE, PAGE_952, PAGE_MIX, PAGE_FX
+};
+static const uint8_t HOME_MODULE_GROUP[HOME_MOD_COUNT] = {
+    0u, 0u, 0u, 1u, 2u, 3u, 4u, 4u, 5u, 6u, 7u, 8u
+};
+static const uint8_t HOME_GROUP_FIRST[9] = {0u, 3u, 4u, 5u, 6u, 8u, 9u, 10u, 11u};
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "PATCH CABLES"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "NOISE", "PATCH CABLES"
 };
 
 /* The two navigation encoders select a System 55 module family and then
@@ -640,10 +664,215 @@ static const char *const GROUP_NAMES[GROUP_COUNT] = {
     "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE", "PATCHING"
 };
 
+static void home_cursor_set(uint8_t module, uint8_t stop)
+{
+    if (module >= HOME_MOD_COUNT) module = 0u;
+    if (stop > (module == HOME_MOD_FX ? 2u : 1u)) stop = 0u;
+    home_cursor_module = module;
+    home_cursor_stop = stop;
+    home_selected_module = HOME_MODULE_PAGE[module];
+    edit_page = (module == HOME_MOD_FX && stop == 2u) ? PAGE_REVERB : HOME_MODULE_PAGE[module];
+    redraw = 1u;
+}
+
+static uint8_t home_module_stop_count(uint8_t module)
+{
+    return module == HOME_MOD_FX ? 3u : 2u;
+}
+
+static void home_cursor_advance(int32_t turns)
+{
+    turns = clamp(turns, -32, 32);
+    while (turns > 0) {
+        if ((uint8_t)(home_cursor_stop + 1u) < home_module_stop_count(home_cursor_module))
+            ++home_cursor_stop;
+        else
+            home_cursor_set((uint8_t)((home_cursor_module + 1u) % HOME_MOD_COUNT), 0u);
+        --turns;
+    }
+    while (turns < 0) {
+        if (home_cursor_stop > 0u)
+            --home_cursor_stop;
+        else {
+            const uint8_t previous = (uint8_t)((home_cursor_module + HOME_MOD_COUNT - 1u) % HOME_MOD_COUNT);
+            home_cursor_set(previous, (uint8_t)(home_module_stop_count(previous) - 1u));
+        }
+        --turns;
+    }
+    home_selected_module = HOME_MODULE_PAGE[home_cursor_module];
+    edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 2u)
+        ? PAGE_REVERB : HOME_MODULE_PAGE[home_cursor_module];
+    redraw = 1u;
+}
+
+static void home_algorithm_advance(int32_t turns)
+{
+    int32_t group;
+    turns = clamp(turns, -32, 32);
+    if (!turns) return;
+    group = HOME_MODULE_GROUP[home_cursor_module];
+    group = (group + turns) % 9;
+    if (group < 0) group += 9;
+    home_cursor_set(HOME_GROUP_FIRST[group], 0u);
+}
+
+static void home_cursor_from_page(uint8_t page)
+{
+    uint8_t module;
+    for (module = 0u; module < HOME_MOD_COUNT; ++module) {
+        if (HOME_MODULE_PAGE[module] == page) {
+            home_cursor_set(module, 0u);
+            return;
+        }
+    }
+    if (page == PAGE_REVERB) home_cursor_set(HOME_MOD_FX, 2u);
+    else home_cursor_set(HOME_MOD_VCO1, 0u);
+}
+
+static uint8_t home_module_source(uint8_t module)
+{
+    if (module <= HOME_MOD_VCO3) return (uint8_t)(M55_SRC_VCO1_OUT + module);
+    if (module == HOME_MOD_NOISE) return M55_SRC_NOISE;
+    if (module == HOME_MOD_LFO) return M55_SRC_LFO_OUT;
+    return M55_SRC_COUNT;
+}
+
+static int home_module_has_enabled_cable(uint8_t module)
+{
+    const uint8_t source = home_module_source(module);
+    uint8_t i;
+    if (source >= M55_SRC_COUNT) return 0;
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i)
+        if (ui_patch.cables[i].src == source && ui_patch.cables[i].enabled) return 1;
+    return 0;
+}
+
+static int home_module_is_off(uint8_t module)
+{
+    switch (module) {
+    case HOME_MOD_VCO1: case HOME_MOD_VCO2: case HOME_MOD_VCO3:
+        return ui_patch.mix[module] <= 0.0f && !home_module_has_enabled_cable(module);
+    case HOME_MOD_NOISE:
+        return ui_patch.noise_mix <= 0.0f && !home_module_has_enabled_cable(module);
+    case HOME_MOD_LFO:
+        return ui_patch.lfo_pitch <= 0.0f && ui_patch.lfo_amp <= 0.0f && !home_module_has_enabled_cable(module);
+    case HOME_MOD_FX:
+        return ui_aux.fx.drive <= 0.0f && ui_aux.fx.delay_mix <= 0.0f && ui_aux.fx.reverb_mix <= 0.0f;
+    default:
+        return 0;
+    }
+}
+
+static void home_snapshot_cables(uint8_t module, home_module_snapshot_t *snapshot)
+{
+    const uint8_t source = home_module_source(module);
+    uint8_t i;
+    memset(snapshot->cable_enabled, 0, sizeof snapshot->cable_enabled);
+    if (source >= M55_SRC_COUNT) return;
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i)
+        if (ui_patch.cables[i].src == source)
+            snapshot->cable_enabled[i] = ui_patch.cables[i].enabled ? 1u : 0u;
+}
+
+static void home_restore_cables(uint8_t module, const home_module_snapshot_t *snapshot,
+                                const m55_patch_t *factory, int has_factory)
+{
+    const uint8_t source = home_module_source(module);
+    uint8_t i;
+    if (source >= M55_SRC_COUNT) return;
+    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+        if (ui_patch.cables[i].src != source) continue;
+        if (snapshot && snapshot->valid) {
+            ui_patch.cables[i].enabled = snapshot->cable_enabled[i] ? true : false;
+        } else if (has_factory && i < factory->cable_count &&
+                   factory->cables[i].src == ui_patch.cables[i].src &&
+                   factory->cables[i].dst == ui_patch.cables[i].dst &&
+                   factory->cables[i].sig_type == ui_patch.cables[i].sig_type) {
+            ui_patch.cables[i].enabled = factory->cables[i].enabled;
+        } else {
+            ui_patch.cables[i].enabled = true;
+        }
+    }
+}
+
+static int toggle_home_module(uint8_t module)
+{
+    home_module_snapshot_t *snapshot;
+    m55_patch_t factory;
+    m55_patch_aux_t factory_aux;
+    int has_factory = 0;
+    uint8_t i;
+    if (module >= HOME_MOD_COUNT ||
+        (module > HOME_MOD_VCO3 && module != HOME_MOD_LFO &&
+         module != HOME_MOD_NOISE && module != HOME_MOD_FX)) return 0;
+    snapshot = &home_module_snapshots[module];
+    if (!home_module_is_off(module)) {
+        snapshot->valid = 1u;
+        memset(snapshot->levels, 0, sizeof snapshot->levels);
+        if (module <= HOME_MOD_VCO3) snapshot->levels[0] = ui_patch.mix[module];
+        else if (module == HOME_MOD_NOISE) snapshot->levels[0] = ui_patch.noise_mix;
+        else if (module == HOME_MOD_LFO) {
+            snapshot->levels[0] = ui_patch.lfo_pitch;
+            snapshot->levels[1] = ui_patch.lfo_amp;
+        } else {
+            snapshot->levels[0] = ui_aux.fx.drive;
+            snapshot->levels[1] = ui_aux.fx.delay_mix;
+            snapshot->levels[2] = ui_aux.fx.reverb_mix;
+        }
+        home_snapshot_cables(module, snapshot);
+        if (module <= HOME_MOD_VCO3) ui_patch.mix[module] = 0.0f;
+        else if (module == HOME_MOD_NOISE) ui_patch.noise_mix = 0.0f;
+        else if (module == HOME_MOD_LFO) { ui_patch.lfo_pitch = 0.0f; ui_patch.lfo_amp = 0.0f; }
+        else { ui_aux.fx.drive = 0.0f; ui_aux.fx.delay_mix = 0.0f; ui_aux.fx.reverb_mix = 0.0f; }
+        {
+            const uint8_t source = home_module_source(module);
+            if (source < M55_SRC_COUNT)
+                for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i)
+                    if (ui_patch.cables[i].src == source) ui_patch.cables[i].enabled = false;
+        }
+    } else {
+        if (preset_index < M55_FACTORY_PATCH_COUNT &&
+            m55_factory_patch_get(preset_index, &factory) &&
+            m55_factory_aux_get(preset_index, &factory_aux)) has_factory = 1;
+        if (snapshot->valid) {
+            if (module <= HOME_MOD_VCO3) ui_patch.mix[module] = snapshot->levels[0];
+            else if (module == HOME_MOD_NOISE) ui_patch.noise_mix = snapshot->levels[0];
+            else if (module == HOME_MOD_LFO) {
+                ui_patch.lfo_pitch = snapshot->levels[0];
+                ui_patch.lfo_amp = snapshot->levels[1];
+            } else {
+                ui_aux.fx.drive = snapshot->levels[0];
+                ui_aux.fx.delay_mix = snapshot->levels[1];
+                ui_aux.fx.reverb_mix = snapshot->levels[2];
+            }
+            home_restore_cables(module, snapshot, NULL, 0);
+        } else if (module <= HOME_MOD_VCO3) {
+            ui_patch.mix[module] = has_factory && factory.mix[module] > 0.0f ? factory.mix[module] : 1.0f;
+            home_restore_cables(module, NULL, &factory, has_factory);
+        } else if (module == HOME_MOD_NOISE) {
+            ui_patch.noise_mix = has_factory && factory.noise_mix > 0.0f ? factory.noise_mix : 1.0f;
+            home_restore_cables(module, NULL, &factory, has_factory);
+        } else if (module == HOME_MOD_LFO) {
+            ui_patch.lfo_pitch = has_factory && factory.lfo_pitch > 0.0f ? factory.lfo_pitch : 1.0f;
+            ui_patch.lfo_amp = has_factory && factory.lfo_amp > 0.0f ? factory.lfo_amp : 1.0f;
+            home_restore_cables(module, NULL, &factory, has_factory);
+        } else {
+            ui_aux.fx.drive = has_factory && factory_aux.fx.drive > 0.0f ? factory_aux.fx.drive : 1.0f;
+            ui_aux.fx.delay_mix = has_factory && factory_aux.fx.delay_mix > 0.0f ? factory_aux.fx.delay_mix : 1.0f;
+            ui_aux.fx.reverb_mix = has_factory && factory_aux.fx.reverb_mix > 0.0f ? factory_aux.fx.reverb_mix : 1.0f;
+        }
+        snapshot->valid = 0u;
+    }
+    if (module == HOME_MOD_FX) commit_ui_fx();
+    else commit_ui_patch(&ui_patch);
+    redraw = 1u;
+    return 1;
+}
+
 static uint8_t page_group(uint8_t page)
 {
     if (page <= PAGE_VCO3) return GROUP_OSC;
-    if (page == PAGE_MIX) return GROUP_MIX;
+    if (page == PAGE_MIX || page == PAGE_NOISE) return GROUP_MIX;
     if (page == PAGE_VCF) return GROUP_FILTER;
     if (page >= PAGE_EG && page <= PAGE_EG_B) return GROUP_ENVELOPE;
     if (page == PAGE_LFO) return GROUP_MOD;
@@ -657,6 +886,7 @@ static uint8_t group_page_count(uint8_t group)
 {
     switch (group) {
     case GROUP_OSC: return 3u;
+    case GROUP_MIX: return 2u;
     case GROUP_ENVELOPE: return 3u;
     case GROUP_FX: return 2u;
     default: return 1u;
@@ -667,7 +897,7 @@ static uint8_t group_page_at(uint8_t group, uint8_t index)
 {
     switch (group) {
     case GROUP_OSC: return (uint8_t)(PAGE_VCO1 + (index % 3u));
-    case GROUP_MIX: return PAGE_MIX;
+    case GROUP_MIX: return index ? PAGE_NOISE : PAGE_MIX;
     case GROUP_FILTER: return PAGE_VCF;
     case GROUP_ENVELOPE: return (uint8_t)(PAGE_EG + (index % 3u));
     case GROUP_MOD: return PAGE_LFO;
@@ -682,6 +912,7 @@ static uint8_t page_group_index(uint8_t page)
 {
     const uint8_t group = page_group(page);
     if (group == GROUP_OSC) return (uint8_t)(page - PAGE_VCO1);
+    if (group == GROUP_MIX && page == PAGE_NOISE) return 1u;
     if (group == GROUP_ENVELOPE) return (uint8_t)(page - PAGE_EG);
     if (group == GROUP_FX) return (uint8_t)(page - PAGE_FX);
     return 0u;
