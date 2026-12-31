@@ -1,13 +1,19 @@
-# M55 Pocket v0.7
+# M55 Pocket WebPlayer
 
-Moog System 55-geïnspireerde synth als webapp met een **FM-1-paneel** (27 pianotoetsen, 240×240-scherm), 13 patches met echte kabels, arpeggiator en sequencer. Doel op termijn: firmware voor de M-VAVE FM-1.
+A standalone, System 55-inspired modular synthesizer WebPlayer with an FM-1-style control surface, 27 musical keys, patch library, arpeggiator and two independent sequencer modes. The WebPlayer is an independent instrument and is not required to be an exact copy of the FM-1 firmware.
 
-- **Starten:** open `dist/m55-pocket.html` (of host `web/` via HTTPS als PWA), tik om audio te starten. Telefoon draaien: portret wordt automatisch gedraaid.
-- **Bediening in het kort:** HOME = patchdiagram + 4 macro's · EDIT + SELECT = module kiezen · ENV/LFO/FX/GLO = pagina's · ARP: knop 4 op pagina 1 = aan/uit · SEQ: SELECT kiest stap, knop 1 = noot · PLAY/STOP = sequencer · REC = stap-opname met de toetsen · SEL = lijst van alle kabels · ALGORITHM = kabel kiezen · PRESETS = patch · SAVE = bewaar in deze browser. Volledige tabel: `docs/FM1_VS_M55_MAPPING.md`.
-- **Echte FM-1 aansluiten:** knop *FM-1 / MIDI* (een browserruntime met Web MIDI, bijvoorbeeld Chrome op Android of desktop; USB-C of gekoppelde Bluetooth-MIDI). Op iPhone/iPad bepaalt `navigator.requestMIDIAccess` de beschikbaarheid; ga niet alleen op de browsernaam of user-agent af. Zie `docs/FM1_VS_M55_MAPPING.md` en `docs/FM1_MIDI_TWOWAY_BLE.md`.
-- **Sequencers:** PATTERN SEQ (FM-1-stijl, 16 patronen) en Moog 960-modus (SEQ-knop, pagina 3 wisselt het type).
-- **Tests:** `sh tests/run_all.sh` (C-regressie, parity JS↔C, alle 27 MIDI-toetsen, één-VCO/EG/VCF/VCA-slice incl. CV-kabel toevoegen/verwijderen, patchbibliotheek, transport, headless UI).
-- **Routekaart en afspraken voor alle AI's:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`. **C-engine v2 (firmware-richting):** `engine-c/` (fixes + filterkalibratie + band-limited VCO, parity met JS); `dsp-c/` is de ongewijzigde referentie v0.3.1.
-- **Overdracht:** `HANDOVER.md` en `feedback/`.
+- **Launch:** open `dist/m55-pocket.html`, or host `web/` over HTTPS as an installable PWA. Tap to start audio. The interface adapts its orientation for phone screens.
+- **Main controls:** HOME shows the patch diagram and four macros. EDIT cycles through modules and their parameter pages. ENV/LFO/FX/GLO open focused parameter pages. ARP opens the arpeggiator. SEQ selects PATTERN or Moog 960 mode. PLAY starts/stops the active sequencer. REC records pattern steps from the keyboard. SEL opens the connection list. ALGORITHM selects a cable in the list. PRESETS changes patches; SAVE stores a user patch in this browser.
+- **Patch editing:** open **CABINET / PATCH** to connect DSP-mapped output and input jacks on the source-backed System 55 cabinet view. Use **MATRIX VIEW** for a source-by-destination overview. Only signal-compatible, DSP-supported routes can be added. Existing default signal paths are preserved.
+- **Preset bank:** 14 factory patches plus a separate RAM-only INIT patch. Four local user slots are available in the browser. Candidate patches are not automatically promoted into the factory bank.
+- **Sequencers:** PATTERN SEQ provides 16 patterns. Moog 960 is an independent instrument-level mode with its own stage and row controls.
+- **FM-1 / MIDI:** use the FM-1 / MIDI controls with a browser runtime that supports Web MIDI, such as Chrome on Android or desktop, via USB-C or paired Bluetooth MIDI. On iPhone/iPad, actual `navigator.requestMIDIAccess` availability determines support; do not infer it from the browser name or user-agent. See `docs/FM1_VS_M55_MAPPING.md` and `docs/FM1_MIDI_TWOWAY_BLE.md`.
+- **Tests:** run `sh tests/run_all.sh` for C regressions, JS/C parity, MIDI key coverage, patch-library validation, patch-cable effects, transport and editor tests.
+- **Project direction:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`. The C engine in `engine-c/` is the firmware direction; `dsp-c/` remains the unchanged v0.3.1 reference.
+- **Handover:** see `HANDOVER.md` and `feedback/`.
 
-Status: **hosttests en headless Chromium via CI. Voor handmatige FM-1-tests gebruikt de eigenaar stock V16 of RemoteFM1-customfirmware, afhankelijk van het gekozen profiel. FM1 Open V14 is geen testdoel. CI-resultaten bewijzen geen fysieke USB/BLE- of iOS-browsercompatibiliteit.**
+## Patch editor notes
+
+See [WebPlayer Patch Editor](docs/WEBPLAYER_PATCH_EDITOR.md) for Cabinet View and Matrix View operation, compatibility rules and current limitations.
+
+**Validation status:** CI host tests do not establish physical FM-1, USB/BLE, iOS Safari or Android-device compatibility. Those require separate manual tests on the target hardware and browsers.
