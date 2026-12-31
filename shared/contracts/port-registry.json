@@ -1,0 +1,241 @@
+{
+  "contractVersion": 1,
+  "status": "draft-webplayer-observed",
+  "notes": "Port IDs and signal compatibility below are observed in the WebPlayer engine. They are proposals for cross-runtime review, not a requirement that firmware implement every port. Do not silently remove WebPlayer capabilities to match another runtime.",
+  "webplayer": {
+    "maxPatchCables": 12,
+    "signalTypes": [
+      "AUDIO",
+      "CV",
+      "GATE",
+      "TRIGGER"
+    ],
+    "sources": [
+      {
+        "id": "VCO1.OUT",
+        "moduleId": "VCO1",
+        "signalTypes": [
+          "AUDIO",
+          "CV",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "VCO2.OUT",
+        "moduleId": "VCO2",
+        "signalTypes": [
+          "AUDIO",
+          "CV",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "VCO3.OUT",
+        "moduleId": "VCO3",
+        "signalTypes": [
+          "AUDIO",
+          "CV"
+        ]
+      },
+      {
+        "id": "LFO.OUT",
+        "moduleId": "LFO",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "EG.OUT",
+        "moduleId": "EG",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "EGA.OUT",
+        "moduleId": "EGA",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "EGB.OUT",
+        "moduleId": "EGB",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "NOISE.OUT",
+        "moduleId": "NOISE",
+        "signalTypes": [
+          "AUDIO"
+        ]
+      },
+      {
+        "id": "VCF.OUT",
+        "moduleId": "VCF",
+        "signalTypes": [
+          "AUDIO",
+          "CV"
+        ]
+      },
+      {
+        "id": "EG.TRIG",
+        "moduleId": "EG",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "EGA.TRIG",
+        "moduleId": "EGA",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "EGB.TRIG",
+        "moduleId": "EGB",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "S960.CV2",
+        "moduleId": "S960",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "S960.CV3",
+        "moduleId": "S960",
+        "signalTypes": [
+          "CV"
+        ]
+      }
+    ],
+    "destinations": [
+      {
+        "id": "VCO1.CV",
+        "moduleId": "VCO1",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "VCO1.FM",
+        "moduleId": "VCO1",
+        "signalTypes": [
+          "AUDIO"
+        ]
+      },
+      {
+        "id": "VCO2.CV",
+        "moduleId": "VCO2",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "VCO2.FM",
+        "moduleId": "VCO2",
+        "signalTypes": [
+          "AUDIO"
+        ]
+      },
+      {
+        "id": "VCO3.CV",
+        "moduleId": "VCO3",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "VCO3.FM",
+        "moduleId": "VCO3",
+        "signalTypes": [
+          "AUDIO"
+        ]
+      },
+      {
+        "id": "VCO1.PW",
+        "moduleId": "VCO1",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "VCO2.PW",
+        "moduleId": "VCO2",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "VCO3.PW",
+        "moduleId": "VCO3",
+        "signalTypes": [
+          "CV"
+        ]
+      },
+      {
+        "id": "VCO2.SYNC",
+        "moduleId": "VCO2",
+        "signalTypes": [
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "VCO3.SYNC",
+        "moduleId": "VCO3",
+        "signalTypes": [
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "VCF.CV",
+        "moduleId": "VCF",
+        "signalTypes": [
+          "AUDIO",
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "VCA.CV",
+        "moduleId": "VCA",
+        "signalTypes": [
+          "AUDIO",
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      },
+      {
+        "id": "LFO.RATE",
+        "moduleId": "LFO",
+        "signalTypes": [
+          "CV",
+          "GATE",
+          "TRIGGER"
+        ]
+      }
+    ]
+  },
+  "crossRuntimeStatus": "pending firmware-side port mapping and independent compatibility tests"
+}
