@@ -82,4 +82,11 @@ test('matrix view is wired to compatible DSP routes and exposes a separate cabin
   assert(style.includes('.matrix-cell.active'));
 });
 
+
+test('UI declares distinct single-element and multi-element selector helpers', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'web', 'ui.js'), 'utf8');
+  assert(source.includes('querySelector(s), $$ ='));
+  assert(!source.includes('querySelector(s), $ = Array.from'));
+});
+
 console.log(`\n${pass} cabinet patch tests passed`);
