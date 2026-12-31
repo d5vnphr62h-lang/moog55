@@ -195,6 +195,7 @@ t('each patch: every patch-cable and depth-cable on the screen changes the sound
       }
     }
   }
+  fs.mkdirSync(path.join(__dirname, 'build'), { recursive: true });
   fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('\n') + '\n');
 });
 t('vertical slice: one VCO/EG/VCF/VCA CV cable changes sound; removing it restores the baseline route', () => {
