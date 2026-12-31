@@ -15,7 +15,9 @@ const patchSchema = read('shared/contracts/patch.schema.json');
 const seqSchema = read('shared/contracts/sequencer-pattern.schema.json');
 const s960Schema = read('shared/contracts/moog-960.schema.json');
 const ports = read('shared/contracts/port-registry.json').webplayer;
-const params = read('shared/contracts/parameter-registry.json').parameters;
+const parameterRegistry = read('shared/contracts/parameter-registry.json');
+const params = parameterRegistry.parameters;
+const aliases = read('shared/contracts/preset-aliases.json').aliases;
 
 assert.equal(factory.length, 32);
 assert.deepEqual(factory.map(p=>p.index), [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33]);
@@ -58,6 +60,12 @@ for (const type of ['AUDIO','CV','GATE','TRIGGER']) {
     assert.equal(listed,legal,type+' '+from+' -> '+to+' registry/runtime mismatch');
   }
 }
+assert.equal(new Set(params.map(p=>p.id)).size,params.length,'parameter IDs must be unique');
+for (const [id,alias] of Object.entries(aliases)) {
+  const patch = factory.find(p=>p.id===id);
+  assert.ok(patch,'alias patch missing '+id);
+  assert.ok(alias.webplayerDisplayName && alias.firmwareNameCandidate,'alias metadata incomplete '+id);
+}
 const patchParams = params.filter(p=>p.scope==='patch');
 for (const entry of patchParams) {
   const descriptor = Mo.PARAMS[entry.id];
@@ -67,6 +75,7 @@ for (const entry of patchParams) {
   assert.equal(descriptor.kind,kind,entry.id+' kind mismatch');
   assert.equal(descriptor.min,proposed.min,entry.id+' min mismatch');
   assert.equal(descriptor.max,proposed.max,entry.id+' max mismatch');
+  if (proposed.step !== undefined) assert.equal(descriptor.step,proposed.step,entry.id+' step mismatch');
   if (proposed.labels) assert.deepEqual(descriptor.labels,proposed.labels,entry.id+' enum mismatch');
 }
 console.log('PASS: shared patch data, module IDs, parameter ranges, port matrix and sequencer structures conform to WebPlayer runtime');
