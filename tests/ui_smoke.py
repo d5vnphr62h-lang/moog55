@@ -23,6 +23,7 @@ with sync_playwright() as p:
     res['audio_state'] = pg.evaluate("A.ctx && A.ctx.state")
     res['keys'] = pg.evaluate("[document.querySelectorAll('.white-key').length, document.querySelectorAll('.black-key').length]")
     res['patches'] = pg.evaluate("M55_PATCHES.length")
+    res['factory_patch_count'] = res['patches'] - 1
     # play a chord through the real pointer path and read the engine meter
     box = pg.evaluate("(()=>{const r=document.querySelector('.white-key[data-note=\"60\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*0.8]})()")
     pg.mouse.move(*box); pg.mouse.down(); pg.wait_for_timeout(700)
@@ -71,9 +72,29 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
     # every preset: load, commit, screenshot HOME
-    for i in range(13):
+    for i in range(33):
         pg.evaluate(f"M55APP.loadPatch({i});M55APP.S.mode='HOME';M55APP.S.page=0;M55APP.pressFn('HOME')"); pg.wait_for_timeout(120)
-        if i in (0, 1, 2, 6, 11): pg.screenshot(path=out / f'30-patch-{i+1:02d}.png')
+        if i in (0, 1, 2, 6, 11, 13, 14, 30, 31, 32): pg.screenshot(path=out / f'30-patch-{i+1:02d}.png')
+    # Browser-local user slots: save a distinct marker to all eight slots, reload each slot and verify persistence.
+    res['user_slots'] = pg.evaluate("""(() => {
+      const results = [];
+      for (let slot = 0; slot < 8; slot++) {
+        M55APP.loadPatch(slot % 32);
+        const marker = 900 + slot * 137;
+        M55APP.S.patch.params.cutoff = marker;
+        M55APP.pressFn('SAVE');
+        M55APP.pressFn('SAVE');
+        const raw = localStorage.getItem('m55.user.slot.' + slot);
+        const saved = raw ? JSON.parse(raw) : null;
+        M55APP.loadPatch(33 + slot);
+        results.push({slot, stored: !!saved, savedCutoff: saved && saved.params.cutoff, loadedCutoff: M55APP.S.patch.params.cutoff});
+      }
+      return results;
+    })()""")
+    res['stored_preset_index'] = pg.evaluate("localStorage.getItem('m55.preset')")
+    assert res['factory_patch_count'] == 32, res
+    assert len(res['user_slots']) == 8 and all(x['stored'] and x['savedCutoff'] == x['loadedCutoff'] for x in res['user_slots']), res
+    assert res['stored_preset_index'] == '40', res
     # portrait
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(400); pg.screenshot(path=out / '40-portrait.png')
     res['portrait_transform'] = pg.evaluate("document.getElementById('stage').style.transform")
