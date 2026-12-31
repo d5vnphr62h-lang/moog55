@@ -14,6 +14,7 @@ on:
       - "tests/run_all.sh"
       - "tests/engine.test.js"
       - "tests/patches.test.js"
+      - "tests/slow_lcd_preset.txt"
       - "tests/911_parity.js"
       - "tests/911_parity_dump.c"
       - "web/m55-worklet.js"
@@ -65,7 +66,7 @@ jobs:
       - name: Verify PRESET changes under slow LCD load
         env:
           SLOW_LCD: "1"
-        run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
+        run: firmware/app/build/host/m55pocket_host tests/slow_lcd_preset.txt firmware/app/build/host
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
