@@ -799,7 +799,7 @@ static void home_restore_cables(uint8_t module, const home_module_snapshot_t *sn
     }
 }
 
-static int toggle_home_module(uint8_t module)
+static int set_home_module_enabled(uint8_t module, int enabled)
 {
     home_module_snapshot_t *snapshot;
     m55_patch_t factory;
@@ -810,31 +810,10 @@ static int toggle_home_module(uint8_t module)
         (module > HOME_MOD_VCO3 && module != HOME_MOD_LFO &&
          module != HOME_MOD_NOISE && module != HOME_MOD_FX)) return 0;
     snapshot = &home_module_snapshots[module];
-    if (!home_module_is_off(module)) {
-        snapshot->valid = 1u;
-        memset(snapshot->levels, 0, sizeof snapshot->levels);
-        if (module <= HOME_MOD_VCO3) snapshot->levels[0] = ui_patch.mix[module];
-        else if (module == HOME_MOD_NOISE) snapshot->levels[0] = ui_patch.noise_mix;
-        else if (module == HOME_MOD_LFO) {
-            snapshot->levels[0] = ui_patch.lfo_pitch;
-            snapshot->levels[1] = ui_patch.lfo_amp;
-        } else {
-            snapshot->levels[0] = ui_aux.fx.drive;
-            snapshot->levels[1] = ui_aux.fx.delay_mix;
-            snapshot->levels[2] = ui_aux.fx.reverb_mix;
-        }
-        home_snapshot_cables(module, snapshot);
-        if (module <= HOME_MOD_VCO3) ui_patch.mix[module] = 0.0f;
-        else if (module == HOME_MOD_NOISE) ui_patch.noise_mix = 0.0f;
-        else if (module == HOME_MOD_LFO) { ui_patch.lfo_pitch = 0.0f; ui_patch.lfo_amp = 0.0f; }
-        else { ui_aux.fx.drive = 0.0f; ui_aux.fx.delay_mix = 0.0f; ui_aux.fx.reverb_mix = 0.0f; }
-        {
-            const uint8_t source = home_module_source(module);
-            if (source < M55_SRC_COUNT)
-                for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i)
-                    if (ui_patch.cables[i].src == source) ui_patch.cables[i].enabled = false;
-        }
-    } else {
+    /* K1 is directional: right means ON, left means OFF. Repeated detents in
+     * the requested state are idempotent and must not overwrite a saved level. */
+    if (enabled) {
+        if (!home_module_is_off(module)) return 0;
         if (preset_index < M55_FACTORY_PATCH_COUNT &&
             m55_factory_patch_get(preset_index, &factory) &&
             m55_factory_aux_get(preset_index, &factory_aux)) has_factory = 1;
@@ -866,6 +845,31 @@ static int toggle_home_module(uint8_t module)
             ui_aux.fx.reverb_mix = has_factory && factory_aux.fx.reverb_mix > 0.0f ? factory_aux.fx.reverb_mix : 1.0f;
         }
         snapshot->valid = 0u;
+    } else {
+        if (home_module_is_off(module)) return 0;
+        snapshot->valid = 1u;
+        memset(snapshot->levels, 0, sizeof snapshot->levels);
+        if (module <= HOME_MOD_VCO3) snapshot->levels[0] = ui_patch.mix[module];
+        else if (module == HOME_MOD_NOISE) snapshot->levels[0] = ui_patch.noise_mix;
+        else if (module == HOME_MOD_LFO) {
+            snapshot->levels[0] = ui_patch.lfo_pitch;
+            snapshot->levels[1] = ui_patch.lfo_amp;
+        } else {
+            snapshot->levels[0] = ui_aux.fx.drive;
+            snapshot->levels[1] = ui_aux.fx.delay_mix;
+            snapshot->levels[2] = ui_aux.fx.reverb_mix;
+        }
+        home_snapshot_cables(module, snapshot);
+        if (module <= HOME_MOD_VCO3) ui_patch.mix[module] = 0.0f;
+        else if (module == HOME_MOD_NOISE) ui_patch.noise_mix = 0.0f;
+        else if (module == HOME_MOD_LFO) { ui_patch.lfo_pitch = 0.0f; ui_patch.lfo_amp = 0.0f; }
+        else { ui_aux.fx.drive = 0.0f; ui_aux.fx.delay_mix = 0.0f; ui_aux.fx.reverb_mix = 0.0f; }
+        {
+            const uint8_t source = home_module_source(module);
+            if (source < M55_SRC_COUNT)
+                for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i)
+                    if (ui_patch.cables[i].src == source) ui_patch.cables[i].enabled = false;
+        }
     }
     if (module == HOME_MOD_FX) commit_ui_fx();
     else commit_ui_patch(&ui_patch);
@@ -875,7 +879,8 @@ static int toggle_home_module(uint8_t module)
 
 static void home_box_k1(uint8_t module, int32_t turns)
 {
-    if (turns) (void)toggle_home_module(module);
+    if (turns > 0) (void)set_home_module_enabled(module, 1);
+    else if (turns < 0) (void)set_home_module_enabled(module, 0);
 }
 
 static uint8_t page_group(uint8_t page)
