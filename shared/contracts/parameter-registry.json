@@ -807,8 +807,9 @@
         "min": 0,
         "max": 8,
         "unit": "volts",
-        "step": 0.08333333333333333,
-        "rangeDependent": true
+        "step": 0.01,
+        "rangeDependent": true,
+        "quantization": 0.08333333333333333
       },
       "firmwareReview": "pending"
     },
