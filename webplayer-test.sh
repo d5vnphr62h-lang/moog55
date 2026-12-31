@@ -16,6 +16,7 @@ node tests/transport.test.js
 echo "== WebPlayer MIDI link =="
 node tests/fm1link.test.js
 node tests/fm1link.integration.test.js
+node tests/fm1link.autoselect.test.js
 echo "== Standalone bundle build =="
 python3 tools/build_standalone.py
 git diff --exit-code -- dist/m55-pocket.html
