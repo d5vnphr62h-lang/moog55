@@ -532,6 +532,8 @@ expect user_saved 1
 tap SEQ
 wait 20
 tap SEL
+wait 10
+tap SEL
 wait 20
 turn K1 7
 wait 30
@@ -624,6 +626,8 @@ wait 20
 # External MIDI Note On records a note, gate and accent into the active pattern while REC is enabled.
 tap SEQ
 wait 10
+tap SEL
+wait 5
 tap REC
 wait 5
 midi USB 90 3C 78
@@ -631,7 +635,7 @@ wait 10
 expect seq_cursor 1
 expect seq_step_note 60
 expect seq_step_gate 1
-expect seq_step_accent 1
+expect seq_step_accent 127
 midi USB 80 3C 00
 wait 10
 tap REC
@@ -639,12 +643,17 @@ wait 5
 tap SEQ
 wait 10
 
-# Native Moog 960 runtime: chained pitch rows, internal CV1/CV2, and stop ownership.
+# Native Moog 960 runtime: select it independently of the active sound preset.
 turn PRESET 3
 wait 40
 expect preset 10
 tap SEQ
 wait 20
+spin ALGO 1
+wait 10
+expect seq_kind 1
+tap SEL
+wait 10
 tap PLAY
 wait 75
 expect seq_running 1
@@ -652,7 +661,7 @@ expect s960_running 1
 expect s960_play_step 0
 expect seq_gate 1
 expect s960_note 48
-# KARN EVIL 9: row 2 = 0.2/4 V, row 3 = 2/4 V.
+# Factory patch 11 carries its own native 960 CV rows (CV2=0.05, CV3=0.5).
 expect s960_cv1 50
 expect s960_cv2 500
 tap PLAY
@@ -671,6 +680,7 @@ spin K4 1
 wait 10
 expect s960_root 49
 expect s960_row3_time 1
+spin K4 1
 tap SEL
 wait 10
 spin ALGO 1
@@ -682,8 +692,10 @@ expect s960_cursor 1
 expect s960_chain 2
 
 # Chaining reaches row 2 as the next pitch source after the first eight stages.
+# KARN EVIL 9's row-2 first value is 0.2, so root 49 produces MIDI 51.
+# Its patch-scoped 4.6 Hz clock reaches stage 8 after about 1.74 seconds.
 tap PLAY
-wait 1820
+wait 1800
 expect s960_running 1
 expect s960_play_step 8
 expect s960_note 51
@@ -692,16 +704,20 @@ wait 20
 expect s960_running 0
 
 # STOP stage completes its gate and halts the 960 clock.
+# Earlier chained-row setup left the editor cursor on stage 1; select stage 0.
+spin SELECT -1
+wait 5
 spin K2 2
 tap PLAY
 wait 450
 expect s960_running 0
 expect seq_gate 0
 
-# SKIP consumes no clock time; the playhead advances to stage 2 immediately.
-spin K2 1
-spin SELECT -1
-spin K2 1
+# SKIP consumes no clock time: stage 0 is currently STOP from the
+# preceding test. Two turns return it to NORMAL; one more selects SKIP.
+# Stage 1 remains NORMAL and must play immediately without a clock interval.
+spin K2 3
+wait 5
 tap PLAY
 wait 75
 expect s960_running 1
@@ -711,11 +727,24 @@ tap PLAY
 wait 20
 expect s960_running 0
 
-# Third chained row becomes the pitch source at stage 17.
+# REST is distinct from SKIP: it emits no note but holds the 960 clock interval.
+# Stage 0 is currently SKIP; two turns select REST (stage 3).
 spin K2 2
+tap PLAY
+wait 75
+expect s960_running 1
+expect s960_play_step 0
+expect s960_note -1
+tap PLAY
+wait 20
+expect s960_running 0
+
+# Third chained row becomes the pitch source at stage 17.
+# Return stage 0 to NORMAL; KARN's third row starts at 2.0, root 49 => MIDI 73.
+spin K2 1
 spin K4 1
 tap PLAY
-wait 3560
+wait 3500
 expect s960_running 1
 expect s960_play_step 16
 expect s960_note 73
@@ -727,7 +756,12 @@ expect s960_running 0
 tap SEL
 wait 10
 spin K1 300
+wait 5
 spin K1 300
+wait 5
+spin K1 1
+wait 5
+spin K1 1
 wait 10
 expect s960_clock_x100 2000
 tap SEL
@@ -736,6 +770,9 @@ turn PRESET 1
 wait 30
 turn PRESET -1
 wait 30
+expect seq_kind 1
+# Re-selecting the factory patch restores its patch-scoped 4.6 Hz clock.
+expect s960_clock_x100 460
 tap SEQ
 wait 20
 

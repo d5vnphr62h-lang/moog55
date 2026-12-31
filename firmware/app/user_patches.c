@@ -324,7 +324,7 @@ static int aux_valid(const m55_patch_aux_t *a)
         for (s = 0; s < 8u; ++s)
             if (!in_range(a->s960.rows[r][s], 0.0f, 16.0f)) return 0;
     }
-    for (s = 0; s < 8u; ++s) if (a->s960.stage[s] > 2u) return 0;
+    for (s = 0; s < 8u; ++s) if (a->s960.stage[s] > 3u) return 0;
     return 1;
 }
 
