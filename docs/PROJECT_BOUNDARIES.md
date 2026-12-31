@@ -84,7 +84,13 @@ The approved fully-free-audio-patching requirement remains separate and unmet un
 
 Firmware owns its native C tests, FM-1 target build, memory/performance checks, physical display/encoder tests, audio/XRUN tests, USB/BLE tests and hardware acceptance. WebPlayer tests do not substitute for any of these.
 
-## 8. Branch and PR model
+## 8. Transitional source layout
+
+The source layout is being separated in stages to avoid breaking the existing standalone player and its build paths. In the first independent WebPlayer branch, the browser runtime remains under the existing root `web/` path, its WebPlayer-specific tests remain under root `tests/`, and its build tools remain under root `tools/`. These paths are owned by the WebPlayer project and are built/tested by the WebPlayer-only target; their current location does not create a firmware dependency.
+
+A later, separately tested refactor may move those files into `webplayer/src/`, `webplayer/tests/`, `webplayer/tools/` and `webplayer/dist/`. Do not perform that broad path migration until the independent WebPlayer test target passes on the current layout.
+
+## 9. Branch and PR model
 
 Use independent branches from a neutral shared-contract baseline:
 
@@ -94,6 +100,6 @@ Use independent branches from a neutral shared-contract baseline:
 
 Keep product PRs separate and Draft until their own gates pass. No merge, deployment, release, firmware flash or license change is implied by this contract.
 
-## 9. Supersession
+## 10. Supersession
 
 This document supersedes earlier firmware-first parity notes wherever they imply that WebPlayer implementation, WebPlayer release or WebPlayer validation must depend on firmware implementation or firmware branch status. Historical parity notes remain useful only as optional compatibility references.
