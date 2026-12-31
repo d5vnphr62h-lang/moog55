@@ -1990,7 +1990,11 @@ void app_stats(uint8_t out[PLAT_STATS_APP])
 
 int app_stats_quiet(void)
 {
-    return (!seq_playing && !seq_gate_active && !arp_gate_active && !any_note_owner()) ? 1 : 0;
+    plat_usb_audio_stats_t usb;
+    if (seq_playing || seq_gate_active || arp_gate_active || any_note_owner()) return 0;
+    if (plat_ble_linked()) return 0;
+    plat_usb_audio_stats(&usb);
+    return usb.out_alt == 0u ? 1 : 0;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
