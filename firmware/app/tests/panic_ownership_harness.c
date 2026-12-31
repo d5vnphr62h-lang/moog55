@@ -892,6 +892,8 @@ static void seed_page_parameters(uint8_t page)
 
 static int test_page_knob_engine_and_screen_feedback(void)
 {
+    const float linear_probe = adjust_web_linear(0.5f, 32, 0.0f, 1.0f);
+    const float log_probe = adjust_web_log(1.0f, 32, 1.0f, 100.0f);
     static const uint8_t pages[] = {
         PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX, PAGE_VCF, PAGE_EG,
         PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB,
@@ -899,6 +901,10 @@ static int test_page_knob_engine_and_screen_feedback(void)
     };
     int32_t audio[2] = {0, 0};
     unsigned pi, knob;
+    if (linear_probe < 0.5499f || linear_probe > 0.5501f)
+        return fail("linear knob scaling differs from web-player relative-64 response");
+    if (log_probe < 1.2585f || log_probe > 1.2594f)
+        return fail("log knob scaling differs from web-player normalized response");
     for (pi = 0u; pi < sizeof pages / sizeof pages[0]; ++pi) {
         const uint8_t page = pages[pi];
         reset_home_test_fixture();
