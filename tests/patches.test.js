@@ -38,12 +38,16 @@ t('33 patches, unique ids, all validate', () => {
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('18 additional factory patches match the approved bank order', () => {
-  const expected = ['REACTOR PULSE','REACTOR BASS','CHROME PLUCK','AFTERGLOW PAD','LONG ARC BASS','RAINGLASS GUITAR','DISCO CIRCUIT','SOLAR BRASS','M55 PIANO','SYNTH LEAD','VIOLIN','CELLO','E GUITAR','TRUMPET','SAXOPHONE','FLUTE','CLARINET','ORGAN'];
+  const expected = ['REACTOR PULSE','REACTOR BASS','CHROME PLUCK','AFTERGLOW PAD','LONG ARC BASS','RAINGLASS GUITAR','M55 PIANO','SYNTH LEAD','VIOLIN','CELLO','E GUITAR','TRUMPET','SAXOPHONE','FLUTE','CLARINET','ORGAN','DISCO CIRCUIT','SOLAR BRASS'];
   assert.deepStrictEqual(patches.slice(14, 32).map(p => p.name), expected);
   assert.deepStrictEqual(patches.slice(14, 32).map(p => p.index), Array.from({ length: 18 }, (_, i) => i + 16));
+  assert.deepStrictEqual(patches.slice(14, 32).map(p => p.id), Array.from({ length: 18 }, (_, i) => 'factory-' + (i + 16)));
   assert(patches.slice(14, 32).every(p => p.webplayerOnly === true));
   assert.strictEqual(patches.filter(p => p.webplayerOnly === true).length, 18);
-  assert.strictEqual(patches.find(p => p.id === 'm55-wind-mary-guitar').name, 'RAINGLASS GUITAR');
+  assert.strictEqual(patches.find(p => p.id === 'factory-21').name, 'RAINGLASS GUITAR');
+  assert.strictEqual(patches.find(p => p.id === 'factory-21').firmwareNameCandidate, 'RAINGLASS GTR');
+  assert.strictEqual(patches.find(p => p.id === 'factory-33').name, 'SOLAR BRASS');
+  assert.strictEqual(patches.find(p => p.id === 'factory-33').firmwareNameCandidate, 'CHARIOTS FIRE');
   assert.strictEqual(Mo.PRESET_BANK.factoryCount, 32);
   assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
   assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
