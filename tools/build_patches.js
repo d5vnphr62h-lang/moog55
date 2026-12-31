@@ -37,11 +37,12 @@ for (const p of [...bundlePatches].sort((a, b) => a.index - b.index)) {
   md += p.origin.translation + '\n\n**Playing behaviour:** ' + p.play + '\n\n';
   md += '**Sources:** ' + (p.origin.sources.length ? p.origin.sources.map(s => s.title + (s.url ? ' <' + s.url + '>' : '') + ' — ' + s.note).join('; ') : '—') + '\n\n';
   md += '**Stated in source:** ' + (p.origin.stated.join('; ') || '—') + '\n\n**Reconstruction choices:** ' + (p.origin.reconstructed.join('; ') || '—') + '\n\n';
-  md += '| from | to | type | route kind | depth |\n|---|---|---|---|---|\n';
-  for (const c of M.connections(p, { SEQ: true, ARP: true }))
-    md += '| ' + c.from + ' | ' + c.to + ' | ' + c.type + ' | ' + c.kind + ' | ' + (c.kind === 'ctl' ? '' : (c.amount >= 0 ? '+' : '') + Math.round(c.amount * 100) + '%') + ' |\n';
+  md += '| from | to | type | amount |\n|---|---|---|---|\n';
+  for (const cable of p.cables)
+    md += '| ' + cable.from + ' | ' + cable.to + ' | ' + cable.type + ' | ' + (cable.amount >= 0 ? '+' : '') + Math.round(cable.amount * 100) + '% |\n';
+  if (!p.cables.length) md += '| — | — | — | — |\n';
   md += '\n';
 }
-md += '\nRoute kinds: `patch` = cable in the engine patch list; `depth` = built-in modulation depth (PMD/AMD); `normal` = fixed internal renderer connection; `ctl` = keyboard/sequencer/arp → noteOn/gate.\n';
+md += '\nThis table lists explicit patch data cables only. It does not imply that fixed internal renderer paths are user-patchable.\n';
 fs.writeFileSync(path.join(root, 'docs', 'PATCH_LIBRARY.md'), md);
 console.log(bundlePatches.length + ' shared patch records validated -> web/patches.js, docs/PATCH_LIBRARY.md');
