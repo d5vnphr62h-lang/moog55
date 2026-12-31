@@ -48,7 +48,7 @@ The matrix and cabinet views share the same patch state. A cable added or remove
 
 ## Expanded preset bank
 
-The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only INIT patch, then eight browser-local user slots. The original 14 factory patches retain their order. The 18 additions follow the firmware bank proposal. Existing local user slots 1–4 retain their storage keys; saved preset selection and the Moog 960 override index are migrated from the previous 14-factory-patch layout.
+The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only INIT patch, then eight browser-local user slots. The original 14 factory patches retain their order. The 18 additions now follow the current GPT-8 firmware bank index order. The WebPlayer retains the previously owner-approved full labels `RAINGLASS GUITAR` and `SOLAR BRASS`; the current firmware integration branch uses `RAINGLASS GTR` and `CHARIOTS FIRE` respectively. Those firmware-name differences are explicitly recorded as candidates, not silently adopted. Existing local user slots 1–4 retain their storage keys; saved preset selection and the Moog 960 override index are migrated from the previous 14-factory-patch layout.
 
 
 ## Module quick edit
