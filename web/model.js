@@ -64,6 +64,38 @@ const M55MODEL = (() => {
     p.cables.splice(index, 1);
     return true;
   }
+  /* ---------- validated patch-editor graph operations ---------- */
+  function cableTypeFor(from, to) {
+    if (!Object.prototype.hasOwnProperty.call(SRC_MAP, from) || !Object.prototype.hasOwnProperty.call(DST_MAP, to)) return null;
+    const type = E.cableType(SRC_MAP[from], DST_MAP[to]);
+    return Number.isInteger(type) ? (TYPE_NAME[type] || null) : null;
+  }
+  function sourceEndpoints(patch, ctl) {
+    ctl = ctl || {};
+    return Object.keys(SRC_MAP).filter(from => {
+      if (from.startsWith('S960.') && ctl.seqKind !== '960' && !ctl.S960) return false;
+      return true;
+    });
+  }
+  function destinationEndpoints() { return Object.keys(DST_MAP); }
+  function addCable(patch, from, to, amount) {
+    if (!patch || !Array.isArray(patch.cables)) return { ok: false, reason: 'invalid-patch' };
+    const type = cableTypeFor(from, to);
+    if (!type) return { ok: false, reason: 'incompatible' };
+    if (patch.cables.some(c => c.from === from && c.to === to)) return { ok: false, reason: 'exists' };
+    if (patch.cables.length >= E.MAX_CABLES) return { ok: false, reason: 'full' };
+    const value = Number.isFinite(amount) ? Math.max(-1, Math.min(1, amount)) : 0.5;
+    const cable = { from, to, type, amount: value };
+    const candidate = JSON.parse(JSON.stringify(patch));
+    candidate.cables.push(cable);
+    if (!E.cableCompatible(SRC_MAP[from], DST_MAP[to], TYPE_MAP[type])) return { ok: false, reason: 'incompatible' };
+    patch.cables.push(cable);
+    return { ok: true, cable };
+  }
+  function removePatchCable(patch, cable) {
+    if (!cable || cable.kind !== 'patch') return false;
+    return cableRemove(patch, cable.from, cable.to);
+  }
   const WAVES = ['SIN', 'TRI', 'SAW', 'PUL'];
   for (let n = 0; n < 3; n++) {
     const k = 'vco' + (n + 1), m = 'VCO' + (n + 1);
@@ -313,6 +345,7 @@ const M55MODEL = (() => {
   }
 
   return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           cableParam, cableGet, cableSet, cableRemove, cableTypeFor, sourceEndpoints, destinationEndpoints, addCable, removePatchCable,
+           toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
