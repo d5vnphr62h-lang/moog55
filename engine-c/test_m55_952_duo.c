@@ -112,6 +112,80 @@ static void test_survivor_handoff_after_channel_release(void)
     assert(!e.voices[1].gate);
 }
 
+static void render_frames(m55_engine_t *e, unsigned frames)
+{
+    float out[512];
+    assert(frames <= 512u);
+    m55_engine_render_f32(e, out, frames);
+    for (unsigned i = 0u; i < frames; ++i) assert(isfinite(out[i]));
+}
+
+static void test_duo_legacy_adsr_state_isolation(void)
+{
+    m55_engine_t e;
+    m55_patch_t p = duo_patch();
+    p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    p.env_attack_s = 0.02f;
+    p.env_decay_s = 0.10f;
+    p.env_sustain = 0.5f;
+    p.env_release_s = 0.20f;
+    m55_engine_init(&e, 48000.0f);
+    m55_engine_set_patch(&e, &p);
+
+    send(&e, M55_EVT_NOTE_ON, 48u, 100u, 0u);
+    send(&e, M55_EVT_NOTE_ON, 72u, 100u, 0u);
+    render_frames(&e, 16u);
+    assert(e.voices[0].gate && e.voices[1].gate);
+    assert(e.voices[0].env_level > 0.0f && e.voices[1].env_level > 0.0f);
+
+    send(&e, M55_EVT_NOTE_OFF, 48u, 0u, 0u);
+    render_frames(&e, 1u);
+    assert(!e.voices[0].gate && e.voices[0].env_stage == M55_ENV_RELEASE);
+    assert(e.voices[1].gate && e.voices[1].env_stage == M55_ENV_ATTACK);
+    assert(e.voices[1].env_level > 0.0f);
+}
+
+static void test_duo_dual_911_state_isolation(void)
+{
+    m55_engine_t e;
+    m55_patch_t p = duo_patch();
+    p.env_model = M55_ENV_MODEL_911_DUAL;
+    p.eg_a_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.002f,
+        .decay_s=0.004f, .sustain=0.2f, .release_s=0.010f };
+    p.eg_b_params = (m55_911_params_t){ .delay_s=0.0f, .attack_s=0.010f,
+        .decay_s=0.020f, .sustain=0.8f, .release_s=0.050f };
+    m55_engine_init(&e, 48000.0f);
+    m55_engine_set_patch(&e, &p);
+
+    send(&e, M55_EVT_NOTE_ON, 48u, 100u, 0u);
+    send(&e, M55_EVT_NOTE_ON, 72u, 100u, 0u);
+    render_frames(&e, 300u);
+    for (unsigned voice = 0u; voice < 2u; ++voice) {
+        assert(e.voices[voice].gate);
+        assert(e.voices[voice].eg_a_state.stage != e.voices[voice].eg_b_state.stage);
+        assert(e.voices[voice].eg_a_level != e.voices[voice].eg_b_level);
+    }
+
+    const m55_911_stage_t survivor_a_stage = e.voices[1].eg_a_state.stage;
+    const m55_911_stage_t survivor_b_stage = e.voices[1].eg_b_state.stage;
+    /* Control engine: identical state, but the other key stays held. The
+     * survivor's envelopes keep running, so compare with this, not with the past. */
+    static m55_engine_t control;
+    control = e;
+    send(&e, M55_EVT_NOTE_OFF, 48u, 0u, 0u);
+    render_frames(&e, 1u);
+    render_frames(&control, 2u); /* send() renders one frame itself */
+
+    assert(!e.voices[0].gate);
+    assert(e.voices[0].eg_a_state.stage == M55_911_RELEASE);
+    assert(e.voices[0].eg_b_state.stage == M55_911_RELEASE);
+    assert(e.voices[1].gate);
+    assert(e.voices[1].eg_a_state.stage == survivor_a_stage);
+    assert(e.voices[1].eg_b_state.stage == survivor_b_stage);
+    assert(e.voices[1].eg_a_level == control.voices[1].eg_a_level);
+    assert(e.voices[1].eg_b_level == control.voices[1].eg_b_level);
+}
+
 static void test_voice_record_size_and_engine_bound(void)
 {
     /* The eight slots are pre-existing storage; DUO uses only the first two. */
@@ -148,6 +222,8 @@ int main(void)
     test_channel_addressed_pitch_handoff_isolated();
     test_note_off_is_channel_independent();
     test_survivor_handoff_after_channel_release();
+    test_duo_legacy_adsr_state_isolation();
+    test_duo_dual_911_state_isolation();
     test_voice_record_size_and_engine_bound();
     puts("952 DUO DSP tests passed");
     return 0;

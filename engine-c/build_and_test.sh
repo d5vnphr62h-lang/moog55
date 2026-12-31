@@ -31,6 +31,10 @@ $CC $CFLAGS -I. test_m55_952_duo.c m55_dsp.c modules/m55_984.c modules/m55_902.c
 
 # Run the focused 911/952 state-machine regressions under memory and UB sanitizers.
 SAN_CFLAGS="$CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer"
+
+# Run the DUO DSP regression suite under AddressSanitizer and UndefinedBehaviorSanitizer.
+$CC $SAN_CFLAGS -I. test_m55_952_duo.c m55_dsp.c modules/m55_984.c modules/m55_902.c modules/m55_911.c modules/m55_904a.c modules/m55_921.c -lm -o test_m55_952_duo_san
+./test_m55_952_duo_san
 $CC $SAN_CFLAGS -Imodules modules/m55_911.c modules/test_m55_911.c -lm -o test_m55_911_san
 ./test_m55_911_san
 

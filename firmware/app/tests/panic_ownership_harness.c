@@ -29,6 +29,7 @@ static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t co
 static uint32_t last_midi_packet;
 static uint32_t last_midi_destinations;
 static unsigned midi_send_count;
+static uint8_t midi_note_off_seen[128];
 
 uint32_t plat_lock(void)
 {
@@ -49,6 +50,8 @@ void plat_midi_send(uint32_t packet, uint32_t destinations)
 {
     last_midi_packet = packet;
     last_midi_destinations = destinations;
+    if (((packet >> 8) & 0xF0u) == 0x80u)
+        midi_note_off_seen[(packet >> 16) & 0x7Fu] = 1u;
     ++midi_send_count;
 }
 
@@ -325,8 +328,331 @@ static int test_duo_mode_change_waits_for_audio_release_drain(void)
     return 0;
 }
 
+static int reset_duo_app_fixture(void)
+{
+    memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
+    memset(&engine, 0, sizeof engine);
+    panic_pending = 0u;
+    panic_ownership_reset_pending = 0u;
+    panic_audio_pending = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    patch_pending = 0u;
+    m55_engine_init(&engine, 44100.0f);
+    ui_patch = engine.current_patch;
+    ui_patch.poly_mode = false;
+    ui_patch.m55_952_mode = M55_952_DUO;
+    request_952_patch_config();
+    flush_patch_update();
+    {
+        int32_t audio[2] = {0, 0};
+        app_render(audio, 1u, 4096u);
+    }
+    if (engine.current_patch.m55_952_mode != M55_952_DUO) {
+        return fail("DUO app fixture did not install DUO mode");
+    }
+    return 0;
+}
+
+static int test_duo_cross_source_owner_overlap(void)
+{
+    int32_t audio[2] = {0, 0};
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* Two independent MIDI source tokens own pitch 48; another source owns 72. */
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(48u, 16u, 1, 100u) ||
+        !owner_change(72u, 17u, 1, 100u))
+        return fail("could not establish overlapping DUO source owners");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || engine.voices[0].active_note != 48u ||
+        !engine.voices[1].gate || engine.voices[1].active_note != 72u)
+        return fail("DUO did not allocate the two unique pitches to separate voices");
+
+    if (!owner_change(48u, 0u, 0, 0u))
+        return fail("first source release for shared pitch failed");
+    if (!owner_any(48u) || !m55_952_duo_gate[0] || !m55_952_duo_gate[1])
+        return fail("first source release cleared a pitch still owned by another source");
+
+    if (!owner_change(48u, 16u, 0, 0u))
+        return fail("final source release for low pitch failed");
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate != true || engine.voices[0].active_note != 72u)
+        return fail("surviving high pitch was not handed to DUO voice A");
+    if (engine.voices[1].gate)
+        return fail("released DUO voice B remained gated after survivor handoff");
+    if (owner_any(48u) || !owner_any(72u))
+        return fail("source ownership table disagreed with surviving DUO pitch");
+
+    if (!owner_change(72u, 17u, 0, 0u))
+        return fail("final surviving DUO pitch release failed");
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate)
+        return fail("final DUO source release left a voice gated");
+
+    puts("PASS M55-952-DUO-OWN-01: overlapping source ownership, deduplicated pitch, and survivor handoff.");
+    return 0;
+}
+
+static int test_duo_queue_exhaustion_panic_recovery(void)
+{
+    m55_event_t filler;
+    int32_t audio[2] = {0, 0};
+    unsigned filled = 0u;
+    if (reset_duo_app_fixture() != 0) return 1;
+    memset(midi_note_off_seen, 0, sizeof midi_note_off_seen);
+    midi_send_count = 0u;
+
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(72u, 1u, 1, 100u))
+        return fail("could not establish both DUO voices before queue exhaustion");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || !engine.voices[1].gate)
+        return fail("both DUO gates were not active before queue exhaustion");
+    send_owned_key_midi(48u, 0u, 100u, 1);
+    send_owned_key_midi(72u, 1u, 100u, 1);
+    if (!midi_output_any(48u) || !midi_output_any(72u))
+        return fail("could not establish external MIDI ownership for both DUO pitches");
+
+    memset(&filler, 0, sizeof filler);
+    filler.type = M55_EVT_NOTE_OFF;
+    filler.note = 1u;
+    while (m55_engine_push_event_critical(&engine, filler)) ++filled;
+    if (filled == 0u)
+        return fail("could not saturate critical event queue");
+
+    if (owner_change(48u, 0u, 0, 0u) != 0)
+        return fail("expected DUO release publication to fail at full critical queue");
+    if (!panic_pending || !panic_ownership_reset_pending || !panic_audio_pending)
+        return fail("DUO critical release exhaustion did not arm panic barrier");
+
+    app_render(audio, 1u, 4096u);
+    if (panic_audio_pending)
+        return fail("audio side did not complete DUO panic recovery");
+    reset_note_ownership_after_panic();
+    if (panic_pending || panic_audio_pending || panic_ownership_reset_pending)
+        return fail("DUO panic barrier did not fully complete");
+    if (engine.voices[0].gate || engine.voices[1].gate ||
+        m55_952_duo_gate[0] || m55_952_duo_gate[1])
+        return fail("DUO panic recovery left a stale voice gate or app channel owner");
+    if (owner_any(48u) || owner_any(72u) || midi_output_any(48u) || midi_output_any(72u))
+        return fail("DUO panic recovery left stale internal or external source ownership");
+    if (!midi_note_off_seen[48u] || !midi_note_off_seen[72u])
+        return fail("DUO panic did not emit external MIDI Note Off for both active pitches");
+    if (last_midi_destinations != (TO_USB | TO_BLE))
+        return fail("DUO panic Note Off did not target both external MIDI transports");
+
+    puts("PASS M55-952-DUO-PANIC-01: critical release exhaustion closes both DUO voices, clears internal/external ownership, and emits both MIDI Note Offs.");
+    return 0;
+}
+
+
+
+static int test_duo_source_disconnect_cleanup(void)
+{
+    int32_t audio[2] = {0, 0};
+    unsigned tail;
+    unsigned head;
+
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* USB and BLE-host both own C3; BLE-host also owns C5. This models
+     * independent channel tokens within the transport being disconnected. */
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(48u, 16u, 1, 100u) ||
+        !owner_change(72u, 17u, 1, 100u))
+        return fail("could not establish DUO owners before source disconnect");
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || engine.voices[0].active_note != 48u ||
+        !engine.voices[1].gate || engine.voices[1].active_note != 72u)
+        return fail("both DUO voices were not active before source disconnect");
+
+    /* This is the exact cleanup path used by the BLE-host link-drop monitor. */
+    midi_release_source_range(16u, 16u);
+    if (owner_any(72u) || !owner_any(48u))
+        return fail("BLE source disconnect did not clear only its own source tokens");
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
+    if ((head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP != 1u ||
+        engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 72u ||
+        engine.evt_ring[tail].param_id != 2u)
+        return fail("BLE source disconnect did not queue only voice B Note Off");
+
+    app_render(audio, 1u, 4096u);
+    if (!engine.voices[0].gate || engine.voices[0].active_note != 48u ||
+        engine.voices[1].gate)
+        return fail("BLE disconnect released the surviving USB-owned DUO voice");
+
+    /* The USB owner is still live; only its own disconnect may release C3. */
+    midi_release_source_range(0u, 16u);
+    if (owner_any(48u))
+        return fail("USB disconnect left stale ownership for its final DUO pitch");
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
+    if ((head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP != 1u ||
+        engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 48u ||
+        engine.evt_ring[tail].param_id != 1u)
+        return fail("USB disconnect did not queue only voice A Note Off");
+
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate)
+        return fail("DUO gates remained active after both source disconnects");
+
+    puts("PASS M55-952-DUO-DISCONNECT-01: transport-range cleanup releases only disconnected owners and preserves the surviving source voice.");
+    return 0;
+}
+
+
+
+static int expect_duo_state(uint8_t low_gate, uint8_t low_note,
+                            uint8_t high_gate, uint8_t high_note,
+                            const char *context)
+{
+    int32_t audio[2] = {0, 0};
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate != (low_gate != 0u) ||
+        (low_gate && engine.voices[0].active_note != low_note))
+        return fail(context);
+    if (engine.voices[1].gate != (high_gate != 0u) ||
+        (high_gate && engine.voices[1].active_note != high_note))
+        return fail(context);
+    if (m55_952_duo_gate[0] != low_gate || m55_952_duo_gate[1] != high_gate)
+        return fail("DUO app channel gates disagree with expected LOW/HIGH state");
+    return 0;
+}
+
+static int test_duo_extreme_reselection_and_release_orders(void)
+{
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* Three interior/extreme transitions: middle notes must not disturb either
+     * channel; new extrema must update only their corresponding channel. */
+    if (!owner_change(60u, 0u, 1, 100u) ||
+        !owner_change(64u, 1u, 1, 100u) ||
+        !owner_change(67u, 2u, 1, 100u) ||
+        expect_duo_state(1u, 60u, 1u, 67u,
+                         "initial three-note LOW/HIGH allocation was incorrect") != 0)
+        return 1;
+    if (!owner_change(55u, 3u, 1, 100u) ||
+        expect_duo_state(1u, 55u, 1u, 67u,
+                         "new lower extreme did not update only LOW") != 0)
+        return 1;
+    if (!owner_change(72u, 4u, 1, 100u) ||
+        expect_duo_state(1u, 55u, 1u, 72u,
+                         "new upper extreme did not update only HIGH") != 0)
+        return 1;
+    if (!owner_change(64u, 1u, 0, 0u) ||
+        expect_duo_state(1u, 55u, 1u, 72u,
+                         "middle-note release changed an active extreme") != 0)
+        return 1;
+    if (!owner_change(55u, 3u, 0, 0u) ||
+        expect_duo_state(1u, 60u, 1u, 72u,
+                         "LOW release did not reselect the next-lowest held pitch") != 0)
+        return 1;
+    if (!owner_change(72u, 4u, 0, 0u) ||
+        expect_duo_state(1u, 60u, 1u, 67u,
+                         "HIGH release did not reselect the next-highest held pitch") != 0)
+        return 1;
+    if (!owner_change(60u, 0u, 0, 0u) ||
+        expect_duo_state(1u, 67u, 0u, 0u,
+                         "one-note remainder did not move to LOW with HIGH released") != 0)
+        return 1;
+    if (!owner_change(67u, 2u, 0, 0u) ||
+        expect_duo_state(0u, 0u, 0u, 0u,
+                         "final release left a DUO voice gated") != 0)
+        return 1;
+
+    /* Reverse release ordering catches channel identity assumptions: release
+     * HIGH first, then LOW, then the remaining note. */
+    if (reset_duo_app_fixture() != 0) return 1;
+    if (!owner_change(50u, 0u, 1, 100u) ||
+        !owner_change(60u, 1u, 1, 100u) ||
+        !owner_change(70u, 2u, 1, 100u) ||
+        !owner_change(80u, 3u, 1, 100u) ||
+        expect_duo_state(1u, 50u, 1u, 80u,
+                         "four-note initial LOW/HIGH allocation was incorrect") != 0)
+        return 1;
+    if (!owner_change(80u, 3u, 0, 0u) ||
+        expect_duo_state(1u, 50u, 1u, 70u,
+                         "HIGH-first release did not select next-highest pitch") != 0)
+        return 1;
+    if (!owner_change(50u, 0u, 0, 0u) ||
+        expect_duo_state(1u, 60u, 1u, 70u,
+                         "LOW-second release did not select next-lowest pitch") != 0)
+        return 1;
+    if (!owner_change(60u, 1u, 0, 0u) ||
+        expect_duo_state(1u, 70u, 0u, 0u,
+                         "single survivor did not transfer from HIGH to LOW") != 0)
+        return 1;
+    if (!owner_change(70u, 2u, 0, 0u) ||
+        expect_duo_state(0u, 0u, 0u, 0u,
+                         "reverse-order final release left a DUO gate active") != 0)
+        return 1;
+
+    puts("PASS M55-952-DUO-ORDER-01: 3/4-note extreme reselection, middle-note stability, and both release orders.");
+    return 0;
+}
+
+
+static int test_duo_back_to_back_transport_disconnects(void)
+{
+    int32_t audio[2] = {0, 0};
+    unsigned tail, head, count;
+
+    if (reset_duo_app_fixture() != 0) return 1;
+
+    /* USB owns C3; BLE owns the same C3 plus C5. Disconnect both
+     * transports before the audio callback consumes either release. */
+    if (!owner_change(48u, 0u, 1, 100u) ||
+        !owner_change(48u, 16u, 1, 100u) ||
+        !owner_change(72u, 17u, 1, 100u))
+        return fail("could not establish overlapping USB/BLE DUO ownership");
+    if (expect_duo_state(1u, 48u, 1u, 72u,
+                         "both DUO voices were not active before back-to-back disconnects") != 0)
+        return 1;
+
+    midi_release_source_range(16u, 16u);
+    midi_release_source_range(0u, 16u);
+    if (owner_any(48u) || owner_any(72u))
+        return fail("back-to-back disconnect left stale source ownership");
+
+    tail = atomic_load_explicit(&engine.evt_tail, memory_order_relaxed);
+    head = atomic_load_explicit(&engine.evt_head, memory_order_relaxed);
+    count = (head + M55_EVENT_QUEUE_CAP - tail) % M55_EVENT_QUEUE_CAP;
+    if (count != 2u)
+        return fail("back-to-back disconnect did not publish exactly two channel releases");
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 72u ||
+        engine.evt_ring[tail].param_id != 2u)
+        return fail("BLE disconnect did not release only the HIGH channel first");
+    tail = (tail + 1u) % M55_EVENT_QUEUE_CAP;
+    if (engine.evt_ring[tail].type != M55_EVT_NOTE_OFF ||
+        engine.evt_ring[tail].note != 48u ||
+        engine.evt_ring[tail].param_id != 1u)
+        return fail("USB disconnect did not release the remaining LOW channel second");
+
+    app_render(audio, 1u, 4096u);
+    if (engine.voices[0].gate || engine.voices[1].gate ||
+        m55_952_duo_gate[0] || m55_952_duo_gate[1])
+        return fail("back-to-back disconnect left a DUO voice or app channel gated");
+
+    puts("PASS M55-952-DUO-DISCONNECT-02: back-to-back USB/BLE disconnects publish ordered channel releases without stale ownership.");
+    return 0;
+}
+
 int main(void)
 {
+    if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
+    if (test_duo_cross_source_owner_overlap() != 0) return 1;
+    if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
+    if (test_duo_source_disconnect_cleanup() != 0) return 1;
+    if (test_duo_back_to_back_transport_disconnects() != 0) return 1;
     if (test_952_app_owner_routing() != 0) return 1;
     if (test_duo_mode_change_waits_for_audio_release_drain() != 0) return 1;
     if (run_case(0) != 0) return 1;
