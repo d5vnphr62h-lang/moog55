@@ -451,7 +451,8 @@ Neutral starting patch
 Soorten: `patch` = kabel in de engine-patchlijst; `depth` = ingebouwde modulatiediepte (PMD/AMD); `normal` = vaste interne verbinding; `ctl` = toetsen/sequencer/arp → noteOn/gate.
 
 
-# Additional factory patches (16–24)
+
+# Additional factory patches (16–33)
 
 These entries extend the WebPlayer bank after the original 14 factory patches. INIT remains a separate RAM-only working patch at index 32 (display position 33). Eight browser-local user slots follow INIT. The cable tables below list explicit patch-authored cables; normalled/default engine routes remain implicit.
 
@@ -488,7 +489,7 @@ Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 55% |
 
-## 16 CHROME PLUCK — INSPIRED
+## 18 CHROME PLUCK — INSPIRED
 
 Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
 
@@ -504,7 +505,7 @@ Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 50% |
 
-## 17 AFTERGLOW PAD — INSPIRED
+## 19 AFTERGLOW PAD — INSPIRED
 
 Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
 
@@ -521,7 +522,7 @@ Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
 | EG.OUT | VCF.CV | CV | 30% |
 | LFO.OUT | VCF.CV | CV | 25% |
 
-## 18 LONG ARC BASS — INSPIRED
+## 20 LONG ARC BASS — INSPIRED
 
 Own M55 patch inspired by the general sound of Deep Purple, Child in Time (bass guitar sound)
 
@@ -537,7 +538,7 @@ Own M55 patch inspired by the general sound of Deep Purple, Child in Time (bass 
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 34% |
 
-## 19 RAINGLASS GUITAR — INSPIRED
+## 21 RAINGLASS GUITAR — INSPIRED
 
 Own M55 patch inspired by the general sound of Jimi Hendrix, The Wind Cries Mary (clean guitar tone)
 
@@ -553,7 +554,7 @@ Own M55 patch inspired by the general sound of Jimi Hendrix, The Wind Cries Mary
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 36% |
 
-## 20 DISCO CIRCUIT — INSPIRED
+## 22 DISCO CIRCUIT — INSPIRED
 
 Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
 
@@ -567,7 +568,7 @@ Owner-supplied System 55-inspired parameter brief; native/web approximation cand
 
 **Explicit patch cables:** none; default routes are preserved.
 
-## 21 SOLAR BRASS — INSPIRED
+## 23 SOLAR BRASS — INSPIRED
 
 Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
 
@@ -581,7 +582,7 @@ Owner-supplied System 55-inspired parameter brief; native/web approximation cand
 
 **Explicit patch cables:** none; default routes are preserved.
 
-## 22 M55 PIANO — INSPIRED
+## 24 M55 PIANO — INSPIRED
 
 Own M55 approximation of an instrument: M55 PIANO
 
@@ -597,11 +598,7 @@ Own M55 approximation of an instrument: M55 PIANO
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 60% |
 
-
-
-# Additional factory patches (25–33)
-
-## 23 SYNTH LEAD — INSPIRED
+## 25 SYNTH LEAD — INSPIRED
 
 Own M55 approximation of an instrument: SYNTH LEAD
 
@@ -617,7 +614,7 @@ Own M55 approximation of an instrument: SYNTH LEAD
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 35% |
 
-## 24 VIOLIN — INSPIRED
+## 26 VIOLIN — INSPIRED
 
 Own M55 approximation of an instrument: VIOLIN
 
@@ -633,7 +630,7 @@ Own M55 approximation of an instrument: VIOLIN
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 20% |
 
-## 25 CELLO — INSPIRED
+## 27 CELLO — INSPIRED
 
 Own M55 approximation of an instrument: CELLO
 
@@ -649,7 +646,7 @@ Own M55 approximation of an instrument: CELLO
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 22% |
 
-## 26 E GUITAR — INSPIRED
+## 28 E GUITAR — INSPIRED
 
 Own M55 approximation of an instrument: E GUITAR
 
@@ -665,7 +662,7 @@ Own M55 approximation of an instrument: E GUITAR
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 45% |
 
-## 27 TRUMPET — INSPIRED
+## 29 TRUMPET — INSPIRED
 
 Own M55 approximation of an instrument: TRUMPET
 
@@ -681,7 +678,7 @@ Own M55 approximation of an instrument: TRUMPET
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 65% |
 
-## 26 SAXOPHONE — INSPIRED
+## 30 SAXOPHONE — INSPIRED
 
 Own M55 approximation of an instrument: SAXOPHONE
 
@@ -697,7 +694,7 @@ Own M55 approximation of an instrument: SAXOPHONE
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 45% |
 
-## 27 FLUTE — INSPIRED
+## 31 FLUTE — INSPIRED
 
 Own M55 approximation of an instrument: FLUTE
 
@@ -713,7 +710,7 @@ Own M55 approximation of an instrument: FLUTE
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 15% |
 
-## 28 CLARINET — INSPIRED
+## 32 CLARINET — INSPIRED
 
 Own M55 approximation of an instrument: CLARINET
 
@@ -729,7 +726,7 @@ Own M55 approximation of an instrument: CLARINET
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 20% |
 
-## 29 ORGAN — INSPIRED
+## 33 ORGAN — INSPIRED
 
 Own M55 approximation of an instrument: ORGAN
 
