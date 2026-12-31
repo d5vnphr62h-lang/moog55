@@ -38,7 +38,16 @@ The six source records state that their parameters, cables and patterns were rec
 
 ## Remaining source audit
 
-The `feature/i-feel-love-chariots-preset-port` branch remains unaudited at file level. Its exact source paths, blob SHAs, patch parameters, sequence content and relationship to existing factory patches must be established before either item is counted toward the approved expansion.
+The two candidates on `feature/i-feel-love-chariots-preset-port` were subsequently fetched and structurally reviewed:
+
+| Candidate | Source blob SHA | Provenance / limitation recorded in source | Display title proposal |
+|---|---|---|---|
+| `patches/candidates/i-feel-love.json` | `59022993841f504b0dabff3feb153aae6105c093` | Owner-supplied System 55-inspired parameter brief; explicitly says it is an approximation, not an original hardware-patch transcription. Requested HPF and independent second envelope are not implemented by the current schema. | DISCO CIRCUIT |
+| `patches/candidates/chariots-of-fire.json` | `b31c9063bc9a3aec3f25d6d7043f44d1e9819cff` | Owner-supplied System 55-inspired parameter brief; explicitly says it is an approximation, not an original hardware-patch transcription. Requested HPF and independent second envelope are not implemented by the current schema. | SOLAR BRASS |
+
+Both source files contain 16 pattern entries and two unique pattern structures. The I FEEL LOVE source records rests because an exact bassline was not supplied; the Chariots source explicitly describes the melody as live-played and the pattern sequencer as not enabled. Do not treat either candidate's pattern arrays as an approved song pattern. The source branch's generator still selects only the first 12 numbered JSON files, and these two candidates are under `patches/candidates/`; they are not included in its generated factory table.
+
+All eight proposed source files are now identified by exact path and blob SHA. This completes the file-identity and structural review, but not parameter-port validation, duplicate comparison against all canonical factory entries, target validation, or public-distribution clearance.
 
 ## Evidence boundary
 
