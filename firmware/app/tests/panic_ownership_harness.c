@@ -778,9 +778,15 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.cables[1] = (m55_cable_t){ M55_SRC_VCO2_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.5f, false };
     ui_patch.mix[0] = 0.75f;
     memcpy(&before, &ui_patch, sizeof before);
-    home_box_k1(HOME_MOD_VCO1, 1);
+    home_box_k1(HOME_MOD_VCO1, -1);
     if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
-        return fail("VCO1 OFF did not zero its mixer level and disable its outgoing cable");
+        return fail("K1 left did not set VCO1 OFF and disable its outgoing cable");
+    home_box_k1(HOME_MOD_VCO1, -1);
+    if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
+        return fail("repeated K1-left detent changed an already-OFF VCO1");
+    home_box_k1(HOME_MOD_VCO1, 1);
+    if (memcmp(&before, &ui_patch, sizeof before) != 0)
+        return fail("K1 right did not restore byte-identical VCO1 patch data");
     home_box_k1(HOME_MOD_VCO1, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("VCO1 OFF then ON did not restore byte-identical patch data");
@@ -790,9 +796,9 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.cables[0] = (m55_cable_t){ M55_SRC_NOISE, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.4f, true };
     ui_patch.noise_mix = 0.63f;
     memcpy(&before, &ui_patch, sizeof before);
-    home_box_k1(HOME_MOD_NOISE, 1);
+    home_box_k1(HOME_MOD_NOISE, -1);
     if (ui_patch.noise_mix != 0.0f || ui_patch.cables[0].enabled)
-        return fail("NOISE OFF did not zero its level and disable its outgoing cable");
+        return fail("K1 left did not set NOISE OFF and disable its outgoing cable");
     home_box_k1(HOME_MOD_NOISE, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("NOISE OFF then ON did not restore byte-identical patch data");
@@ -803,9 +809,9 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.lfo_pitch = 0.37f;
     ui_patch.lfo_amp = 0.82f;
     memcpy(&before, &ui_patch, sizeof before);
-    home_box_k1(HOME_MOD_LFO, 1);
+    home_box_k1(HOME_MOD_LFO, -1);
     if (ui_patch.lfo_pitch != 0.0f || ui_patch.lfo_amp != 0.0f || ui_patch.cables[0].enabled)
-        return fail("LFO OFF did not zero both depths and disable its outgoing cable");
+        return fail("K1 left did not set LFO OFF and disable its outgoing cable");
     home_box_k1(HOME_MOD_LFO, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("LFO OFF then ON did not restore byte-identical patch data");
@@ -815,9 +821,9 @@ static int test_home_module_off_on_roundtrip(void)
     ui_aux.fx.delay_mix = 0.23f;
     ui_aux.fx.reverb_mix = 0.61f;
     memcpy(&aux_before, &ui_aux, sizeof aux_before);
-    home_box_k1(HOME_MOD_FX, 1);
+    home_box_k1(HOME_MOD_FX, -1);
     if (ui_aux.fx.drive != 0.0f || ui_aux.fx.delay_mix != 0.0f || ui_aux.fx.reverb_mix != 0.0f)
-        return fail("FX OFF did not zero drive, delay mix and reverb mix");
+        return fail("K1 left did not set FX OFF and zero its mix levels");
     home_box_k1(HOME_MOD_FX, 1);
     if (memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
         return fail("FX OFF then ON did not restore byte-identical auxiliary patch data");
@@ -835,12 +841,12 @@ static int test_home_always_on_modules_ignore_k1(void)
     ui_aux.fx.drive = 0.31f;
     memcpy(&before, &ui_patch, sizeof before);
     memcpy(&aux_before, &ui_aux, sizeof aux_before);
-    home_box_k1(HOME_MOD_VCF, 1);
-    home_box_k1(HOME_MOD_VCA, 1);
-    home_box_k1(HOME_MOD_EG_A, 1);
-    home_box_k1(HOME_MOD_EG_B, 1);
-    home_box_k1(HOME_MOD_KBD, 1);
-    home_box_k1(HOME_MOD_MIX, 1);
+    home_box_k1(HOME_MOD_VCF, 1); home_box_k1(HOME_MOD_VCF, -1);
+    home_box_k1(HOME_MOD_VCA, 1); home_box_k1(HOME_MOD_VCA, -1);
+    home_box_k1(HOME_MOD_EG_A, 1); home_box_k1(HOME_MOD_EG_A, -1);
+    home_box_k1(HOME_MOD_EG_B, 1); home_box_k1(HOME_MOD_EG_B, -1);
+    home_box_k1(HOME_MOD_KBD, 1); home_box_k1(HOME_MOD_KBD, -1);
+    home_box_k1(HOME_MOD_MIX, 1); home_box_k1(HOME_MOD_MIX, -1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0 ||
         memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
         return fail("ALWAYS ON module K1 changed patch data");
@@ -908,8 +914,8 @@ static int test_home_preset_change_restores_factory(void)
     test_factory_aux[0] = ui_aux;
     test_factory_aux[1] = ui_aux;
     select_preset(0, 0);
-    home_box_k1(HOME_MOD_VCO1, 1);
-    if (ui_patch.mix[0] != 0.0f) return fail("factory VCO1 did not enter OFF state");
+    home_box_k1(HOME_MOD_VCO1, -1);
+    if (ui_patch.mix[0] != 0.0f) return fail("K1 left did not set factory VCO1 OFF");
     select_preset(1, 0);
     if (ui_patch.mix[0] != 0.4f) return fail("changing preset did not load the new factory module value");
     select_preset(0, 0);
@@ -927,8 +933,8 @@ static int test_home_save_off_then_reload(void)
     ui_patch.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.35f, true };
     preset_index = M55_USER_PRESET_FIRST;
     save_target_slot = 0u;
-    home_box_k1(HOME_MOD_VCO1, 1);
-    if (!home_module_is_off(HOME_MOD_VCO1)) return fail("VCO1 was not OFF before user save");
+    home_box_k1(HOME_MOD_VCO1, -1);
+    if (!home_module_is_off(HOME_MOD_VCO1)) return fail("K1 left did not set VCO1 OFF before user save");
     save_commit_target();
     if (!test_user_slot_valid[0] || test_user_slots[0].dsp.mix[0] != 0.0f ||
         test_user_slots[0].dsp.cables[0].enabled)
