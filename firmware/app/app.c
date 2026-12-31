@@ -48,6 +48,10 @@ static uint8_t m55_952_duo_gate[2];
 static uint8_t m55_952_duo_note[2];
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
+/* Oscilloscope tap: engine output before the master-volume stage. */
+#define SCOPE_RING 2048u /* power of two */
+static int16_t scope_ring[SCOPE_RING] PLAT_POOL;
+static volatile uint32_t scope_pos;
 static int16_t scope_snapshot[7][128];
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 static uint8_t midi_output_owners[128][OWNER_BYTES] PLAT_POOL;
@@ -2014,6 +2018,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             float scaled_left = render_left_buffer[i] * gain;
             float scaled_right = render_right_buffer[i] * gain;
             int32_t sample_left, sample_right;
+            {
+                float tap = (render_left_buffer[i] + render_right_buffer[i]) * 16383.0f;
+                if (!(tap == tap)) tap = 0.0f;
+                if (tap > 32767.0f) tap = 32767.0f;
+                if (tap < -32767.0f) tap = -32767.0f;
+                scope_ring[scope_pos & (SCOPE_RING - 1u)] = (int16_t)tap;
+                scope_pos++;
+            }
             /* Clamp to the platform's signed 24-bit audio range before conversion. */
             if (!(scaled_left == scaled_left)) scaled_left = 0.0f;
             if (!(scaled_right == scaled_right)) scaled_right = 0.0f;
@@ -2697,19 +2709,19 @@ static void draw_home(void)
     /* Snapshot the audio-thread traces with the audio interrupt masked. */
     {
         const uint32_t irq = plat_lock();
-        const uint32_t start = engine.scope_tap_pos & 511u;
+        const uint32_t start = engine.scope_tap_pos & 127u;
         uint8_t channel;
         for (channel = 0u; channel < 7u; ++channel) {
             uint8_t sample;
             for (sample = 0u; sample < 128u; ++sample)
-                scope_snapshot[channel][sample] = engine.scope_taps[channel][(start + (uint32_t)sample * 4u) & 511u];
+                scope_snapshot[channel][sample] = engine.scope_taps[channel][(start + sample) & 127u];
         }
         plat_unlock(irq);
     }
     /* Live signal traces: VCO1-3, mixer, filter, amplifier, final output. */
     {
-        static const char *const labels[7] = {"V1", "V2", "V3", "MIX", "VCF", "VCA", "OUT"};
-        const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
+        static const char *const labels[7] = {"1", "2", "3", "M", "F", "A", "O"};
+        static const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
         uint8_t channel;
         for (channel = 0u; channel < 7u; ++channel) {
             const uint32_t y = 155u + (uint32_t)channel * 7u;
@@ -2717,7 +2729,7 @@ static void draw_home(void)
             cv_text(4, y, &FONT_XS, labels[channel], colors[channel]);
             for (sample = 0u; sample < 128u; ++sample) {
                 const int32_t x = 28 + ((int32_t)sample * 210) / 127;
-                int32_t amp = ((int32_t)scope_snapshot[channel][sample] * 6) / 32767;
+                int32_t amp = ((int32_t)scope_snapshot[channel][sample] * 2) / 32767;
                 if (amp > 2) amp = 2;
                 if (amp < -2) amp = -2;
                 cv_rect((uint32_t)x, (uint32_t)((int32_t)y + 3 + amp), 1u, 1u, colors[channel]);
@@ -2780,19 +2792,7 @@ static void draw(void)
 void app_frame(void)
 {
     static uint32_t last_cpu = 0xFFFFFFFFu, last_xruns = 0xFFFFFFFFu;
-    static uint32_t last_scope_pos;
     const uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
-    /* Repaint HOME only when the audio trace advances; do not make idle UI
-     * work depend on a fixed redraw timer. */
-    if (home_view) {
-        const uint32_t irq = plat_lock();
-        const uint32_t scope_pos_now = engine.scope_tap_pos;
-        plat_unlock(irq);
-        if (scope_pos_now != last_scope_pos) {
-            last_scope_pos = scope_pos_now;
-            redraw = 1u;
-        }
-    }
     /* HOME shows no CPU figures: do not repaint it for load changes. */
     if (!home_view && (cpu != last_cpu || xruns != last_xruns)) {
         last_cpu = cpu;
