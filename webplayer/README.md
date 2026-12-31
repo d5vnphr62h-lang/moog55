@@ -27,5 +27,5 @@ Run `sh webplayer-test.sh` for WebPlayer-only unit and bundle checks. The dedica
 ## Current known limitations
 
 - Browser audio output is implemented through Web Audio / AudioWorklet. Microphone and audio-file input are not implemented in this M55 WebPlayer build; do not report input-ingress tests as passed.
-- Browser storage save/reload is being added to the Playwright smoke suite; it is not considered proven until the browser workflow completes successfully.
+- Browser storage save/reload for all eight user slots has been added to the Playwright smoke suite; it is not considered proven until the browser workflow completes successfully.
 - The patch editor is not yet a fully free audio graph. The current render path contains fixed/normalled audio routing. The approved free-patching requirement remains a separate implementation and acceptance gate; do not mask it with hidden routes.
