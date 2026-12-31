@@ -490,6 +490,8 @@
 .cabinet-module > small { display:block; min-height:22px; margin-top:3px; color:#c4cbd3; font-size:8px; line-height:1.15; }
 .cabinet-module.cabinet-unmapped { opacity:.78; background:linear-gradient(145deg,#242a32,#15191f); }
 .cabinet-module.cabinet-blank { background:#101317; border-style:dashed; opacity:.5; }
+.cabinet-edit-module { display:block; margin-top:5px; width:100%; min-height:25px; padding:4px 6px; border:1px solid #727d89; border-radius:3px; background:#262d36; color:#f0f3f6; font:700 8px ui-monospace,monospace; letter-spacing:.04em; cursor:pointer; }
+.cabinet-edit-module:focus-visible { outline:2px solid #e0a45f; outline-offset:2px; }
 .cabinet-engine,.cabinet-no-engine { display:block; margin-top:4px; color:#d5a56c; font:700 7px ui-monospace,monospace; }
 .cabinet-no-engine { color:#8893a0; }
 .cabinet-engine-note { display:block; color:#aab3be; font-size:7px; line-height:1.15; margin-top:3px; }
@@ -3066,6 +3068,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
     }
     else { const L = layout(); S.page = (S.page + dir + L.pages) % L.pages; }
   }
+  function focusModule(moduleId) {
+    const modules = editMods(), index = modules.indexOf(moduleId);
+    if (index < 0 || !Mo.pagesFor(S.patch, moduleId).length) return false;
+    S.mode = 'EDIT'; S.modIdx = index; S.page = 0; S.list = false;
+    S.seqSelect = false; S.homeFocus = null; S.cableSel = null; S.saveMode = 0;
+    FM1LINK.state.logEvent('APP', 'MODULE QUICK EDIT · ' + moduleId);
+    return true;
+  }
   function moveCable(dir) {
     const l = Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }); if (!l.length) return;
     S.cableIdx = (S.cableIdx + dir + l.length) % l.length; S.cableSel = l[S.cableIdx];
@@ -3496,7 +3506,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; FM1LINK.state.logEvent('ERROR', 'JavaScript · ' + e.message); drawEventConsole(); });
   document.addEventListener('visibilitychange', () => { FM1LINK.state.logEvent('APP', 'Pagina ' + (document.hidden ? 'naar achtergrond' : 'weer zichtbaar')); if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) Promise.resolve().catch(() => {});
-  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
+  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, focusModule, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
 })();
 
@@ -3611,6 +3621,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = M55_SYSTEM
     const remove = ev.target.closest('[data-remove]');
     const select = ev.target.closest('[data-select-cable]');
     const adjust = ev.target.closest('[data-adjust-cable]');
+    const edit = ev.target.closest('[data-edit-module]');
+    if (edit) {
+      const moduleId = edit.dataset.editModule;
+      if (window.M55APP.focusModule(moduleId)) close();
+      else { status = 'Module is not available in the current patch.'; renderStatus(); }
+      return;
+    }
     if (matrix) { toggleMatrixCable(matrix.dataset.matrixFrom, matrix.dataset.matrixTo); return; }
     if (remove) { removeCable(Number(remove.dataset.remove)); return; }
     if (select) { selectCable(Number(select.dataset.selectCable)); return; }
@@ -3699,6 +3716,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = M55_SYSTEM
     const patch = active(); if (!patch) return;
     const outputsNow = outputs.filter(p => !p.id.startsWith('S960.') || window.M55APP.S.seqKind === '960');
     renderStatus();
+    const activeModules = new Set(Mo.activeModules(patch, { ...window.M55APP.S.ctl, seqKind: window.M55APP.S.seqKind }));
     const physical = window.M55_SYSTEM55_1974_LAYOUT || [];
     const mappedIds = new Set(physical.map(m => m.engineId).filter(Boolean));
     const grid = physical.map(m => {
@@ -3708,17 +3726,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = M55_SYSTEM
       const cls = m.blank ? 'cabinet-blank' : id ? 'cabinet-mapped' : 'cabinet-unmapped';
       const note = m.engineNote ? '<small class="cabinet-engine-note">'+esc(m.engineNote)+'</small>' : '';
       const engine = id ? '<em class="cabinet-engine">DSP · '+esc(id)+'</em>' : '<em class="cabinet-no-engine">INFO ONLY · NO DSP ROUTE</em>';
+      const edit = id && activeModules.has(id) && Mo.pagesFor(patch, id).length ? '<button type="button" class="cabinet-edit-module" data-edit-module="'+esc(id)+'">EDIT MODULE</button>' : '';
       return '<article class="cabinet-module '+cls+'" style="--col:'+m.col+';--row:'+m.row+';--span:'+(m.span||1)+'"><h3><span>'+esc(m.slot)+'</span> '+esc(m.model)+'</h3><small>'+esc(m.name)+'</small>'+engine+note+'<div class="cabinet-ports">'+
         '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
-        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">'+(m.blank ? 'LEEG' : id ? 'Geen actieve poorten' : 'Nog niet in DSP gemodelleerd')+'</small>' : '') + '</article>';
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">'+(m.blank ? 'LEEG' : id ? 'Geen actieve poorten' : 'Nog niet in DSP gemodelleerd')+'</small>' : '') + edit + '</article>';
     }).join('');
     body.innerHTML = grid;
     const softwareIds = Object.keys(Mo.MODULES).filter(id => !mappedIds.has(id) && ['KBD','SEQ','ARP','MIX','FX','OUT'].includes(id));
     const software = softwareIds.map(id => {
       const m = Mo.MODULES[id], outs = outputsNow.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
+      const edit = activeModules.has(id) && Mo.pagesFor(patch, id).length ? '<button type="button" class="cabinet-edit-module" data-edit-module="'+esc(id)+'">EDIT MODULE</button>' : '';
       return '<article class="cabinet-software-module"><h4>'+esc(id)+' · '+esc(m.type)+'</h4><small>'+esc(m.name)+'</small><em>SOFTWARE / FM-1</em><div class="cabinet-ports">'+
         '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
-        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div></article>';
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>'+edit+'</article>';
     }).join('');
     let softwarePanel = $('#cabinet-software', panel);
     if (!softwarePanel) {
