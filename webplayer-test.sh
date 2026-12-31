@@ -23,6 +23,8 @@ python3 tools/build_standalone.py
 if [ "${REQUIRE_WEBPLAYER_BROWSER_TESTS:-0}" = "1" ]; then
   python3 -c "import playwright" >/dev/null 2>&1 || { echo "ERROR: Playwright required but unavailable" >&2; exit 1; }
   python3 tests/ui_smoke.py web tests/build/shots
+  echo "== Test the exact standalone HTML artifact =="
+  python3 tests/ui_smoke.py dist/m55-pocket.html tests/build/standalone-shots
 else
   echo "Browser UI test not run: set REQUIRE_WEBPLAYER_BROWSER_TESTS=1 in browser CI."
 fi
