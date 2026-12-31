@@ -59,7 +59,18 @@ The first implementation should support a small deterministic DAG, not arbitrary
 - Keep the existing schema version unchanged only if the shared contract explicitly permits an optional additive field; otherwise introduce a versioned migration with tests. Do not silently reinterpret old records.
 - Verify every factory patch and INIT by before/after rendered signal fixtures and by structural graph assertions.
 
-## 6. Required tests before implementation can be called complete
+## 6.1 Shared-schema compatibility gate (confirmed 2026-12-31)
+
+The current shared contract at `shared/contracts/patch.schema.json` declares root-level `additionalProperties: false` and does not define `audioCables`. Therefore adding `audioCables` directly to the shared patch records would currently violate the shared schema. The field cannot be treated as an already-permitted optional additive extension.
+
+Before migrating factory records, choose and document one of these contract-safe routes:
+
+1. Extend the shared schema in PR #200 with an explicitly scoped WebPlayer audio-graph extension, while keeping the field optional for other runtimes; or
+2. Keep the shared patch records unchanged and define a versioned WebPlayer-local patch extension/overlay with an explicit, deterministic mapping to shared patch IDs.
+
+Do not silently relax `additionalProperties`, alter the shared schema from PR #199, or place WebPlayer-only graph assumptions into firmware contracts. PR #199 may continue developing the isolated graph validator/compiler while this boundary is reviewed.
+
+## 7. Required tests before implementation can be called complete
 
 1. Empty audio graph → exact zero output while notes are held.
 2. One VCO → MIX → VCF → VCA → OUT produces nonzero output.
@@ -74,7 +85,7 @@ The first implementation should support a small deterministic DAG, not arbitrary
 11. Source and standalone bundle tests execute the same graph semantics.
 12. Browser audio smoke proves both audible routed output and silence after all output paths are removed.
 
-## 7. Implementation order
+## 8. Implementation order
 
 1. Freeze this endpoint/graph contract after checking it against current patch intent.
 2. Implement pure graph validation, deterministic topological ordering and a reference graph evaluator with unit tests.
@@ -85,7 +96,7 @@ The first implementation should support a small deterministic DAG, not arbitrary
 7. Add source, bundle, browser and performance tests; compare old/new audio fixtures.
 8. Rebuild the standalone artifact and record exact commit plus SHA-256 only after all required validation passes.
 
-## 8. Non-goals and release boundaries
+## 9. Non-goals and release boundaries
 
 - No changes to physical FM-1 firmware.
 - No assumption that firmware implements these WebPlayer-only ports.
