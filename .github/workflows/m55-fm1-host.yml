@@ -13,6 +13,7 @@ on:
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
       - "tests/engine.test.js"
+      - "tests/patches.test.js"
       - "tests/911_parity.js"
       - "tests/911_parity_dump.c"
       - "web/m55-worklet.js"
