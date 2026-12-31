@@ -294,6 +294,9 @@ expect edit_page 0
 tap EDIT
 wait 20
 expect home_view 0
+tap EDIT
+wait 20
+expect edit_mode 0
 tap OCT+
 wait 30
 expect octave 1
@@ -316,6 +319,9 @@ expect home_view 1
 tap EDIT
 wait 20
 expect home_view 0
+tap EDIT
+wait 20
+expect edit_mode 0
 # PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.
 turn PRESET 1
 wait 30
