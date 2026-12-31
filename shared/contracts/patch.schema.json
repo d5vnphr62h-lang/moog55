@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/d5vnphr62h-lang/moog55/blob/shared/m55-contracts-v1-2026-12-31/shared/contracts/patch.schema.json",
+  "title": "M55 shared patch interchange record",
+  "description": "Draft structural contract. Runtime semantics, module-port compatibility and parameter ranges are defined by accompanying registries and runtime conformance tests; this schema does not assert that every runtime implements every module.",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "origin",
+    "play",
+    "modules",
+    "params",
+    "cables",
+    "fx",
+    "macros",
+    "seq",
+    "arp",
+    "index"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 33
+    },
+    "origin": {
+      "type": "object",
+      "required": [
+        "status",
+        "translation",
+        "sources",
+        "stated",
+        "reconstructed"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "HISTORICAL",
+            "RECONSTRUCTION",
+            "INSPIRED"
+          ]
+        },
+        "translation": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "note"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "stated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reconstructed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "play": {
+      "type": "string"
+    },
+    "modules": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "params": {
+      "type": "object"
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "type",
+          "amount"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "AUDIO",
+              "CV",
+              "GATE",
+              "TRIGGER"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fx": {
+      "type": "object"
+    },
+    "macros": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seq": {
+      "type": "object"
+    },
+    "arp": {
+      "type": "object"
+    },
+    "s960": {
+      "type": "object"
+    },
+    "webplayerOnly": {
+      "type": "boolean"
+    },
+    "firmwareNameCandidate": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

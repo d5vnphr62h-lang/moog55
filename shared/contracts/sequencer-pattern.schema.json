@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M55 Pattern Seq pattern",
+  "description": "One 16-step musical pattern. Separate from the Moog 960 three-row/eight-stage sequencer data model.",
+  "type": "object",
+  "required": [
+    "len",
+    "steps"
+  ],
+  "properties": {
+    "len": {
+      "const": 16
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": [
+          "n",
+          "g",
+          "a"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
+          },
+          "g": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "a": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

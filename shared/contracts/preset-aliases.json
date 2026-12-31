@@ -1,0 +1,15 @@
+{
+  "contractVersion": 1,
+  "aliases": {
+    "factory-21": {
+      "webplayerDisplayName": "RAINGLASS GUITAR",
+      "firmwareNameCandidate": "RAINGLASS GTR",
+      "payloadIdentity": "distinct-unverified"
+    },
+    "factory-33": {
+      "webplayerDisplayName": "SOLAR BRASS",
+      "firmwareNameCandidate": "CHARIOTS FIRE",
+      "payloadIdentity": "distinct-unverified"
+    }
+  }
+}

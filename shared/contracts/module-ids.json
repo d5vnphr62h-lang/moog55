@@ -1,0 +1,24 @@
+{
+  "contractVersion": 1,
+  "status": "draft",
+  "ids": [
+    "KBD",
+    "SEQ",
+    "S960",
+    "ARP",
+    "VCO1",
+    "VCO2",
+    "VCO3",
+    "NOISE",
+    "MIX",
+    "LFO",
+    "VCF",
+    "EG",
+    "EGA",
+    "EGB",
+    "VCA",
+    "FX",
+    "OUT"
+  ],
+  "notes": "ID inventory only; availability and implementation status are runtime-specific."
+}
