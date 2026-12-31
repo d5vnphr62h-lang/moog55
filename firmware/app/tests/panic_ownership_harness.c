@@ -731,40 +731,36 @@ static void reset_home_test_fixture(void)
 
 static int test_home_cursor_order_and_algorithm_jump(void)
 {
-    static const uint8_t expected_module[25] = {
-        HOME_MOD_VCO1, HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO2,
-        HOME_MOD_VCO3, HOME_MOD_VCO3, HOME_MOD_VCF, HOME_MOD_VCF,
-        HOME_MOD_VCA, HOME_MOD_VCA, HOME_MOD_LFO, HOME_MOD_LFO,
-        HOME_MOD_EG_A, HOME_MOD_EG_A, HOME_MOD_EG_B, HOME_MOD_EG_B,
-        HOME_MOD_NOISE, HOME_MOD_NOISE, HOME_MOD_KBD, HOME_MOD_KBD,
-        HOME_MOD_MIX, HOME_MOD_MIX, HOME_MOD_FX, HOME_MOD_FX, HOME_MOD_FX
+    static const uint8_t expected_module[13] = {
+        HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO3, HOME_MOD_VCF,
+        HOME_MOD_VCA, HOME_MOD_LFO, HOME_MOD_EG_A, HOME_MOD_EG_B,
+        HOME_MOD_NOISE, HOME_MOD_KBD, HOME_MOD_MIX, HOME_MOD_FX, HOME_MOD_FX
     };
-    static const uint8_t expected_stop[25] = {
-        0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,
-        0u,1u,0u,1u,0u,1u,0u,1u,2u
+    static const uint8_t expected_stop[13] = {
+        0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,1u
     };
     unsigned i;
     reset_home_test_fixture();
-    for (i = 1u; i < 25u; ++i) {
+    for (i = 1u; i < 13u; ++i) {
         navigate_select(1);
         if (home_cursor_module != expected_module[i] || home_cursor_stop != expected_stop[i])
-            return fail("SELECT cursor order did not follow module-box/parameter-bar sequence");
+            return fail("SELECT cursor order did not follow one-stop-per-module sequence");
     }
     navigate_select(1);
     if (home_cursor_module != HOME_MOD_VCO1 || home_cursor_stop != 0u)
-        return fail("SELECT cursor did not wrap after the FX reverb bar");
+        return fail("SELECT cursor did not wrap after the FX REVERB stop");
     navigate_select(-1);
-    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 2u || edit_page != PAGE_REVERB)
-        return fail("reverse SELECT did not wrap to the FX reverb bar");
+    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 1u || edit_page != PAGE_REVERB)
+        return fail("reverse SELECT did not wrap to the FX REVERB stop");
     home_cursor_set(HOME_MOD_VCO2, 1u);
     navigate_algorithm(1);
     if (home_cursor_module != HOME_MOD_VCF || home_cursor_stop != 0u || edit_page != PAGE_VCF)
-        return fail("ALGORITHM did not jump to the next module type at its box");
+        return fail("ALGORITHM did not jump to the next module type to the next module type");
     home_cursor_set(HOME_MOD_EG_A, 1u);
     navigate_algorithm(1);
     if (home_cursor_module != HOME_MOD_NOISE || home_cursor_stop != 0u)
-        return fail("ALGORITHM did not jump from envelope to noise box");
-    puts("PASS M55-HOME-CURSOR-01: 25 cursor stops, wrap in both directions, and ALGORITHM type jump.");
+        return fail("ALGORITHM did not jump from envelope to noise");
+    puts("PASS M55-HOME-CURSOR-01: 13 module stops, wrap in both directions, and ALGORITHM type jump.");
     return 0;
 }
 
@@ -778,15 +774,15 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.cables[1] = (m55_cable_t){ M55_SRC_VCO2_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.5f, false };
     ui_patch.mix[0] = 0.75f;
     memcpy(&before, &ui_patch, sizeof before);
+    set_home_module_enabled(HOME_MOD_VCO1, 0);
+    if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
+        return fail("SEL did not set VCO1 OFF and disable its outgoing cable");
     home_box_k1(HOME_MOD_VCO1, -1);
     if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
-        return fail("K1 left did not set VCO1 OFF and disable its outgoing cable");
-    home_box_k1(HOME_MOD_VCO1, -1);
-    if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
-        return fail("repeated K1-left detent changed an already-OFF VCO1");
+        return fail("repeated SEL OFF request changed an already-OFF VCO1");
     home_box_k1(HOME_MOD_VCO1, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
-        return fail("K1 right did not restore byte-identical VCO1 patch data");
+        return fail("SEL ON did not restore byte-identical VCO1 patch data");
     home_box_k1(HOME_MOD_VCO1, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("VCO1 OFF then ON did not restore byte-identical patch data");
@@ -849,8 +845,8 @@ static int test_home_always_on_modules_ignore_k1(void)
     home_box_k1(HOME_MOD_MIX, 1); home_box_k1(HOME_MOD_MIX, -1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0 ||
         memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
-        return fail("ALWAYS ON module K1 changed patch data");
-    puts("PASS M55-HOME-ALWAYS-ON-01: VCF, VCA, EG-A/B, KBD and MIX ignore box K1.");
+        return fail("ALWAYS ON module toggle changed patch data");
+    puts("PASS M55-HOME-ALWAYS-ON-01: VCF, VCA, EG-A/B, KBD and MIX reject SEL toggles.");
     return 0;
 }
 
@@ -893,12 +889,12 @@ static int test_home_parameter_bar_knobs(void)
         ui_aux.fx.delay_time <= 0.2f || ui_aux.fx.delay_feedback <= 0.2f)
         return fail("FX parameter bar did not edit K1-K4");
 
-    home_cursor_set(HOME_MOD_FX, 2u);
+    home_cursor_set(HOME_MOD_FX, 1u);
     ui_aux.fx.reverb_mix = 0.2f; ui_aux.fx.reverb_decay = 1.0f;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
     if (ui_aux.fx.reverb_mix <= 0.2f || ui_aux.fx.reverb_decay <= 1.0f)
         return fail("FX reverb bar did not edit mix and decay");
-    puts("PASS M55-HOME-BAR-01: K1-K4 edit the selected module bar; FX exposes its separate reverb bar.");
+    puts("PASS M55-HOME-KNOBS-01: K1-K4 edit the selected module values; FX has a REVERB stop.");
     return 0;
 }
 
