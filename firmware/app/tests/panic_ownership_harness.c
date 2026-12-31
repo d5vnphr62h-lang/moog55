@@ -922,7 +922,7 @@ static int test_page_knob_engine_and_screen_feedback(void)
         const uint8_t page = pages[pi];
         reset_home_test_fixture();
         home_view = 0u;
-        edit_mode = 1u;
+        edit_mode = 0u; /* prove module-page knobs do not depend on an EDIT unlock */
         edit_page = page;
         seed_page_parameters(page);
         commit_ui_patch(&ui_patch);
@@ -974,6 +974,41 @@ static int test_page_knob_engine_and_screen_feedback(void)
         }
     }
     puts("PASS M55-PAGE-KNOB-FEEDBACK-01: every used page knob changes engine state and LCD text; unused knobs remain blank and inert.");
+    return 0;
+}
+
+static int test_home_knobs_edit_shown_values(void)
+{
+    int32_t audio[2] = {0, 0};
+    uint8_t knob;
+    reset_home_test_fixture();
+    home_view = 1u;
+    edit_mode = 0u;
+    home_cursor_set(HOME_MOD_VCO1, 0u);
+    seed_page_parameters(PAGE_VCO1);
+    commit_ui_patch(&ui_patch);
+    app_render(audio, 1u, 4096u);
+    for (knob = 0u; knob < 4u; ++knob) {
+        char before_label[12] = "", before_value[16] = "";
+        char after_label[12] = "", after_value[16] = "";
+        m55_patch_t patch_before;
+        uint32_t before_hash;
+        parameter_label_value(PAGE_VCO1, knob, before_label, before_value);
+        draw_home();
+        before_hash = lcd_last_hash;
+        memcpy(&patch_before, &engine.current_patch, sizeof patch_before);
+        edit_parameter(knob, knob == 0u ? 1 : 32);
+        app_render(audio, 1u, 4096u);
+        draw_home();
+        parameter_label_value(PAGE_VCO1, knob, after_label, after_value);
+        if (!before_label[0] || strcmp(before_value, after_value) == 0)
+            return fail("HOME K1-K4 did not change the shown parameter text");
+        if (lcd_last_hash == before_hash)
+            return fail("HOME K1-K4 did not change the rendered overview");
+        if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) == 0)
+            return fail("HOME K1-K4 changed the screen but not the engine patch");
+    }
+    puts("PASS M55-HOME-KNOB-FEEDBACK-01: K1-K4 edit the four values shown on HOME.");
     return 0;
 }
 
@@ -1116,6 +1151,7 @@ int main(void)
     if (test_home_module_knobs() != 0) return 1;
     if (test_home_save_prompt_visible() != 0) return 1;
     if (test_page_knob_engine_and_screen_feedback() != 0) return 1;
+    if (test_home_knobs_edit_shown_values() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
