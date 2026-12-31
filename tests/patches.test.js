@@ -64,7 +64,7 @@ t('18 additional factory patches match the approved bank order', () => {
 });
 t('generated patch library documents all 33 records in index order', () => {
   const doc = fs.readFileSync(path.join(root, 'docs', 'PATCH_LIBRARY.md'), 'utf8');
-  const headings = [...doc.matchAll(/^## (\\d{2}) /gm)].map(m => Number(m[1]));
+  const headings = [...doc.matchAll(/^## (\d{2}) /gm)].map(m => Number(m[1]));
   assert.strictEqual(headings.length, 33);
   assert.deepStrictEqual(headings, Array.from({ length: 33 }, (_, i) => i + 1));
 });
