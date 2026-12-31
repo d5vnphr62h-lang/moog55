@@ -713,6 +713,8 @@ static int test_duo_back_to_back_transport_disconnects(void)
 
 static void reset_home_test_fixture(void)
 {
+    /* The real app initializes the selected LCD palette before its first draw. */
+    palette_set(0u);
     memset(&engine, 0, sizeof engine);
     m55_engine_init(&engine, 48000.0f);
     memcpy(&ui_patch, &engine.current_patch, sizeof ui_patch);
