@@ -99,6 +99,8 @@ static uint8_t arp_order[NKEYS], arp_latched[NKEYS], arp_step_index, arp_gate_ac
 static uint32_t arp_next_tick, arp_gate_off_tick, arp_rng = 0x55A17EEDu;
 static m55_settings_t settings;
 static int settings_store(void);
+static void commit_ui_fx(void);
+static void commit_ui_patch(const m55_patch_t *candidate);
 static uint32_t keys_prev, buttons_prev;
 /* Connection snapshots are main-loop-owned. USB's platform generation changes
  * on a new host link; BLE exposes independent host/device link states. */
