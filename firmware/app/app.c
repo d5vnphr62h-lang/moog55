@@ -1250,8 +1250,7 @@ static void s960_input(void)
         ui_aux.s960 = *s;
         if (preset_index == M55_INIT_PATCH_INDEX)
             base_aux.s960 = *s;
-        /* reserved is a backwards-compatible validity flag in settings_t:
-         * older records have zero and continue to use patch defaults. */
+        /* Keep the explicit 960 override in its independent flags bit. */
         settings.flags |= M55_SETTINGS_FLAG_960_OVERRIDE;
         (void)settings_store();
     }

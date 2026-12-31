@@ -21,6 +21,11 @@ on:
   pull_request:
     paths:
       - "firmware/app/user_patches.c"
+      - "firmware/app/settings.c"
+      - "firmware/app/settings.h"
+      - "firmware/app/tests/settings_migration_harness.c"
+      - "firmware/app/app.c"
+      - "firmware/app/fm1.toml"
       - "firmware/app/patch_state.h"
       - "firmware/app/tests/user_patches_harness.c"
       - "firmware/app/tests/mocks/plat.h"
