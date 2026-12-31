@@ -2709,7 +2709,7 @@ static void draw_home(void)
     /* Live signal traces: VCO1-3, mixer, filter, amplifier, final output. */
     {
         static const char *const labels[7] = {"V1", "V2", "V3", "MIX", "VCF", "VCA", "OUT"};
-        static const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
+        const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
         uint8_t channel;
         for (channel = 0u; channel < 7u; ++channel) {
             const uint32_t y = 155u + (uint32_t)channel * 7u;

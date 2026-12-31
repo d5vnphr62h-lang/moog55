@@ -189,7 +189,7 @@ static void test_schema3_migration_defaults_952_off(void)
     source.dsp.eg_a_params=(m55_911_params_t){0.01f,0.02f,0.3f,0.4f,0.5f};
     source.dsp.eg_b_params=(m55_911_params_t){0.02f,0.03f,0.4f,0.5f,0.6f};
     user_patch_record_v3_t old; memset(&old,0,sizeof old);
-    old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_PREVIOUS_SCHEMA;
+    old.magic=USER_PATCH_MAGIC; old.schema=USER_PATCH_SCHEMA_3;
     old.state_bytes=(uint16_t)sizeof(m55_saved_patch_v3_t);
     memcpy(&old.state.dsp,&source.dsp,sizeof old.state.dsp);
     old.state.aux=source.aux;
