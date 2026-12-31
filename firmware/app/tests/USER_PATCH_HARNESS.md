@@ -24,9 +24,11 @@ GitHub Actions runs this command on the isolated
 
 ## Coverage
 
+The harness asserts all eight `APP_STORE_MAP` user-slot addresses and round-trips USER 1–8. Existing USER 1–4 object IDs remain unchanged.
+
 | Test | Contract |
 |---|---|
-| M55-SLOT-01 | Four independent slots; distinct patch and auxiliary sentinels survive a simulated process restart. |
+| M55-SLOT-01 | Eight independent slots; distinct patch and auxiliary sentinels survive a simulated process restart. |
 | M55-MIG-01 | Schema-1 ADSR conversion, canonical INIT auxiliary metadata, and schema-3 rewrite on next SAVE. |
 | M55-MIG-02 | Schema-2 DSP/auxiliary preservation, legacy ADSR conversion, and schema-3 rewrite on next SAVE. |
 | M55-CORR-01 | Wrong magic/schema/record length, invalid DSP/auxiliary data, and unknown record size are rejected. |

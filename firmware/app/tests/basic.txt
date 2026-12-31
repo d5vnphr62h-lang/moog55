@@ -1181,7 +1181,7 @@ tap ARP
 wait 5
 expect arp_running 0
 
-# All four user slots share the same complete patch format, including arpeggiator configuration.
+# All eight user slots share the same complete patch format, including arpeggiator configuration.
 spin PRESET 8
 wait 10
 spin PRESET 8
@@ -1258,6 +1258,27 @@ expect preset 36
 expect user_loaded 1
 expect vcf_cutoff 4586
 
+
+# USER 8 is the final firmware slot at UI preset index 40.
+turn PRESET 4
+wait 30
+expect preset 40
+midi USB BF 28 40
+wait 30
+expect vcf_cutoff 4586
+tap SAVE
+wait 20
+tap SAVE
+wait 80
+expect user_saved 1
+spin PRESET -1
+wait 20
+spin PRESET 1
+wait 30
+expect preset 40
+expect user_loaded 1
+expect vcf_cutoff 4586
+
 # No screen drawn during this script may have been cut short.
 expect cv_cuts 0
 
@@ -1270,7 +1291,7 @@ turn PRESET -15
 wait 20
 turn PRESET -15
 wait 20
-turn PRESET -6
+turn PRESET -10
 wait 30
 expect preset 0
 expect wave1 1

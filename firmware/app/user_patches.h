@@ -2,7 +2,7 @@
 #define M55_USER_PATCHES_H
 #include <stdint.h>
 #include "patch_state.h"
-#define M55_USER_PATCH_COUNT 4u
+#define M55_USER_PATCH_COUNT 8u
 typedef enum { M55_USER_SLOT_EMPTY = 0, M55_USER_SLOT_VALID = 1, M55_USER_SLOT_CORRUPT = 2 } m55_user_slot_status_t;
 m55_user_slot_status_t m55_user_patch_status(uint8_t slot);
 /* Returns 1 when a valid saved slot was loaded, 0 when empty/invalid. */

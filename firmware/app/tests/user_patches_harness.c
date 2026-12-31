@@ -157,7 +157,20 @@ static void test_slot_status_distinguishes_empty_valid_corrupt(void)
     assert(m55_user_patch_status(M55_USER_PATCH_COUNT) == M55_USER_SLOT_CORRUPT);
 }
 
-static void test_all_four_slots_roundtrip(void)
+static void test_store_map_has_eight_user_slots(void)
+{
+    static const uint32_t map[] = APP_STORE_MAP;
+    static const uint32_t expected[8] = {
+        0x97000u, 0x99000u, 0x9B000u, 0x9D000u,
+        0x9F000u, 0xA1000u, 0xA3000u, 0xA5000u
+    };
+    assert(sizeof map / sizeof map[0] == OBJ_NOBJ);
+    assert(OBJ_USER_PATCH7 == OBJ_USER_PATCH0 + 7);
+    for (unsigned i = 0u; i < 8u; ++i)
+        assert(map[OBJ_USER_PATCH0 + i] == expected[i]);
+}
+
+static void test_all_eight_slots_roundtrip(void)
 {
     reset_store();
     for (unsigned i=0;i<M55_USER_PATCH_COUNT;i++) {
@@ -377,10 +390,10 @@ static void test_failed_save_preserves_previous_record(void)
     reset_store();
     m55_saved_patch_t first, second, loaded;
     init_saved(&first,"OLD"); init_saved(&second,"NEW");
-    assert(m55_user_patch_save(3,&first)==0);
+    assert(m55_user_patch_save(7,&first)==0);
     fail_next_save=1;
-    assert(m55_user_patch_save(3,&second)==-7);
-    assert(m55_user_patch_load(3,&loaded)==1);
+    assert(m55_user_patch_save(7,&second)==-7);
+    assert(m55_user_patch_load(7,&loaded)==1);
     assert(strcmp(loaded.dsp.name,"OLD")==0);
 }
 
@@ -418,7 +431,9 @@ int main(void)
 {
     test_slot_status_distinguishes_empty_valid_corrupt();
     puts("PASS M55-SLOT-STATUS");
-    test_all_four_slots_roundtrip();
+    test_store_map_has_eight_user_slots();
+    puts("PASS M55-STORE-MAP-08");
+    test_all_eight_slots_roundtrip();
     puts("PASS M55-SLOT-01");
     test_schema3_migration_defaults_952_off();
     puts("PASS M55-MIG-03");
