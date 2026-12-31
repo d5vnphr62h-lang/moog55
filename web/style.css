@@ -509,3 +509,25 @@
 .cabinet-foot button:disabled { opacity:.4; }
 @media (max-width:700px) { #cabinet-panel { inset:8px; padding:10px; } .cabinet-head strong { font-size:12px; } }
 .cabinet-no-ports { display:block; margin-top:8px; color:#818b97; font-size:9px; }
+
+
+/* Source × destination patch matrix */
+.cabinet-head-actions { display:flex; align-items:center; gap:8px; }
+.cabinet-head-actions button { background:#343a43; color:#f0f3f6; border:1px solid #59616c; border-radius:7px; padding:8px 12px; font-weight:700; }
+.cabinet-matrix { position:relative; z-index:3; min-width:max-content; }
+.cabinet-matrix[hidden] { display:none; }
+.matrix-intro { display:flex; flex-direction:column; gap:4px; padding:4px 0 12px; }
+.matrix-intro strong { color:#e4b47e; font:700 12px ui-monospace,monospace; letter-spacing:.12em; }
+.matrix-intro small { color:#aeb6c0; font-size:11px; }
+.matrix-table-wrap { overflow:auto; max-width:100%; max-height:100%; border:1px solid #39424c; border-radius:8px; }
+.cabinet-matrix table { border-collapse:separate; border-spacing:1px; min-width:max-content; background:#242a32; font:10px ui-monospace,monospace; }
+.cabinet-matrix caption { text-align:left; color:#aeb6c0; padding:8px; }
+.cabinet-matrix th { position:sticky; top:0; z-index:2; padding:7px 5px; background:#303741; color:#e8edf2; white-space:nowrap; }
+.cabinet-matrix th[scope="row"] { position:sticky; left:0; z-index:1; text-align:left; background:#303741; }
+.cabinet-matrix th:first-child { left:0; z-index:3; }
+.cabinet-matrix td { min-width:30px; height:30px; padding:0; text-align:center; background:#11151a; }
+.matrix-cell { width:100%; height:100%; min-width:30px; border:1px solid #56616d; border-radius:3px; background:#252c34; color:#d5a56c; font-weight:800; }
+.matrix-cell:hover,.matrix-cell:focus-visible { outline:2px solid #ff9d3b; outline-offset:0; background:#46301e; }
+.matrix-cell.active { background:#70451f; border-color:#e5a93c; color:#fff; }
+.matrix-na { color:#59636e; }
+@media (max-width:700px) { .cabinet-head-actions button { padding:7px 8px; font-size:10px; } .matrix-table-wrap { max-height:calc(100vh - 230px); } }
