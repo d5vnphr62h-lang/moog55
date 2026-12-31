@@ -48,6 +48,10 @@ static uint8_t m55_952_duo_gate[2];
 static uint8_t m55_952_duo_note[2];
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
+/* Oscilloscope tap: engine output before the master-volume stage. */
+#define SCOPE_RING 2048u /* power of two */
+static int16_t scope_ring[SCOPE_RING] PLAT_POOL;
+static volatile uint32_t scope_pos;
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 static uint8_t midi_output_owners[128][OWNER_BYTES] PLAT_POOL;
 /* MIDI sources are temporarily re-routed through the arpeggiator while it is
@@ -2013,6 +2017,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             float scaled_left = render_left_buffer[i] * gain;
             float scaled_right = render_right_buffer[i] * gain;
             int32_t sample_left, sample_right;
+            {
+                float tap = (render_left_buffer[i] + render_right_buffer[i]) * 16383.0f;
+                if (!(tap == tap)) tap = 0.0f;
+                if (tap > 32767.0f) tap = 32767.0f;
+                if (tap < -32767.0f) tap = -32767.0f;
+                scope_ring[scope_pos & (SCOPE_RING - 1u)] = (int16_t)tap;
+                scope_pos++;
+            }
             /* Clamp to the platform's signed 24-bit audio range before conversion. */
             if (!(scaled_left == scaled_left)) scaled_left = 0.0f;
             if (!(scaled_right == scaled_right)) scaled_right = 0.0f;
