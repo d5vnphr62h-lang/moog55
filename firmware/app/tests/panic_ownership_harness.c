@@ -30,6 +30,10 @@ static uint32_t last_midi_packet;
 static uint32_t last_midi_destinations;
 static unsigned midi_send_count;
 static uint8_t midi_note_off_seen[128];
+static m55_saved_patch_t test_user_slots[M55_USER_PATCH_COUNT];
+static uint8_t test_user_slot_valid[M55_USER_PATCH_COUNT];
+static m55_patch_t test_factory_patches[M55_FACTORY_PATCH_COUNT];
+static m55_patch_aux_t test_factory_aux[M55_TOTAL_BUILTIN_PATCHES];
 
 uint32_t plat_lock(void)
 {
@@ -53,6 +57,47 @@ void plat_midi_send(uint32_t packet, uint32_t destinations)
     if (((packet >> 8) & 0xF0u) == 0x80u)
         midi_note_off_seen[(packet >> 16) & 0x7Fu] = 1u;
     ++midi_send_count;
+}
+
+int plat_store_save(uint32_t obj, const void *src, uint32_t len)
+{
+    (void)obj; (void)src; (void)len;
+    return 0;
+}
+
+m55_user_slot_status_t m55_user_patch_status(uint8_t slot)
+{
+    if (slot >= M55_USER_PATCH_COUNT) return M55_USER_SLOT_CORRUPT;
+    return test_user_slot_valid[slot] ? M55_USER_SLOT_VALID : M55_USER_SLOT_EMPTY;
+}
+
+int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
+{
+    if (slot >= M55_USER_PATCH_COUNT || !test_user_slot_valid[slot] || !out) return 0;
+    memcpy(out, &test_user_slots[slot], sizeof *out);
+    return 1;
+}
+
+int m55_user_patch_save(uint8_t slot, const m55_saved_patch_t *patch)
+{
+    if (slot >= M55_USER_PATCH_COUNT || !patch) return -1;
+    memcpy(&test_user_slots[slot], patch, sizeof *patch);
+    test_user_slot_valid[slot] = 1u;
+    return 0;
+}
+
+bool m55_factory_patch_get(unsigned index, m55_patch_t *out)
+{
+    if (index >= M55_FACTORY_PATCH_COUNT || !out) return false;
+    memcpy(out, &test_factory_patches[index], sizeof *out);
+    return true;
+}
+
+bool m55_factory_aux_get(unsigned index, m55_patch_aux_t *out)
+{
+    if (index >= M55_TOTAL_BUILTIN_PATCHES || !out) return false;
+    memcpy(out, &test_factory_aux[index], sizeof *out);
+    return true;
 }
 
 static int fail(const char *message)
@@ -646,8 +691,268 @@ static int test_duo_back_to_back_transport_disconnects(void)
     return 0;
 }
 
+static void reset_home_test_fixture(void)
+{
+    memset(&engine, 0, sizeof engine);
+    m55_engine_init(&engine, 48000.0f);
+    memcpy(&ui_patch, &engine.current_patch, sizeof ui_patch);
+    memset(&ui_aux, 0, sizeof ui_aux);
+    memcpy(&base_patch, &ui_patch, sizeof base_patch);
+    memset(&base_aux, 0, sizeof base_aux);
+    memset(home_module_snapshots, 0, sizeof home_module_snapshots);
+    memset(test_user_slots, 0, sizeof test_user_slots);
+    memset(test_user_slot_valid, 0, sizeof test_user_slot_valid);
+    memset(test_factory_patches, 0, sizeof test_factory_patches);
+    memset(test_factory_aux, 0, sizeof test_factory_aux);
+    memset(note_owners, 0, sizeof note_owners);
+    memset(midi_output_owners, 0, sizeof midi_output_owners);
+    memset(arp_midi_owners, 0, sizeof arp_midi_owners);
+    memset(arp_note_refcount, 0, sizeof arp_note_refcount);
+    m55_952_ctrl_init(&m55_952_ctrl);
+    m55_952_runtime_active = 0u;
+    m55_952_runtime_duo_active = 0u;
+    m55_952_config_pending = 0u;
+    m55_952_config_drain_pending = 0u;
+    m55_952_config_drain_complete = 0u;
+    m55_952_runtime_gate = 0u;
+    m55_952_runtime_note = 0u;
+    patch_pending = 0u;
+    fx_pending = 0u;
+    panic_pending = 0u;
+    panic_ownership_reset_pending = 0u;
+    panic_audio_pending = 0u;
+    seq_ui_mode = 0u;
+    arp_enabled = 0u;
+    preset_index = 0u;
+    edit_mode = 1u;
+    home_view = 1u;
+    home_cursor_set(HOME_MOD_VCO1, 0u);
+}
+
+static int test_home_cursor_order_and_algorithm_jump(void)
+{
+    static const uint8_t expected_module[25] = {
+        HOME_MOD_VCO1, HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO2,
+        HOME_MOD_VCO3, HOME_MOD_VCO3, HOME_MOD_VCF, HOME_MOD_VCF,
+        HOME_MOD_VCA, HOME_MOD_VCA, HOME_MOD_LFO, HOME_MOD_LFO,
+        HOME_MOD_EG_A, HOME_MOD_EG_A, HOME_MOD_EG_B, HOME_MOD_EG_B,
+        HOME_MOD_NOISE, HOME_MOD_NOISE, HOME_MOD_KBD, HOME_MOD_KBD,
+        HOME_MOD_MIX, HOME_MOD_MIX, HOME_MOD_FX, HOME_MOD_FX, HOME_MOD_FX
+    };
+    static const uint8_t expected_stop[25] = {
+        0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,
+        0u,1u,0u,1u,0u,1u,0u,1u,2u
+    };
+    unsigned i;
+    reset_home_test_fixture();
+    for (i = 1u; i < 25u; ++i) {
+        navigate_select(1);
+        if (home_cursor_module != expected_module[i] || home_cursor_stop != expected_stop[i])
+            return fail("SELECT cursor order did not follow module-box/parameter-bar sequence");
+    }
+    navigate_select(1);
+    if (home_cursor_module != HOME_MOD_VCO1 || home_cursor_stop != 0u)
+        return fail("SELECT cursor did not wrap after the FX reverb bar");
+    navigate_select(-1);
+    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 2u || edit_page != PAGE_REVERB)
+        return fail("reverse SELECT did not wrap to the FX reverb bar");
+    home_cursor_set(HOME_MOD_VCO2, 1u);
+    navigate_algorithm(1);
+    if (home_cursor_module != HOME_MOD_VCF || home_cursor_stop != 0u || edit_page != PAGE_VCF)
+        return fail("ALGORITHM did not jump to the next module type at its box");
+    home_cursor_set(HOME_MOD_EG_A, 1u);
+    navigate_algorithm(1);
+    if (home_cursor_module != HOME_MOD_NOISE || home_cursor_stop != 0u)
+        return fail("ALGORITHM did not jump from envelope to noise box");
+    puts("PASS M55-HOME-CURSOR-01: 25 cursor stops, wrap in both directions, and ALGORITHM type jump.");
+    return 0;
+}
+
+static int test_home_module_off_on_roundtrip(void)
+{
+    m55_patch_t before;
+    m55_patch_aux_t aux_before;
+    unsigned module;
+    reset_home_test_fixture();
+    ui_patch.cable_count = 2u;
+    ui_patch.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.25f, true };
+    ui_patch.cables[1] = (m55_cable_t){ M55_SRC_VCO2_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.5f, false };
+    ui_patch.mix[0] = 0.75f;
+    memcpy(&before, &ui_patch, sizeof before);
+    home_box_k1(HOME_MOD_VCO1, 1);
+    if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
+        return fail("VCO1 OFF did not zero its mixer level and disable its outgoing cable");
+    home_box_k1(HOME_MOD_VCO1, 1);
+    if (memcmp(&before, &ui_patch, sizeof before) != 0)
+        return fail("VCO1 OFF then ON did not restore byte-identical patch data");
+
+    reset_home_test_fixture();
+    ui_patch.cable_count = 1u;
+    ui_patch.cables[0] = (m55_cable_t){ M55_SRC_NOISE, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.4f, true };
+    ui_patch.noise_mix = 0.63f;
+    memcpy(&before, &ui_patch, sizeof before);
+    home_box_k1(HOME_MOD_NOISE, 1);
+    if (ui_patch.noise_mix != 0.0f || ui_patch.cables[0].enabled)
+        return fail("NOISE OFF did not zero its level and disable its outgoing cable");
+    home_box_k1(HOME_MOD_NOISE, 1);
+    if (memcmp(&before, &ui_patch, sizeof before) != 0)
+        return fail("NOISE OFF then ON did not restore byte-identical patch data");
+
+    reset_home_test_fixture();
+    ui_patch.cable_count = 1u;
+    ui_patch.cables[0] = (m55_cable_t){ M55_SRC_LFO_OUT, M55_DST_VCO1_1V_OCT, M55_SIG_CV, 0.3f, true };
+    ui_patch.lfo_pitch = 0.37f;
+    ui_patch.lfo_amp = 0.82f;
+    memcpy(&before, &ui_patch, sizeof before);
+    home_box_k1(HOME_MOD_LFO, 1);
+    if (ui_patch.lfo_pitch != 0.0f || ui_patch.lfo_amp != 0.0f || ui_patch.cables[0].enabled)
+        return fail("LFO OFF did not zero both depths and disable its outgoing cable");
+    home_box_k1(HOME_MOD_LFO, 1);
+    if (memcmp(&before, &ui_patch, sizeof before) != 0)
+        return fail("LFO OFF then ON did not restore byte-identical patch data");
+
+    reset_home_test_fixture();
+    ui_aux.fx.drive = 0.42f;
+    ui_aux.fx.delay_mix = 0.23f;
+    ui_aux.fx.reverb_mix = 0.61f;
+    memcpy(&aux_before, &ui_aux, sizeof aux_before);
+    home_box_k1(HOME_MOD_FX, 1);
+    if (ui_aux.fx.drive != 0.0f || ui_aux.fx.delay_mix != 0.0f || ui_aux.fx.reverb_mix != 0.0f)
+        return fail("FX OFF did not zero drive, delay mix and reverb mix");
+    home_box_k1(HOME_MOD_FX, 1);
+    if (memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
+        return fail("FX OFF then ON did not restore byte-identical auxiliary patch data");
+    for (module = 0u; module < HOME_MOD_COUNT; ++module) (void)module;
+    puts("PASS M55-HOME-TOGGLE-01: VCO, NOISE, LFO and FX OFF/ON round trips restore byte-identical patch data.");
+    return 0;
+}
+
+static int test_home_always_on_modules_ignore_k1(void)
+{
+    m55_patch_t before;
+    m55_patch_aux_t aux_before;
+    reset_home_test_fixture();
+    ui_patch.mix[0] = 0.55f;
+    ui_patch.noise_mix = 0.21f;
+    ui_aux.fx.drive = 0.31f;
+    memcpy(&before, &ui_patch, sizeof before);
+    memcpy(&aux_before, &ui_aux, sizeof aux_before);
+    home_box_k1(HOME_MOD_VCF, 1);
+    home_box_k1(HOME_MOD_VCA, 1);
+    home_box_k1(HOME_MOD_EG_A, 1);
+    home_box_k1(HOME_MOD_EG_B, 1);
+    home_box_k1(HOME_MOD_KBD, 1);
+    home_box_k1(HOME_MOD_MIX, 1);
+    if (memcmp(&before, &ui_patch, sizeof before) != 0 ||
+        memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
+        return fail("ALWAYS ON module K1 changed patch data");
+    puts("PASS M55-HOME-ALWAYS-ON-01: VCF, VCA, EG-A/B, KBD and MIX ignore box K1.");
+    return 0;
+}
+
+static int test_home_parameter_bar_knobs(void)
+{
+    reset_home_test_fixture();
+    ui_patch.vco_wave[0] = M55_WAVE_SINE;
+    ui_patch.vco_base_hz[0] = 100.0f;
+    ui_patch.vco_pw[0] = 0.5f;
+    ui_patch.vco_fm_index[0] = 0.2f;
+    home_cursor_set(HOME_MOD_VCO1, 1u);
+    edit_parameter(0u, 1); edit_parameter(1u, 1);
+    edit_parameter(2u, 1); edit_parameter(3u, 1);
+    if (ui_patch.vco_wave[0] == M55_WAVE_SINE || ui_patch.vco_base_hz[0] <= 100.0f ||
+        ui_patch.vco_pw[0] <= 0.5f || ui_patch.vco_fm_index[0] <= 0.2f)
+        return fail("K1-K4 on a module parameter bar did not edit all four VCO values");
+
+    home_cursor_set(HOME_MOD_NOISE, 1u);
+    ui_patch.noise_mix = 0.2f;
+    ui_patch.noise_mode = M55_NOISE_WHITE;
+    edit_parameter(0u, 1); edit_parameter(1u, 1);
+    if (ui_patch.noise_mix <= 0.2f || ui_patch.noise_mode == M55_NOISE_WHITE)
+        return fail("NOISE parameter bar did not edit level and mode");
+
+    home_cursor_set(HOME_MOD_LFO, 1u);
+    ui_patch.lfo_wave = 0u; ui_patch.lfo_rate_hz = 1.0f;
+    ui_patch.lfo_pitch = 0.1f; ui_patch.lfo_amp = 0.1f;
+    edit_parameter(0u, 1); edit_parameter(1u, 1);
+    edit_parameter(2u, 1); edit_parameter(3u, 1);
+    if (ui_patch.lfo_wave == 0u || ui_patch.lfo_rate_hz <= 1.0f ||
+        ui_patch.lfo_pitch <= 0.1f || ui_patch.lfo_amp <= 0.1f)
+        return fail("LFO parameter bar did not edit K1-K4");
+
+    home_cursor_set(HOME_MOD_FX, 1u);
+    ui_aux.fx.drive = 0.2f; ui_aux.fx.delay_mix = 0.2f;
+    ui_aux.fx.delay_time = 0.2f; ui_aux.fx.delay_feedback = 0.2f;
+    edit_parameter(0u, 1); edit_parameter(1u, 1);
+    edit_parameter(2u, 1); edit_parameter(3u, 1);
+    if (ui_aux.fx.drive <= 0.2f || ui_aux.fx.delay_mix <= 0.2f ||
+        ui_aux.fx.delay_time <= 0.2f || ui_aux.fx.delay_feedback <= 0.2f)
+        return fail("FX parameter bar did not edit K1-K4");
+
+    home_cursor_set(HOME_MOD_FX, 2u);
+    ui_aux.fx.reverb_mix = 0.2f; ui_aux.fx.reverb_decay = 1.0f;
+    edit_parameter(0u, 1); edit_parameter(1u, 1);
+    if (ui_aux.fx.reverb_mix <= 0.2f || ui_aux.fx.reverb_decay <= 1.0f)
+        return fail("FX reverb bar did not edit mix and decay");
+    puts("PASS M55-HOME-BAR-01: K1-K4 edit the selected module bar; FX exposes its separate reverb bar.");
+    return 0;
+}
+
+static int test_home_preset_change_restores_factory(void)
+{
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_patches[0].mix[0] = 0.75f;
+    test_factory_patches[0].cable_count = 1u;
+    test_factory_patches[0].cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.5f, true };
+    test_factory_patches[1] = engine.current_patch;
+    test_factory_patches[1].mix[0] = 0.4f;
+    test_factory_aux[0] = ui_aux;
+    test_factory_aux[1] = ui_aux;
+    select_preset(0, 0);
+    home_box_k1(HOME_MOD_VCO1, 1);
+    if (ui_patch.mix[0] != 0.0f) return fail("factory VCO1 did not enter OFF state");
+    select_preset(1, 0);
+    if (ui_patch.mix[0] != 0.4f) return fail("changing preset did not load the new factory module value");
+    select_preset(0, 0);
+    if (ui_patch.mix[0] != 0.75f || ui_patch.cables[0].enabled == false)
+        return fail("returning to the original preset did not restore its original module state");
+    puts("PASS M55-HOME-PRESET-01: preset changes clear temporary OFF snapshots and reload factory state.");
+    return 0;
+}
+
+static int test_home_save_off_then_reload(void)
+{
+    reset_home_test_fixture();
+    ui_patch.mix[0] = 0.65f;
+    ui_patch.cable_count = 1u;
+    ui_patch.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.35f, true };
+    preset_index = M55_USER_PRESET_FIRST;
+    save_target_slot = 0u;
+    home_box_k1(HOME_MOD_VCO1, 1);
+    if (!home_module_is_off(HOME_MOD_VCO1)) return fail("VCO1 was not OFF before user save");
+    save_commit_target();
+    if (!test_user_slot_valid[0] || test_user_slots[0].dsp.mix[0] != 0.0f ||
+        test_user_slots[0].dsp.cables[0].enabled)
+        return fail("SAVE while OFF did not persist the zero level and disabled cable");
+    select_preset(M55_USER_PRESET_FIRST, 0);
+    if (!home_module_is_off(HOME_MOD_VCO1) || home_module_snapshots[HOME_MOD_VCO1].valid)
+        return fail("loading the saved OFF patch did not discard the volatile restore snapshot");
+    home_box_k1(HOME_MOD_VCO1, 1);
+    if (ui_patch.mix[0] != 1.0f || !ui_patch.cables[0].enabled)
+        return fail("ON after SAVE/reload did not use 1.0 fallback and restore the saved cable route");
+    puts("PASS M55-HOME-SAVE-01: OFF state persists through user save/load; ON after reload uses the documented fallback.");
+    return 0;
+}
+
 int main(void)
 {
+    if (test_home_cursor_order_and_algorithm_jump() != 0) return 1;
+    if (test_home_module_off_on_roundtrip() != 0) return 1;
+    if (test_home_always_on_modules_ignore_k1() != 0) return 1;
+    if (test_home_parameter_bar_knobs() != 0) return 1;
+    if (test_home_preset_change_restores_factory() != 0) return 1;
+    if (test_home_save_off_then_reload() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
     if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
