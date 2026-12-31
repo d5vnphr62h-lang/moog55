@@ -14,7 +14,7 @@ It is a separate product from the physical FM-1 firmware. It may share declarati
 - Audio and MIDI: `web/audio.js`, `web/fm1link.js`
 - Standalone output: `dist/m55-pocket.html`
 
-The WebPlayer owns its DSP and browser behaviour. Firmware parity is an optional compatibility test, never a substitute for WebPlayer tests.
+The WebPlayer owns its DSP and browser behaviour. Firmware parity is an optional compatibility test, never a substitute for WebPlayer tests. The current WebPlayer engine accepts up to 12 patch cables; this is a WebPlayer capability and must not be reduced to match a different runtime without an explicit product decision.
 
 ## Shared data
 
@@ -24,6 +24,8 @@ Shared patch and contract data are under `shared/`. The WebPlayer must consume t
 
 Run `sh webplayer-test.sh` for WebPlayer-only unit and bundle checks. The dedicated browser CI must install Playwright and run the Chromium UI smoke test; skipping the browser test is not a release pass.
 
-## Current known limitation
+## Current known limitations
 
-The patch editor is not yet a fully free audio graph. The current render path contains fixed/normalled audio routing. The approved free-patching requirement remains a separate implementation and acceptance gate; do not mask it with hidden routes.
+- Browser audio output is implemented through Web Audio / AudioWorklet. Microphone and audio-file input are not implemented in this M55 WebPlayer build; do not report input-ingress tests as passed.
+- Browser storage save/reload is being added to the Playwright smoke suite; it is not considered proven until the browser workflow completes successfully.
+- The patch editor is not yet a fully free audio graph. The current render path contains fixed/normalled audio routing. The approved free-patching requirement remains a separate implementation and acceptance gate; do not mask it with hidden routes.
