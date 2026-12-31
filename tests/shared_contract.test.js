@@ -61,6 +61,12 @@ for (const type of ['AUDIO','CV','GATE','TRIGGER']) {
   }
 }
 assert.equal(new Set(params.map(p=>p.id)).size,params.length,'parameter IDs must be unique');
+for (const id of ['vco1.fine','vco2.fine','vco3.fine']) {
+  const entry = params.find(p=>p.id===id);
+  assert.ok(entry, 'missing fine-tune parameter '+id);
+  assert.equal(entry.webplayerProposed.kind, 'linear', id+' must preserve the WebPlayer continuous descriptor');
+  assert.equal(entry.webplayerProposed.step, 1, id+' must retain one-cent control step');
+}
 for (const [id,alias] of Object.entries(aliases)) {
   const patch = factory.find(p=>p.id===id);
   assert.ok(patch,'alias patch missing '+id);
