@@ -24,6 +24,7 @@ on:
     branches:
       - claude/m55-integration-2026-12-31
       - claude/m55-input-starvation-fix-2026-12-31
+      - claude/m55-home-remove-scope-2026-12-31
       - integration/m55-first-flash-2026-12-29
       - fix/m55-dual-nor-compat-2026-12-29
       - firmware/first-flashable-mvp-plan-2026-12-18
