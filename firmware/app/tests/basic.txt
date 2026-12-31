@@ -2,6 +2,50 @@
 wait 100
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
+# The firmware starts on the HOME patch view; leave it for the module tests.
+expect home_view 1
+# K1-K4 act on the highlighted module (VCO1) directly on HOME.
+expect preset 0
+expect vco1_hz 440
+turn K2 1
+wait 30
+expect vco1_hz 451
+# HOME never restores the factory values.
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
+wait 20
+expect home_view 0
+tap HOME
+wait 20
+expect home_view 1
+expect vco1_hz 451
+# The sequencer is left by HOME, back to the modules, edit kept.
+tap SEQ
+wait 20
+tap HOME
+wait 20
+expect seq_ui_mode 0
+expect home_view 1
+# A second HOME stays on the modules.
+tap HOME
+wait 20
+expect home_view 1
+expect vco1_hz 451
+# Changing preset restores the original preset.
+turn PRESET 1
+wait 30
+turn PRESET -1
+wait 30
+expect preset 0
+expect vco1_hz 440
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
+wait 20
+expect home_view 0
 
 # SAVE selection expires after ten seconds without confirmation or navigation.
 tap SAVE
@@ -276,7 +320,10 @@ wait 20
 tap SEL
 wait 20
 expect edit_page 0
-tap HOME
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
 tap OCT+
@@ -298,7 +345,10 @@ tap HOME
 wait 30
 expect preset 11
 expect home_view 1
-tap HOME
+# EDIT opens the details; a second EDIT locks again.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
 # PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.
@@ -559,7 +609,7 @@ expect seq_kind 0
 tap SEQ
 wait 20
 expect seq_ui_mode 1
-expect seq_toggles 3
+expect seq_toggles 4
 tap PLAY
 wait 90
 expect seq_running 1
