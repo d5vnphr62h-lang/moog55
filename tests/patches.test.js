@@ -1,11 +1,12 @@
 // Patch library: every patch validates, and EVERY cable the LCD would draw (non-normalled) changes the audio.
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
-const dir = path.join(__dirname, '..', 'patches');
-const patchFiles = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
-const loaded = patchFiles.map(f => ({ file: f, patch: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
-const initEntry = loaded.find(entry => entry.file === '13-init.json' && entry.patch.id === 'init');
-const factoryEntries = loaded.filter(entry => entry !== initEntry).sort((a, b) => a.patch.index - b.patch.index);
+const root = path.join(__dirname, '..');
+const factoryDir = path.join(root, 'shared', 'patches', 'factory');
+const workingDir = path.join(root, 'shared', 'patches', 'working');
+const patchFiles = fs.readdirSync(factoryDir).filter(f => f.endsWith('.json')).sort();
+const factoryEntries = patchFiles.map(f => ({ file: f, patch: JSON.parse(fs.readFileSync(path.join(factoryDir, f), 'utf8')) })).sort((a, b) => a.patch.index - b.patch.index);
+const initEntry = { file: '13-init.json', patch: JSON.parse(fs.readFileSync(path.join(workingDir, '13-init.json'), 'utf8')) };
 const patches = [...factoryEntries.map(entry => entry.patch), initEntry.patch];
 const bundleExpected = patches.map(p => JSON.parse(JSON.stringify(p)));
 bundleExpected.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
@@ -30,13 +31,13 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('WebPlayer bundle mirrors 32 firmware factory presets followed by RAM-only INIT', () => {
+t('WebPlayer bundle mirrors 32 shared factory presets followed by RAM-only INIT', () => {
   global.window = {};
   require('../web/patches.js');
   const web = global.window.M55_PATCHES;
   assert.strictEqual(web.length, 33);
   assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
-  assert.deepStrictEqual(web, bundleExpected, 'generated browser bundle must match canonical firmware patches plus display-only aliases');
+  assert.deepStrictEqual(web, bundleExpected, 'generated browser bundle must match shared patch records plus WebPlayer display aliases');
   assert.strictEqual(web[32].id, 'init');
   assert.strictEqual(web[32].name, 'M55 INIT');
 });
@@ -60,6 +61,12 @@ t('18 additional factory patches match the approved bank order', () => {
   assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
   assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
   assert.strictEqual(Mo.PRESET_BANK.totalCount, 41);
+});
+t('generated patch library documents all 33 records in index order', () => {
+  const doc = fs.readFileSync(path.join(root, 'docs', 'PATCH_LIBRARY.md'), 'utf8');
+  const headings = [...doc.matchAll(/^## (\\d{2}) /gm)].map(m => Number(m[1]));
+  assert.strictEqual(headings.length, 33);
+  assert.deepStrictEqual(headings, Array.from({ length: 33 }, (_, i) => i + 1));
 });
 t('legacy browser preset indices migrate while preserving factory indices', () => {
   assert.strictEqual(Mo.PRESET_BANK.migrateIndex(0, 1), 0);
