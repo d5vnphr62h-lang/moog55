@@ -924,6 +924,7 @@ static void navigate_algorithm(int32_t turns)
 {
     int32_t next;
     if (!turns) return;
+    if (home_view) { home_algorithm_advance(turns); return; }
     next = ((int32_t)page_group(edit_page) + turns) % GROUP_COUNT;
     if (next < 0) next += GROUP_COUNT;
     edit_page = group_page_at((uint8_t)next, 0u);
@@ -937,6 +938,7 @@ static void navigate_select(int32_t turns)
     const int32_t count = group_page_count(group);
     int32_t next;
     if (!turns) return;
+    if (home_view) { home_cursor_advance(turns); return; }
     if (edit_page == PAGE_CABLES) {
         int32_t next_cable = (int32_t)cable_cursor + turns;
         if (next_cable < 0) next_cable = 0;
@@ -1014,7 +1016,7 @@ static void commit_ui_fx(void)
 
 static void commit_ui_patch(const m55_patch_t *candidate)
 {
-    ui_patch = *candidate;
+    if (candidate != &ui_patch) memcpy(&ui_patch, candidate, sizeof ui_patch);
     request_952_patch_config();
     if (preset_index == M55_INIT_PATCH_INDEX)
         base_patch = ui_patch;
@@ -1064,6 +1066,13 @@ p = ui_patch;
         case 1: p.vco_base_hz[vco] = adjust_relative(p.vco_base_hz[vco], turns, 20.0f, 2000.0f); break;
         case 2: p.vco_pw[vco] = fclamp(p.vco_pw[vco] + (float)clamp(turns, -32, 32) * 0.01f, 0.05f, 0.95f); break;
         case 3: p.vco_fm_index[vco] = fclamp(p.vco_fm_index[vco] + (float)clamp(turns, -32, 32) * 0.05f, 0.0f, 8.0f); break;
+        }
+    } else if (edit_page == PAGE_NOISE) {
+        if (knob == 0u) p.noise_mix = fclamp(p.noise_mix + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f);
+        else if (knob == 1u) {
+            int32_t next = ((int32_t)p.noise_mode + turns) % M55_NOISE_COUNT;
+            if (next < 0) next += M55_NOISE_COUNT;
+            p.noise_mode = (m55_noise_mode_t)next;
         }
     } else if (edit_page == PAGE_MIX) {
         switch (knob) {
@@ -1859,6 +1868,8 @@ static void select_preset(int index, int initial)
     }
     request_952_patch_config();
     edit_page = PAGE_VCO1;
+    memset(home_module_snapshots, 0, sizeof home_module_snapshots);
+    home_cursor_set(HOME_MOD_VCO1, 0u);
     patch_pending = 0u;
     fx_pending = 1u;
     flush_fx_update();
@@ -2354,9 +2365,7 @@ void app_input_only(void)
         redraw = 1u;
     } else if (!seq_ui_mode && (!arp_enabled || home_view) && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         if (home_view) {
-            home_selected_module = (uint8_t)((home_selected_module + 1u) % PAGE_COUNT);
-            edit_page = home_selected_module;
-            redraw = 1u;
+            home_cursor_set((uint8_t)((home_cursor_module + 1u) % HOME_MOD_COUNT), 0u);
         } else {
             select_edit_page((uint8_t)(edit_page + 1u));
             home_selected_module = edit_page;
@@ -2377,7 +2386,9 @@ void app_input_only(void)
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
         if (home_view) {
             home_view = 0u;
-            edit_page = home_selected_module;
+            edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 2u)
+                ? PAGE_REVERB : HOME_MODULE_PAGE[home_cursor_module];
+            home_selected_module = edit_page;
             edit_mode = 1u;
             text_copy(status_line, sizeof status_line, "MODULE EDIT");
         } else {
@@ -2419,11 +2430,24 @@ void app_input_only(void)
         turns = read_panel_encoder(EN_SELECT);
         if (turns) navigate_select(turns);
 
-        if (edit_page == PAGE_CABLES) {
+        if (home_view) {
+            static const int home_roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
+            if (home_cursor_stop == 0u) {
+                turns = read_panel_encoder(EN_K1);
+                if (turns) (void)toggle_home_module(home_cursor_module);
+                (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
+            } else {
+                uint8_t i;
+                for (i = 0u; i < 4u; ++i) {
+                    turns = read_panel_encoder(home_roles[i]);
+                    if (turns) edit_parameter(i, turns);
+                }
+            }
+        } else if (edit_page == PAGE_CABLES) {
             /* Cable View is deliberately read-only in this first UI slice. */
             (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
             (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
-        } else if (edit_mode || home_view) {
+        } else if (edit_mode) {
             /* HOME: K1-K4 act directly on the highlighted module. */
             static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
             uint8_t i;
@@ -2453,7 +2477,7 @@ void app_input_only(void)
         seq_ui_mode = 0u;
         seq_recording = 0u;
         home_view = 1u;
-        home_selected_module = edit_page < PAGE_COUNT ? edit_page : 0u;
+        home_cursor_from_page(edit_page);
         text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
         redraw = 1u;
         }
@@ -2532,6 +2556,11 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char label[12], ch
         else if (knob == 1u) { text_copy(label, 12, "FREQ"); value_text(p->vco_base_hz[vco], 0, value); }
         else if (knob == 2u) { text_copy(label, 12, "P WIDTH"); value_text(p->vco_pw[vco], 2, value); }
         else { text_copy(label, 12, "FM INDEX"); value_text(p->vco_fm_index[vco], 2, value); }
+        break;
+    case PAGE_NOISE:
+        if (knob == 0u) { text_copy(label, 12, "LEVEL"); value_text(p->noise_mix, 2, value); }
+        else if (knob == 1u) { text_copy(label, 12, "MODE"); text_copy(value, 16, p->noise_mode == M55_NOISE_PINK ? "PINK" : "WHITE"); }
+        else { text_copy(label, 12, "RESERVED"); text_copy(value, 16, "--"); }
         break;
     case PAGE_MIX:
         text_copy(label, 12, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
@@ -2824,7 +2853,7 @@ static const struct { uint8_t x, y; const char *name; } NODE[N_COUNT] = {
  * VCA, FX, REVERB, 952). */
 static const uint8_t PAGE_NODE[PAGE_COUNT] = {
     N_VCO1, N_VCO2, N_VCO3, N_MIX, N_VCF, N_EGA, N_EGA, N_EGB, N_LFO, N_VCA,
-    N_FX, N_FX, N_KBD, N_COUNT /* CABLES list: no module */
+    N_FX, N_FX, N_KBD, N_NOISE, N_COUNT /* CABLES list: no module */
 };
 static const uint8_t SRC_NODE[M55_SRC_COUNT] = {
     N_VCO1, N_VCO2, N_VCO3, N_LFO, N_EGA, N_NOISE, N_VCF, N_KBD, N_EXT, N_EXT, N_EGB
@@ -2879,11 +2908,11 @@ static void draw_home(void)
     if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
     for (i = 0u; i < N_COUNT; ++i) {
-        const uint16_t edge = i == sel ? C_HI : used[i] ? C_WHITE : C_LINE;
+        const uint16_t edge = (i == sel && home_cursor_stop == 0u) ? C_HI : (i == sel || used[i]) ? C_WHITE : C_LINE;
         cv_rect(NODE[i].x, NODE[i].y, 44, 26, edge);
         cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 40, 22, C_BLACK);
         cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
-                i == sel ? C_HI : used[i] ? C_WHITE : C_DIM);
+                (i == sel && home_cursor_stop == 0u) ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
     home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
     if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 137u, 1u, C_GRAY);
@@ -2937,6 +2966,7 @@ static void draw_home(void)
         }
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
+    cv_rect(0, 205, 240, 35, home_cursor_stop ? C_HI : C_LINE);
     if (sel == N_COUNT) {
         cv_text(6, 214, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
     } else {
