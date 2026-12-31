@@ -92,3 +92,41 @@ CI results must be tied to the exact commit. A successful host build is not phys
 The Moog repository already contains meaningful controller and RemoteFM1 groundwork. The right next step is reconciliation and targeted validation, not a fresh controller implementation.
 
 The external RemoteFM1 AUv3 effect is a promising reuse route, but it is not yet an M55 feature. M55-specific core glue, capabilities, performance and host acceptance remain to be established.
+
+
+## 8. Reconciliation of PRs #143–#147 against the WebPlayer branch (31 Dec 2026)
+
+### Exact repository state
+
+| PR | Current state | Finding |
+|---|---|---|
+| #143 | Open / Draft | Adds the isolated protocol-v2 session, panel decoder and PANEL_R reconciliation modules with focused tests. |
+| #144 | Open / Draft | Adds the main-thread runtime adapter and isolated runtime tests on top of the same protocol modules. |
+| #145 | Open / Draft / HOLD | Adds the production opt-in, production lifecycle, UI and standalone-bundle wiring. Its integration branch contains its own copies of the #143/#144 modules. |
+| #147 | Merged into the #145 integration branch | Repairs four #145 audit findings: duplicate MIDI ownership, missing handshake timeout, UI state feedback and standalone/service-worker bundle updates. This is not a merge to `main`. |
+| #195 | Open / Draft | Separate WebPlayer expansion/editor branch; does not contain the RemoteFM1 protocol/runtime modules from #143–#145. |
+
+PR #147's merge target is `integration/remotefm1-production-optin-2026-12-26`, the production-integration line used by #145. Therefore the #145 branch should be reviewed at its post-#147 state, not against its original pre-fix snapshot. The fixes are software-tested in the PR record; they do not establish physical FM-1 acceptance.
+
+### What is already implemented
+
+- Protocol v2 SysEx framing and 7-in-8 packing, HELLO/HELLO_R, SESSION/ACK, PANEL_REQ/PANEL_R and host-id ownership handling.
+- RemoteFM1 panel decoding for 27 keys, 14 buttons, seven relative encoders and 14-bit MASTER.
+- PANEL_R reconciliation and a main-thread adapter that normalizes events into the existing M55 UI event vocabulary.
+- Explicit SysEx opt-in, input/output selection, restoration of the ordinary FM1LINK handler, release of held notes, session-loss handling and a 3-second handshake timeout.
+- Isolated Node tests and a Chromium production-opt-in test on the recorded PR #145/#147 heads.
+
+### Integration defects / limits to carry forward
+
+1. **No single integrated branch yet.** The #143/#144/#145 work is not present in #195's WebPlayer base. The production branch contains duplicated copies of the protocol/runtime files; future integration must choose one canonical copy and avoid cherry-picking the same modules twice.
+2. **Do not infer stock V16 support.** The panel map and SysEx session belong to RemoteFM1 custom firmware. Stock V16 remains a separate ordinary-MIDI/MIDI-learn profile. Owner hardware observations recorded in #145 confirm that the tested unit remained on stock V16; no RemoteFM1 flash was performed.
+3. **Protocol version 2 is additive.** The reviewed implementation parses the 67-byte HELLO_R and 25/29-byte PANEL_R layouts and the early v2 session/panel fields. The upstream protocol document also defines later additive capabilities (including TOUCH/velocity/pressure, MIDI_IN, BLE audio and newer network capabilities). The current adapter does not implement the complete later protocol surface; capability-gate any use and do not claim feature parity.
+4. **No display feedback implementation is proven here.** The session adapter has command constants for LEDS/TILES but no complete screen-tile encoder, pacing, FRAME_ACK/recovery or display UI integration. The 240×240 RemoteFM1 screen is not yet a working M55 mirror.
+5. **No audio transport is implied by MIDI.** RemoteFM1's AUv3 effect/audio-input path is a separate host/audio feature. The panel MIDI adapter does not provide an M55 `.rfm1` core, an `ain1` implementation, or an audio-input route.
+6. **Production code is not yet reconciled with current M55 firmware architecture.** PR #145 changes `fm1link.js`, `ui.js`, `sw.js`, `index.html` and the generated standalone bundle. Port the minimal source changes onto the current Moog integration base only after checking current event-router/transport ownership; do not copy the generated `dist` artifact as the source of truth.
+
+### Integration decision
+
+Retain #143/#144 as isolated protocol/runtime references and #145+#147 as the production opt-in candidate. Do not start a parallel implementation. The next code task is a branch-level reconciliation against the current Moog firmware integration branch and the #195 WebPlayer branch, followed by one canonical adapter integration with explicit profile gating. The stock V16 route must remain functional when RemoteFM1 SysEx opt-in is off.
+
+No firmware source, factory patch, sequencer pattern, license, release or physical device state is changed by this audit.
