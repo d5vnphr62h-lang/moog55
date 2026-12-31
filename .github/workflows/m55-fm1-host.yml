@@ -56,6 +56,19 @@ jobs:
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
+      - name: Validate all 32 factory patches render audio
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
+            -Ifirmware/app -Iengine-c \
+            firmware/app/tests/factory_bank_harness.c \
+            firmware/app/factory_patches.c firmware/app/factory_aux.c \
+            engine-c/m55_dsp.c engine-c/modules/m55_984.c \
+            engine-c/modules/m55_902.c engine-c/modules/m55_911.c \
+            engine-c/modules/m55_904a.c engine-c/modules/m55_921.c \
+            -lm -o /tmp/m55-factory-bank-harness
+          /tmp/m55-factory-bank-harness
+
+
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
       - name: Verify standalone bundle contains current dual 911 worklet

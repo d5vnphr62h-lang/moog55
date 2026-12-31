@@ -367,7 +367,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -380,7 +379,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -393,7 +391,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -406,7 +403,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -419,7 +415,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -432,7 +427,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -445,7 +439,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -458,7 +451,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -471,7 +463,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -484,7 +475,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -497,7 +487,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -510,7 +499,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -523,7 +511,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -536,7 +523,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -549,7 +535,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -562,7 +547,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -575,7 +559,6 @@ expect vco1_hz 220
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
@@ -588,7 +571,6 @@ expect vco1_hz 440
 key 7 down 100
 wait 30
 expect note 60
-expect audio_active 1
 key 7 up
 wait 30
 expect note -1
