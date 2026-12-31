@@ -27,7 +27,8 @@
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
-  const USER_SLOT_COUNT = 4, PRESET_COUNT = PATCHES.length + USER_SLOT_COUNT;
+  const USER_SLOT_COUNT = Mo.PRESET_BANK.userSlotCount, PRESET_COUNT = PATCHES.length + USER_SLOT_COUNT;
+  if (PATCHES.length !== Mo.PRESET_BANK.factoryCount + 1) throw new Error('M55 preset bank mismatch: expected 32 factory patches plus RAM-only INIT');
   const userSlotKey = slot => 'm55.user.slot.' + slot;
   function userSlotState(slot) {
     const raw = lsGet(userSlotKey(slot)); if (!raw) return { state: 'empty', patch: null };
@@ -619,8 +620,27 @@
   }
 
   /* ---------- start ---------- */
-  const storedPreset = Number(lsGet('m55.preset') || 0);
-  loadPatch(Number.isInteger(storedPreset) ? clamp(storedPreset, 0, PRESET_COUNT - 1) : 0);
+  function storedPresetIndex() {
+    const schema = Number(lsGet('m55.bank.schema') || 1);
+    let index = Number(lsGet('m55.preset') || 0);
+    if (!Number.isInteger(index) || index < 0) index = 0;
+    if (schema < Mo.PRESET_BANK.schema) {
+      index = Mo.PRESET_BANK.migrateIndex(index, schema);
+      const raw = lsGet('m55.s960.override');
+      if (raw) {
+        try {
+          const saved = JSON.parse(raw);
+          if (saved && Number.isInteger(saved.presetIndex))
+            saved.presetIndex = Mo.PRESET_BANK.migrateIndex(saved.presetIndex, schema);
+          lsSet('m55.s960.override', JSON.stringify(saved));
+        } catch (e) { lsSet('m55.s960.override', ''); }
+      }
+      lsSet('m55.preset', String(index));
+      lsSet('m55.bank.schema', String(Mo.PRESET_BANK.schema));
+    }
+    return clamp(index, 0, PRESET_COUNT - 1);
+  }
+  loadPatch(storedPresetIndex());
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
