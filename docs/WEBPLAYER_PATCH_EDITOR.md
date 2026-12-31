@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The WebPlayer remains an independent, feature-rich instrument. Its editor is not intended to force the WebPlayer into exact FM-1 firmware parity. Both editing views operate on the same canonical WebPlayer patch object and commit through the existing application path.
+The FM-1 firmware is the primary product and source of truth. The WebPlayer editor is a browser-based validation/emulation surface for the same patch and DSP contracts. Both editing views operate on the canonical patch object and commit through the existing application path; they must not introduce a separate patch-bank definition or imply unsupported firmware behavior.
 
 ## Cabinet View
 
@@ -48,7 +48,7 @@ The matrix and cabinet views share the same patch state. A cable added or remove
 
 ## Expanded preset bank
 
-The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only INIT patch, then eight browser-local user slots. The original 14 factory patches retain their order. The 18 additions now follow the current GPT-8 firmware bank index order. The WebPlayer retains the previously owner-approved full labels `RAINGLASS GUITAR` and `SOLAR BRASS`; the current firmware integration branch uses `RAINGLASS GTR` and `CHARIOTS FIRE` respectively. Those firmware-name differences are explicitly recorded as candidates, not silently adopted. Existing local user slots 1–4 retain their storage keys; saved preset selection and the Moog 960 override index are migrated from the previous 14-factory-patch layout.
+The canonical bank contains 32 persistent factory patches. INIT is RAM-only and is not a persistent bank entry; eight browser-local user slots are storage/UI state and are not firmware factory patches. Factory indices and patch payloads are read from `patches/*.json` by `tools/build_patches.js`. The WebPlayer may display the owner-approved long aliases `RAINGLASS GUITAR` and `SOLAR BRASS`, while the engine-facing canonical names remain `RAINGLASS GTR` and `CHARIOTS FIRE`. These are display aliases only; they do not represent a second set of patch records. Existing local user slots 1–4 retain their storage keys; saved preset selection and the Moog 960 override index are migrated from the previous 14-factory-patch layout.
 
 
 ## Module quick edit
@@ -56,6 +56,6 @@ The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only 
 Cabinet View exposes an **EDIT MODULE** shortcut only for a module that is active in the current patch and has an existing parameter page. Selecting it closes the cabinet overlay and opens the normal EDIT page for that module. This reuses the established parameter descriptors and DSP commit path rather than introducing a second parameter-editing implementation.
 
 
-## WebPlayer-only display names
+## Display aliases and firmware contract
 
-The 18 additions under `patches/webplayer/` are marked `webplayerOnly: true` while the WebPlayer is developed independently of the current firmware branch. They may retain the approved full browser label even when it exceeds the FM-1's 15-character LCD field. `RAINGLASS GUITAR` is 16 characters; the firmware-facing label remains an explicit alignment decision and has not been silently shortened.
+The long labels `RAINGLASS GUITAR` (16 characters) and `SOLAR BRASS` are WebPlayer presentation aliases. The engine-facing names remain `RAINGLASS GTR` and `CHARIOTS FIRE`, respectively. Keep the aliases in the presentation layer only; do not mark the underlying factory patches as WebPlayer-only or create duplicate patch JSON records. Any future firmware label change requires an explicit owner decision and target-display validation.
