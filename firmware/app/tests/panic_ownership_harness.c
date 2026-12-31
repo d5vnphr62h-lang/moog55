@@ -11,16 +11,22 @@
 
 static void lcd_sync(void) {}
 static uint32_t lcd_last_hash;
+static uint32_t lcd_bottom_hash;
 static unsigned lcd_blit_count;
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *pixels)
 {
-    uint32_t hash = 2166136261u, i;
+    uint32_t hash = 2166136261u, bottom = 2166136261u, i;
     (void)x; (void)y;
     if (pixels) for (i = 0u; i < w * h; ++i) {
         hash ^= pixels[i];
         hash *= 16777619u;
+        if (w && i / w >= 205u) {
+            bottom ^= pixels[i];
+            bottom *= 16777619u;
+        }
     }
     lcd_last_hash = hash;
+    lcd_bottom_hash = bottom;
     ++lcd_blit_count;
 }
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
@@ -992,10 +998,11 @@ static int test_home_knobs_edit_shown_values(void)
         char before_label[12] = "", before_value[16] = "";
         char after_label[12] = "", after_value[16] = "";
         m55_patch_t patch_before;
-        uint32_t before_hash;
+        uint32_t before_hash, before_bottom_hash;
         parameter_label_value(PAGE_VCO1, knob, before_label, before_value);
         draw_home();
         before_hash = lcd_last_hash;
+        before_bottom_hash = lcd_bottom_hash;
         memcpy(&patch_before, &engine.current_patch, sizeof patch_before);
         edit_parameter(knob, knob == 0u ? 1 : 32);
         app_render(audio, 1u, 4096u);
@@ -1003,11 +1010,12 @@ static int test_home_knobs_edit_shown_values(void)
         parameter_label_value(PAGE_VCO1, knob, after_label, after_value);
         if (!before_label[0] || strcmp(before_value, after_value) == 0)
             return fail("HOME K1-K4 did not change the shown parameter text");
-        if (lcd_last_hash == before_hash) {
-            printf("HOME LCD debug K%u page=%u cursor=%u selected=%u value=%s -> %s hash=%lu\n",
+        if (lcd_last_hash == before_hash || lcd_bottom_hash == before_bottom_hash) {
+            printf("HOME LCD debug K%u page=%u cursor=%u selected=%u value=%s -> %s hash=%lu bottom=%lu/%lu\n",
                    (unsigned)(knob + 1u), (unsigned)edit_page, (unsigned)home_cursor_module,
                    (unsigned)home_selected_module, before_value, after_value,
-                   (unsigned long)lcd_last_hash);
+                   (unsigned long)lcd_last_hash, (unsigned long)before_bottom_hash,
+                   (unsigned long)lcd_bottom_hash);
             return fail("HOME K1-K4 did not change the rendered overview");
         }
         if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) == 0)
