@@ -8,7 +8,7 @@
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); return localStorage.getItem(k) === String(v); } catch (e) { return false; } };
 
   /* GLO extras that are not part of a patch */
   Mo.PARAMS['glo.bend'] = { key: 'glo.bend', label: 'BEND', mod: 'KBD', kind: 'int', min: 1, max: 24, step: 1, get: s => s.g.bend, set: (s, v) => { s.g.bend = v; }, fmt: v => '±' + v + 'st' };
@@ -70,9 +70,17 @@
     if (status === 'corrupt') { S.saveMode = 0; flash('SLOT CORRUPT - REFUSED'); return; }
     if (S.saveMode === 1 && status === 'valid') { S.saveMode = 2; S.saveUntil = performance.now() + 10000; flash('SAVE AGAIN TO CONFIRM'); return; }
     S.patch.s960 = clone(S.s960); S.patch.id = 'user-slot-' + (S.saveTargetSlot + 1); S.patch.name = 'USER ' + (S.saveTargetSlot + 1);
-    lsSet(userSlotKey(S.saveTargetSlot), JSON.stringify(S.patch));
-    S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1; lsSet('m55.preset', String(S.idx)); S.saveMode = 0;
-    flash('USER PATCH SAVED'); FM1LINK.state.logEvent('APP', 'USER PATCH SAVED · USER ' + (S.saveTargetSlot + 1));
+    const serialized = JSON.stringify(S.patch);
+    if (!lsSet(userSlotKey(S.saveTargetSlot), serialized)) {
+      S.saveMode = 0;
+      flash('SAVE FAILED · STORAGE UNAVAILABLE');
+      FM1LINK.state.logEvent('ERROR', 'USER PATCH SAVE FAILED · USER ' + (S.saveTargetSlot + 1));
+      return;
+    }
+    S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1;
+    const selectionStored = lsSet('m55.preset', String(S.idx)); S.saveMode = 0;
+    flash(selectionStored ? 'USER PATCH SAVED' : 'USER PATCH SAVED · SELECTION NOT STORED');
+    FM1LINK.state.logEvent('APP', 'USER PATCH SAVED · USER ' + (S.saveTargetSlot + 1));
   }
   function selectedOutputId() {
     const c = FM1LINK.state.cfg;
