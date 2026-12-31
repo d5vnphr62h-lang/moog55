@@ -1544,5 +1544,6 @@
     "root": 48,
     "r3t": false
   },
-  "index": 31
+  "index": 31,
+  "webplayerOnly": true
 }
