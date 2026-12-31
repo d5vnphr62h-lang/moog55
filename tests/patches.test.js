@@ -191,9 +191,9 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 
 t('HOME module geometry: all 13 modules are inside the 240x240 display, disjoint, and clear of routes/parameter strip', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'firmware', 'app', 'app.c'), 'utf8');
-  const match = app.match(/NODE\\[N_COUNT\\]\\s*=\\s*\\{([\\s\\S]*?)\\n\\};/);
+  const match = app.match(/NODE\[N_COUNT\]\s*=\s*\{([\s\S]*?)\n\};/);
   assert(match, 'HOME NODE table must be present');
-  const nodes = [...match[1].matchAll(/\\{\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*"([^"]+)"\\s*\\}/g)]
+  const nodes = [...match[1].matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*,\s*"([^"]+)"\s*\}/g)]
     .map(m => ({ x: Number(m[1]), y: Number(m[2]), name: m[3], w: 44, h: 26 }));
   assert.strictEqual(nodes.length, 13, 'all HOME modules must be declared exactly once');
   for (const n of nodes) {
