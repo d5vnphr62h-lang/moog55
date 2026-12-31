@@ -49,3 +49,8 @@ The matrix and cabinet views share the same patch state. A cable added or remove
 ## Expanded preset bank
 
 The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only INIT patch, then eight browser-local user slots. The original 14 factory patches retain their order. The 18 additions follow the firmware bank proposal. Existing local user slots 1–4 retain their storage keys; saved preset selection and the Moog 960 override index are migrated from the previous 14-factory-patch layout.
+
+
+## Module quick edit
+
+Cabinet View exposes an **EDIT MODULE** shortcut only for a module that is active in the current patch and has an existing parameter page. Selecting it closes the cabinet overlay and opens the normal EDIT page for that module. This reuses the established parameter descriptors and DSP commit path rather than introducing a second parameter-editing implementation.
