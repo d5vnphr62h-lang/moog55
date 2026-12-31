@@ -633,7 +633,7 @@ static void panic_audio_thread(void)
 enum {
     PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX,
     PAGE_VCF, PAGE_EG, PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA,
-    PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_NOISE, PAGE_CABLES, PAGE_COUNT
+    PAGE_FX, PAGE_REVERB, PAGE_952, PAGE_CABLES, PAGE_NOISE, PAGE_COUNT
 };
 enum {
     HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO3, HOME_MOD_VCF,
@@ -652,7 +652,7 @@ static const uint8_t HOME_MODULE_GROUP[HOME_MOD_COUNT] = {
 static const uint8_t HOME_GROUP_FIRST[9] = {0u, 3u, 4u, 5u, 6u, 8u, 9u, 10u, 11u};
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "NOISE", "PATCH CABLES"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "PATCH CABLES", "NOISE"
 };
 
 /* The two navigation encoders select a System 55 module family and then
@@ -2860,7 +2860,7 @@ static const struct { uint8_t x, y; const char *name; } NODE[N_COUNT] = {
  * VCA, FX, REVERB, 952). */
 static const uint8_t PAGE_NODE[PAGE_COUNT] = {
     N_VCO1, N_VCO2, N_VCO3, N_MIX, N_VCF, N_EGA, N_EGA, N_EGB, N_LFO, N_VCA,
-    N_FX, N_FX, N_KBD, N_NOISE, N_COUNT /* CABLES list: no module */
+    N_FX, N_FX, N_KBD, N_COUNT /* CABLES list: no module */, N_NOISE
 };
 static const uint8_t SRC_NODE[M55_SRC_COUNT] = {
     N_VCO1, N_VCO2, N_VCO3, N_LFO, N_EGA, N_NOISE, N_VCF, N_KBD, N_EXT, N_EXT, N_EGB
