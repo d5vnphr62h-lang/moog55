@@ -2434,10 +2434,12 @@ void app_input_only(void)
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
         redraw = 1u;
-    } else if (arp_enabled && !home_view && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+        /* ARP retains its SEL settings-page action even while HOME is visible. */
+        home_view = 0u;
         arp_settings_page = (uint8_t)!arp_settings_page;
         redraw = 1u;
-    } else if (!seq_ui_mode && (!arp_enabled || home_view) && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         if (home_view) {
             if (set_home_module_enabled(home_cursor_module, home_module_is_off(home_cursor_module))) {
                 text_copy(status_line, sizeof status_line,
