@@ -2721,7 +2721,7 @@ static void draw_home(void)
     /* Live signal traces: VCO1-3, mixer, filter, amplifier, final output. */
     {
         static const char *const labels[7] = {"1", "2", "3", "M", "F", "A", "O"};
-        static const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
+        const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
         uint8_t channel;
         for (channel = 0u; channel < 7u; ++channel) {
             const uint32_t y = 155u + (uint32_t)channel * 7u;
@@ -2792,7 +2792,18 @@ static void draw(void)
 void app_frame(void)
 {
     static uint32_t last_cpu = 0xFFFFFFFFu, last_xruns = 0xFFFFFFFFu;
+    static uint32_t last_scope_pos;
     const uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
+    /* Repaint HOME only when the audio trace advances. */
+    if (home_view) {
+        const uint32_t irq = plat_lock();
+        const uint32_t scope_pos_now = engine.scope_tap_pos;
+        plat_unlock(irq);
+        if (scope_pos_now != last_scope_pos) {
+            last_scope_pos = scope_pos_now;
+            redraw = 1u;
+        }
+    }
     /* HOME shows no CPU figures: do not repaint it for load changes. */
     if (!home_view && (cpu != last_cpu || xruns != last_xruns)) {
         last_cpu = cpu;
