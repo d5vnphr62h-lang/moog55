@@ -976,15 +976,51 @@ static float adjust_web_linear(float value, int32_t turns, float minimum, float 
     return minimum + norm * (maximum - minimum);
 }
 
+/* Float-only log/exp approximations keep normalized log knobs usable on the
+ * FM-1 target, whose runtime does not provide the compiler's double helpers. */
+static float ln_approx(float value)
+{
+    int32_t exponent = 0;
+    float z, z2, term, sum;
+    if (value <= 0.0f) return 0.0f;
+    while (value >= 2.0f) { value *= 0.5f; ++exponent; }
+    while (value < 1.0f) { value *= 2.0f; --exponent; }
+    z = (value - 1.0f) / (value + 1.0f);
+    z2 = z * z;
+    term = z;
+    sum = term;
+    term *= z2; sum += term / 3.0f;
+    term *= z2; sum += term / 5.0f;
+    term *= z2; sum += term / 7.0f;
+    term *= z2; sum += term / 9.0f;
+    term *= z2; sum += term / 11.0f;
+    return 2.0f * sum + (float)exponent * 0.69314718f;
+}
+
+static float exp_approx(float value)
+{
+    float sum = 1.0f, term = 1.0f;
+    uint8_t i;
+    for (i = 1u; i <= 8u; ++i) {
+        term *= value / (float)i;
+        sum += term;
+    }
+    return sum;
+}
+
 static float adjust_web_log(float value, int32_t turns, float minimum, float maximum)
 {
-    float norm;
+    float log_range, norm;
     turns = clamp(turns, -32, 32);
+    if (maximum <= minimum || minimum <= 0.0f)
+        return adjust_web_linear(value, turns, minimum, maximum);
     if (value < minimum) value = minimum;
-    if (maximum <= minimum || minimum <= 0.0f) return adjust_web_linear(value, turns, minimum, maximum);
-    norm = (logf(value) - logf(minimum)) / (logf(maximum) - logf(minimum));
+    if (value > maximum) value = maximum;
+    log_range = ln_approx(maximum / minimum);
+    if (log_range <= 0.0f) return minimum;
+    norm = ln_approx(value / minimum) / log_range;
     norm = fclamp(norm + (float)turns * (0.1f / 64.0f), 0.0f, 1.0f);
-    return expf(logf(minimum) + norm * (logf(maximum) - logf(minimum)));
+    return minimum * exp_approx(norm * log_range);
 }
 
 static float adjust_relative(float value, int32_t turns, float minimum, float maximum)
