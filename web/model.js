@@ -344,7 +344,21 @@ const M55MODEL = (() => {
     return err;
   }
 
-  return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
+  const PRESET_BANK = Object.freeze({
+    schema: 2,
+    factoryCount: 32,
+    initIndex: 32,
+    userSlotCount: 8,
+    totalCount: 41,
+    migrateIndex(index, schema = 1) {
+      if (!Number.isInteger(index) || index < 0) return 0;
+      /* Old WebPlayer: 14 factory patches, INIT at 14, USER 1..4 at 15..18.
+       * New bank inserts 18 factory patches before INIT; existing user data keys stay unchanged. */
+      return schema < 2 && index >= 14 ? index + 18 : index;
+    }
+  });
+
+  return { PRESET_BANK, MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
            cableParam, cableGet, cableSet, cableRemove, cableTypeFor, sourceEndpoints, destinationEndpoints, addCable, removePatchCable,
            toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
 })();
