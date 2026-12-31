@@ -41,7 +41,7 @@
       "id": "vco1.fine",
       "scope": "patch",
       "webplayerProposed": {
-        "kind": "int",
+        "kind": "linear",
         "min": -100,
         "max": 100,
         "unit": "cents",
