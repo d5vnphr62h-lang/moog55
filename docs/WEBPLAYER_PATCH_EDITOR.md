@@ -44,3 +44,8 @@ The matrix and cabinet views share the same patch state. A cable added or remove
 - `web/cabinet-layout.js`: source-backed historical cabinet inventory and explicit engine mappings.
 - `web/cabinet.js`: Cabinet View, Matrix View and cable editing interactions.
 - `tests/cabinet.test.js`: editor, cabinet inventory and matrix regression checks.
+
+
+## Expanded preset bank
+
+The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only INIT patch, then eight browser-local user slots. The original 14 factory patches retain their order. The 18 additions follow the firmware bank proposal. Existing local user slots 1–4 retain their storage keys; saved preset selection and the Moog 960 override index are migrated from the previous 14-factory-patch layout.
