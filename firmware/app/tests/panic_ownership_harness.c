@@ -12,10 +12,11 @@
 static void lcd_sync(void) {}
 static uint32_t lcd_last_hash;
 static uint32_t lcd_bottom_hash;
+static uint32_t lcd_octave_hash;
 static unsigned lcd_blit_count;
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *pixels)
 {
-    uint32_t hash = 2166136261u, bottom = 2166136261u, i;
+    uint32_t hash = 2166136261u, bottom = 2166136261u, octave = 2166136261u, i;
     (void)x; (void)y;
     if (pixels) for (i = 0u; i < w * h; ++i) {
         hash ^= pixels[i];
@@ -24,9 +25,15 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
             bottom ^= pixels[i];
             bottom *= 16777619u;
         }
+        /* HOME and module views render the octave indicator in the top-right. */
+        if (w && i / w < 24u && i % w >= 190u) {
+            octave ^= pixels[i];
+            octave *= 16777619u;
+        }
     }
     lcd_last_hash = hash;
     lcd_bottom_hash = bottom;
+    lcd_octave_hash = octave;
     ++lcd_blit_count;
 }
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
@@ -746,6 +753,7 @@ static void reset_home_test_fixture(void)
     seq_ui_mode = 0u;
     arp_enabled = 0u;
     preset_index = 0u;
+    octave_shift = 0;
     edit_mode = 1u;
     home_view = 1u;
     home_cursor_set(HOME_MOD_VCO1, 0u);
@@ -1027,6 +1035,28 @@ static int test_home_knobs_edit_shown_values(void)
     return 0;
 }
 
+static int test_home_octave_indicator_visible(void)
+{
+    uint32_t zero_hash, up_hash;
+    reset_home_test_fixture();
+    home_view = 1u;
+    draw_home();
+    zero_hash = lcd_octave_hash;
+    change_octave(1);
+    draw_home();
+    up_hash = lcd_octave_hash;
+    if (octave_shift != 1)
+        return fail("octave-up did not change the octave state");
+    if (up_hash == zero_hash)
+        return fail("HOME octave indicator pixels did not change after octave-up");
+    change_octave(-1);
+    draw_home();
+    if (octave_shift != 0 || lcd_octave_hash != zero_hash)
+        return fail("HOME octave indicator did not return to its zero-octave rendering");
+    puts("PASS M55-HOME-OCTAVE-01: octave indicator is rendered and tracks octave up/down.");
+    return 0;
+}
+
 static int test_home_save_prompt_visible(void)
 {
     uint32_t before_hash;
@@ -1165,6 +1195,7 @@ int main(void)
     if (test_home_always_on_modules_ignore_k1() != 0) return 1;
     if (test_home_module_knobs() != 0) return 1;
     if (test_home_save_prompt_visible() != 0) return 1;
+    if (test_home_octave_indicator_visible() != 0) return 1;
     if (test_page_knob_engine_and_screen_feedback() != 0) return 1;
     if (test_home_knobs_edit_shown_values() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
