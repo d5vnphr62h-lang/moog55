@@ -18,7 +18,7 @@ Display-name changes are not a copyright workaround. The patches must remain ind
 | ATOMIC SWELL | AFTERGLOW PAD | `patches/candidates/atomic-pad-swell.json` |
 | CHILD IN TIME BASS | LONG ARC BASS | `patches/candidates/child-in-time-bass.json` |
 | WIND CRIES MARY GUITAR | RAINGLASS GUITAR | `patches/candidates/wind-mary-guitar.json` |
-| I FEEL LOVE | NEON CIRCUIT | `feature/i-feel-love-chariots-preset-port` (source branch; exact source files must be audited) |
+| I FEEL LOVE | DISCO CIRCUIT | `feature/i-feel-love-chariots-preset-port` (source branch; exact source files must be audited) |
 | CHARIOTS OF FIRE | SOLAR BRASS | `feature/i-feel-love-chariots-preset-port` (source branch; exact source files must be audited) |
 
 Names are proposals and are not yet a committed rename of the source JSON. Keep display names within the FM-1's 15-character field.
