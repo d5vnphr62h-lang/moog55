@@ -700,7 +700,7 @@ static void home_cursor_advance(int32_t turns)
             const uint8_t previous = (uint8_t)((home_cursor_module + HOME_MOD_COUNT - 1u) % HOME_MOD_COUNT);
             home_cursor_set(previous, (uint8_t)(home_module_stop_count(previous) - 1u));
         }
-        --turns;
+        ++turns;
     }
     home_selected_module = HOME_MODULE_PAGE[home_cursor_module];
     edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 2u)
