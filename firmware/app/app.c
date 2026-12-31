@@ -966,6 +966,27 @@ static float fclamp(float value, float lo, float hi)
     return value < lo ? lo : value > hi ? hi : value;
 }
 
+static float adjust_web_linear(float value, int32_t turns, float minimum, float maximum)
+{
+    float norm;
+    turns = clamp(turns, -32, 32);
+    if (maximum <= minimum) return minimum;
+    norm = (value - minimum) / (maximum - minimum);
+    norm = fclamp(norm + (float)turns * (0.1f / 64.0f), 0.0f, 1.0f);
+    return minimum + norm * (maximum - minimum);
+}
+
+static float adjust_web_log(float value, int32_t turns, float minimum, float maximum)
+{
+    float norm;
+    turns = clamp(turns, -32, 32);
+    if (value < minimum) value = minimum;
+    if (maximum <= minimum || minimum <= 0.0f) return adjust_web_linear(value, turns, minimum, maximum);
+    norm = (logf(value) - logf(minimum)) / (logf(maximum) - logf(minimum));
+    norm = fclamp(norm + (float)turns * (0.1f / 64.0f), 0.0f, 1.0f);
+    return expf(logf(minimum) + norm * (logf(maximum) - logf(minimum)));
+}
+
 static float adjust_relative(float value, int32_t turns, float minimum, float maximum)
 {
     /* A bounded, approximately logarithmic response without libm calls. */
@@ -1046,10 +1067,10 @@ static void edit_parameter(uint8_t knob, int32_t turns)
     if (!turns) return;
     if (edit_page == PAGE_FX) {
         switch (knob) {
-        case 0: ui_aux.fx.drive = fclamp(ui_aux.fx.drive + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f); break;
-        case 1: ui_aux.fx.delay_mix = fclamp(ui_aux.fx.delay_mix + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f); break;
-        case 2: ui_aux.fx.delay_time = adjust_relative(ui_aux.fx.delay_time, turns, 0.01f, 1.2f); break;
-        case 3: ui_aux.fx.delay_feedback = fclamp(ui_aux.fx.delay_feedback + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 0.9f); break;
+        case 0: ui_aux.fx.drive = fclamp(ui_aux.fx.drive, turns, 0.0f, 1.0f); break;
+        case 1: ui_aux.fx.delay_mix = fclamp(ui_aux.fx.delay_mix, turns, 0.0f, 1.0f); break;
+        case 2: ui_aux.fx.delay_time = adjust_web_linear(ui_aux.fx.delay_time, turns, 0.05f, 1.0f); break;
+        case 3: ui_aux.fx.delay_feedback = fclamp(ui_aux.fx.delay_feedback, turns, 0.0f, 0.9f); break;
         }
         commit_ui_fx();
         redraw = 1u;
@@ -1057,9 +1078,9 @@ static void edit_parameter(uint8_t knob, int32_t turns)
     }
         if (edit_page == PAGE_REVERB) {
         if (knob == 0u)
-            ui_aux.fx.reverb_mix = fclamp(ui_aux.fx.reverb_mix + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 1.0f);
+            ui_aux.fx.reverb_mix = fclamp(ui_aux.fx.reverb_mix, turns, 0.0f, 1.0f);
         else if (knob == 1u)
-            ui_aux.fx.reverb_decay = adjust_relative(ui_aux.fx.reverb_decay, turns, 0.1f, 6.0f);
+            ui_aux.fx.reverb_decay = adjust_web_log(ui_aux.fx.reverb_decay, turns, 0.3f, 6.0f);
         commit_ui_fx();
         redraw = 1u;
         return;
@@ -1069,12 +1090,12 @@ p = ui_patch;
     if (edit_page <= PAGE_VCO3) {
         switch (knob) {
         case 0: cycle_wave(&p.vco_wave[vco], turns); break;
-        case 1: p.vco_base_hz[vco] = adjust_relative(p.vco_base_hz[vco], turns, 20.0f, 2000.0f); break;
-        case 2: p.vco_pw[vco] = fclamp(p.vco_pw[vco] + (float)clamp(turns, -32, 32) * 0.01f, 0.05f, 0.95f); break;
-        case 3: p.vco_fm_index[vco] = fclamp(p.vco_fm_index[vco] + (float)clamp(turns, -32, 32) * 0.05f, 0.0f, 8.0f); break;
+        case 1: p.vco_base_hz[vco] = adjust_web_log(p.vco_base_hz[vco], turns, 20.0f, 2000.0f); break;
+        case 2: p.vco_pw[vco] = fclamp(p.vco_pw[vco], turns, 0.05f, 0.95f); break;
+        case 3: p.vco_fm_index[vco] = fclamp(p.vco_fm_index[vco], turns, 0.0f, 8.0f); break;
         }
     } else if (edit_page == PAGE_NOISE) {
-        if (knob == 0u) p.noise_mix = fclamp(p.noise_mix + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f);
+        if (knob == 0u) p.noise_mix = fclamp(p.noise_mix, turns, 0.0f, 2.0f);
         else if (knob == 1u) {
             int32_t next = ((int32_t)p.noise_mode + turns) % M55_NOISE_COUNT;
             if (next < 0) next += M55_NOISE_COUNT;
@@ -1082,32 +1103,32 @@ p = ui_patch;
         }
     } else if (edit_page == PAGE_MIX) {
         switch (knob) {
-        case 0: p.mix[0] = fclamp(p.mix[0] + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
-        case 1: p.mix[1] = fclamp(p.mix[1] + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
-        case 2: p.mix[2] = fclamp(p.mix[2] + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
-        case 3: p.noise_mix = fclamp(p.noise_mix + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 0: p.mix[0] = fclamp(p.mix[0], turns, 0.0f, 2.0f); break;
+        case 1: p.mix[1] = fclamp(p.mix[1], turns, 0.0f, 2.0f); break;
+        case 2: p.mix[2] = fclamp(p.mix[2], turns, 0.0f, 2.0f); break;
+        case 3: p.noise_mix = fclamp(p.noise_mix, turns, 0.0f, 2.0f); break;
         }
     } else if (edit_page == PAGE_VCF) {
         if (knob > 1u) return;
-        if (knob == 0) p.vcf_cutoff_hz = adjust_relative(p.vcf_cutoff_hz, turns, 20.0f, 18000.0f);
-        else if (knob == 1) p.vcf_resonance = fclamp(p.vcf_resonance + (float)clamp(turns, -32, 32) * 0.01f, 0.0f, 0.98f);
+        if (knob == 0) p.vcf_cutoff_hz = adjust_web_log(p.vcf_cutoff_hz, turns, 20.0f, 18000.0f);
+        else if (knob == 1) p.vcf_resonance = fclamp(p.vcf_resonance, turns, 0.0f, 0.96f);
     } else if (edit_page == PAGE_EG) {
         p.env_model = M55_ENV_MODEL_LEGACY_ADSR;
         switch (knob) {
-        case 0: p.env_attack_s = adjust_relative(p.env_attack_s, turns, 0.001f, 10.0f); break;
-        case 1: p.env_decay_s = adjust_relative(p.env_decay_s, turns, 0.001f, 10.0f); break;
-        case 2: p.env_sustain = fclamp(p.env_sustain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.0f); break;
-        case 3: p.env_release_s = adjust_relative(p.env_release_s, turns, 0.001f, 10.0f); break;
+        case 0: p.env_attack_s = adjust_web_log(p.env_attack_s, turns, 0.0005f, 10.0f); break;
+        case 1: p.env_decay_s = adjust_web_log(p.env_decay_s, turns, 0.001f, 10.0f); break;
+        case 2: p.env_sustain = fclamp(p.env_sustain, turns, 0.0f, 1.0f); break;
+        case 3: p.env_release_s = adjust_web_log(p.env_release_s, turns, 0.001f, 10.0f); break;
         }
     } else if (edit_page == PAGE_EG_A || edit_page == PAGE_EG_B) {
         m55_911_params_t *eg;
         ensure_dual_eg(&p);
         eg = edit_page == PAGE_EG_A ? &p.eg_a_params : &p.eg_b_params;
         switch (knob) {
-        case 0: eg->attack_s = adjust_relative(eg->attack_s, turns, 0.0f, 10.0f); break;
-        case 1: eg->decay_s = adjust_relative(eg->decay_s, turns, 0.0f, 10.0f); break;
-        case 2: eg->sustain = fclamp(eg->sustain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.0f); break;
-        case 3: eg->release_s = adjust_relative(eg->release_s, turns, 0.0f, 10.0f); break;
+        case 0: eg->attack_s = adjust_web_log(eg->attack_s, turns, 0.001f, 10.0f); break;
+        case 1: eg->decay_s = adjust_web_log(eg->decay_s, turns, 0.001f, 10.0f); break;
+        case 2: eg->sustain = fclamp(eg->sustain, turns, 0.0f, 1.0f); break;
+        case 3: eg->release_s = adjust_web_log(eg->release_s, turns, 0.001f, 10.0f); break;
         }
     } else if (edit_page == PAGE_LFO) {
         switch (knob) {
@@ -1117,16 +1138,16 @@ p = ui_patch;
             p.lfo_wave = (uint8_t)next;
             break;
         }
-        case 1: p.lfo_rate_hz = adjust_relative(p.lfo_rate_hz, turns, 0.01f, 30.0f); break;
-        case 2: p.lfo_pitch = fclamp(p.lfo_pitch + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
-        case 3: p.lfo_amp = fclamp(p.lfo_amp + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
+        case 1: p.lfo_rate_hz = adjust_web_log(p.lfo_rate_hz, turns, 0.01f, 30.0f); break;
+        case 2: p.lfo_pitch = fclamp(p.lfo_pitch, turns, 0.0f, 2.0f); break;
+        case 3: p.lfo_amp = fclamp(p.lfo_amp, turns, 0.0f, 2.0f); break;
         }
     } else if (edit_page == PAGE_VCA) {
         switch (knob) {
         case 0: if (turns & 1) p.vca_exponential = !p.vca_exponential; break;
-        case 1: p.vca_base_gain = fclamp(p.vca_base_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 2.0f); break;
-        case 2: p.glide_s = adjust_relative(p.glide_s, turns, 0.0f, 5.0f); break;
-        case 3: p.master_gain = fclamp(p.master_gain + (float)clamp(turns, -32, 32) * 0.02f, 0.0f, 1.5f); break;
+        case 1: p.vca_base_gain = fclamp(p.vca_base_gain, turns, 0.0f, 2.0f); break;
+        case 2: p.glide_s = adjust_web_linear(p.glide_s, turns, 0.0f, 5.0f); break;
+        case 3: p.master_gain = fclamp(p.master_gain, turns, 0.0f, 1.5f); break;
         }
     } else if (edit_page == PAGE_952) {
         if (knob == 0u && (turns & 1)) {
