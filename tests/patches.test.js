@@ -28,6 +28,7 @@ t('WebPlayer bundle mirrors 32 firmware factory presets followed by RAM-only INI
   const web = global.window.M55_PATCHES;
   assert.strictEqual(web.length, 33);
   assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
+  assert.deepStrictEqual(web, patches, 'generated browser bundle must exactly match all canonical patch JSON');
   assert.strictEqual(web[32].id, 'init');
   assert.strictEqual(web[32].name, 'M55 INIT');
 });
@@ -38,6 +39,7 @@ t('33 patches, unique ids, all validate', () => {
 t('18 additional factory patches match the approved bank order', () => {
   const expected = ['REACTOR PULSE','REACTOR BASS','CHROME PLUCK','AFTERGLOW PAD','LONG ARC BASS','RAINGLASS GUITAR','DISCO CIRCUIT','SOLAR BRASS','M55 PIANO','SYNTH LEAD','VIOLIN','CELLO','E GUITAR','TRUMPET','SAXOPHONE','FLUTE','CLARINET','ORGAN'];
   assert.deepStrictEqual(patches.slice(14, 32).map(p => p.name), expected);
+  assert.deepStrictEqual(patches.slice(14, 32).map(p => p.index), Array.from({ length: 18 }, (_, i) => i + 16));
   assert.strictEqual(Mo.PRESET_BANK.factoryCount, 32);
   assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
   assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
