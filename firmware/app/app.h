@@ -10,7 +10,7 @@
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_TOUCH
 #define APP_STATS
-#define APP_STATS_LAYOUT "usb_alt 1 mute 1 button_edges 1 encoder_events 1 touch_edges 1 usb_packets 2"
+#define APP_STATS_LAYOUT "usb_alt 1 host_active 1 button_edges 1 encoder_events 1 touch_edges 1 usb_packets 2"
 #define APP_STATS_QUIET
 #define APP_HOST_EXPECT
 #define APP_USB_STATS
