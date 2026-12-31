@@ -17,3 +17,8 @@ A standalone, System 55-inspired modular synthesizer WebPlayer with an FM-1-styl
 See [WebPlayer Patch Editor](docs/WEBPLAYER_PATCH_EDITOR.md) for Cabinet View and Matrix View operation, compatibility rules and current limitations.
 
 **Validation status:** CI host tests do not establish physical FM-1, USB/BLE, iOS Safari or Android-device compatibility. Those require separate manual tests on the target hardware and browsers.
+
+
+## FM-1 / RemoteFM1 interoperability audit
+
+See [M55 RemoteFM1 / FM-1 Controller Interoperability Audit](docs/REMOTEFM1_M55_CONTROLLER_INTEROP_AUDIT_2026-12-31.md) for the existing controller work, RemoteFM1 integration boundaries, AUv3 implications and outstanding acceptance gates. This is a documentation record; it does not change firmware or authorize a merge or flash.
