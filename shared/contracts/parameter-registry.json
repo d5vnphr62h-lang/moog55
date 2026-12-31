@@ -1,0 +1,1049 @@
+{
+  "contractVersion": 1,
+  "status": "draft-webplayer-proposed",
+  "defaultPolicy": "Patch-scoped parameter defaults are the values stored in each patch record. Global defaults are runtime-defined and listed only where observed.",
+  "notes": [
+    "These ranges are extracted from the WebPlayer parameter descriptors; they are not yet a cross-runtime normative contract.",
+    "Firmware must independently review each ID, unit, range, enum and migration behaviour.",
+    "WebPlayer controls must not be reduced to firmware ranges without an explicit product decision.",
+    "s960.stage is proposed as 0..3 because the WebPlayer stage enum contains NORMAL, SKIP, STOP and REST; current UI descriptor incorrectly caps it at 2 and requires correction."
+  ],
+  "parameters": [
+    {
+      "id": "vco1.wave",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 3,
+        "unit": "index",
+        "labels": [
+          "SIN",
+          "TRI",
+          "SAW",
+          "PUL"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco1.range",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -2,
+        "max": 2,
+        "unit": "octaves"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco1.fine",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -100,
+        "max": 100,
+        "unit": "cents",
+        "step": 1
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco1.pw",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.05,
+        "max": 0.95,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco1.fm",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 8,
+        "unit": "index"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco1.level",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "gain"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco2.wave",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 3,
+        "unit": "index",
+        "labels": [
+          "SIN",
+          "TRI",
+          "SAW",
+          "PUL"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco2.range",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -2,
+        "max": 2,
+        "unit": "octaves"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco2.fine",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -100,
+        "max": 100,
+        "unit": "cents",
+        "step": 1
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco2.pw",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.05,
+        "max": 0.95,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco2.fm",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 8,
+        "unit": "index"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco2.level",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "gain"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco3.wave",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 3,
+        "unit": "index",
+        "labels": [
+          "SIN",
+          "TRI",
+          "SAW",
+          "PUL"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco3.range",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -2,
+        "max": 2,
+        "unit": "octaves"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco3.fine",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -100,
+        "max": 100,
+        "unit": "cents",
+        "step": 1
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco3.pw",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.05,
+        "max": 0.95,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco3.fm",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 8,
+        "unit": "index"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vco3.level",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "gain"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "noise.level",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "gain"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "noise.color",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "WHITE",
+          "PINK"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vcf.cutoff",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 20,
+        "max": 18000,
+        "unit": "Hz"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vcf.res",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 0.96,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vcf.env",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": -1,
+        "max": 1,
+        "unit": "ratio",
+        "control": "cable amount"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vcf.lfo",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": -1,
+        "max": 1,
+        "unit": "ratio",
+        "control": "cable amount"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vca.gain",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "gain"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vca.curve",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "LIN",
+          "EXP"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "vca.lfo",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "gain",
+        "aliasOf": "lfo.amd"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "eg.model",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "ADSR",
+          "911 A/B"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "eg.a",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.0005,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "eg.d",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "eg.s",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "eg.r",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "ega.delay",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "ega.attack",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "ega.decay",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "ega.sustain",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "ega.release",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "egb.delay",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "egb.attack",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "egb.decay",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "egb.sustain",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "egb.release",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.001,
+        "max": 10,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "lfo.wave",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 3,
+        "unit": "index",
+        "labels": [
+          "SIN",
+          "TRI",
+          "SAW",
+          "SQR"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "lfo.rate",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.01,
+        "max": 30,
+        "unit": "Hz"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "lfo.pmd",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "depth"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "lfo.amd",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 2,
+        "unit": "depth"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "kbd.glide",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 5,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "kbd.mode",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "MONO",
+          "POLY"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "kbd.octave",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": -3,
+        "max": 3,
+        "unit": "octaves"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "out.master",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1.5,
+        "unit": "gain"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "fx.rev.mix",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "fx.rev.decay",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.3,
+        "max": 6,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "fx.dly.mix",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "fx.dly.time",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.05,
+        "max": 1,
+        "unit": "seconds"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "fx.dly.fb",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 0.9,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "fx.drive",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.bpm",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 30,
+        "max": 300,
+        "unit": "BPM"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.rate",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 2,
+        "unit": "index",
+        "labels": [
+          "1/8",
+          "1/16",
+          "1/32"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.gate",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.2,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.swing",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 50,
+        "max": 75,
+        "unit": "percent",
+        "step": 1
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.len",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 1,
+        "max": 16,
+        "unit": "steps"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.pat",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 1,
+        "max": 16,
+        "unit": "pattern-index"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.note",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 24,
+        "max": 96,
+        "unit": "MIDI-note"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.on",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "REST",
+          "ON"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.acc",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "-",
+          "ACC"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "seq.kind",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "FM1 PAT",
+          "MOOG 960"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.val",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0,
+        "max": 8,
+        "unit": "volts",
+        "step": 0.08333333333333333,
+        "rangeDependent": true
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.stage",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 3,
+        "unit": "index",
+        "labels": [
+          "NORMAL",
+          "SKIP",
+          "STOP",
+          "REST"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.range",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 2,
+        "unit": "index",
+        "labels": [
+          "2V",
+          "4V",
+          "8V"
+        ],
+        "storedValues": [
+          2,
+          4,
+          8
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.chain",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 1,
+        "max": 3,
+        "unit": "rows-of-eight"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.clock",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "log",
+        "min": 0.1,
+        "max": 20,
+        "unit": "Hz"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.gate",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.1,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.root",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 24,
+        "max": 72,
+        "unit": "MIDI-note"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "s960.r3t",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "OFF",
+          "ON"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.on",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "OFF",
+          "ON"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.mode",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 6,
+        "unit": "index",
+        "labels": [
+          "UP",
+          "DOWN",
+          "INCL",
+          "EXCL",
+          "RAND",
+          "ORDER",
+          "REPEAT"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.oct",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 1,
+        "max": 4,
+        "unit": "octaves"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.rate",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 2,
+        "unit": "index",
+        "labels": [
+          "1/8",
+          "1/16",
+          "1/32"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.gate",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "linear",
+        "min": 0.2,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.swing",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 50,
+        "max": 75,
+        "unit": "percent",
+        "step": 1
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.bpm",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 30,
+        "max": 300,
+        "unit": "BPM"
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "arp.latch",
+      "scope": "patch",
+      "webplayerProposed": {
+        "kind": "enum",
+        "min": 0,
+        "max": 1,
+        "unit": "index",
+        "labels": [
+          "OFF",
+          "ON"
+        ]
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "glo.bend",
+      "scope": "global",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 1,
+        "max": 24,
+        "unit": "semitones",
+        "default": 2
+      },
+      "firmwareReview": "pending"
+    },
+    {
+      "id": "glo.ch",
+      "scope": "global",
+      "webplayerProposed": {
+        "kind": "int",
+        "min": 0,
+        "max": 16,
+        "unit": "MIDI-channel",
+        "default": 0,
+        "zeroMeans": "OMNI"
+      },
+      "firmwareReview": "pending"
+    }
+  ]
+}
