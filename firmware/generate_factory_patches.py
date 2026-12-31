@@ -183,7 +183,7 @@ def generate_aux() -> None:
         cf(fx["dly"]["fb"]), cf(fx["rev"]["mix"]), cf(fx["rev"]["decay"])
     )
         rows.append(row)
-    source = """/* Generated from patches/*.json (13-init last). Do not edit by hand.
+    source = """/* Generated from numbered patch JSON files (13-init last). Do not edit by hand.
  * Contains sequencer, arpeggiator, 960 and FX metadata; unsupported DSP modules
  * remain stored but are not executed by the current firmware. */
 #include "factory_aux.h"
