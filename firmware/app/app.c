@@ -3034,18 +3034,13 @@ static void draw(void)
 void app_frame(void)
 {
     static uint32_t last_cpu = 0xFFFFFFFFu, last_xruns = 0xFFFFFFFFu;
-    static uint32_t last_scope_pos;
+    /* fm1-base calls app_frame OR app_input_only on a pass, never both: a frame
+     * must read the controls itself (as template/app.c does). Without this, a
+     * screen that keeps changing starves keys, knobs and MIDI completely. */
+    app_input_only();
     const uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
-    /* Repaint HOME only when the audio trace advances. */
-    if (home_view) {
-        const uint32_t irq = plat_lock();
-        const uint32_t scope_pos_now = engine.scope_tap_pos;
-        plat_unlock(irq);
-        if (scope_pos_now != last_scope_pos) {
-            last_scope_pos = scope_pos_now;
-            redraw = 1u;
-        }
-    }
+    /* No repaint from the audio clock: a full frame takes longer than the
+     * 16 ms frame period on this panel. HOME traces update on user actions. */
     /* HOME shows no CPU figures: do not repaint it for load changes. */
     if (!home_view && (cpu != last_cpu || xruns != last_xruns)) {
         last_cpu = cpu;
