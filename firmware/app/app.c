@@ -2857,9 +2857,10 @@ static void draw_cables(void)
 enum { N_VCO1, N_VCO2, N_VCO3, N_VCF, N_VCA, N_LFO, N_EGA, N_EGB, N_NOISE,
        N_KBD, N_MIX, N_FX, N_EXT, N_COUNT };
 static const struct { uint8_t x, y; const char *name; } NODE[N_COUNT] = {
+    /* Three compact rows keep every module above the parameter area. */
     {2,28,"VCO1"}, {50,28,"VCO2"}, {98,28,"VCO3"}, {146,28,"VCF"}, {194,28,"VCA"},
-    {2,148,"LFO"}, {50,148,"EG-A"}, {98,148,"EG-B"}, {146,148,"NOISE"}, {194,148,"KBD"},
-    {98,178,"MIX"}, {146,178,"FX"}, {194,178,"EXT"}
+    {2,65,"LFO"}, {50,65,"EG-A"}, {98,65,"EG-B"}, {146,65,"NOISE"}, {194,65,"KBD"},
+    {50,102,"MIX"}, {98,102,"FX"}, {146,102,"EXT"}
 };
 /* Editor page -> node (pages: VCO1..3, MIX, VCF, EG legacy, EG-A, EG-B, LFO,
  * VCA, FX, REVERB, 952). */
@@ -2880,117 +2881,65 @@ static const uint16_t SRC_COLOR[M55_SRC_COUNT] = {
     0x4D9F, 0x4D9F, 0x4D9F, 0xFD20, 0x07E0, 0xC618, 0xF81F, 0xFFE0, 0xF800, 0xF800, 0x07FF
 };
 
-/* One route: leave the source, run along lane ly, enter the destination. */
-static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t w, uint16_t col)
-{
-    const uint32_t ax = NODE[a].x + 36u, bx = NODE[b].x + dx + 4u;
-    const uint32_t ay = NODE[a].y < 100u ? NODE[a].y + 26u : NODE[a].y;
-    const uint32_t by = NODE[b].y < 100u ? NODE[b].y + 26u : NODE[b].y;
-    cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
-    cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
-    cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
-    cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
-}
-
 static void draw_home(void)
 {
     const uint8_t sel = PAGE_NODE[home_selected_module];
     uint8_t used[N_COUNT] = {0};
-    uint8_t i, lane = 0u;
+    uint8_t i;
     cv_begin(240, 240, C_BLACK);
+
+    /* Header: reserve the whole width for the preset identity. */
     cv_rect(0, 0, 240, 20, C_LINE);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
-    if (edit_page < PAGE_COUNT) cv_text(168, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
-    /* fixed audio path: bus above the top row, VCF into VCA */
-    cv_rect(24, 23, 145, 2, C_DIM);
-    for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
-    cv_rect(190, 40, 4, 2, C_DIM);
 
+    /* Derive module activity from explicit patch routes and implicit engine paths. */
     for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
         const m55_cable_t *c = &ui_patch.cables[i];
         if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
-        used[SRC_NODE[c->src]] = used[DST_JACK[c->dst].node] = 1u;
+        used[SRC_NODE[c->src]] = 1u;
+        used[DST_JACK[c->dst].node] = 1u;
     }
-    /* Modules and routes that work without a stored cable (mirrors the voice
-     * path in m55_dsp.c): mixer inputs, keyboard, VCA envelope, LFO depths. */
-    const uint8_t vca_env = ui_patch.env_model == M55_ENV_MODEL_911_DUAL ? N_EGB : N_EGA;
-    for (i = 0u; i < 3u; ++i) if (ui_patch.mix[i] > 0.0f) used[N_VCO1 + i] = 1u;
-    used[N_MIX] = used[N_VCF] = used[N_VCA] = used[N_KBD] = used[vca_env] = 1u;
-    if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
-    if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
-    if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
+    {
+        const uint8_t vca_env = ui_patch.env_model == M55_ENV_MODEL_911_DUAL ? N_EGB : N_EGA;
+        for (i = 0u; i < 3u; ++i)
+            if (ui_patch.mix[i] > 0.0f) used[N_VCO1 + i] = 1u;
+        used[N_MIX] = used[N_VCF] = used[N_VCA] = used[N_KBD] = used[vca_env] = 1u;
+        if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
+        if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f ||
+            ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
+        if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
+    }
+
+    /* HOME is a readable module overview, not an oscilloscope.
+     * Live traces and patch routes compete with the lower module row on 240x240;
+     * cable detail belongs in the dedicated EDIT/CABLES view. */
     for (i = 0u; i < N_COUNT; ++i) {
-        const uint16_t edge = (i == sel && home_cursor_stop == 0u) ? C_HI : (i == sel || used[i]) ? C_WHITE : C_LINE;
+        const uint16_t edge = (i == sel && home_cursor_stop == 0u)
+            ? C_HI : used[i] ? C_WHITE : C_LINE;
         cv_rect(NODE[i].x, NODE[i].y, 44, 26, edge);
         cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 40, 22, C_BLACK);
         cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
                 (i == sel && home_cursor_stop == 0u) ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
-    home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
-    if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 137u, 1u, C_GRAY);
-    if (ui_patch.lfo_amp > 0.0f) home_route(N_LFO, N_VCA, 12u, 132u, 1u, C_GRAY);
-    if (ui_patch.lfo_pitch > 0.0f)
-        for (i = 0u; i < 3u; ++i) home_route(N_LFO, (uint8_t)(N_VCO1 + i), 36u, 127u, 1u, C_GRAY);
-    for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
-        const m55_cable_t *c = &ui_patch.cables[i];
-        uint32_t w;
-        uint8_t a, b;
-        uint16_t col;
-        if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
-        a = SRC_NODE[c->src];
-        b = DST_JACK[c->dst].node;
-        col = SRC_COLOR[c->src];
-        w = (a == sel || b == sel) ? 3u : 1u;
-        home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
-    }
-    /* Snapshot the audio-thread traces with the audio interrupt masked. */
-    {
-        const uint32_t irq = plat_lock();
-        const uint32_t start = engine.scope_tap_pos & 511u;
-        uint8_t channel;
-        for (channel = 0u; channel < 7u; ++channel) {
-            uint8_t sample;
-            for (sample = 0u; sample < 128u; ++sample)
-                scope_snapshot[channel][sample] = engine.scope_taps[channel][(start + (uint32_t)sample * 4u) & 511u];
-        }
-        plat_unlock(irq);
-    }
-    /* Live signal traces: VCO1-3, mixer, filter, amplifier, final output.
-     * Scale each row to its own peak so quiet module taps remain visible. */
-    {
-        const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
-        uint8_t channel;
-        cv_text(4, 151, &FONT_XS, "V1 V2 V3 MIX VCF VCA OUT", C_WHITE);
-        for (channel = 0u; channel < 7u; ++channel) {
-            const uint32_t y = 168u + (uint32_t)channel * 5u;
-            int32_t peak = 1;
-            uint8_t sample;
-            for (sample = 0u; sample < 128u; ++sample) {
-                const int32_t value = scope_snapshot[channel][sample];
-                const int32_t magnitude = value < 0 ? -value : value;
-                if (magnitude > peak) peak = magnitude;
-            }
-            for (sample = 0u; sample < 128u; ++sample) {
-                const int32_t x = 28 + ((int32_t)sample * 210) / 127;
-                const int32_t amp = ((int32_t)scope_snapshot[channel][sample] * 2) / peak;
-                cv_rect((uint32_t)x, (uint32_t)((int32_t)y + 2 - amp), 1u, 1u, colors[channel]);
-            }
-        }
-    }
-    /* K1-K4 of the highlighted module, live from the working patch. */
-    cv_rect(0, 205, 240, 35, home_cursor_stop ? C_HI : C_LINE);
+
+    /* A clean, fixed parameter strip; four controls always map to K1–K4. */
+    cv_rect(0, 138, 240, 102, C_LINE);
     if (sel == N_COUNT) {
-        cv_text(6, 214, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
+        cv_text(6, 148, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
     } else {
+        cv_text(4, 142, &FONT_XS, PAGE_NAMES[edit_page], C_HI);
         for (i = 0u; i < 4u; ++i) {
             char label[12] = "", value[16] = "";
-            const int32_t x = (int32_t)i * 60 + 1;
+            const int32_t x = (int32_t)i * 60;
             parameter_label_value(edit_page, i, label, value);
-            if (edit_page == PAGE_VCF && i > 1u) { label[0] = '-'; label[1] = 0; value[0] = 0; }
-            cv_rect(x, 207, 58, 33, C_LINE);
-            cv_text(x + 3, 208, &FONT_XS, label, C_GRAY);
-            cv_text(x + 3, 224, &FONT_XS, value, C_HI);
+            if (edit_page == PAGE_VCF && i > 1u) {
+                label[0] = '-'; label[1] = 0; value[0] = 0;
+            }
+            cv_rect(x + 1, 160, 58, 52, C_LINE);
+            cv_text(x + 4, 166, &FONT_XS, label, C_GRAY);
+            cv_text(x + 4, 188, &FONT_XS, value, C_HI);
         }
+        cv_text(4, 224, &FONT_XS, home_cursor_stop ? "K1-K4 PARAMETER" : "K1 MODULE ON/OFF", C_GRAY);
     }
     cv_blit(0, 0);
 }
