@@ -305,7 +305,8 @@ const M55MODEL = (() => {
     const err = [];
     const e = (m) => err.push(`${patch.id || '?'}: ${m}`);
     if (patch.schema !== 1) e('schema must be 1');
-    if (!patch.name || patch.name.length > 15) e('name missing or longer than 15 chars (LCD)');
+    const nameLimit = patch.webplayerOnly === true ? 24 : 15;
+    if (!patch.name || patch.name.length > nameLimit) e('name missing or longer than ' + nameLimit + ' chars (' + (patch.webplayerOnly === true ? 'WebPlayer' : 'LCD') + ')');
     if (!['HISTORICAL', 'RECONSTRUCTION', 'INSPIRED'].includes(patch.origin && patch.origin.status)) e('origin.status must be HISTORICAL|RECONSTRUCTION|INSPIRED');
     if (!patch.origin || !Array.isArray(patch.origin.stated) || !Array.isArray(patch.origin.reconstructed)) e('origin.stated / origin.reconstructed missing');
     if (patch.origin && patch.origin.status === 'HISTORICAL' && !(patch.origin.sources || []).some(s => s.url)) e('HISTORICAL needs a source with a URL');
