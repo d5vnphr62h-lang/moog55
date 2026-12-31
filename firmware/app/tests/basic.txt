@@ -4,9 +4,12 @@ wait 100
 expect cv_cuts 0
 # The firmware starts on the HOME patch view; leave it for the module tests.
 expect home_view 1
-# K1-K4 act on the highlighted module (VCO1) directly on HOME.
+# HOME cursor starts on the VCO1 box. SELECT moves to its parameter bar;
+# K1-K4 edit the highlighted bar, while box K1 is reserved for module ON/OFF.
 expect preset 0
 expect vco1_hz 440
+turn SELECT 1
+wait 20
 turn K2 1
 wait 30
 expect vco1_hz 451
@@ -293,10 +296,6 @@ tap HOME
 wait 20
 expect preset 1
 expect home_view 1
-tap SEL
-wait 20
-tap SEL
-wait 20
 tap SEL
 wait 20
 tap SEL
