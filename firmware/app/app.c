@@ -2818,14 +2818,6 @@ int app_expect(const char *what, int *got)
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     } else if (!strcmp(what, "cv_cuts"))
         *got = (int)cv_cuts; /* canvases cut short by fm1-base: must stay 0 */
-    else if (!strcmp(what, "audio_active")) {
-        uint32_t i;
-        *got = 0;
-        for (i = 0u; i < 64u && i < engine.scope_tap_pos; ++i) {
-            const uint32_t pos = (engine.scope_tap_pos - 1u - i) & 511u;
-            if (engine.scope_taps[6][pos] != 0) { *got = 1; break; }
-        }
-    }
     else if (!strcmp(what, "note"))
         *got = last_note >= 0 && owner_any((uint8_t)last_note) ? last_note : -1;
     else if (!strcmp(what, "preset"))
