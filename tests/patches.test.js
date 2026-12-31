@@ -77,6 +77,45 @@ t('sequencer type and Moog 960 settings are instrument state, not patch metadata
   assert.strictEqual(Mo.pagesFor(patch, 'SEQ').length, 2);
   assert.strictEqual(Mo.pagesFor(patch, 'S960').length, 2);
 });
+t('patch editor exposes only engine-mapped endpoints and respects sequencer mode', () => {
+  const p = clone(patches[0]);
+  assert(Mo.sourceEndpoints(p, { seqKind: 'pattern' }).every(x => !x.startsWith('S960.')));
+  assert(Mo.sourceEndpoints(p, { seqKind: '960' }).some(x => x.startsWith('S960.')));
+  assert(Mo.destinationEndpoints().includes('VCF.CV'));
+  assert(Mo.cableTypeFor('LFO.OUT', 'VCF.CV') === 'CV');
+  assert.strictEqual(Mo.cableTypeFor('VCO1.OUT', 'VCF.CV'), null);
+});
+t('patch editor adds a compatible cable with bounded amount and removes only patch cables', () => {
+  const p = clone(patches[0]), before = p.cables.length;
+  const added = Mo.addCable(p, 'EG.OUT', 'VCF.CV', 1.4);
+  assert.strictEqual(added.ok, true);
+  assert.strictEqual(added.cable.amount, 1);
+  assert.strictEqual(p.cables.length, before + 1);
+  assert.strictEqual(Mo.validate(p).length, 0);
+  assert.strictEqual(Mo.removePatchCable(p, { kind: 'normal', from: 'EG.OUT', to: 'VCF.CV' }), false);
+  assert.strictEqual(Mo.removePatchCable(p, { kind: 'patch', from: 'EG.OUT', to: 'VCF.CV' }), true);
+  assert.strictEqual(p.cables.length, before);
+});
+t('patch editor rejects duplicate, incompatible and over-capacity routes without mutation', () => {
+  const p = clone(patches[0]);
+  const first = Mo.addCable(p, 'LFO.OUT', 'VCO1.PW', 0.25);
+  assert.strictEqual(first.ok, true);
+  const duplicate = Mo.addCable(p, 'LFO.OUT', 'VCO1.PW', 0.5);
+  assert.strictEqual(duplicate.reason, 'exists');
+  const incompatible = Mo.addCable(p, 'VCO1.OUT', 'VCF.CV', 0.5);
+  assert.strictEqual(incompatible.reason, 'incompatible');
+  while (p.cables.length < M.MAX_CABLES) {
+    const pair = [['LFO.OUT','VCO2.PW'],['LFO.OUT','VCO3.PW'],['LFO.OUT','VCO1.CV'],['LFO.OUT','VCO2.CV'],['LFO.OUT','VCO3.CV'],['LFO.OUT','VCF.CV'],['LFO.OUT','VCA.CV'],['LFO.OUT','LFO.RATE']];
+    const next = pair.find(([f,t]) => !p.cables.some(c => c.from === f && c.to === t) && Mo.cableTypeFor(f,t));
+    if (!next) break;
+    Mo.addCable(p, next[0], next[1], 0.2);
+  }
+  if (p.cables.length === M.MAX_CABLES) {
+    const snapshot = JSON.stringify(p.cables);
+    assert.strictEqual(Mo.addCable(p, 'LFO.OUT', 'VCO1.FM', 0.5).reason, 'full');
+    assert.strictEqual(JSON.stringify(p.cables), snapshot);
+  }
+});
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
 });
