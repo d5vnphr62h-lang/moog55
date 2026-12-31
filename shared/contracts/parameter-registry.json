@@ -713,7 +713,7 @@
       "id": "seq.swing",
       "scope": "patch",
       "webplayerProposed": {
-        "kind": "int",
+        "kind": "linear",
         "min": 50,
         "max": 75,
         "unit": "percent",
@@ -987,7 +987,7 @@
       "id": "arp.swing",
       "scope": "patch",
       "webplayerProposed": {
-        "kind": "int",
+        "kind": "linear",
         "min": 50,
         "max": 75,
         "unit": "percent",
