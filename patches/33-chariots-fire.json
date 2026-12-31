@@ -99,7 +99,7 @@
     "vcf.cutoff",
     "vcf.res",
     "eg.a",
-    "fx.rev.mix"
+    "eg.r"
   ],
   "seq": {
     "bpm": 100,
@@ -1481,7 +1481,7 @@
     "bpm": 120,
     "latch": false
   },
-  "index": 15,
+  "index": 33,
   "s960": {
     "rows": [
       [

@@ -104,7 +104,12 @@
     },
     "drive": 0
   },
-  "macros": [],
+  "macros": [
+    "vcf.cutoff",
+    "vcf.res",
+    "eg.a",
+    "eg.r"
+  ],
   "seq": {
     "bpm": 100,
     "rate": "1/16",
@@ -1538,5 +1543,6 @@
     "gate": 0.5,
     "root": 48,
     "r3t": false
-  }
+  },
+  "index": 29
 }
