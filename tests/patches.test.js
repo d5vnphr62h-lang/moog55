@@ -6,8 +6,9 @@ const patchFiles = [
   ...fs.readdirSync(dir).filter(f => f.endsWith('.json')),
   ...fs.readdirSync(path.join(dir, 'webplayer')).filter(f => f.endsWith('.json')).map(f => path.join('webplayer', f))
 ].sort();
-const orderedFiles = [...patchFiles.filter(f => f !== '13-init.json'), '13-init.json'];
-const patches = orderedFiles.map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+const loaded = patchFiles.map(f => ({ file: f, patch: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
+const initEntry = loaded.find(entry => entry.file === '13-init.json' && entry.patch.id === 'init');
+const patches = [...loaded.filter(entry => entry !== initEntry).map(entry => entry.patch).sort((a, b) => a.index - b.index), initEntry.patch];
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function render(patch, secs = 3.0) {
