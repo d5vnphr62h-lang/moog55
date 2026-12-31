@@ -56,6 +56,9 @@ jobs:
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
+      - name: Validate all canonical patch JSON with M55MODEL
+        run: node tools/build_patches.js
+
       - name: Validate all 32 factory patches render audio
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
