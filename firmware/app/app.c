@@ -35,6 +35,7 @@ typedef struct {
     uint8_t reserved[2];
 } settings_legacy_t;
 
+#define C_SCOPE RGB(80, 220, 130)
 static m55_engine_t engine PLAT_POOL;
 static m55_952_ctrl_t m55_952_ctrl;
 static uint8_t m55_952_runtime_active;
@@ -2659,15 +2660,62 @@ static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t 
     cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
 }
 
-static void draw_home(void)
+/* Oscilloscope: 2 samples per pixel (~11 ms), started on a rising zero crossing
+ * so a steady note stands still. Height follows the level, with a floor so that
+ * silence and tails stay small. */
+#define SCOPE_W 236
+#define SCOPE_SPAN (SCOPE_W * 2)
+static void draw_scope(int32_t top, int32_t h)
+{
+    const uint32_t end = scope_pos;
+    uint32_t start = end - SCOPE_SPAN, k;
+    int32_t peak = 2000, prev = 0, i;
+    const int32_t mid = top + h / 2, half = h / 2 - 1;
+    for (k = 0u; k < SCOPE_RING - SCOPE_SPAN - 1u; ++k) {
+        const uint32_t at = end - SCOPE_SPAN - k;
+        if (scope_ring[(at - 1u) & (SCOPE_RING - 1u)] < 0 && scope_ring[at & (SCOPE_RING - 1u)] >= 0) {
+            start = at;
+            break;
+        }
+    }
+    for (i = 0; i < SCOPE_SPAN; ++i) {
+        const int32_t v = scope_ring[(start + (uint32_t)i) & (SCOPE_RING - 1u)];
+        if (v > peak) peak = v;
+        if (-v > peak) peak = -v;
+    }
+    cv_rect(2, mid, SCOPE_W, 1, C_LINE);
+    for (i = 0; i < SCOPE_W; ++i) {
+        const int32_t v = scope_ring[(start + (uint32_t)i * 2u) & (SCOPE_RING - 1u)];
+        const int32_t y = mid - v * half / peak;
+        if (!i) prev = y;
+        cv_rect(2 + i, y < prev ? y : prev, 1, (y < prev ? prev - y : y - prev) + 1, C_SCOPE);
+        prev = y;
+    }
+}
+
+/* The free band between the two module rows, below the cable lanes. */
+static int32_t home_scope_top(void)
+{
+    int32_t lanes = 0;
+    for (uint8_t i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+        const m55_cable_t *c = &ui_patch.cables[i];
+        if (c->enabled && c->src < M55_SRC_COUNT && c->dst < M55_DST_COUNT) ++lanes;
+    }
+    return 60 + lanes * 4 + 4;
+}
+#define HOME_SCOPE_BOTTOM 124
+
+static void draw_home_scene(void)
 {
     const uint8_t sel = PAGE_NODE[home_selected_module];
     uint8_t used[N_COUNT] = {0};
     uint8_t i, lane = 0u;
-    cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
     if (edit_page < PAGE_COUNT) cv_text(168, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
+    /* drawn first, so that the patch cables stay on top */
+    if (HOME_SCOPE_BOTTOM - home_scope_top() >= 16)
+        draw_scope(home_scope_top(), HOME_SCOPE_BOTTOM - home_scope_top());
     /* fixed audio path: bus above the top row, VCF into VCA */
     cv_rect(24, 23, 145, 2, C_DIM);
     for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
@@ -2708,7 +2756,7 @@ static void draw_home(void)
         b = DST_JACK[c->dst].node;
         col = SRC_COLOR[c->src];
         w = (a == sel || b == sel) ? 3u : 1u;
-        home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
+        home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 4u, w, col);
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
     if (sel == N_COUNT) {
@@ -2724,8 +2772,43 @@ static void draw_home(void)
             cv_text(x + 3, 224, &FONT_XS, value, C_HI);
         }
     }
+}
+
+static void draw_home(void)
+{
+    cv_begin(240, 240, C_BLACK);
+    draw_home_scene();
     cv_blit(0, 0);
 }
+
+/* Repaint only the scope band: a full frame is too slow to send while playing. */
+static void draw_home_band(int32_t top, int32_t h)
+{
+    cv_begin(240, (uint32_t)h, C_BLACK);
+    cv_oy = -top;
+    draw_home_scene();
+    cv_blit(0, (uint32_t)top);
+}
+
+/* About 12 pictures a second while there is sound, then one last flat line. */
+static uint8_t scope_due(void)
+{
+    static uint32_t last_ticks, last_pos;
+    static uint8_t was_live;
+    const uint32_t now = seq_clock_ticks(), pos = scope_pos;
+    uint8_t live = 0u;
+    if (now - last_ticks < 1920000u || pos == last_pos) return 0u; /* 80 ms */
+    last_ticks = now;
+    last_pos = pos;
+    for (uint32_t k = 1u; k <= 512u; ++k) {
+        const int16_t v = scope_ring[(pos - k) & (SCOPE_RING - 1u)];
+        if (v > 60 || v < -60) { live = 1u; break; }
+    }
+    if (!live && !was_live) return 0u;
+    was_live = live;
+    return 1u;
+}
+
 
 static void draw(void)
 {
@@ -2776,6 +2859,9 @@ void app_frame(void)
     if (redraw) {
         redraw = 0;
         draw();
+    } else if (home_view && !seq_ui_mode && scope_due()) {
+        const int32_t top = home_scope_top();
+        if (HOME_SCOPE_BOTTOM - top >= 16) draw_home_band(top, HOME_SCOPE_BOTTOM - top);
     }
 }
 
