@@ -6,6 +6,7 @@ on:
       - "engine-c/**"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
+      - "scripts/check_release_gate.sh"
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
@@ -40,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -142,3 +145,6 @@ jobs:
         run: |
           python3 -c "import wave; w=wave.open('firmware/app/build/host/host-silence.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(44100*4)); w.close()"
           firmware/app/build/host/m55pocket_host firmware/app/tests/usb_host_audio.txt firmware/app/build/host
+
+      - name: Run release gate on exact candidate HEAD
+        run: sh scripts/check_release_gate.sh
