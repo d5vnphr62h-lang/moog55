@@ -396,14 +396,6 @@ uint32_t m55_engine_discard_pending_events(m55_engine_t *e)
     return (uint32_t)pending;
 }
 
-static int16_t scope_encode(float sample)
-{
-    if (!isfinite(sample)) return 0;
-    if (sample > 1.0f) sample = 1.0f;
-    if (sample < -1.0f) sample = -1.0f;
-    return (int16_t)(sample * 32767.0f);
-}
-
 static void engine_render(m55_engine_t *e, float *out, float *out_left, float *out_right, size_t frames) {
     if (!e || (!out && (!out_left || !out_right))) return;
     const float fs = (isfinite(e->sample_rate) && e->sample_rate > 1000.0f && e->sample_rate <= 192000.0f) ? e->sample_rate : 48000.0f;
@@ -491,7 +483,6 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         e->lfo_prev_sample = lfo;
         const float noise = noise_sample(e, p->noise_mode);
         float mix = 0.0f, mix_left = 0.0f, mix_right = 0.0f;
-        float scope_accum[6] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
         int active = 0;
         const int voice_limit = patch_voice_limit(p);
 
@@ -579,19 +570,13 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                 v->prev_osc_sample[1] * p->mix[1],
                 v->prev_osc_sample[2] * p->mix[2],
                 noise * p->noise_mix) / 3.0f;
-            scope_accum[0] += v->prev_osc_sample[0];
-            scope_accum[1] += v->prev_osc_sample[1];
-            scope_accum[2] += v->prev_osc_sample[2];
-            scope_accum[3] += oscillator_sum;
             const float cutoff = clamp_finite(p->vcf_cutoff_hz * exp2f(clamp_finite(cutoff_mod, -8.0f, 8.0f, 0.0f)), 20.0f, 18000.0f, 1000.0f);
             const float filtered = m55_904a_process(&v->vcf, oscillator_sum, cutoff, p->vcf_resonance, fs, e->calibrated);
-            scope_accum[4] += filtered;
             float gain = m55_902_gain(
                 p->vca_base_gain, dual_911 ? eg_b : env, v->velocity, gain_mod, p->vca_exponential);
             if (p->lfo_amp > 0.0f) gain *= 1.0f - p->lfo_amp * 0.5f * (1.0f + lfo);
             {
                 const float voice_sample = filtered * gain;
-                scope_accum[5] += voice_sample;
                 mix += voice_sample;
                 if (out_left && out_right) {
                     /* Pitch-spread poly voices across a conservative stereo field.
@@ -607,10 +592,6 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         }
         const float voice_norm = active ? 1.0f / sqrtf((float)active) : 0.0f;
         const float normalized = mix * voice_norm;
-        const uint32_t scope_index = e->scope_tap_pos & 511u;
-        uint8_t scope_channel;
-        for (scope_channel = 0u; scope_channel < 6u; ++scope_channel)
-            e->scope_taps[scope_channel][scope_index] = scope_encode(scope_accum[scope_channel] * voice_norm);
         const float dry = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
         /* Keep the pre-FX stereo side finite but do not clip L/R independently:
          * independent clipping breaks the mono fold-down at high poly peaks. */
@@ -705,8 +686,6 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
                                   -1.0f, 1.0f, 0.0f);
         }
         e->last_mono_sample = output;
-        e->scope_taps[6][scope_index] = scope_encode(output);
-        e->scope_tap_pos++;
         if (out) out[frame] = output;
         if (out_left && out_right) {
             /* Preserve the mono API exactly after the shared mono FX return.
