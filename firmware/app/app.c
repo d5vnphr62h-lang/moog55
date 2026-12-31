@@ -1570,8 +1570,8 @@ static void s960_input(void)
         /* Keep the explicit 960 override in its independent flags bit. */
         settings.flags |= M55_SETTINGS_FLAG_960_OVERRIDE;
         (void)settings_store();
+        redraw = 1u;
     }
-    redraw = 1u;
 }
 
 static void seq_input(void)
@@ -1597,38 +1597,40 @@ static void seq_input(void)
     }
     if (seq_settings_page) {
         turns = read_panel_encoder(EN_K1);
-        if (turns) seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300);
+        if (turns) { seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
         turns = read_panel_encoder(EN_K2);
         if (turns) {
             int32_t rate = clamp((int32_t)seq->rate + turns, 0, 2);
             seq->rate = (uint8_t)rate;
+            redraw = 1u;
         }
         turns = read_panel_encoder(EN_K3);
-        if (turns) seq->gate_percent = (uint8_t)clamp((int32_t)seq->gate_percent + turns, 20, 100);
+        if (turns) { seq->gate_percent = (uint8_t)clamp((int32_t)seq->gate_percent + turns, 20, 100); redraw = 1u; }
         turns = read_panel_encoder(EN_K4);
-        if (turns) seq->swing_percent = (uint8_t)clamp((int32_t)seq->swing_percent + turns, 50, 75);
+        if (turns) { seq->swing_percent = (uint8_t)clamp((int32_t)seq->swing_percent + turns, 50, 75); redraw = 1u; }
     } else {
         m55_seq_step_t *step = &pattern->steps[seq_cursor];
         turns = read_panel_encoder(EN_K1);
         if (turns) {
             step->note = (uint8_t)clamp((int32_t)step->note + turns, 24, 96);
             if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
+            redraw = 1u;
         }
         turns = read_panel_encoder(EN_K2);
         if (turns) {
             step->gate = (uint8_t)!step->gate;
             if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
+            redraw = 1u;
         }
         turns = read_panel_encoder(EN_K3);
-        if (turns) step->accent = step->accent ? 0u : 127u;
+        if (turns) { step->accent = step->accent ? 0u : 127u; redraw = 1u; }
         turns = read_panel_encoder(EN_K4);
-        if (turns) pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16);
+        if (turns) { pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16); redraw = 1u; }
     }
     if (seq->pattern >= M55_SEQ_PATTERN_COUNT) seq->pattern = 0u;
     if (pattern->length < 1u) pattern->length = 1u;
     if (pattern->length > 16u) pattern->length = 16u;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
-    redraw = 1u;
 }
 
 static void seq_stop(void);
@@ -1866,27 +1868,30 @@ static void arp_input(void)
         int32_t next = ((int32_t)ui_aux.arp.mode + turns) % M55_ARP_MODE_COUNT;
         if (next < 0) next += M55_ARP_MODE_COUNT;
         ui_aux.arp.mode = (uint8_t)next;
+        redraw = 1u;
     }
     turns = read_panel_encoder(EN_SELECT);
-    if (turns) ui_aux.arp.octaves = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
+    if (turns) {
+        ui_aux.arp.octaves = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
+        redraw = 1u;
+    }
     if (arp_settings_page) {
         turns = read_panel_encoder(EN_K1);
-        if (turns) ui_aux.arp.bpm = (uint16_t)clamp((int32_t)ui_aux.arp.bpm + turns, 30, 300);
+        if (turns) { ui_aux.arp.bpm = (uint16_t)clamp((int32_t)ui_aux.arp.bpm + turns, 30, 300); redraw = 1u; }
         turns = read_panel_encoder(EN_K2);
-        if (turns) ui_aux.arp.rate = (uint8_t)clamp((int32_t)ui_aux.arp.rate + turns, 0, 2);
+        if (turns) { ui_aux.arp.rate = (uint8_t)clamp((int32_t)ui_aux.arp.rate + turns, 0, 2); redraw = 1u; }
         turns = read_panel_encoder(EN_K3);
-        if (turns) ui_aux.arp.gate_percent = (uint8_t)clamp((int32_t)ui_aux.arp.gate_percent + turns, 20, 100);
+        if (turns) { ui_aux.arp.gate_percent = (uint8_t)clamp((int32_t)ui_aux.arp.gate_percent + turns, 20, 100); redraw = 1u; }
         turns = read_panel_encoder(EN_K4);
-        if (turns) ui_aux.arp.swing_percent = (uint8_t)clamp((int32_t)ui_aux.arp.swing_percent + turns, 50, 75);
+        if (turns) { ui_aux.arp.swing_percent = (uint8_t)clamp((int32_t)ui_aux.arp.swing_percent + turns, 50, 75); redraw = 1u; }
     } else {
         /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
         turns = read_panel_encoder(EN_K1);
-        if (turns) arp_set_latch((uint8_t)!ui_aux.arp.latch);
+        if (turns) { arp_set_latch((uint8_t)!ui_aux.arp.latch); redraw = 1u; }
         (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
     }
     (void)modes;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
-    redraw = 1u;
 }
 
 static void select_preset(int index, int initial)
