@@ -151,7 +151,7 @@ static void update_usb_host_audio_mode(void)
     if (!usb_host_audio_seen || active != usb_host_audio_previous) {
         usb_host_audio_previous = active;
         usb_host_audio_seen = 1u;
-        text_copy(status_line, sizeof status_line, active ? "USB HOST AUDIO" : "M55 AUDIO");
+        text_copy(status_line, sizeof status_line, active ? "USB AUDIO" : "M55 AUDIO");
         redraw = 1u;
     }
 }
@@ -668,17 +668,18 @@ static const char *const GROUP_NAMES[GROUP_COUNT] = {
 static void home_cursor_set(uint8_t module, uint8_t stop)
 {
     if (module >= HOME_MOD_COUNT) module = 0u;
-    if (stop > (module == HOME_MOD_FX ? 2u : 1u)) stop = 0u;
+    if (stop > (module == HOME_MOD_FX ? 1u : 0u)) stop = 0u;
     home_cursor_module = module;
     home_cursor_stop = stop;
     home_selected_module = HOME_MODULE_PAGE[module];
-    edit_page = (module == HOME_MOD_FX && stop == 2u) ? PAGE_REVERB : HOME_MODULE_PAGE[module];
+    edit_page = (module == HOME_MOD_FX && stop == 1u) ? PAGE_REVERB : HOME_MODULE_PAGE[module];
     redraw = 1u;
 }
 
 static uint8_t home_module_stop_count(uint8_t module)
 {
-    return module == HOME_MOD_FX ? 3u : 2u;
+    /* Only FX has a second destination (REVERB); no box/bar mode. */
+    return module == HOME_MOD_FX ? 2u : 1u;
 }
 
 static void home_cursor_advance(int32_t turns)
@@ -702,7 +703,7 @@ static void home_cursor_advance(int32_t turns)
         ++turns;
     }
     home_selected_module = HOME_MODULE_PAGE[home_cursor_module];
-    edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 2u)
+    edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 1u)
         ? PAGE_REVERB : HOME_MODULE_PAGE[home_cursor_module];
     redraw = 1u;
 }
@@ -728,7 +729,7 @@ static void home_cursor_from_page(uint8_t page)
             return;
         }
     }
-    if (page == PAGE_REVERB) home_cursor_set(HOME_MOD_FX, 2u);
+    if (page == PAGE_REVERB) home_cursor_set(HOME_MOD_FX, 1u);
     else home_cursor_set(HOME_MOD_VCO1, 0u);
 }
 
@@ -876,12 +877,6 @@ static int set_home_module_enabled(uint8_t module, int enabled)
     return 1;
 }
 
-static void home_box_k1(uint8_t module, int32_t turns)
-{
-    if (turns > 0) (void)set_home_module_enabled(module, 1);
-    else if (turns < 0) (void)set_home_module_enabled(module, 0);
-}
-
 static uint8_t page_group(uint8_t page)
 {
     if (page <= PAGE_VCO3) return GROUP_OSC;
@@ -939,7 +934,7 @@ static void navigate_algorithm(int32_t turns)
     next = ((int32_t)page_group(edit_page) + turns) % GROUP_COUNT;
     if (next < 0) next += GROUP_COUNT;
     edit_page = group_page_at((uint8_t)next, 0u);
-    home_selected_module = edit_page;
+    home_cursor_from_page(edit_page);
     redraw = 1u;
 }
 
@@ -962,7 +957,7 @@ static void navigate_select(int32_t turns)
     next = ((int32_t)page_group_index(edit_page) + turns) % count;
     if (next < 0) next += count;
     edit_page = group_page_at(group, (uint8_t)next);
-    home_selected_module = edit_page;
+    home_cursor_from_page(edit_page);
     redraw = 1u;
 }
 
@@ -1176,7 +1171,7 @@ static void select_edit_page(uint8_t page)
      * The dual-911 model is materialized only when an EG-A/EG-B parameter is
      * actually edited in edit_parameter(). */
     edit_page = (uint8_t)(page % PAGE_COUNT);
-    home_selected_module = edit_page;
+    home_cursor_from_page(edit_page);
     redraw = 1u;
 }
 
@@ -2366,7 +2361,7 @@ void app_input_only(void)
             redraw = 1u;
         } else {
             if (arp_enabled) arp_stop(); else arp_start();
-            if (arp_enabled) home_view = 0u;
+            /* Keep HOME as the overview while ARP runs. */
             if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
         }
     }
@@ -2378,7 +2373,13 @@ void app_input_only(void)
         redraw = 1u;
     } else if (!seq_ui_mode && (!arp_enabled || home_view) && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         if (home_view) {
-            home_cursor_set((uint8_t)((home_cursor_module + 1u) % HOME_MOD_COUNT), 0u);
+            if (set_home_module_enabled(home_cursor_module, home_module_is_off(home_cursor_module))) {
+                text_copy(status_line, sizeof status_line,
+                          home_module_is_off(home_cursor_module) ? "MODULE OFF" : "MODULE ON");
+            } else {
+                text_copy(status_line, sizeof status_line, "ALWAYS ON");
+            }
+            redraw = 1u;
         } else {
             select_edit_page((uint8_t)(edit_page + 1u));
             home_selected_module = edit_page;
@@ -2399,7 +2400,7 @@ void app_input_only(void)
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
         if (home_view) {
             home_view = 0u;
-            edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 2u)
+            edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 1u)
                 ? PAGE_REVERB : HOME_MODULE_PAGE[home_cursor_module];
             home_selected_module = edit_page;
             edit_mode = 1u;
@@ -2410,15 +2411,19 @@ void app_input_only(void)
         }
         redraw = 1u;
     }
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV)))
-        select_edit_page(edit_page == PAGE_EG_A ? PAGE_EG_B : PAGE_EG_A);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO)))
-        select_edit_page(PAGE_LFO);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO)))
-        select_edit_page(PAGE_VCA);
-    if (!seq_ui_mode && !arp_enabled && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
-        if (edit_page == PAGE_FX) select_edit_page(PAGE_REVERB);
-        else select_edit_page(PAGE_FX);
+    if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
+        const uint8_t target = (edit_page == PAGE_EG_A) ? PAGE_EG_B : PAGE_EG_A;
+        if (home_view) home_cursor_from_page(target); else select_edit_page(target);
+    }
+    if (!seq_ui_mode && (buttons & (1u << B_LFO)) && !(buttons_prev & (1u << B_LFO))) {
+        if (home_view) home_cursor_from_page(PAGE_LFO); else select_edit_page(PAGE_LFO);
+    }
+    if (!seq_ui_mode && (buttons & (1u << B_GLO)) && !(buttons_prev & (1u << B_GLO))) {
+        if (home_view) home_cursor_from_page(PAGE_VCA); else select_edit_page(PAGE_VCA);
+    }
+    if (!seq_ui_mode && (buttons & (1u << B_FX)) && !(buttons_prev & (1u << B_FX))) {
+        const uint8_t target = edit_page == PAGE_FX ? PAGE_REVERB : PAGE_FX;
+        if (home_view) home_cursor_from_page(target); else select_edit_page(target);
     }
 
     if (seq_ui_mode && seq_settings_page == 2u) {
@@ -2445,16 +2450,11 @@ void app_input_only(void)
 
         if (home_view) {
             static const int home_roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
-            if (home_cursor_stop == 0u) {
-                turns = read_panel_encoder(EN_K1);
-                home_box_k1(home_cursor_module, turns);
-                (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
-            } else {
-                uint8_t i;
-                for (i = 0u; i < 4u; ++i) {
-                    turns = read_panel_encoder(home_roles[i]);
-                    if (turns) edit_parameter(i, turns);
-                }
+            uint8_t i;
+            /* HOME always edits the four values that are currently displayed. */
+            for (i = 0u; i < 4u; ++i) {
+                turns = read_panel_encoder(home_roles[i]);
+                if (turns) edit_parameter(i, turns);
             }
         } else if (edit_page == PAGE_CABLES) {
             /* Cable View is deliberately read-only in this first UI slice. */
@@ -2902,6 +2902,8 @@ static void draw_home(void)
     cv_rect(0, 0, 240, 20, C_LINE);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
     if (edit_page < PAGE_COUNT) cv_text(168, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
+    if (arp_enabled) cv_text(204, 3, &FONT_XS, "ARP", C_HI);
+    else if (seq_playing) cv_text(204, 3, &FONT_XS, "SEQ", C_HI);
     /* fixed audio path: bus above the top row, VCF into VCA */
     cv_rect(24, 23, 145, 2, C_DIM);
     for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
@@ -2921,11 +2923,11 @@ static void draw_home(void)
     if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
     for (i = 0u; i < N_COUNT; ++i) {
-        const uint16_t edge = (i == sel && home_cursor_stop == 0u) ? C_HI : (i == sel || used[i]) ? C_WHITE : C_LINE;
+        const uint16_t edge = (i == sel) ? C_HI : used[i] ? C_WHITE : C_LINE;
         cv_rect(NODE[i].x, NODE[i].y, 44, 26, edge);
         cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 40, 22, C_BLACK);
         cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
-                (i == sel && home_cursor_stop == 0u) ? C_HI : used[i] ? C_WHITE : C_DIM);
+                (i == sel) ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
     home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
     if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 137u, 1u, C_GRAY);
@@ -2955,7 +2957,7 @@ static void draw_home(void)
         cv_text(204, 185, &FONT_XS, slot_text, C_HI);
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
-    cv_rect(0, 205, 240, 35, home_cursor_stop ? C_HI : C_LINE);
+    cv_rect(0, 205, 240, 35, C_LINE);
     if (sel == N_COUNT) {
         cv_text(6, 214, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
     } else {
