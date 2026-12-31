@@ -2039,11 +2039,12 @@ static void save_current(void)
             for (slot = 0u; slot < M55_USER_PATCH_COUNT; ++slot)
                 if (m55_user_patch_status(slot) == M55_USER_SLOT_EMPTY) break;
             if (slot >= M55_USER_PATCH_COUNT) {
-                text_copy(status_line, sizeof status_line, "NO EMPTY USER SLOT");
-                redraw = 1u;
-                return;
+                /* All user slots are occupied. Enter slot-selection mode at
+                 * USER 1; the PRESET encoder can choose any slot to replace. */
+                save_target_slot = 0u;
+            } else {
+                save_target_slot = slot;
             }
-            save_target_slot = slot;
         }
         save_mode = 1u;
         save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
