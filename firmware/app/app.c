@@ -2881,6 +2881,18 @@ static const uint16_t SRC_COLOR[M55_SRC_COUNT] = {
     0x4D9F, 0x4D9F, 0x4D9F, 0xFD20, 0x07E0, 0xC618, 0xF81F, 0xFFE0, 0xF800, 0xF800, 0x07FF
 };
 
+
+/* One compact patch route: source connector, dedicated horizontal lane, destination connector. */
+static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t w, uint16_t col)
+{
+    const uint32_t ax = NODE[a].x + 36u, bx = NODE[b].x + dx + 4u;
+    const uint32_t ay = NODE[a].y + 26u, by = NODE[b].y + 26u;
+    cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
+    cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
+    cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
+    cv_rect(bx - 2u, by - 2u, 5u, 5u, col);
+}
+
 static void draw_home(void)
 {
     const uint8_t sel = PAGE_NODE[home_selected_module];
@@ -2920,6 +2932,20 @@ static void draw_home(void)
         cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 40, 22, C_BLACK);
         cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
                 (i == sel && home_cursor_stop == 0u) ? C_HI : used[i] ? C_WHITE : C_DIM);
+    }
+
+    /* Explicit patch cables remain visible in HOME. Each uses a narrow lane
+     * below the module grid; detailed editing remains in Cable View. */
+    {
+        uint8_t lane = 0u;
+        for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
+            const m55_cable_t *c = &ui_patch.cables[i];
+            if (!c->enabled || c->src >= M55_SRC_COUNT || c->dst >= M55_DST_COUNT) continue;
+            home_route(SRC_NODE[c->src], DST_JACK[c->dst].node,
+                       DST_JACK[c->dst].dx, 130u + (uint32_t)lane++,
+                       (SRC_NODE[c->src] == sel || DST_JACK[c->dst].node == sel) ? 2u : 1u,
+                       SRC_COLOR[c->src]);
+        }
     }
 
     /* A clean, fixed parameter strip; four controls always map to K1–K4. */
