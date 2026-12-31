@@ -5,6 +5,8 @@ on:
     branches:
       - "webplayer/**"
   pull_request:
+    branches:
+      - "shared/m55-contracts-v1-2026-12-31"
     paths:
       - "web/**"
       - "shared/**"
