@@ -33,6 +33,7 @@ def cf(value: float) -> str:
 def c_array(values, render) -> str:
     return "{ " + ", ".join(render(v) for v in values) + " }"
 
+# Canonical inputs are 32 persistent factory records; 13-init.json is separate and RAM-only.
 def factory_paths():
     """all numbered factory patches except the separate 13-init.json."""
     return [p for p in sorted(PATCH_DIR.glob("[0-9][0-9]-*.json")) if p.name != "13-init.json"]
