@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "m55-wind-mary-guitar",
+  "id": "factory-21",
   "name": "RAINGLASS GUITAR",
   "origin": {
     "status": "INSPIRED",
@@ -107,1373 +107,1373 @@
   "macros": [
     "vcf.cutoff",
     "vcf.res",
-    "fx.rev.mix",
-    "eg.a"
+    "eg.a",
+    "eg.r"
   ],
   "seq": {
-    "bpm": 72,
+    "bpm": 100,
     "rate": "1/16",
-    "gate": 0.55,
+    "gate": 0.6,
     "swing": 50,
     "pat": 0,
     "patterns": [
       {
-        "len": 8,
+        "len": 2,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 1,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       },
       {
-        "len": 8,
+        "len": 16,
         "steps": [
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           },
           {
-            "n": 33,
-            "g": false,
-            "a": false
+            "n": 60,
+            "g": 0,
+            "a": 0
           }
         ]
       }
@@ -1485,9 +1485,9 @@
     "mode": "UP",
     "oct": 2,
     "rate": "1/16",
-    "gate": 0.55,
+    "gate": 0.6,
     "swing": 50,
-    "bpm": 72,
+    "bpm": 120,
     "latch": false
   },
   "s960": {
@@ -1545,5 +1545,7 @@
     "r3t": false
   },
   "index": 21,
-  "webplayerOnly": true
+  "sourceId": "m55-wind-mary-guitar",
+  "webplayerOnly": true,
+  "firmwareNameCandidate": "RAINGLASS GTR"
 }
