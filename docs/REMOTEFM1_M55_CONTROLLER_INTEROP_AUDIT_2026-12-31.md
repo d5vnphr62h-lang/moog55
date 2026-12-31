@@ -130,3 +130,19 @@ PR #147's merge target is `integration/remotefm1-production-optin-2026-12-26`, t
 Retain #143/#144 as isolated protocol/runtime references and #145+#147 as the production opt-in candidate. Do not start a parallel implementation. The next code task is a branch-level reconciliation against the current Moog firmware integration branch and the #195 WebPlayer branch, followed by one canonical adapter integration with explicit profile gating. The stock V16 route must remain functional when RemoteFM1 SysEx opt-in is off.
 
 No firmware source, factory patch, sequencer pattern, license, release or physical device state is changed by this audit.
+
+
+## 9. Native firmware controller profile — separate from RemoteFM1
+
+A review of the current Moog firmware integration branch `claude/m55-integration-2026-12-31` and its `docs/FM1_EVENT_ROUTING.md` / `docs/FM1_VS_M55_MAPPING.md` establishes a second, project-specific controller profile:
+
+- Native M55 firmware panel output uses channel 15 momentary Note On/Off for 14 buttons, channel 15 relative CC16–22 for seven encoders, and 14-bit CC7/39 for MASTER.
+- Native M55 musical keys remain ordinary channel-1 Note On/Off. RemoteFM1 uses channel 16 for its 27 musical keys. Therefore the native M55 panel-output subset is **not the full RemoteFM1 panel protocol**.
+- Native M55 control input accepts musical notes on channels 1–14 and uses channel 16 absolute CC40–54 for parameter control; channel 15 is reserved/ignored on input as an echo guard. This is not a RemoteFM1 control-input implementation.
+- The current native firmware event-routing design explicitly separates source ownership, routing, echo prevention and RESYNC authority. It does not claim that a complete central cross-platform router or RemoteFM1 SysEx/TILES implementation exists.
+
+**Integration consequence:** preserve three distinct profiles in the Moog implementation: (1) stock V16 generic MIDI/MIDI-learn, (2) RemoteFM1 custom-firmware panel protocol, and (3) native M55 firmware panel MIDI subset. Similar CC/button shapes do not make these profiles interchangeable. The native firmware's channel-1 keys must not be silently remapped to channel 16, and RemoteFM1 SysEx must not be enabled merely because the M55 firmware emits a subset of RemoteFM1-shaped MIDI events.
+
+The firmware-branch mapping document currently contains older bank-count statements than the latest #168 integration record (32 factory patches and eight user slots). Treat that mapping document as a controller-profile source only until its bank section is refreshed against the exact current integration commit; do not use its old bank counts as current release facts.
+
+This finding is based on source/document review of the named branch. It is not physical USB/BLE interoperability evidence.
