@@ -1861,6 +1861,7 @@ static void select_preset(int index, int initial)
         return;
     }
     preset_index = (uint8_t)index;
+    edit_mode = 1u;
     ui_patch = p;
     ui_aux = aux;
     /* Factory/user patch data is the default 960 configuration. A deliberate
@@ -2406,8 +2407,9 @@ void app_input_only(void)
             edit_mode = 1u;
             text_copy(status_line, sizeof status_line, "MODULE EDIT");
         } else {
-            edit_mode = (uint8_t)!edit_mode;
-            text_copy(status_line, sizeof status_line, edit_mode ? "EDIT ENABLED" : "EDIT LOCKED");
+            /* Module pages are always editable; EDIT only enters the large view from HOME. */
+            edit_mode = 1u;
+            text_copy(status_line, sizeof status_line, "MODULE EDIT");
         }
         redraw = 1u;
     }
@@ -2460,18 +2462,14 @@ void app_input_only(void)
             /* Cable View is deliberately read-only in this first UI slice. */
             (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
             (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
-        } else if (edit_mode) {
-            /* HOME: K1-K4 act directly on the highlighted module. */
+        } else {
+            /* Module pages are always live-editable; unused knobs are no-ops in edit_parameter. */
             static const int roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
             uint8_t i;
             for (i = 0; i < 4u; ++i) {
                 turns = read_panel_encoder(roles[i]);
                 if (turns) edit_parameter(i, turns);
             }
-        } else {
-            /* Drain edit encoders while locked so stale detents cannot apply later. */
-            (void)read_panel_encoder(EN_K1); (void)read_panel_encoder(EN_K2);
-            (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
         }
     }
     flush_patch_update();
@@ -2816,7 +2814,7 @@ static void draw_cables(void)
     cv_text(6, 3, &FONT_B, "PATCH CABLES", C_WHITE);
     int_text((int32_t)ui_patch.cable_count, line);
     cv_text(184, 3, &FONT_B, line, C_HI);
-    cv_text(8, 30, &FONT_XS, "SELECT SCROLLS  EDIT LOCKED", C_GRAY);
+    cv_text(8, 30, &FONT_XS, "CABLE VIEW  READ ONLY", C_GRAY);
     if (m55_patch_editor_build_cable_view(&ui_patch, &view) != M55_PATCH_EDIT_OK) {
         cv_text(8, 74, &FONT_B, "INVALID CABLE DATA", C_HI);
         cv_blit(0, 0);
@@ -2990,7 +2988,7 @@ static void draw(void)
     cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
     cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
     cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
-    cv_text(164, 58, &FONT_XS, edit_mode ? "EDIT ON" : "EDIT LOCK", edit_mode ? C_HI : C_DIM);
+    cv_text(164, 58, &FONT_XS, "EDIT", C_HI);
     /* Direct physical-control hints: navigation remains available while EDIT is locked. */
     cv_text(8, 94, &FONT_XS, "ALGO GROUP   SELECT MODULE", C_GRAY);
     cv_text(8, 110, &FONT_XS, "ENV EG-A/B  LFO LFO  GLO VCA  FX FX/REV", C_GRAY);
