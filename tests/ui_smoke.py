@@ -67,7 +67,9 @@ with sync_playwright() as p:
     pg.evaluate("M55LINK.handle(new Uint8Array([0x8f, 60, 0]))")
     pg.evaluate("M55LINK.handle(new Uint8Array([0x9e, 5, 127]))"); res['hw_button_mode'] = pg.evaluate("M55APP.S.mode")
     # Encoder messages use the opt-in RemoteFM1 panel map; test them in the LFO page, where K1/K2 are LFO WAVE/RATE.
-    pg.evaluate("M55LINK.state.cfg.profile='remotefm1';M55APP.pressFn('LFO')")
+    pg.evaluate("localStorage.setItem('m55.fm1link', JSON.stringify({profile:'remotefm1'}));location.reload()")
+    pg.wait_for_load_state('load'); pg.wait_for_timeout(500)
+    pg.evaluate("M55APP.pressFn('LFO')")
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 40]))"); before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
