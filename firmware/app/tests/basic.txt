@@ -1,5 +1,20 @@
 # M55 Pocket host-simulator acceptance tests.
 wait 100
+# Boot lands on HOME; HOME is idempotent and EDIT is the explicit exit.
+expect home_view 1
+tap HOME
+wait 20
+expect home_view 1
+tap EDIT
+wait 20
+expect home_view 0
+expect edit_mode 1
+tap EDIT
+wait 20
+expect edit_mode 0
+tap HOME
+wait 20
+expect home_view 1
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
 
@@ -276,7 +291,7 @@ wait 20
 tap SEL
 wait 20
 expect edit_page 0
-tap HOME
+tap EDIT
 wait 20
 expect home_view 0
 tap OCT+
@@ -298,7 +313,7 @@ tap HOME
 wait 30
 expect preset 11
 expect home_view 1
-tap HOME
+tap EDIT
 wait 20
 expect home_view 0
 # PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.
