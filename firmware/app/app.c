@@ -2944,6 +2944,16 @@ static void draw_home(void)
         w = (a == sel || b == sel) ? 3u : 1u;
         home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
     }
+    /* HOME status/save feedback: keep prompts visible without covering the
+     * module graph or the four live parameter controls. */
+    cv_rect(0, 182, 240, 20, C_LINE);
+    cv_text(4, 185, &FONT_XS, status_line, C_WHITE);
+    if (save_mode) {
+        char slot_text[12];
+        int_text((int32_t)save_target_slot + 1, slot_text);
+        cv_text(174, 185, &FONT_XS, "SLOT", C_GRAY);
+        cv_text(204, 185, &FONT_XS, slot_text, C_HI);
+    }
     /* K1-K4 of the highlighted module, live from the working patch. */
     cv_rect(0, 205, 240, 35, home_cursor_stop ? C_HI : C_LINE);
     if (sel == N_COUNT) {
