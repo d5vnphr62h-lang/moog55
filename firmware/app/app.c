@@ -3130,6 +3130,8 @@ int app_expect(const char *what, int *got)
         *got = home_view;
     else if (!strcmp(what, "home_module"))
         *got = home_selected_module;
+    else if (!strcmp(what, "home_module_off"))
+        *got = home_module_is_off(home_cursor_module);
     else if (!strcmp(what, "save_mode"))
         *got = save_mode;
     else if (!strcmp(what, "edit_mode"))

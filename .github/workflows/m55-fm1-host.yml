@@ -158,8 +158,10 @@ jobs:
         with:
           name: M55-HOME-cursor-screenshots
           path: |
-            firmware/app/build/host/m55-home-cursor-box.png
-            firmware/app/build/host/m55-home-cursor-bar.png
+            firmware/app/build/host/m55-home-overview.png
+            firmware/app/build/host/m55-home-k2-updated.png
+            firmware/app/build/host/m55-home-next-module.png
+            firmware/app/build/host/m55-home-save-prompt.png
           if-no-files-found: warn
 
       - name: Run USB host audio routing test
