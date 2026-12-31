@@ -2933,11 +2933,11 @@ static void draw_cables(void)
 enum { N_VCO1, N_VCO2, N_VCO3, N_VCF, N_VCA, N_LFO, N_EGA, N_EGB, N_NOISE,
        N_KBD, N_MIX, N_FX, N_EXT, N_COUNT };
 static const struct { uint8_t x, y; const char *name; } NODE[N_COUNT] = {
-    /* Larger 46x32 module tiles, arranged in three compact rows. The
-     * message strip occupies the clear band between rows one and two. */
+    /* 46x32 module tiles use a uniform 56px vertical pitch across all
+     * three rows. The status/save box is kept below the controls. */
     {1,26,"VCO1"}, {49,26,"VCO2"}, {97,26,"VCO3"}, {145,26,"VCF"}, {193,26,"VCA"},
-    {1,116,"LFO"}, {49,116,"EG-A"}, {97,116,"EG-B"}, {145,116,"NOISE"}, {193,116,"KBD"},
-    {49,162,"MIX"}, {97,162,"FX"}, {145,162,"EXT"}
+    {1,82,"LFO"}, {49,82,"EG-A"}, {97,82,"EG-B"}, {145,82,"NOISE"}, {193,82,"KBD"},
+    {49,138,"MIX"}, {97,138,"FX"}, {145,138,"EXT"}
 };
 /* Editor page -> node (pages: VCO1..3, MIX, VCF, EG legacy, EG-A, EG-B, LFO,
  * VCA, FX, REVERB, 952). */
@@ -3024,31 +3024,30 @@ static void draw_home(void)
         b = DST_JACK[c->dst].node;
         col = SRC_COLOR[c->src];
         w = (a == sel || b == sel) ? 3u : 1u;
-        home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
-    }
-    /* HOME status/save feedback lives in the clear inter-row band. It
-     * never overlays a module tile or the K1-K4 value strip. */
-    cv_rect(0, 82, 240, 20, C_LINE);
-    cv_text(4, 85, &FONT_XS, status_line, C_WHITE);
-    if (save_mode) {
-        char slot_text[12];
-        int_text((int32_t)save_target_slot + 1, slot_text);
-        cv_text(174, 85, &FONT_XS, "SLOT", C_GRAY);
-        cv_text(204, 85, &FONT_XS, slot_text, C_HI);
+        home_route(a, b, DST_JACK[c->dst].dx, 59u + (uint32_t)lane++ * 3u, w, col);
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
-    cv_rect(0, 205, 240, 35, C_LINE);
+    cv_rect(0, 182, 240, 42, C_LINE);
     if (sel == N_COUNT) {
-        cv_text(6, 214, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
+        cv_text(6, 198, &FONT_XS, "CABLE LIST: PRESS HOME", C_GRAY);
     } else {
         for (i = 0u; i < 4u; ++i) {
             char label[12] = "", value[16] = "";
             const int32_t x = (int32_t)i * 60 + 1;
             parameter_label_value(edit_page, i, label, value);
-            cv_rect(x, 207, 58, 33, C_LINE);
-            cv_text(x + 3, 208, &FONT_XS, label, C_GRAY);
-            cv_text(x + 3, 224, &FONT_XS, value, C_HI);
+            cv_rect(x, 184, 58, 38, C_LINE);
+            cv_text(x + 3, 187, &FONT_XS, label, C_GRAY);
+            cv_text(x + 3, 207, &FONT_XS, value, C_HI);
         }
+    }
+    /* Status and SAVE feedback are anchored at the very bottom. */
+    cv_rect(0, 226, 240, 14, C_LINE);
+    cv_text(4, 228, &FONT_XS, status_line, C_WHITE);
+    if (save_mode) {
+        char slot_text[12];
+        int_text((int32_t)save_target_slot + 1, slot_text);
+        cv_text(174, 228, &FONT_XS, "SLOT", C_GRAY);
+        cv_text(204, 228, &FONT_XS, slot_text, C_HI);
     }
     cv_blit(0, 0);
 }
