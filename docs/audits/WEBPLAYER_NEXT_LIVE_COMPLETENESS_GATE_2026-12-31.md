@@ -1,7 +1,7 @@
 # WebPlayer next-live completeness gate — 2026-12-31
 
 **Target PR:** #195 — `feature/webplayer-expanded-editor-2026-12-31`  
-**Audited WebPlayer head:** `95f08cacf4f2fa594a21de98c352e8438f33123e`  
+**Audited WebPlayer head:** `0f23e71648c5c4e25c370e67d727fb55de32198d`  
 **Firmware integration base:** PR #196, `claude/m55-integration-2026-12-31`  
 **Status:** audit/gate document. This is not a claim that the listed gaps are implemented or physically validated.
 
@@ -20,8 +20,10 @@ No decorative module, cable, jack or control may imply functionality that the DS
 
 PR #195 is Draft and unmerged at the audited head above. The exact-head pull-request workflows are:
 
-- M55 host validation, run `52980094174`: SUCCESS.
-- M55 FM-1 host validation, run `52980094175`: SUCCESS.
+- M55 host validation, run `53005864065`: SUCCESS.
+- M55 FM-1 host validation, run `53005864079`: SUCCESS.
+
+These two runs are associated with the exact audit head `0f23e71648c5c4e25c370e67d727fb55de32198d`, not merely the earlier parent head `95f08cacf4f2fa594a21de98c352e8438f33123e`.
 
 The PR description reports standalone rebuild/bundle consistency, full host suite, 120/120 typed cable compatibility tuples, patch-editor transaction tests, all 32 factory-patch render checks, AudioWorklet regressions, parity checks and the release gate. These are host/CI results only.
 
@@ -112,7 +114,7 @@ Required graph acceptance:
 ## 7. Other release gates and known documentation defect
 
 - Rebuild `dist/m55-pocket.html` from canonical WebPlayer sources and require zero bundle drift.
-- Verify canonical `patches/*.json` generates both `web/patches.js` and `docs/PATCH_LIBRARY.md`. A PR #195 follow-up audit identified that the committed `docs/PATCH_LIBRARY.md` still has a stale/manual 13-entry section plus an appended 16–33 section and is not currently included in the generation-drift check. Regenerate it from the real generator and add it to the consistency check; do not hand-reconstruct it.
+- Verify canonical `patches/*.json` generates both `web/patches.js` and `docs/PATCH_LIBRARY.md`. At the exact audit head, `patches/` contains 33 JSON files (32 factory records plus RAM-only INIT), but `docs/PATCH_LIBRARY.md` contains only 31 `##` patch sections: indices 01–13 and 16–33. Entries 14 and 15 (`PULSE VAR` and `SOLAR BRASS VAR`) are absent. This is a confirmed source/documentation mismatch; the file's generated header is not evidence that the checked-in output matches the current generator inputs. Regenerate it from the actual generator, determine why entries 14 and 15 are omitted, and add an exact generation-drift check for both `web/patches.js` and `docs/PATCH_LIBRARY.md`. Do not hand-reconstruct it.
 - Re-run all host tests and exact-head CI after every code change.
 - Verify touch/layout and audio behaviour in supported browsers separately. iOS Safari Web MIDI/WebUSB must not be claimed; feature detection and platform-specific limitations remain explicit.
 - Physical FM-1 screen, encoders, CPU/XRUN, audio, USB and BLE are hardware-pending. No host test substitutes for these.
@@ -143,3 +145,15 @@ The next WebPlayer is ready to go live only when:
 - physical hardware claims are withheld until separately tested.
 
 This audit does not authorize merging PR #195, flashing firmware, or claiming physical-device validation.
+
+
+## 10. Exact-head follow-up verification (2026-12-31)
+
+The audit document was rechecked against PR #195's current head. GitHub Actions now reports both workflows completed successfully on the exact audit commit `0f23e71648c5c4e25c370e67d727fb55de32198d`:
+
+- M55 FM-1 host validation: run `53005864065`, SUCCESS.
+- M55 host validation: run `53005864079`, SUCCESS.
+
+The canonical patch directory contains 33 JSON files: 32 factory patches plus `13-init.json`. The checked-in `docs/PATCH_LIBRARY.md` has 31 patch headings and omits the records at indices 14 and 15. Those source files exist and identify themselves as `PULSE VAR` and `SOLAR BRASS VAR`. Therefore the previous wording about a stale 13-entry section plus appended 16–33 section is refined: the concrete defect is a 31-section generated-document mismatch, with factory entries 14 and 15 absent. Root cause in the generator/output pipeline remains to be established.
+
+The PR description still describes the current implementation as preserving normalled/default audio paths and calls fully free audio routing a separate project. That description conflicts with the owner-approved Option 2 decision in PR #134. The code and editor must not be represented as satisfying free patching until explicit audio graph implementation and acceptance tests prove it.
