@@ -19,18 +19,34 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('WebPlayer bundle mirrors 14 firmware factory presets followed by RAM-only INIT', () => {
+t('WebPlayer bundle mirrors 32 firmware factory presets followed by RAM-only INIT', () => {
   global.window = {};
   require('../web/patches.js');
   const web = global.window.M55_PATCHES;
-  assert.strictEqual(web.length, 15);
+  assert.strictEqual(web.length, 33);
   assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
-  assert.strictEqual(web[14].id, 'init');
-  assert.strictEqual(web[14].name, 'M55 INIT');
+  assert.strictEqual(web[32].id, 'init');
+  assert.strictEqual(web[32].name, 'M55 INIT');
 });
-t('15 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 15); assert.strictEqual(new Set(patches.map(p => p.id)).size, 15);
+t('33 patches, unique ids, all validate', () => {
+  assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, 15);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
+});
+t('18 additional factory patches match the approved bank order', () => {
+  const expected = ['REACTOR PULSE','REACTOR BASS','CHROME PLUCK','AFTERGLOW PAD','LONG ARC BASS','RAINGLASS GUITAR','DISCO CIRCUIT','SOLAR BRASS','M55 PIANO','SYNTH LEAD','VIOLIN','CELLO','E GUITAR','TRUMPET','SAXOPHONE','FLUTE','CLARINET','ORGAN'];
+  assert.deepStrictEqual(patches.slice(14, 32).map(p => p.name), expected);
+  assert.strictEqual(Mo.PRESET_BANK.factoryCount, 32);
+  assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
+  assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
+  assert.strictEqual(Mo.PRESET_BANK.totalCount, 41);
+});
+t('legacy browser preset indices migrate while preserving factory indices', () => {
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(0, 1), 0);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(13, 1), 13);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(14, 1), 32);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(15, 1), 33);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(18, 1), 36);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(40, 2), 40);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   const expected = {
