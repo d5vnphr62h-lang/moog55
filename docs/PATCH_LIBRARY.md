@@ -1,6 +1,6 @@
 # Patchbibliotheek (gegenereerd)
 
-> Gegenereerd door `tools/build_patches.js` uit `patches/*.json` en `patches/webplayer/*.json`. Niet met de hand bewerken.
+> Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
 > Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
 ## 01 LUCKY MAN — HISTORICAL
