@@ -2511,7 +2511,7 @@ void app_input_only(void)
         arp_input();
     } else {
         /* ALGORITHM selects the module family; SELECT chooses an instance
-         * inside that family. Both remain usable while EDIT is locked. */
+         * inside that family. Module-page parameter editing remains enabled. */
         turns = read_panel_encoder(EN_ALGO);
         if (turns) navigate_algorithm(turns);
         turns = read_panel_encoder(EN_SELECT);
