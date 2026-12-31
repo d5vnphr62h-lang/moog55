@@ -871,6 +871,11 @@ static int toggle_home_module(uint8_t module)
     return 1;
 }
 
+static void home_box_k1(uint8_t module, int32_t turns)
+{
+    if (turns) (void)toggle_home_module(module);
+}
+
 static uint8_t page_group(uint8_t page)
 {
     if (page <= PAGE_VCO3) return GROUP_OSC;
@@ -2434,7 +2439,7 @@ void app_input_only(void)
             static const int home_roles[4] = { EN_K1, EN_K2, EN_K3, EN_K4 };
             if (home_cursor_stop == 0u) {
                 turns = read_panel_encoder(EN_K1);
-                if (turns) (void)toggle_home_module(home_cursor_module);
+                home_box_k1(home_cursor_module, turns);
                 (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
             } else {
                 uint8_t i;
