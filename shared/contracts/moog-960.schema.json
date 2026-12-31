@@ -75,5 +75,6 @@
       "type": "boolean"
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$id": "urn:m55:moog-960:v1"
 }
