@@ -35,7 +35,6 @@ static uint8_t m55_952_duo_gate[2];
 static uint8_t m55_952_duo_note[2];
 static float render_left_buffer[APP_BLOCK] PLAT_POOL;
 static float render_right_buffer[APP_BLOCK] PLAT_POOL;
-static int16_t scope_snapshot[7][128];
 static uint8_t note_owners[128][OWNER_BYTES] PLAT_POOL;
 static uint8_t midi_output_owners[128][OWNER_BYTES] PLAT_POOL;
 /* MIDI sources are temporarily re-routed through the arpeggiator while it is
@@ -2942,40 +2941,6 @@ static void draw_home(void)
         col = SRC_COLOR[c->src];
         w = (a == sel || b == sel) ? 3u : 1u;
         home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
-    }
-    /* Snapshot the audio-thread traces with the audio interrupt masked. */
-    {
-        const uint32_t irq = plat_lock();
-        const uint32_t start = engine.scope_tap_pos & 511u;
-        uint8_t channel;
-        for (channel = 0u; channel < 7u; ++channel) {
-            uint8_t sample;
-            for (sample = 0u; sample < 128u; ++sample)
-                scope_snapshot[channel][sample] = engine.scope_taps[channel][(start + (uint32_t)sample * 4u) & 511u];
-        }
-        plat_unlock(irq);
-    }
-    /* Live signal traces: VCO1-3, mixer, filter, amplifier, final output.
-     * Scale each row to its own peak so quiet module taps remain visible. */
-    {
-        const uint16_t colors[7] = {0x4D9F, 0x07FF, 0xFD20, 0xFFE0, 0xF81F, 0x07E0, C_HI};
-        uint8_t channel;
-        cv_text(4, 151, &FONT_XS, "V1 V2 V3 MIX VCF VCA OUT", C_WHITE);
-        for (channel = 0u; channel < 7u; ++channel) {
-            const uint32_t y = 168u + (uint32_t)channel * 5u;
-            int32_t peak = 1;
-            uint8_t sample;
-            for (sample = 0u; sample < 128u; ++sample) {
-                const int32_t value = scope_snapshot[channel][sample];
-                const int32_t magnitude = value < 0 ? -value : value;
-                if (magnitude > peak) peak = magnitude;
-            }
-            for (sample = 0u; sample < 128u; ++sample) {
-                const int32_t x = 28 + ((int32_t)sample * 210) / 127;
-                const int32_t amp = ((int32_t)scope_snapshot[channel][sample] * 2) / peak;
-                cv_rect((uint32_t)x, (uint32_t)((int32_t)y + 2 - amp), 1u, 1u, colors[channel]);
-            }
-        }
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
     cv_rect(0, 205, 240, 35, home_cursor_stop ? C_HI : C_LINE);
