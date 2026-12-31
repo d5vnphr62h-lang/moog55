@@ -57,6 +57,13 @@
     const remove = ev.target.closest('[data-remove]');
     const select = ev.target.closest('[data-select-cable]');
     const adjust = ev.target.closest('[data-adjust-cable]');
+    const edit = ev.target.closest('[data-edit-module]');
+    if (edit) {
+      const moduleId = edit.dataset.editModule;
+      if (window.M55APP.focusModule(moduleId)) close();
+      else { status = 'Module is not available in the current patch.'; renderStatus(); }
+      return;
+    }
     if (matrix) { toggleMatrixCable(matrix.dataset.matrixFrom, matrix.dataset.matrixTo); return; }
     if (remove) { removeCable(Number(remove.dataset.remove)); return; }
     if (select) { selectCable(Number(select.dataset.selectCable)); return; }
@@ -145,6 +152,7 @@
     const patch = active(); if (!patch) return;
     const outputsNow = outputs.filter(p => !p.id.startsWith('S960.') || window.M55APP.S.seqKind === '960');
     renderStatus();
+    const activeModules = new Set(Mo.activeModules(patch, { ...window.M55APP.S.ctl, seqKind: window.M55APP.S.seqKind }));
     const physical = window.M55_SYSTEM55_1974_LAYOUT || [];
     const mappedIds = new Set(physical.map(m => m.engineId).filter(Boolean));
     const grid = physical.map(m => {
@@ -154,17 +162,19 @@
       const cls = m.blank ? 'cabinet-blank' : id ? 'cabinet-mapped' : 'cabinet-unmapped';
       const note = m.engineNote ? '<small class="cabinet-engine-note">'+esc(m.engineNote)+'</small>' : '';
       const engine = id ? '<em class="cabinet-engine">DSP · '+esc(id)+'</em>' : '<em class="cabinet-no-engine">INFO ONLY · NO DSP ROUTE</em>';
+      const edit = id && activeModules.has(id) && Mo.pagesFor(patch, id).length ? '<button type="button" class="cabinet-edit-module" data-edit-module="'+esc(id)+'">EDIT MODULE</button>' : '';
       return '<article class="cabinet-module '+cls+'" style="--col:'+m.col+';--row:'+m.row+';--span:'+(m.span||1)+'"><h3><span>'+esc(m.slot)+'</span> '+esc(m.model)+'</h3><small>'+esc(m.name)+'</small>'+engine+note+'<div class="cabinet-ports">'+
         '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
-        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">'+(m.blank ? 'LEEG' : id ? 'Geen actieve poorten' : 'Nog niet in DSP gemodelleerd')+'</small>' : '') + '</article>';
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">'+(m.blank ? 'LEEG' : id ? 'Geen actieve poorten' : 'Nog niet in DSP gemodelleerd')+'</small>' : '') + edit + '</article>';
     }).join('');
     body.innerHTML = grid;
     const softwareIds = Object.keys(Mo.MODULES).filter(id => !mappedIds.has(id) && ['KBD','SEQ','ARP','MIX','FX','OUT'].includes(id));
     const software = softwareIds.map(id => {
       const m = Mo.MODULES[id], outs = outputsNow.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
+      const edit = activeModules.has(id) && Mo.pagesFor(patch, id).length ? '<button type="button" class="cabinet-edit-module" data-edit-module="'+esc(id)+'">EDIT MODULE</button>' : '';
       return '<article class="cabinet-software-module"><h4>'+esc(id)+' · '+esc(m.type)+'</h4><small>'+esc(m.name)+'</small><em>SOFTWARE / FM-1</em><div class="cabinet-ports">'+
         '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
-        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div></article>';
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>'+edit+'</article>';
     }).join('');
     let softwarePanel = $('#cabinet-software', panel);
     if (!softwarePanel) {
