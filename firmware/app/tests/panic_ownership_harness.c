@@ -772,7 +772,6 @@ static int test_home_module_off_on_roundtrip(void)
 {
     m55_patch_t before;
     m55_patch_aux_t aux_before;
-    unsigned module;
     reset_home_test_fixture();
     ui_patch.cable_count = 2u;
     ui_patch.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.25f, true };
@@ -822,7 +821,6 @@ static int test_home_module_off_on_roundtrip(void)
     home_box_k1(HOME_MOD_FX, 1);
     if (memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
         return fail("FX OFF then ON did not restore byte-identical auxiliary patch data");
-    for (module = 0u; module < HOME_MOD_COUNT; ++module) (void)module;
     puts("PASS M55-HOME-TOGGLE-01: VCO, NOISE, LFO and FX OFF/ON round trips restore byte-identical patch data.");
     return 0;
 }
