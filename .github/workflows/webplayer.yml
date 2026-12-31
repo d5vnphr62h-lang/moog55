@@ -12,6 +12,7 @@ on:
       - "shared/**"
       - "tests/engine.test.js"
       - "tests/patches.test.js"
+      - "tests/audio-graph.test.js"
       - "tests/shared_contract.test.js"
       - "tests/cabinet.test.js"
       - "tests/transport.test.js"
