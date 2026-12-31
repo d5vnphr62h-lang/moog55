@@ -2,8 +2,11 @@
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
-const patchFiles = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
-const orderedFiles = [...patchFiles.filter(f => f !== '13-init.json'), ...patchFiles.filter(f => f === '13-init.json')];
+const patchFiles = [
+  ...fs.readdirSync(dir).filter(f => f.endsWith('.json')),
+  ...fs.readdirSync(path.join(dir, 'webplayer')).filter(f => f.endsWith('.json')).map(f => path.join('webplayer', f))
+].sort();
+const orderedFiles = [...patchFiles.filter(f => f !== '13-init.json'), '13-init.json'];
 const patches = orderedFiles.map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
