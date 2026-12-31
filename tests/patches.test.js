@@ -7,12 +7,13 @@ const loaded = patchFiles.map(f => ({ file: f, patch: JSON.parse(fs.readFileSync
 const initEntry = loaded.find(entry => entry.file === '13-init.json' && entry.patch.id === 'init');
 const factoryEntries = loaded.filter(entry => entry !== initEntry).sort((a, b) => a.patch.index - b.patch.index);
 const patches = [...factoryEntries.map(entry => entry.patch), initEntry.patch];
-patches.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
+const bundleExpected = patches.map(p => JSON.parse(JSON.stringify(p)));
+bundleExpected.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
 for (const [id, name, firmwareNameCandidate] of [
   ['factory-21', 'RAINGLASS GUITAR', 'RAINGLASS GTR'],
   ['factory-33', 'SOLAR BRASS', 'CHARIOTS FIRE']
 ]) {
-  const p = patches.find(x => x.id === id);
+  const p = bundleExpected.find(x => x.id === id);
   p.name = name; p.firmwareNameCandidate = firmwareNameCandidate; p.webplayerOnly = true;
 }
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
@@ -35,7 +36,7 @@ t('WebPlayer bundle mirrors 32 firmware factory presets followed by RAM-only INI
   const web = global.window.M55_PATCHES;
   assert.strictEqual(web.length, 33);
   assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
-  assert.deepStrictEqual(web, patches, 'generated browser bundle must exactly match all canonical patch JSON');
+  assert.deepStrictEqual(web, bundleExpected, 'generated browser bundle must match canonical firmware patches plus display-only aliases');
   assert.strictEqual(web[32].id, 'init');
   assert.strictEqual(web[32].name, 'M55 INIT');
 });
@@ -45,14 +46,16 @@ t('33 patches, unique ids, all validate', () => {
 });
 t('18 additional factory patches match the approved bank order', () => {
   const expected = ['REACTOR PULSE','REACTOR BASS','CHROME PLUCK','AFTERGLOW PAD','LONG ARC BASS','RAINGLASS GUITAR','M55 PIANO','SYNTH LEAD','VIOLIN','CELLO','E GUITAR','TRUMPET','SAXOPHONE','FLUTE','CLARINET','ORGAN','DISCO CIRCUIT','SOLAR BRASS'];
-  assert.deepStrictEqual(patches.slice(14, 32).map(p => p.name), expected);
-  assert.deepStrictEqual(patches.slice(14, 32).map(p => p.index), Array.from({ length: 18 }, (_, i) => i + 16));
-  assert.deepStrictEqual(patches.slice(14, 32).map(p => p.id), Array.from({ length: 18 }, (_, i) => 'factory-' + (i + 16)));
-  assert.deepStrictEqual(patches.filter(p => p.webplayerOnly === true).map(p => p.id), ['factory-21', 'factory-33']);
-  assert.strictEqual(patches.find(p => p.id === 'factory-21').name, 'RAINGLASS GUITAR');
-  assert.strictEqual(patches.find(p => p.id === 'factory-21').firmwareNameCandidate, 'RAINGLASS GTR');
-  assert.strictEqual(patches.find(p => p.id === 'factory-33').name, 'SOLAR BRASS');
-  assert.strictEqual(patches.find(p => p.id === 'factory-33').firmwareNameCandidate, 'CHARIOTS FIRE');
+  assert.deepStrictEqual(bundleExpected.slice(14, 32).map(p => p.name), expected);
+  assert.deepStrictEqual(bundleExpected.slice(14, 32).map(p => p.index), Array.from({ length: 18 }, (_, i) => i + 16));
+  assert.deepStrictEqual(bundleExpected.slice(14, 32).map(p => p.id), Array.from({ length: 18 }, (_, i) => 'factory-' + (i + 16)));
+  assert.deepStrictEqual(bundleExpected.filter(p => p.webplayerOnly === true).map(p => p.id), ['factory-21', 'factory-33']);
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-21').name, 'RAINGLASS GUITAR');
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-21').firmwareNameCandidate, 'RAINGLASS GTR');
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-33').name, 'SOLAR BRASS');
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-33').firmwareNameCandidate, 'CHARIOTS FIRE');
+  assert.strictEqual(Mo.toEngine(bundleExpected.find(p => p.id === 'factory-21')).name, 'RAINGLASS GTR');
+  assert.strictEqual(Mo.toEngine(bundleExpected.find(p => p.id === 'factory-33')).name, 'CHARIOTS FIRE');
   assert.strictEqual(Mo.PRESET_BANK.factoryCount, 32);
   assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
   assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
