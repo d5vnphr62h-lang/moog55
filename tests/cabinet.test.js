@@ -34,7 +34,10 @@ test('incompatible and duplicate cable routes are rejected without changing the 
   const p = clone(patches[0]); p.cables = [];
   /* VCO1.OUT -> VCF.CV is a legal CV route in the canonical DSP
    * contract; use a genuinely unsupported source/destination pair here. */
-  assert.strictEqual(Mo.addCable(p, 'NOISE.OUT', 'LFO.RATE', 0.5).reason, 'incompatible');
+  const beforeRejectedRoute = JSON.stringify(p.cables);
+  const rejected = Mo.addCable(p, 'NOISE.OUT', 'LFO.RATE', 0.5);
+  assert.deepStrictEqual(rejected, { ok: false, reason: 'incompatible' });
+  assert.strictEqual(JSON.stringify(p.cables), beforeRejectedRoute);
   assert.strictEqual(Mo.addCable(p, 'EG.OUT', 'VCF.CV', 0.5).ok, true);
   const snapshot = JSON.stringify(p.cables);
   assert.strictEqual(Mo.addCable(p, 'EG.OUT', 'VCF.CV', 0.5).reason, 'exists');
