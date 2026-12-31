@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include "modules/m55_902.h"
 #include "modules/m55_984.h"
+#include "modules/m55_911.h"
 #ifdef __cplusplus
 #include <atomic>
 typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
@@ -51,7 +52,7 @@ typedef struct {
 typedef struct {
     float phase[3], prev_osc_sample[3], env_level, release_start_level, pitch; bool pitch_set;
     m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate;
-    uint32_t trig_samples_rem, age; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
+    uint32_t trig_samples_rem, age; m55_911_state_t contour; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
 } m55_voice_t;
 typedef struct {
     float sample_rate; bool calibrated; /* v2: D5 filter calibration + D6 band-limited oscillators; false = v0.3.1 behaviour */
