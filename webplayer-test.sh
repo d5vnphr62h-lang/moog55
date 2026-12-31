@@ -2,6 +2,7 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT"
+mkdir -p tests/build tests/build/shots
 echo "== Generate WebPlayer assets from shared patch data =="
 node tools/build_patches.js
 echo "== WebPlayer JavaScript DSP =="
