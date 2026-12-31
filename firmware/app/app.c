@@ -1155,6 +1155,8 @@ p = ui_patch;
         }
     }
     commit_ui_patch(&p);
+    /* Parameter edits must repaint the visible value strip as well as commit audio state. */
+    redraw = 1u;
 }
 
 static void ensure_dual_eg(m55_patch_t *p)
