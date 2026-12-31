@@ -684,7 +684,8 @@ static uint8_t home_module_stop_count(uint8_t module)
 
 static void home_cursor_advance(int32_t turns)
 {
-    turns = clamp(turns, -32, 32);
+    if (turns > 32) turns = 32;
+    if (turns < -32) turns = -32;
     while (turns > 0) {
         if ((uint8_t)(home_cursor_stop + 1u) < home_module_stop_count(home_cursor_module))
             ++home_cursor_stop;
@@ -710,7 +711,8 @@ static void home_cursor_advance(int32_t turns)
 static void home_algorithm_advance(int32_t turns)
 {
     int32_t group;
-    turns = clamp(turns, -32, 32);
+    if (turns > 32) turns = 32;
+    if (turns < -32) turns = -32;
     if (!turns) return;
     group = HOME_MODULE_GROUP[home_cursor_module];
     group = (group + turns) % 9;
