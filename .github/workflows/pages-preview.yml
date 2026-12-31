@@ -30,6 +30,10 @@ jobs:
           ref: ${{ github.sha }}
           path: candidate
 
+      - name: Build candidate standalone HTML
+        run: python3 tools/build_standalone.py
+        working-directory: candidate
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
