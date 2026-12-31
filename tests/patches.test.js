@@ -249,6 +249,13 @@ t('VCO1 audio-rate FM can target VCO3, is visible and affects sound', () => {
   assert(Mo.connections(connected, {}).some(c => c.kind === 'patch' && c.from === 'VCO1.OUT' && c.to === 'VCO3.FM'));
   assert(diff(baseline, render(connected, 0.25)) > 1e-3);
 });
+t('HOME module inventory includes all 17 modules while active view stays patch-scoped', () => {
+  const p = patches.find(x => x.id === 'lucky-man');
+  assert(p, 'Lucky Man fixture exists');
+  assert.deepStrictEqual(Mo.modulesForView(p, {}, true), Mo.MODULE_ORDER);
+  assert.deepStrictEqual(Mo.modulesForView(p, {}, false), Mo.activeModules(p, {}));
+  assert.strictEqual(Mo.modulesForView(p, {}, true).length, 17);
+});
 t('modules drawn = modules touched by connections; no cable to a module that is not shown', () => {
   for (const p of patches) { const act = new Set(Mo.activeModules(p, { SEQ: true, ARP: true })); for (const c of Mo.connections(p, { SEQ: true, ARP: true })) for (const e of [c.from, c.to]) assert(act.has(e.split('.')[0]), `${p.id}: ${e}`); }
 });
