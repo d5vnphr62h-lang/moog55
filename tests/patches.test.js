@@ -254,6 +254,13 @@ t('HOME module inventory includes all 17 modules while active view stays patch-s
   assert.deepStrictEqual(Mo.modulesForView(p, {}, true), Mo.MODULE_ORDER);
   assert.deepStrictEqual(Mo.modulesForView(p, {}, false), Mo.activeModules(p, {}));
   assert.strictEqual(Mo.modulesForView(p, {}, true).length, 17);
+  const positions = Mo.MODULE_ORDER.map(id => { const m = Mo.MODULES[id]; return m.col + ':' + m.row; });
+  assert.strictEqual(new Set(positions).size, 17, 'all HOME module tiles must have unique grid positions');
+  for (const id of Mo.MODULE_ORDER) {
+    const m = Mo.MODULES[id];
+    assert(Number.isInteger(m.col) && m.col >= 0 && m.col < 5, id + ' HOME column is inside 240px canvas grid');
+    assert(Number.isInteger(m.row) && m.row >= 0 && m.row < 4, id + ' HOME row is inside 240px canvas grid');
+  }
 });
 t('modules drawn = modules touched by connections; no cable to a module that is not shown', () => {
   for (const p of patches) { const act = new Set(Mo.activeModules(p, { SEQ: true, ARP: true })); for (const c of Mo.connections(p, { SEQ: true, ARP: true })) for (const e of [c.from, c.to]) assert(act.has(e.split('.')[0]), `${p.id}: ${e}`); }
