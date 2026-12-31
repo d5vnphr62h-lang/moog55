@@ -1,0 +1,1543 @@
+{
+  "schema": 1,
+  "id": "m55-inst-e-guitar",
+  "name": "E GUITAR",
+  "origin": {
+    "status": "INSPIRED",
+    "translation": "Own M55 approximation of an instrument: E GUITAR",
+    "sources": [
+      {
+        "title": "E GUITAR (instrument approximation)",
+        "url": null,
+        "note": "Synthesis approximation, not a sample."
+      }
+    ],
+    "stated": [
+      "instrument requested by owner"
+    ],
+    "reconstructed": [
+      "all parameters, cables and pattern"
+    ]
+  },
+  "play": "Speel zelf.",
+  "modules": [
+    "KBD",
+    "SEQ",
+    "VCO1",
+    "VCO2",
+    "MIX",
+    "VCF",
+    "EG",
+    "LFO",
+    "VCA",
+    "FX",
+    "OUT"
+  ],
+  "params": {
+    "poly": false,
+    "octave": 0,
+    "master": 0.75,
+    "wave": [
+      3,
+      2,
+      1
+    ],
+    "baseHz": [
+      440,
+      440,
+      880
+    ],
+    "fine": [
+      0,
+      4,
+      0
+    ],
+    "pw": [
+      0.2,
+      0.5,
+      0.5
+    ],
+    "fmIndex": [
+      0,
+      0,
+      0
+    ],
+    "mix": [
+      0.6,
+      0.5,
+      0.6
+    ],
+    "noiseMix": 0,
+    "noise": 0,
+    "lfoHz": 5,
+    "lfoWave": 1,
+    "lfoPitch": 0,
+    "lfoAmp": 0,
+    "attack": 0.002,
+    "decay": 1.1,
+    "sustain": 0.1,
+    "release": 0.25,
+    "cutoff": 1400,
+    "res": 0.25,
+    "vcaExp": true,
+    "vcaGain": 0.92,
+    "glide": 0.02,
+    "name": "E GUITAR"
+  },
+  "cables": [
+    {
+      "from": "EG.OUT",
+      "to": "VCF.CV",
+      "type": "CV",
+      "amount": 0.45
+    }
+  ],
+  "fx": {
+    "rev": {
+      "mix": 0.18,
+      "decay": 1.5
+    },
+    "dly": {
+      "mix": 0,
+      "time": 0.33,
+      "fb": 0.3
+    },
+    "drive": 0.18
+  },
+  "macros": [],
+  "seq": {
+    "bpm": 100,
+    "rate": "1/16",
+    "gate": 0.55,
+    "swing": 50,
+    "pat": 0,
+    "patterns": [
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      },
+      {
+        "len": 8,
+        "steps": [
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          },
+          {
+            "n": 33,
+            "g": false,
+            "a": false
+          }
+        ]
+      }
+    ],
+    "kind": "FM1"
+  },
+  "arp": {
+    "on": false,
+    "mode": "UP",
+    "oct": 2,
+    "rate": "1/16",
+    "gate": 0.55,
+    "swing": 50,
+    "bpm": 100,
+    "latch": false
+  },
+  "s960": {
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "ranges": [
+      4,
+      4,
+      4
+    ],
+    "stage": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "chain": 1,
+    "clock": 4,
+    "gate": 0.5,
+    "root": 48,
+    "r3t": false
+  },
+  "index": 26
+}
