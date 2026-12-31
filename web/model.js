@@ -64,6 +64,39 @@ const M55MODEL = (() => {
     p.cables.splice(index, 1);
     return true;
   }
+  /* ---------- validated patch-editor graph operations ---------- */
+  function cableTypeFor(from, to) {
+    if (!Object.prototype.hasOwnProperty.call(SRC_MAP, from) || !Object.prototype.hasOwnProperty.call(DST_MAP, to)) return null;
+    const type = E.cableType(SRC_MAP[from], DST_MAP[to]);
+    if (!Number.isInteger(type) || !E.cableCompatible(SRC_MAP[from], DST_MAP[to], type)) return null;
+    return TYPE_NAME[type] || null;
+  }
+  function sourceEndpoints(patch, ctl) {
+    ctl = ctl || {};
+    return Object.keys(SRC_MAP).filter(from => {
+      if (from.startsWith('S960.') && ctl.seqKind !== '960' && !ctl.S960) return false;
+      return true;
+    });
+  }
+  function destinationEndpoints() { return Object.keys(DST_MAP); }
+  function addCable(patch, from, to, amount) {
+    if (!patch || !Array.isArray(patch.cables)) return { ok: false, reason: 'invalid-patch' };
+    const type = cableTypeFor(from, to);
+    if (!type) return { ok: false, reason: 'incompatible' };
+    if (patch.cables.some(c => c.from === from && c.to === to)) return { ok: false, reason: 'exists' };
+    if (patch.cables.length >= E.MAX_CABLES) return { ok: false, reason: 'full' };
+    const value = Number.isFinite(amount) ? Math.max(-1, Math.min(1, amount)) : 0.5;
+    const cable = { from, to, type, amount: value };
+    const candidate = JSON.parse(JSON.stringify(patch));
+    candidate.cables.push(cable);
+    if (!E.cableCompatible(SRC_MAP[from], DST_MAP[to], TYPE_MAP[type])) return { ok: false, reason: 'incompatible' };
+    patch.cables.push(cable);
+    return { ok: true, cable };
+  }
+  function removePatchCable(patch, cable) {
+    if (!cable || cable.kind !== 'patch') return false;
+    return cableRemove(patch, cable.from, cable.to);
+  }
   const WAVES = ['SIN', 'TRI', 'SAW', 'PUL'];
   for (let n = 0; n < 3; n++) {
     const k = 'vco' + (n + 1), m = 'VCO' + (n + 1);
@@ -136,8 +169,8 @@ const M55MODEL = (() => {
   def('seq.on',    { label: 'STEP',  mod: 'SEQ', kind: 'enum', labels: ['REST', 'ON'], min: 0, max: 1, get: s => cp(s).steps[s.step].g ? 1 : 0, set: (s, v) => { cp(s).steps[s.step].g = v; } });
   def('seq.acc',   { label: 'ACCENT', mod: 'SEQ', kind: 'enum', labels: ['-', 'ACC'], min: 0, max: 1, get: s => cp(s).steps[s.step].a ? 1 : 0, set: (s, v) => { cp(s).steps[s.step].a = v; } });
   /* Moog 960 mode: 3 rows x 8 stages, 2/4/8 V ranges, NORMAL/SKIP/STOP, 962-style chaining to 24 stages, row 3 as timing */
-  const c9 = (s) => s.patch.s960, RANGES = [2, 4, 8], STAGES = ['NORMAL', 'SKIP', 'STOP'];
-  def('seq.kind',  { label: 'SEQ TYPE', mod: 'SEQ', kind: 'enum', labels: ['FM1 PAT', 'MOOG 960'], min: 0, max: 1, get: s => s.patch.seq.kind === '960' ? 1 : 0, set: (s, v) => { s.patch.seq.kind = v ? '960' : 'FM1'; } });
+  const c9 = (s) => s.s960 || s.patch.s960, RANGES = [2, 4, 8], STAGES = ['NORMAL', 'SKIP', 'STOP', 'REST'];
+  def('seq.kind',  { label: 'SEQ TYPE', mod: 'SEQ', kind: 'enum', labels: ['FM1 PAT', 'MOOG 960'], min: 0, max: 1, get: s => (s.seqKind || (s.patch.seq.kind === '960' ? '960' : 'pattern')) === '960' ? 1 : 0, set: (s, v) => { s.seqKind = v ? '960' : 'pattern'; } });
   def('s960.val',   { label: 'CV', mod: 'S960', min: 0, max: 8, get: s => c9(s).rows[s.row || 0][s.step], set: (s, v) => { c9(s).rows[s.row || 0][s.step] = Math.min(c9(s).ranges[s.row || 0], Math.round(v * 12) / 12); }, fmt: v => v.toFixed(2) + 'V' });
   def('s960.stage', { label: 'STAGE', mod: 'S960', kind: 'enum', labels: STAGES, min: 0, max: 2, get: s => c9(s).stage[s.step], set: (s, v) => { c9(s).stage[s.step] = v; } });
   def('s960.range', { label: 'RANGE', mod: 'S960', kind: 'enum', labels: ['2V', '4V', '8V'], min: 0, max: 2, get: s => RANGES.indexOf(c9(s).ranges[s.row || 0]), set: (s, v) => { const r = s.row || 0; c9(s).ranges[r] = RANGES[v]; c9(s).rows[r] = c9(s).rows[r].map(x => Math.min(x, RANGES[v])); } });
@@ -197,8 +230,8 @@ const M55MODEL = (() => {
     FX: [['fx.rev.mix', 'fx.rev.decay', 'fx.dly.mix', 'fx.dly.time'], ['fx.dly.fb', 'fx.drive']],
     KBD: [['kbd.glide', 'kbd.mode', 'kbd.octave']],
     OUT: [['out.master']],
-    SEQ: [['seq.note', 'seq.on', 'seq.acc', 'seq.len'], ['seq.bpm', 'seq.rate', 'seq.gate', 'seq.swing'], ['seq.pat', 'seq.kind']],
-    S960: [['s960.val', 's960.stage', 's960.range', 's960.chain'], ['s960.clock', 's960.gate', 's960.root', 's960.r3t'], ['seq.kind']],
+    SEQ: [['seq.note', 'seq.on', 'seq.acc', 'seq.len'], ['seq.bpm', 'seq.rate', 'seq.gate', 'seq.swing']],
+    S960: [['s960.val', 's960.stage', 's960.range', 's960.chain'], ['s960.clock', 's960.gate', 's960.root', 's960.r3t']],
     ARP: [['arp.mode', 'arp.oct', 'arp.rate', 'arp.on'], ['arp.gate', 'arp.swing', 'arp.bpm', 'arp.latch']],
   };
   /* pages of a module = its fixed pages + every patch cable that ends in or starts at it (4 per page) */
@@ -216,7 +249,7 @@ const M55MODEL = (() => {
   /* ---------- engine patch (what the DSP runs) ---------- */
   function toEngine(patch) {
     const e = JSON.parse(JSON.stringify(patch.params));
-    e.name = patch.name;
+    e.name = patch.firmwareNameCandidate || patch.name;
     e.cables = [];
     for (const c of patch.cables) {
       if (!(c.amount !== 0)) continue;
@@ -240,7 +273,7 @@ const M55MODEL = (() => {
     if (fxOn) { add('VCA.OUT', 'FX.IN', 'AUDIO', 'normal', 1, 'audio'); add('FX.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio'); }
     else add('VCA.OUT', 'OUT.IN', 'AUDIO', 'normal', 1, 'audio');
     for (const src of ['KBD', 'SEQ', 'S960', 'ARP']) {
-      if (src !== 'KBD' && !ctl[src]) continue;
+      if (src !== 'KBD' && !ctl[src] && !(src === 'S960' && ctl.seqKind === '960')) continue;
       const trig = src === 'KBD' ? 'GATE' : 'TRIG', tt = src === 'KBD' ? 'GATE' : 'TRIGGER';
       for (let n = 1; n <= 3; n++) if (p.mix[n - 1] > 0) add(src === 'S960' ? 'S960.CV1' : `${src}.CV`, `VCO${n}.CV`, 'CV', 'ctl', 1, src === 'KBD' ? 'gate' : 'step');
       const gateTargets = p.envModel === 1 ? ['EGA.GATE', 'EGB.GATE'] : ['EG.GATE'];
@@ -259,7 +292,7 @@ const M55MODEL = (() => {
   /* modules to show: those listed in the patch + anything a live connection touches */
   function activeModules(patch, ctl) {
     const s = new Set(patch.modules);
-    if (patch.seq.kind === '960') s.add('S960');
+    if ((ctl && ctl.seqKind === '960') || (ctl && ctl.S960)) s.add('S960');
     ['VCF', 'VCA', 'EG', 'MIX', 'OUT'].forEach(m => s.add(m));
     if (patch.params.envModel === 1) { s.add('EGA'); s.add('EGB'); }
     for (const c of connections(patch, ctl)) { s.add(c.from.split('.')[0]); s.add(c.to.split('.')[0]); }
@@ -273,7 +306,8 @@ const M55MODEL = (() => {
     const err = [];
     const e = (m) => err.push(`${patch.id || '?'}: ${m}`);
     if (patch.schema !== 1) e('schema must be 1');
-    if (!patch.name || patch.name.length > 15) e('name missing or longer than 15 chars (LCD)');
+    const nameLimit = patch.webplayerOnly === true ? 24 : 15;
+    if (!patch.name || patch.name.length > nameLimit) e('name missing or longer than ' + nameLimit + ' chars (' + (patch.webplayerOnly === true ? 'WebPlayer' : 'LCD') + ')');
     if (!['HISTORICAL', 'RECONSTRUCTION', 'INSPIRED'].includes(patch.origin && patch.origin.status)) e('origin.status must be HISTORICAL|RECONSTRUCTION|INSPIRED');
     if (!patch.origin || !Array.isArray(patch.origin.stated) || !Array.isArray(patch.origin.reconstructed)) e('origin.stated / origin.reconstructed missing');
     if (patch.origin && patch.origin.status === 'HISTORICAL' && !(patch.origin.sources || []).some(s => s.url)) e('HISTORICAL needs a source with a URL');
@@ -299,12 +333,12 @@ const M55MODEL = (() => {
     if (!sq.patterns || sq.patterns.length !== 16 || !(sq.pat >= 0 && sq.pat < 16)) e('seq needs 16 patterns and pat 0..15');
     else for (const pt of sq.patterns) { if (pt.steps.length !== 16 || pt.len < 1 || pt.len > 16) e('pattern needs 16 steps and len 1..16'); for (const s of pt.steps) if (!(s.n >= 24 && s.n <= 96)) e('seq note out of range'); }
     const q = patch.s960;
-    if (!q || !['FM1', '960'].includes(sq.kind)) e('seq.kind must be FM1|960 and s960 must exist');
+    if (!q || !['FM1', 'pattern', '960'].includes(sq.kind)) e('seq.kind must be FM1|960 and s960 must exist');
     else {
       if (q.rows.length !== 3 || q.rows.some(r => r.length !== 8)) e('s960.rows must be 3x8');
       if (q.ranges.length !== 3 || q.ranges.some(r => ![2, 4, 8].includes(r))) e('s960.ranges must be 2|4|8');
       q.rows.forEach((r, i) => r.forEach(v => { if (!(v >= 0 && v <= q.ranges[i])) e('s960 value outside row range'); }));
-      if (q.stage.length !== 8 || q.stage.some(x => ![0, 1, 2].includes(x))) e('s960.stage must be 8 x 0|1|2');
+      if (q.stage.length !== 8 || q.stage.some(x => ![0, 1, 2, 3].includes(x))) e('s960.stage must be 8 x 0|1|2');
       if (![1, 2, 3].includes(q.chain) || !(q.clock >= 0.1 && q.clock <= 20) || !(q.gate >= 0.1 && q.gate <= 1) || !(q.root >= 24 && q.root <= 72)) e('s960 clock/gate/root/chain out of range');
     }
     const ids = new Set(activeModules(patch, { SEQ: true, ARP: true }));
@@ -312,7 +346,22 @@ const M55MODEL = (() => {
     return err;
   }
 
-  return { MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
-           cableParam, cableGet, cableSet, cableRemove, toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+  const PRESET_BANK = Object.freeze({
+    schema: 2,
+    factoryCount: 32,
+    initIndex: 32,
+    userSlotCount: 8,
+    totalCount: 41,
+    migrateIndex(index, schema = 1) {
+      if (!Number.isInteger(index) || index < 0) return 0;
+      /* Old WebPlayer: 14 factory patches, INIT at 14, USER 1..4 at 15..18.
+       * New bank inserts 18 factory patches before INIT; existing user data keys stay unchanged. */
+      return schema < 2 && index >= 14 ? index + 18 : index;
+    }
+  });
+
+  return { PRESET_BANK, MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
+           cableParam, cableGet, cableSet, cableRemove, cableTypeFor, sourceEndpoints, destinationEndpoints, addCable, removePatchCable,
+           toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;

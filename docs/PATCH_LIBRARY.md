@@ -1,6 +1,6 @@
 # Patchbibliotheek (gegenereerd)
 
-> Gegenereerd door `tools/build_patches.js` uit `patches/*.json`. Niet met de hand bewerken.
+> Gegenereerd door `tools/build_patches.js` uit `patches/*.json` en `patches/webplayer/*.json`. Niet met de hand bewerken.
 > Statussen: HISTORICAL = instellingen staan in een bron · RECONSTRUCTION = klank bekend, patch zelf gereconstrueerd · INSPIRED = eigen klank in een historische stijl.
 
 ## 01 LUCKY MAN — HISTORICAL
@@ -449,3 +449,296 @@ Neutral starting patch
 
 
 Soorten: `patch` = kabel in de engine-patchlijst; `depth` = ingebouwde modulatiediepte (PMD/AMD); `normal` = vaste interne verbinding; `ctl` = toetsen/sequencer/arp → noteOn/gate.
+
+
+
+# Additional factory patches (16–33)
+
+These entries extend the WebPlayer bank after the original 14 factory patches. INIT remains a separate RAM-only working patch at index 32 (display position 33). Eight browser-local user slots follow INIT. The cable tables below list explicit patch-authored cables; normalled/default engine routes remain implicit.
+
+## 16 REACTOR PULSE — INSPIRED
+
+Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
+
+**Play behaviour:** Speel zelf of start SEQ (neutraal pulspatroon).
+
+**Source:** Atomic (Blondie) - sound reference only — No original preset data, melody or bass line copied.
+
+**Source-stated:** only the song title as a sound reference
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 45% |
+| LFO.OUT | VCF.CV | CV | 12% |
+
+## 17 REACTOR BASS — INSPIRED
+
+Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
+
+**Play behaviour:** Speel zelf of start SEQ (neutraal pulspatroon).
+
+**Source:** Atomic (Blondie) - sound reference only — No original preset data, melody or bass line copied.
+
+**Source-stated:** only the song title as a sound reference
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 55% |
+
+## 18 CHROME PLUCK — INSPIRED
+
+Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
+
+**Play behaviour:** Speel zelf.
+
+**Source:** Atomic (Blondie) - sound reference only — No original preset data, melody or bass line copied.
+
+**Source-stated:** only the song title as a sound reference
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 50% |
+
+## 19 AFTERGLOW PAD — INSPIRED
+
+Own M55 patch inspired by the general sound of Blondie, Atomic (1979)
+
+**Play behaviour:** Speel zelf.
+
+**Source:** Atomic (Blondie) - sound reference only — No original preset data, melody or bass line copied.
+
+**Source-stated:** only the song title as a sound reference
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 30% |
+| LFO.OUT | VCF.CV | CV | 25% |
+
+## 20 LONG ARC BASS — INSPIRED
+
+Own M55 patch inspired by the general sound of Deep Purple, Child in Time (bass guitar sound)
+
+**Play behaviour:** Speel zelf.
+
+**Source:** Child in Time (Deep Purple) - bass sound reference only — No original preset data, melody or bass line copied.
+
+**Source-stated:** only the song title as a sound reference
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 34% |
+
+## 21 RAINGLASS GUITAR — INSPIRED
+
+Own M55 patch inspired by the general sound of Jimi Hendrix, The Wind Cries Mary (clean guitar tone)
+
+**Play behaviour:** Speel zelf.
+
+**Source:** The Wind Cries Mary (Hendrix) - guitar tone reference only — No original preset data, melody or bass line copied.
+
+**Source-stated:** only the song title as a sound reference
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 36% |
+
+## 22 DISCO CIRCUIT — INSPIRED
+
+Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
+
+**Play behaviour:** Eight-step 16th-note pattern template at 126 BPM. Notes are intentionally left as rests until the bassline note sequence is specified.
+
+**Source:** No external source supplied.
+
+**Source-stated:** VCO1 saw one octave down; VCO2 pulse PW 0.35 and +0.06 semitones; VCO3 saw and -0.05 semitones; Noise off; LPF 280 Hz; amp ADSR 0.004/0.14/0/0.08 s; Reverb mix 0.12; requested reverb feedback 0.45; Requested HPF 60 Hz and independent filter EG2 0.002/0.16/0.05/0.09 s
+
+**Reconstruction notes:** No HPF or independent second envelope exists in the current web/native patch schema; those features are not emulated; Reverb decay is left at schema baseline 2.0 s and is not a conversion of feedback 0.45; Pattern length/rate/tempo are set to 8 steps, 1/16, 126 BPM; step notes/gates are left as rests because the exact bassline was not supplied
+
+**Explicit patch cables:** none; default routes are preserved.
+
+## 23 SOLAR BRASS — INSPIRED
+
+Owner-supplied System 55-inspired parameter brief; native/web approximation candidate, not an original hardware patch transcription.
+
+**Play behaviour:** Expressive live-play brass-like patch approximation; melody is played from the keyboard.
+
+**Source:** No external source supplied.
+
+**Source-stated:** VCO1 saw; VCO2 saw +0.11 semitones; VCO3 pulse one octave down and -0.07 semitones; Pink noise 0.02; LPF 420 Hz; amp ADSR 0.14/0.45/0.85/0.75 s; Reverb mix 0.42; requested reverb feedback 0.84; Requested HPF 45 Hz and independent filter EG2 0.18/0.55/0.60/0.65 s
+
+**Reconstruction notes:** No HPF or independent second envelope exists in the current web/native patch schema; those features are not emulated; Reverb decay is left at schema baseline 2.0 s and is not a conversion of feedback 0.84; The melody remains live-played; the pattern sequencer is not enabled
+
+**Explicit patch cables:** none; default routes are preserved.
+
+## 24 M55 PIANO — INSPIRED
+
+Own M55 approximation of an instrument: M55 PIANO
+
+**Play behaviour:** Speel zelf.
+
+**Source:** M55 PIANO (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 60% |
+
+## 25 SYNTH LEAD — INSPIRED
+
+Own M55 approximation of an instrument: SYNTH LEAD
+
+**Play behaviour:** Speel zelf.
+
+**Source:** SYNTH LEAD (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 35% |
+
+## 26 VIOLIN — INSPIRED
+
+Own M55 approximation of an instrument: VIOLIN
+
+**Play behaviour:** Speel zelf.
+
+**Source:** VIOLIN (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 20% |
+
+## 27 CELLO — INSPIRED
+
+Own M55 approximation of an instrument: CELLO
+
+**Play behaviour:** Speel zelf.
+
+**Source:** CELLO (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 22% |
+
+## 28 E GUITAR — INSPIRED
+
+Own M55 approximation of an instrument: E GUITAR
+
+**Play behaviour:** Speel zelf.
+
+**Source:** E GUITAR (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 45% |
+
+## 29 TRUMPET — INSPIRED
+
+Own M55 approximation of an instrument: TRUMPET
+
+**Play behaviour:** Speel zelf.
+
+**Source:** TRUMPET (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 65% |
+
+## 30 SAXOPHONE — INSPIRED
+
+Own M55 approximation of an instrument: SAXOPHONE
+
+**Play behaviour:** Speel zelf.
+
+**Source:** SAXOPHONE (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 45% |
+
+## 31 FLUTE — INSPIRED
+
+Own M55 approximation of an instrument: FLUTE
+
+**Play behaviour:** Speel zelf.
+
+**Source:** FLUTE (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 15% |
+
+## 32 CLARINET — INSPIRED
+
+Own M55 approximation of an instrument: CLARINET
+
+**Play behaviour:** Speel zelf.
+
+**Source:** CLARINET (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 20% |
+
+## 33 ORGAN — INSPIRED
+
+Own M55 approximation of an instrument: ORGAN
+
+**Play behaviour:** Speel zelf.
+
+**Source:** ORGAN (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 5% |
+
