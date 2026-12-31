@@ -376,20 +376,21 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
     user_patch_record_v3_t previous_v3;
     user_patch_record_v2_t previous_v2;
     legacy_user_patch_record_t legacy;
-    struct { uint32_t magic; uint16_t schema; uint16_t state_bytes; } header;
+    union { user_patch_record_t current; user_patch_record_v3_t v3; } raw;
     int n, size;
     if (slot >= M55_USER_PATCH_COUNT || !out) return 0;
     size = plat_store_size(user_object(slot));
     /* Schema 3 and the current record can have equal total sizes. Dispatch by
      * the stable header before interpreting either payload layout. */
     if (size == (int)sizeof record || size == (int)sizeof previous_v3) {
-        n = plat_store_load(user_object(slot), &header, sizeof header);
-        if (n != (int)sizeof header || header.magic != USER_PATCH_MAGIC) return 0;
-        if (header.schema == USER_PATCH_SCHEMA_3) {
+        /* The platform loader requires max >= stored object size, so read
+         * into a union large enough for either complete record layout. */
+        n = plat_store_load(user_object(slot), &raw, sizeof raw);
+        if (n != size || raw.current.magic != USER_PATCH_MAGIC) return 0;
+        if (raw.current.schema == USER_PATCH_SCHEMA_3) {
             if (size != (int)sizeof previous_v3) return 0;
-            n = plat_store_load(user_object(slot), &previous_v3, sizeof previous_v3);
-            if (n != (int)sizeof previous_v3 ||
-                previous_v3.state_bytes != sizeof(m55_saved_patch_v3_t) ||
+            previous_v3 = raw.v3;
+            if (previous_v3.state_bytes != sizeof(m55_saved_patch_v3_t) ||
                 !aux_legacy_valid(&previous_v3.state.aux)) return 0;
             patch_from_v3(&out->dsp, &previous_v3.state.dsp);
             if (!patch_valid(&out->dsp)) return 0;
@@ -398,9 +399,8 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
             return 1;
         }
         if (size != (int)sizeof record) return 0;
-        n = plat_store_load(user_object(slot), &record, sizeof record);
-        if (n != (int)sizeof record || record.magic != USER_PATCH_MAGIC ||
-            record.state_bytes != sizeof(m55_saved_patch_t) ||
+        record = raw.current;
+        if (record.state_bytes != sizeof(m55_saved_patch_t) ||
             !patch_valid(&record.state.dsp)) return 0;
         if (record.schema == USER_PATCH_SCHEMA) {
             if (!aux_valid(&record.state.aux)) return 0;
