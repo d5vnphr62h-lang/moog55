@@ -3,6 +3,7 @@ const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), ass
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
 const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+const clone = (o) => JSON.parse(JSON.stringify(o));
 // Validate a normalized copy for the legacy factory schema, but preserve the source
 // patch objects so the pattern-content tests still inspect the actual 16-step data.
 const patchesForValidation = patches.map(p => {
@@ -11,7 +12,6 @@ const patchesForValidation = patches.map(p => {
   return q;
 });
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
-const clone = (o) => JSON.parse(JSON.stringify(o));
 function render(patch, secs = 3.0) {
   const e = new M.Engine(48000); e.setPatch(Mo.toEngine(patch)); e.setExt(0, 0.7); e.setExt(1, 0.5);
   const n = Math.round(secs * 48000), out = new Float32Array(n), blk = new Float32Array(128);
