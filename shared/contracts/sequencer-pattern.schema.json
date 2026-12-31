@@ -9,7 +9,9 @@
   ],
   "properties": {
     "len": {
-      "const": 16
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
     },
     "steps": {
       "type": "array",
