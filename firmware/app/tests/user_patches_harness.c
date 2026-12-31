@@ -194,6 +194,35 @@ static void test_all_eight_slots_roundtrip(void)
 }
 
 
+static void test_legacy_user1_to4_records_readable(void)
+{
+    reset_store();
+    for (unsigned slot = 0u; slot < 4u; ++slot) {
+        m55_saved_patch_t source;
+        user_patch_record_t old;
+        char name[16];
+        snprintf(name, sizeof name, "OLD-USER-%u", slot + 1u);
+        init_saved(&source, name);
+        source.dsp.master_gain = 0.2f + (float)slot * 0.1f;
+        source.aux.seq.patterns[0].steps[0].accent = 1u;
+        memset(&old, 0, sizeof old);
+        old.magic = USER_PATCH_MAGIC;
+        old.schema = USER_PATCH_PREVIOUS_SCHEMA;
+        old.state_bytes = (uint16_t)sizeof(m55_saved_patch_t);
+        old.state = source;
+        raw_write((uint8_t)slot, &old, sizeof old);
+    }
+    for (unsigned slot = 0u; slot < 4u; ++slot) {
+        m55_saved_patch_t loaded;
+        char expected[16];
+        snprintf(expected, sizeof expected, "OLD-USER-%u", slot + 1u);
+        assert(m55_user_patch_load((uint8_t)slot, &loaded) == 1);
+        assert(strcmp(loaded.dsp.name, expected) == 0);
+        assert(fabsf(loaded.dsp.master_gain - (0.2f + (float)slot * 0.1f)) < 1e-6f);
+        assert(loaded.aux.seq.patterns[0].steps[0].accent == 127u);
+    }
+}
+
 static void test_schema3_migration_defaults_952_off(void)
 {
     reset_store();
@@ -435,6 +464,8 @@ int main(void)
     puts("PASS M55-STORE-MAP-08");
     test_all_eight_slots_roundtrip();
     puts("PASS M55-SLOT-01");
+    test_legacy_user1_to4_records_readable();
+    puts("PASS M55-SLOT-LEGACY-01-04");
     test_schema3_migration_defaults_952_off();
     puts("PASS M55-MIG-03");
     test_schema4_boolean_accent_migration();

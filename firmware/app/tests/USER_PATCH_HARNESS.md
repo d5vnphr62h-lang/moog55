@@ -24,7 +24,7 @@ GitHub Actions runs this command on the isolated
 
 ## Coverage
 
-The harness asserts all eight `APP_STORE_MAP` user-slot addresses and round-trips USER 1–8. Existing USER 1–4 object IDs remain unchanged.
+The harness asserts all eight `APP_STORE_MAP` user-slot addresses, round-trips USER 1–8, and loads schema-4 records from each of the original USER 1–4 object IDs.
 
 | Test | Contract |
 |---|---|
