@@ -41,11 +41,11 @@ const LCD = (() => {
   function b0(m, g) { return g(m); }
 
   function box(ctx, mod, gm, st) {
-    const m = Mo().MODULES[mod], g = gm(mod), on = st.hl.has(mod), dim = st.hl.size && !on;
-    ctx.globalAlpha = dim ? 0.62 : 1;
-    ctx.fillStyle = on ? C.orange : C.box; ctx.strokeStyle = on ? C.orangeHi : C.dim; ctx.lineWidth = on ? 1.5 : 1;
+    const m = Mo().MODULES[mod], g = gm(mod), on = st.hl.has(mod), active = !st.active || st.active.has(mod), dim = !active;
+    ctx.globalAlpha = dim ? 0.42 : 1;
+    ctx.fillStyle = on ? C.orange : C.box; ctx.strokeStyle = on ? C.orangeHi : active ? C.dim : '#242424'; ctx.lineWidth = on ? 1.5 : active ? 1 : 0.8;
     ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = on ? '#1a1008' : C.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = on ? '#1a1008' : active ? C.fg : '#777777'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (st.mini) { ctx.font = F(8, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + g.h / 2 + 0.5); }
     else {
       ctx.font = F(9, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + 8);
@@ -60,10 +60,11 @@ const LCD = (() => {
     ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
   }
 
-  function diagram(ctx, v, mini) {
-    const gm = (m) => geom(m, mini), mods = Mo().activeModules(v.patch, v.ctl), conns = Mo().connections(v.patch, v.ctl);
+  function diagram(ctx, v, mini, showAll) {
+    const gm = (m) => geom(m, mini), active = new Set(Mo().activeModules(v.patch, v.ctl));
+    const mods = Mo().modulesForView(v.patch, v.ctl, showAll), conns = Mo().connections(v.patch, v.ctl);
     const lanes = {}, slots = {}, top = mini ? 18 : 21;
-    const st = { hl: v.hl, live: v.live, ctl: v.ctl, mini };
+    const st = { hl: v.hl, active, live: v.live, ctl: v.ctl, mini };
     for (const c of conns) {
       if (!mods.includes(c.from.split('.')[0]) || !mods.includes(c.to.split('.')[0])) continue;
       const pts = route(c, gm, lanes, slots, top);
@@ -251,7 +252,7 @@ const LCD = (() => {
       diagram(ctx, v, false);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
       ctx.fillText(v.caption || '', 4, 163);
-    } else { diagram(ctx, v, true); graphFor(ctx, v, 3, 84, 234, 76); }
+    } else { diagram(ctx, v, true, true); graphFor(ctx, v, 3, 84, 234, 76); }
     strip(ctx, v); bottomBar(ctx, v);
   }
   return { draw, C };
