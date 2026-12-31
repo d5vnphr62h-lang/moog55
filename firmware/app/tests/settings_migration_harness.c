@@ -20,7 +20,7 @@ static void init_current(m55_settings_t *s, uint8_t preset, uint8_t flags)
 
 static void test_old_eight_byte_record(void)
 {
-    const uint8_t old_indices[] = {14u, 18u};
+    const uint8_t old_indices[] = {13u, 14u, 18u};
     for (unsigned i = 0u; i < sizeof old_indices; ++i) {
         m55_settings_legacy_t old = { M55_SETTINGS_MAGIC, -1, old_indices[i], {0u, 0u} };
         m55_settings_t decoded;
@@ -28,7 +28,7 @@ static void test_old_eight_byte_record(void)
         assert(sizeof old == 8u);
         assert(m55_settings_decode(&old, sizeof old, &decoded, &needs_store) == 1);
         assert(decoded.octave == -1);
-        assert(decoded.preset == (uint8_t)(old_indices[i] + M55_SETTINGS_INDEX_SHIFT));
+        assert(decoded.preset == (uint8_t)(old_indices[i] < M55_SETTINGS_OLD_INIT_INDEX ? old_indices[i] : old_indices[i] + M55_SETTINGS_INDEX_SHIFT));
         assert(decoded.seq_kind == M55_SEQ_PATTERN);
         assert(decoded.flags == M55_SETTINGS_FLAG_BANK_V2);
         assert(needs_store == 1u);
