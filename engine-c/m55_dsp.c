@@ -607,7 +607,7 @@ static void engine_render(m55_engine_t *e, float *out, float *out_left, float *o
         }
         const float voice_norm = active ? 1.0f / sqrtf((float)active) : 0.0f;
         const float normalized = mix * voice_norm;
-        const uint32_t scope_index = e->scope_tap_pos & 127u;
+        const uint32_t scope_index = e->scope_tap_pos & 511u;
         uint8_t scope_channel;
         for (scope_channel = 0u; scope_channel < 6u; ++scope_channel)
             e->scope_taps[scope_channel][scope_index] = scope_encode(scope_accum[scope_channel] * voice_norm);
