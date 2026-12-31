@@ -54,6 +54,11 @@ void plat_unlock(uint32_t state)
     (void)state;
 }
 
+uint32_t plat_ms(void)
+{
+    return 0u;
+}
+
 uint32_t touch_keys(void)
 {
     return 0u;
@@ -890,6 +895,14 @@ static void seed_page_parameters(uint8_t page)
     (void)page;
 }
 
+static void draw_parameter_page_for_test(void)
+{
+    uint8_t knob;
+    cv_begin(240u, 240u, C_BLACK);
+    for (knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
+    cv_blit(0u, 0u);
+}
+
 static int test_page_knob_engine_and_screen_feedback(void)
 {
     const float linear_probe = adjust_web_linear(0.5f, 32, 0.0f, 1.0f);
@@ -924,7 +937,7 @@ static int test_page_knob_engine_and_screen_feedback(void)
             const int fx_page = page == PAGE_FX || page == PAGE_REVERB;
             int32_t turns;
             parameter_label_value(page, (uint8_t)knob, before_label, before_value);
-            draw();
+            draw_parameter_page_for_test();
             before_hash = lcd_last_hash;
             memcpy(&patch_before, &engine.current_patch, sizeof patch_before);
             memcpy(&fx_before, &engine.fx_current, sizeof fx_before);
@@ -938,7 +951,7 @@ static int test_page_knob_engine_and_screen_feedback(void)
             if (before_label[0] && !redraw)
                 return fail("used knob edit did not request a screen redraw");
             app_render(audio, 1u, 4096u);
-            draw();
+            draw_parameter_page_for_test();
             parameter_label_value(page, (uint8_t)knob, after_label, after_value);
             if (!before_label[0]) {
                 if (after_label[0] || after_value[0] || lcd_last_hash != before_hash)
