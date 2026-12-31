@@ -102,6 +102,8 @@ static uint8_t midi_ble_device_drop_pending;
 /* USB host playback is the exclusive audible source while the host's USB-audio
  * OUT alternate setting is active. The audio ISR reads this main-loop snapshot. */
 static volatile uint8_t usb_host_audio_active;
+/* Main-loop diagnostic counters; never touched by the audio render ISR. */
+static uint8_t diag_button_edges, diag_encoder_events, diag_touch_edges;
 static uint8_t usb_host_audio_previous;
 static uint8_t usb_host_audio_seen;
 static uint32_t midi_ble_host_drop_ms;
@@ -485,6 +487,7 @@ static void update_panel_buttons(uint32_t buttons, uint32_t previous)
 static int32_t read_panel_encoder(int role)
 {
     int32_t turns = plat_enc(role);
+    if (turns && diag_encoder_events != 0xFFu) ++diag_encoder_events;
     int32_t remaining = turns;
     /* M55 relative-64 panel values carry at most 63 detents per packet. Preserve
      * the complete UI delta by splitting larger accumulated turns into packets. */
@@ -1966,6 +1969,28 @@ void app_init(void)
     /* Agreed design: the instrument starts on the HOME patch view. */
     home_view = 1u;
     home_selected_module = edit_page;
+    /* Enable five-minute diagnostic snapshots; writes are deferred until quiet. */
+    plat_stats_enable(1);
+}
+
+void app_stats(uint8_t out[PLAT_STATS_APP])
+{
+    plat_usb_audio_stats_t usb;
+    uint16_t packets;
+    plat_usb_audio_stats(&usb);
+    packets = (uint16_t)usb.out_packets;
+    out[0] = usb.out_alt;
+    out[1] = usb_host_audio_active ? 1u : 0u;
+    out[2] = diag_button_edges;
+    out[3] = diag_encoder_events;
+    out[4] = diag_touch_edges;
+    out[5] = (uint8_t)(packets & 0xFFu);
+    out[6] = (uint8_t)(packets >> 8);
+}
+
+int app_stats_quiet(void)
+{
+    return (!seq_playing && !seq_gate_active && !arp_gate_active && !any_note_owner()) ? 1 : 0;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -2047,6 +2072,20 @@ void app_input_only(void)
     midi_input();
     keys = touch_keys();
     buttons = plat_buttons();
+    {
+        uint32_t changed = buttons ^ buttons_prev;
+        while (changed) {
+            if (diag_button_edges != 0xFFu) ++diag_button_edges;
+            changed &= changed - 1u;
+        }
+    }
+    {
+        uint32_t changed = keys ^ keys_prev;
+        while (changed) {
+            if (diag_touch_edges != 0xFFu) ++diag_touch_edges;
+            changed &= changed - 1u;
+        }
+    }
     update_panel_buttons(buttons, buttons_prev);
     update_panel_master();
 
