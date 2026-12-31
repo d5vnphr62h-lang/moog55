@@ -62,6 +62,15 @@ t('18 additional factory patches match the approved bank order', () => {
   assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
   assert.strictEqual(Mo.PRESET_BANK.totalCount, 41);
 });
+t('Moog 960 editor exposes all four stage states including REST', () => {
+  const d = Mo.PARAMS['s960.stage'];
+  assert.deepStrictEqual(d.labels, ['NORMAL', 'SKIP', 'STOP', 'REST']);
+  assert.strictEqual(d.max, 3);
+  assert.strictEqual(Mo.fromNorm(d, 1), 3);
+  const p = clone(patches.find(x => x.s960));
+  p.s960.stage[0] = 3;
+  assert.deepStrictEqual(Mo.validate(p), []);
+});
 t('generated patch library documents all 33 records in index order', () => {
   const doc = fs.readFileSync(path.join(root, 'docs', 'PATCH_LIBRARY.md'), 'utf8');
   const headings = [...doc.matchAll(/^## (\d{2}) /gm)].map(m => Number(m[1]));
