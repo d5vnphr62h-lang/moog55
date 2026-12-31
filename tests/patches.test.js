@@ -2,11 +2,11 @@
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
-const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+const sourcePatches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 const clone = (o) => JSON.parse(JSON.stringify(o));
-// Validate a normalized copy for the legacy factory schema, but preserve the source
-// patch objects so the pattern-content tests still inspect the actual 16-step data.
-const patchesForValidation = patches.map(p => {
+// The production factory generator normalizes legacy pattern + s960 records to FM1.
+// Keep sourcePatches intact for the song-pattern contract; use normalized copies elsewhere.
+const patches = sourcePatches.map(p => {
   const q = clone(p);
   if (q.seq && q.seq.kind === 'pattern' && q.s960) q.seq.kind = 'FM1';
   return q;
@@ -26,7 +26,7 @@ const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(
 
 t('33 factory patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
-  for (const p of patchesForValidation) assert.deepStrictEqual(Mo.validate(p), []);
+  for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   const expected = {
@@ -38,7 +38,7 @@ t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
     'tangerine-schulze': [118,[48,55,51,60,48,55,58,55,48,55,51,60,50,53,55,46],Array(16).fill(1),[.90,.65,.75,.70,.85,.65,.80,.65,.90,.65,.75,.70,.85,.70,.80,.65]]
   };
   for (const [id, [bpm, notes, gates, accents]] of Object.entries(expected)) {
-    const p = patches.find(x => x.id === id);
+    const p = sourcePatches.find(x => x.id === id);
     assert(p, id + ' factory patch missing');
     assert.strictEqual(p.seq.kind, 'pattern', id + ' must use the 16-step pattern sequencer');
     assert.strictEqual(p.seq.bpm, bpm);
