@@ -1535,5 +1535,6 @@
     "gate": 0.5,
     "root": 48,
     "r3t": false
-  }
+  },
+  "webplayerOnly": true
 }
