@@ -1043,7 +1043,7 @@ static int test_home_module_knobs(void)
     if (ui_patch.lfo_pitch <= 0.1f) return fail("LFO K3 did not change PMD");
     if (ui_patch.lfo_amp <= 0.1f) return fail("LFO K4 did not change AMD");
 
-    home_cursor_set(HOME_MOD_FX, 1u);
+    home_cursor_set(HOME_MOD_FX, 0u);
     ui_aux.fx.drive = 0.2f; ui_aux.fx.delay_mix = 0.2f;
     ui_aux.fx.delay_time = 0.2f; ui_aux.fx.delay_feedback = 0.2f;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
