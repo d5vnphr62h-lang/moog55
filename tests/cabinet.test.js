@@ -83,6 +83,15 @@ test('matrix view is wired to compatible DSP routes and exposes a separate cabin
 });
 
 
+test('Cabinet module quick-edit opens the existing module parameter page', () => {
+  const cabinet = fs.readFileSync(path.join(__dirname, '..', 'web', 'cabinet.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'web', 'ui.js'), 'utf8');
+  assert(cabinet.includes('data-edit-module='));
+  assert(cabinet.includes('window.M55APP.focusModule(moduleId)'));
+  assert(ui.includes('function focusModule(moduleId)'));
+  assert(ui.includes('focusModule, pressNote'));
+});
+
 test('UI declares distinct single-element and multi-element selector helpers', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'web', 'ui.js'), 'utf8');
   assert(source.includes('querySelector(s), $$ ='));
