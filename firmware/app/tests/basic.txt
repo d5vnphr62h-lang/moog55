@@ -974,7 +974,7 @@ wait 30
 expect arp_running 1
 tap FX
 wait 10
-expect edit_page 0
+expect edit_page 10
 tap SEQ
 wait 10
 expect arp_running 0
