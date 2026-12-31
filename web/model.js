@@ -289,7 +289,11 @@ const M55MODEL = (() => {
     }
     return out;
   }
-  /* modules to show: those listed in the patch + anything a live connection touches */
+  /* Modules participating in the current patch; HOME can request the complete cabinet inventory. */
+  function modulesForView(patch, ctl, showAll) {
+    return showAll ? MODULE_ORDER.slice() : activeModules(patch, ctl);
+  }
+  /* modules used by the patch + anything a live connection touches */
   function activeModules(patch, ctl) {
     const s = new Set(patch.modules);
     if ((ctl && ctl.seqKind === '960') || (ctl && ctl.S960)) s.add('S960');
@@ -362,6 +366,6 @@ const M55MODEL = (() => {
 
   return { PRESET_BANK, MODULES, MODULE_ORDER, SRC_MAP, DST_MAP, TYPE_MAP, TYPE_NAME, PARAMS: P, PAGES, RATES, ARP_MODES,
            cableParam, cableGet, cableSet, cableRemove, cableTypeFor, sourceEndpoints, destinationEndpoints, addCable, removePatchCable,
-           toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, validate, noteName };
+           toNorm, fromNorm, format, pagesFor, toEngine, connections, activeModules, modulesForView, validate, noteName };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = M55MODEL;
