@@ -61,7 +61,7 @@ jobs:
       - name: Apply slow LCD simulator model
         run: python3 scripts/sim_slow_lcd.py
       - name: Rebuild host simulator with slow LCD model
-        run: sh firmware/build.sh --host
+        run: python3 firmware/.deps/fm1-base/tools/build.py firmware/app --host
       - name: Verify PRESET changes under slow LCD load
         env:
           SLOW_LCD: "1"
