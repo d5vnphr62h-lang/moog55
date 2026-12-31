@@ -18,9 +18,12 @@ The records must be copied without normalizing patch payloads or changing names,
 
 - `contracts/patch.schema.json`: structural JSON Schema for patch interchange.
 - `contracts/module-ids.json`: known stable module IDs observed in the WebPlayer model and patch records. Presence does not assert runtime implementation.
-- `contracts/parameter-ids.json`: parameter IDs observed in the WebPlayer control model. This initial registry is an ID inventory, not yet the normative type/range/default registry.
+- `contracts/parameter-ids.json`: initial parameter-ID inventory.
+- `contracts/parameter-registry.json`: WebPlayer-proposed parameter types, units, ranges and enum values; firmware review is pending and these values are not yet normative across runtimes.
+- `contracts/port-registry.json`: WebPlayer-observed source/destination IDs and signal compatibility; cross-runtime mapping is pending. WebPlayer currently allows 12 patch cables, which must not be reduced to match another runtime without an explicit decision.
 - `contracts/preset-aliases.json`: explicit WebPlayer display aliases and candidate firmware names; candidate names are not identity equivalence.
-- `contracts/sequencer-pattern.schema.json`: shared 16-step pattern structure. Moog 960 remains a separate data model.
+- `contracts/sequencer-pattern.schema.json` and `contracts/moog-960.schema.json`: separate Pattern Seq and Moog 960 data models.
+- `contracts/patch-transfer.schema.json`: versioned import/export envelope.
 
 ## Required next contract work before v1 freeze
 
