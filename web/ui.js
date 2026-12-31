@@ -243,6 +243,14 @@
     }
     else { const L = layout(); S.page = (S.page + dir + L.pages) % L.pages; }
   }
+  function focusModule(moduleId) {
+    const modules = editMods(), index = modules.indexOf(moduleId);
+    if (index < 0 || !Mo.pagesFor(S.patch, moduleId).length) return false;
+    S.mode = 'EDIT'; S.modIdx = index; S.page = 0; S.list = false;
+    S.seqSelect = false; S.homeFocus = null; S.cableSel = null; S.saveMode = 0;
+    FM1LINK.state.logEvent('APP', 'MODULE QUICK EDIT · ' + moduleId);
+    return true;
+  }
   function moveCable(dir) {
     const l = Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }); if (!l.length) return;
     S.cableIdx = (S.cableIdx + dir + l.length) % l.length; S.cableSel = l[S.cableIdx];
@@ -673,6 +681,6 @@
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; FM1LINK.state.logEvent('ERROR', 'JavaScript · ' + e.message); drawEventConsole(); });
   document.addEventListener('visibilitychange', () => { FM1LINK.state.logEvent('APP', 'Pagina ' + (document.hidden ? 'naar achtergrond' : 'weer zichtbaar')); if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
+  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, focusModule, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
 })();
