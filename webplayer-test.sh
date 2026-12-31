@@ -18,6 +18,7 @@ node tests/fm1link.test.js
 node tests/fm1link.integration.test.js
 echo "== Standalone bundle build =="
 python3 tools/build_standalone.py
+git diff --exit-code -- dist/m55-pocket.html
 if [ "${REQUIRE_WEBPLAYER_BROWSER_TESTS:-0}" = "1" ]; then
   python3 -c "import playwright" >/dev/null 2>&1 || { echo "ERROR: Playwright required but unavailable" >&2; exit 1; }
   python3 tests/ui_smoke.py web tests/build/shots
