@@ -110,7 +110,12 @@
     },
     "drive": 0.1
   },
-  "macros": [],
+  "macros": [
+    "vcf.cutoff",
+    "vcf.res",
+    "fx.rev.mix",
+    "eg.a"
+  ],
   "seq": {
     "bpm": 136,
     "rate": "1/16",
