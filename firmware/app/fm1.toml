@@ -8,6 +8,7 @@ include = ["include", "dsp"]
 ble = true
 ble_stack = "own"
 cpu2 = false
+debug_stats = true
 usb_audio_in = true
 usb_audio_out = true
 usb_midi_last = true
