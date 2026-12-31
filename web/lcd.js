@@ -249,7 +249,7 @@ const LCD = (() => {
     else if (v.seqSelect) seqSelect(ctx, v);
     else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
-      diagram(ctx, v, false);
+      diagram(ctx, v, true, true);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
       ctx.fillText(v.caption || '', 4, 163);
     } else { diagram(ctx, v, true, true); graphFor(ctx, v, 3, 84, 234, 76); }
