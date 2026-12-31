@@ -2,14 +2,18 @@
 /* Validates patches/*.json with web/model.js and writes web/patches.js (+ docs/PATCH_LIBRARY.md, generated). */
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), M = require('../web/model.js');
-const files = fs.readdirSync(path.join(root, 'patches')).filter(f => f.endsWith('.json')).sort();
-/* Keep the 32 factory presets in firmware order; INIT is a RAM working patch,
- * displayed after the factory bank and never counted as a persistent slot. */
+const patchDir = path.join(root, 'patches');
+const files = [
+  ...fs.readdirSync(patchDir).filter(f => f.endsWith('.json')),
+  ...fs.readdirSync(path.join(patchDir, 'webplayer')).filter(f => f.endsWith('.json')).map(f => path.join('webplayer', f))
+].sort();
+/* Firmware-shared factory JSON stays at patches/*.json; WebPlayer-only additions
+ * live under patches/webplayer so the firmware generator's 14-patch source set is untouched. */
 const factoryFiles = files.filter(f => f !== '13-init.json');
 if (factoryFiles.length !== 32 || !files.includes('13-init.json'))
-  throw new Error(`expected 32 factory patches plus 13-init.json, found ${factoryFiles.length} factory patches`);
+  throw new Error(`expected 32 WebPlayer factory patches plus 13-init.json, found ${factoryFiles.length} factory patches`);
 const orderedFiles = [...factoryFiles, '13-init.json'];
-const patches = orderedFiles.map(f => JSON.parse(fs.readFileSync(path.join(root, 'patches', f), 'utf8')));
+const patches = orderedFiles.map(f => JSON.parse(fs.readFileSync(path.join(patchDir, f), 'utf8')));
 if (patches[32].id !== 'init') throw new Error('RAM-only INIT must follow all 32 factory patches');
 let errs = []; patches.forEach(p => errs.push(...M.validate(p)));
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
