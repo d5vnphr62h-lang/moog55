@@ -8,6 +8,7 @@ echo "== WebPlayer JavaScript DSP =="
 node tests/engine.test.js
 echo "== WebPlayer patch model and bank =="
 node tests/patches.test.js
+node tests/shared_contract.test.js
 echo "== WebPlayer Cabinet / Cable / Matrix =="
 node tests/cabinet.test.js
 echo "== WebPlayer transport =="
