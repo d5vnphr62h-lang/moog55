@@ -574,8 +574,8 @@ expect note 60
 key 7 up
 wait 30
 expect note -1
-# INIT remains at index 32, followed by the four existing user slots.
-turn PRESET 6
+# INIT remains at index 32, followed by the eight user slots.
+turn PRESET 10
 wait 30
 expect preset 0
 
