@@ -2189,6 +2189,12 @@ static void change_octave(int delta)
         }
     }
     octave_shift = (int8_t)next;
+    {
+        char octave_value[8];
+        text_copy(status_line, sizeof status_line, "OCTAVE ");
+        int_text((int32_t)octave_shift, octave_value);
+        text_copy(status_line + 7u, (uint32_t)sizeof status_line - 7u, octave_value);
+    }
     redraw = 1;
 }
 
@@ -2571,7 +2577,7 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char label[12], ch
     case PAGE_NOISE:
         if (knob == 0u) { text_copy(label, 12, "LEVEL"); value_text(p->noise_mix, 2, value); }
         else if (knob == 1u) { text_copy(label, 12, "MODE"); text_copy(value, 16, p->noise_mode == M55_NOISE_PINK ? "PINK" : "WHITE"); }
-        else { text_copy(label, 12, "RESERVED"); text_copy(value, 16, "--"); }
+        else { /* K3/K4 are unused on the noise page. */ }
         break;
     case PAGE_MIX:
         text_copy(label, 12, knob == 3u ? "NOISE" : knob == 0u ? "VCO 1" : knob == 1u ? "VCO 2" : "VCO 3");
@@ -2580,7 +2586,7 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char label[12], ch
     case PAGE_VCF:
         if (knob == 0u) { text_copy(label, 12, "CUTOFF"); value_text(p->vcf_cutoff_hz, 0, value); }
         else if (knob == 1u) { text_copy(label, 12, "RESON"); value_text(p->vcf_resonance, 2, value); }
-        else { text_copy(label, 12, "RESERVED"); text_copy(value, 16, "--"); }
+        else { /* K3/K4 are unused on the VCF page. */ }
         break;
     case PAGE_EG:
         if (knob == 0u) { text_copy(label, 12, "ATTACK"); value_text(p->env_attack_s * 1000.0f, 0, value); }
@@ -2606,7 +2612,7 @@ static void parameter_label_value(uint8_t page, uint8_t knob, char label[12], ch
         case PAGE_REVERB:
         if (knob == 0u) { text_copy(label, 12, "REV MIX"); value_text(ui_aux.fx.reverb_mix, 2, value); }
         else if (knob == 1u) { text_copy(label, 12, "DECAY S"); value_text(ui_aux.fx.reverb_decay, 2, value); }
-        else { text_copy(label, 12, "--"); text_copy(value, 16, "N/A"); }
+        else { /* K3/K4 are unused on the reverb page. */ }
         break;
 case PAGE_LFO:
         if (knob == 0u) { text_copy(label, 12, "WAVE"); text_copy(value, 16, wave_names[p->lfo_wave & 3u]); }
@@ -2621,7 +2627,7 @@ case PAGE_LFO:
         if (knob == 0u) { text_copy(label, 12, "MODE"); text_copy(value, 16, modes[(unsigned)p->m55_952_mode % 3u]); }
         else if (knob == 1u) { text_copy(label, 12, "PRIO"); text_copy(value, 16, prios[(unsigned)p->m55_952_priority % 3u]); }
         else if (knob == 2u) { text_copy(label, 12, "RETRIG"); text_copy(value, 16, rules[(unsigned)p->m55_952_retrig_rule % 3u]); }
-        else { text_copy(label, 12, "--"); text_copy(value, 16, "--"); }
+        else { /* K4 is unused on the 952 page. */ }
         break;
     }
     default:
@@ -2642,8 +2648,8 @@ static void draw_parameter(uint8_t knob)
     parameter_label_value(edit_page, knob, label, value);
     cv_rect(x, 166, 58, 56, edge);
     cv_rect(x + 1, 167, 56, 54, C_BLACK);
-    cv_text(x + 4, 170, &FONT_XS, label[0] ? label : "-", C_GRAY);
-    cv_text(x + 4, 194, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
+    if (label[0]) cv_text(x + 4, 170, &FONT_XS, label, C_GRAY);
+    if (value[0]) cv_text(x + 4, 194, value[5] ? &FONT_XS : &FONT_B, value, C_WHITE);
 }
 
 static void draw_seq(void)
@@ -2894,12 +2900,15 @@ static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t 
 static void draw_home(void)
 {
     const uint8_t sel = PAGE_NODE[home_selected_module];
+    char octave_text[12] = "OCT ";
     uint8_t used[N_COUNT] = {0};
     uint8_t i, lane = 0u;
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
+    int_text((int32_t)octave_shift, octave_text + 4);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
-    if (edit_page < PAGE_COUNT) cv_text(168, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
+    if (edit_page < PAGE_COUNT) cv_text(132, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
+    cv_text(198, 3, &FONT_XS, octave_text, C_WHITE);
     if (arp_enabled) cv_text(204, 3, &FONT_XS, "ARP", C_HI);
     else if (seq_playing) cv_text(204, 3, &FONT_XS, "SEQ", C_HI);
     /* fixed audio path: bus above the top row, VCF into VCA */
@@ -2963,7 +2972,6 @@ static void draw_home(void)
             char label[12] = "", value[16] = "";
             const int32_t x = (int32_t)i * 60 + 1;
             parameter_label_value(edit_page, i, label, value);
-            if (edit_page == PAGE_VCF && i > 1u) { label[0] = '-'; label[1] = 0; value[0] = 0; }
             cv_rect(x, 207, 58, 33, C_LINE);
             cv_text(x + 3, 208, &FONT_XS, label, C_GRAY);
             cv_text(x + 3, 224, &FONT_XS, value, C_HI);
@@ -2975,6 +2983,7 @@ static void draw_home(void)
 static void draw(void)
 {
     char line[24];
+    char octave_text[12] = "OCT ";
     if (seq_ui_mode) { draw_seq(); return; }
     if (home_view) { draw_home(); return; }
     if (arp_enabled) { draw_arp(); return; }
@@ -2983,8 +2992,10 @@ static void draw(void)
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
     int_text((int32_t)preset_index + 1, line);
+    int_text((int32_t)octave_shift, octave_text + 4);
     cv_text(4, 3, &FONT_B, line, C_WHITE);
     cv_text(32, 3, &FONT_B, PRESET_NAMES[preset_index], C_HI);
+    cv_text(190, 3, &FONT_XS, octave_text, C_WHITE);
     cv_text(8, 34, &FONT_XS, status_line, C_GRAY);
     cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
     cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
