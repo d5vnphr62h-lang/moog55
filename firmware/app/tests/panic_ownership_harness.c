@@ -1012,7 +1012,7 @@ static int test_home_save_prompt_visible(void)
     return 0;
 }
 
-static int test_home_parameter_bar_knobs(void)
+static int test_home_module_knobs(void)
 {
     reset_home_test_fixture();
     ui_patch.vco_wave[0] = M55_WAVE_SINE;
@@ -1024,23 +1024,24 @@ static int test_home_parameter_bar_knobs(void)
     edit_parameter(2u, 1); edit_parameter(3u, 1);
     if (ui_patch.vco_wave[0] == M55_WAVE_SINE || ui_patch.vco_base_hz[0] <= 100.0f ||
         ui_patch.vco_pw[0] <= 0.5f || ui_patch.vco_fm_index[0] <= 0.2f)
-        return fail("K1-K4 on a module parameter bar did not edit all four VCO values");
+        return fail("VCO module K1-K4 did not edit all four values");
 
     home_cursor_set(HOME_MOD_NOISE, 1u);
     ui_patch.noise_mix = 0.2f;
     ui_patch.noise_mode = M55_NOISE_WHITE;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
     if (ui_patch.noise_mix <= 0.2f || ui_patch.noise_mode == M55_NOISE_WHITE)
-        return fail("NOISE parameter bar did not edit level and mode");
+        return fail("NOISE K1/K2 did not edit level and mode");
 
     home_cursor_set(HOME_MOD_LFO, 1u);
     ui_patch.lfo_wave = 0u; ui_patch.lfo_rate_hz = 1.0f;
     ui_patch.lfo_pitch = 0.1f; ui_patch.lfo_amp = 0.1f;
-    edit_parameter(0u, 1); edit_parameter(1u, 1);
-    edit_parameter(2u, 1); edit_parameter(3u, 1);
-    if (ui_patch.lfo_wave == 0u || ui_patch.lfo_rate_hz <= 1.0f ||
-        ui_patch.lfo_pitch <= 0.1f || ui_patch.lfo_amp <= 0.1f)
-        return fail("LFO parameter bar did not edit K1-K4");
+    edit_parameter(0u, 1); edit_parameter(1u, 32);
+    edit_parameter(2u, 32); edit_parameter(3u, 32);
+    if (ui_patch.lfo_wave == 0u) return fail("LFO K1 did not change wave");
+    if (ui_patch.lfo_rate_hz <= 1.0f) return fail("LFO K2 did not change rate");
+    if (ui_patch.lfo_pitch <= 0.1f) return fail("LFO K3 did not change PMD");
+    if (ui_patch.lfo_amp <= 0.1f) return fail("LFO K4 did not change AMD");
 
     home_cursor_set(HOME_MOD_FX, 1u);
     ui_aux.fx.drive = 0.2f; ui_aux.fx.delay_mix = 0.2f;
@@ -1049,13 +1050,13 @@ static int test_home_parameter_bar_knobs(void)
     edit_parameter(2u, 1); edit_parameter(3u, 1);
     if (ui_aux.fx.drive <= 0.2f || ui_aux.fx.delay_mix <= 0.2f ||
         ui_aux.fx.delay_time <= 0.2f || ui_aux.fx.delay_feedback <= 0.2f)
-        return fail("FX parameter bar did not edit K1-K4");
+        return fail("FX K1-K4 did not edit all four values");
 
     home_cursor_set(HOME_MOD_FX, 1u);
     ui_aux.fx.reverb_mix = 0.2f; ui_aux.fx.reverb_decay = 1.0f;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
     if (ui_aux.fx.reverb_mix <= 0.2f || ui_aux.fx.reverb_decay <= 1.0f)
-        return fail("FX reverb bar did not edit mix and decay");
+        return fail("REVERB K1/K2 did not edit mix and decay");
     puts("PASS M55-HOME-KNOBS-01: K1-K4 edit the selected module values; FX has a REVERB stop.");
     return 0;
 }
@@ -1112,7 +1113,7 @@ int main(void)
     if (test_home_cursor_order_and_algorithm_jump() != 0) return 1;
     if (test_home_module_off_on_roundtrip() != 0) return 1;
     if (test_home_always_on_modules_ignore_k1() != 0) return 1;
-    if (test_home_parameter_bar_knobs() != 0) return 1;
+    if (test_home_module_knobs() != 0) return 1;
     if (test_home_save_prompt_visible() != 0) return 1;
     if (test_page_knob_engine_and_screen_feedback() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
