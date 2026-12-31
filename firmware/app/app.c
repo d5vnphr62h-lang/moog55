@@ -2933,9 +2933,11 @@ static void draw_cables(void)
 enum { N_VCO1, N_VCO2, N_VCO3, N_VCF, N_VCA, N_LFO, N_EGA, N_EGB, N_NOISE,
        N_KBD, N_MIX, N_FX, N_EXT, N_COUNT };
 static const struct { uint8_t x, y; const char *name; } NODE[N_COUNT] = {
-    {2,28,"VCO1"}, {50,28,"VCO2"}, {98,28,"VCO3"}, {146,28,"VCF"}, {194,28,"VCA"},
-    {2,148,"LFO"}, {50,148,"EG-A"}, {98,148,"EG-B"}, {146,148,"NOISE"}, {194,148,"KBD"},
-    {98,178,"MIX"}, {146,178,"FX"}, {194,178,"EXT"}
+    /* Larger 46x32 module tiles, arranged in three compact rows. The
+     * message strip occupies the clear band between rows one and two. */
+    {1,26,"VCO1"}, {49,26,"VCO2"}, {97,26,"VCO3"}, {145,26,"VCF"}, {193,26,"VCA"},
+    {1,116,"LFO"}, {49,116,"EG-A"}, {97,116,"EG-B"}, {145,116,"NOISE"}, {193,116,"KBD"},
+    {49,162,"MIX"}, {97,162,"FX"}, {145,162,"EXT"}
 };
 /* Editor page -> node (pages: VCO1..3, MIX, VCF, EG legacy, EG-A, EG-B, LFO,
  * VCA, FX, REVERB, 952). */
@@ -3002,9 +3004,9 @@ static void draw_home(void)
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
     for (i = 0u; i < N_COUNT; ++i) {
         const uint16_t edge = (i == sel) ? C_HI : used[i] ? C_WHITE : C_LINE;
-        cv_rect(NODE[i].x, NODE[i].y, 44, 26, edge);
-        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 40, 22, C_BLACK);
-        cv_text(NODE[i].x + 5u, NODE[i].y + 6u, &FONT_XS, NODE[i].name,
+        cv_rect(NODE[i].x, NODE[i].y, 46, 32, edge);
+        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 42, 28, C_BLACK);
+        cv_text(NODE[i].x + 5u, NODE[i].y + 9u, &FONT_XS, NODE[i].name,
                 (i == sel) ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
     home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
@@ -3024,15 +3026,15 @@ static void draw_home(void)
         w = (a == sel || b == sel) ? 3u : 1u;
         home_route(a, b, DST_JACK[c->dst].dx, 60u + (uint32_t)lane++ * 5u, w, col);
     }
-    /* HOME status/save feedback: keep prompts visible without covering the
-     * module graph or the four live parameter controls. */
-    cv_rect(0, 182, 240, 20, C_LINE);
-    cv_text(4, 185, &FONT_XS, status_line, C_WHITE);
+    /* HOME status/save feedback lives in the clear inter-row band. It
+     * never overlays a module tile or the K1-K4 value strip. */
+    cv_rect(0, 82, 240, 20, C_LINE);
+    cv_text(4, 85, &FONT_XS, status_line, C_WHITE);
     if (save_mode) {
         char slot_text[12];
         int_text((int32_t)save_target_slot + 1, slot_text);
-        cv_text(174, 185, &FONT_XS, "SLOT", C_GRAY);
-        cv_text(204, 185, &FONT_XS, slot_text, C_HI);
+        cv_text(174, 85, &FONT_XS, "SLOT", C_GRAY);
+        cv_text(204, 85, &FONT_XS, slot_text, C_HI);
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
     cv_rect(0, 205, 240, 35, C_LINE);
