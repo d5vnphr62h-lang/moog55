@@ -1,0 +1,49 @@
+name: WebPlayer standalone validation
+
+on:
+  push:
+    branches:
+      - "webplayer/**"
+  pull_request:
+    paths:
+      - "web/**"
+      - "shared/**"
+      - "tests/engine.test.js"
+      - "tests/patches.test.js"
+      - "tests/cabinet.test.js"
+      - "tests/transport.test.js"
+      - "tests/fm1link*.test.js"
+      - "tests/ui_smoke.py"
+      - "tools/build_patches.js"
+      - "tools/build_standalone.py"
+      - "webplayer-test.sh"
+      - "dist/m55-pocket.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webplayer:
+    name: WebPlayer DSP, editor, transport, storage and browser
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out WebPlayer sources
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser test dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run independent WebPlayer validation
+        env:
+          REQUIRE_WEBPLAYER_BROWSER_TESTS: "1"
+        run: sh webplayer-test.sh
