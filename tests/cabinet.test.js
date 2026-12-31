@@ -69,4 +69,17 @@ test('web entrypoint loads cabinet layout before runtime and PWA precaches both'
   assert(filesLine && filesLine.includes("'cabinet-layout.js'") && filesLine.includes("'cabinet.js'"));
 });
 
+
+test('matrix view is wired to compatible DSP routes and exposes a separate cabinet toggle', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'web', 'cabinet.js'), 'utf8');
+  const style = fs.readFileSync(path.join(__dirname, '..', 'web', 'style.css'), 'utf8');
+  assert(source.includes('id="cabinet-view"'));
+  assert(source.includes('id="cabinet-matrix"'));
+  assert(source.includes('data-matrix-from='));
+  assert(source.includes('function toggleMatrixCable'));
+  assert(source.includes('const types = compatible(source.id, destination.id)'));
+  assert(source.includes('body.hidden = matrixView'));
+  assert(style.includes('.matrix-cell.active'));
+});
+
 console.log(`\n${pass} cabinet patch tests passed`);
