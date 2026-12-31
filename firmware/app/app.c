@@ -2157,7 +2157,9 @@ void app_input_only(void)
     if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
         if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
         else {
-            /* HOME is idempotent and exits transient sequencer/record views. */
+            /* HOME is idempotent and exits transient sequencer/arp views. */
+            if (seq_playing) seq_stop();
+            if (arp_enabled) arp_stop();
             seq_ui_mode = 0u;
             seq_recording = 0u;
             home_view = 1u;
@@ -2559,6 +2561,7 @@ static void draw_home(void)
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
     cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
+    if (edit_page < PAGE_COUNT) cv_text(108, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
     int_text((int32_t)plat_cpu_pct(), line);
     cv_text(148, 3, &FONT_XS, "CPU", C_GRAY);
     cv_text(168, 3, &FONT_XS, line, C_WHITE);
@@ -2581,6 +2584,7 @@ static void draw_home(void)
     for (i = 0u; i < 3u; ++i) if (ui_patch.mix[i] > 0.0f) used[N_VCO1 + i] = 1u;
     used[N_MIX] = used[N_VCF] = used[N_VCA] = used[N_KBD] = used[vca_env] = 1u;
     if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
+    if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
     for (i = 0u; i < N_COUNT; ++i) {
         const uint16_t edge = i == sel ? C_HI : used[i] ? C_WHITE : C_LINE;
