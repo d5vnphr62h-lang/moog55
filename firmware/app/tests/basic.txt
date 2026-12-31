@@ -636,6 +636,7 @@ expect seq_cursor 1
 expect seq_step_note 60
 expect seq_step_gate 1
 expect seq_step_accent 127
+expect seq_step_velocity 127
 midi USB 80 3C 00
 wait 10
 tap REC

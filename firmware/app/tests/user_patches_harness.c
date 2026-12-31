@@ -200,10 +200,58 @@ static void test_schema3_migration_defaults_952_off(void)
     assert(loaded.dsp.m55_952_mode==M55_952_OFF);
     assert(loaded.dsp.m55_952_priority==M55_952_PRIO_LOW);
     assert(loaded.dsp.m55_952_retrig_rule==M55_952_RETRIG_ANY_NEW_KEY);
+    assert(loaded.aux.seq.patterns[0].steps[0].accent == 0u);
+    assert(loaded.aux.seq.patterns[0].steps[1].accent == 127u);
     assert(m55_user_patch_save(0,&loaded)==0);
     user_patch_record_t upgraded;
     memcpy(&upgraded,store_bytes[object_for_slot(0)],sizeof upgraded);
     assert(upgraded.schema==USER_PATCH_SCHEMA);
+}
+
+static void test_schema4_boolean_accent_migration(void)
+{
+    reset_store();
+    m55_saved_patch_t source, loaded;
+    init_saved(&source, "SCHEMA4-ACCENT");
+    source.aux.seq.patterns[0].steps[0].accent = 0u;
+    source.aux.seq.patterns[0].steps[1].accent = 1u;
+    source.aux.seq.patterns[M55_SEQ_PATTERN_COUNT - 1u].steps[M55_SEQ_STEP_COUNT - 1u].accent = 1u;
+    user_patch_record_t old;
+    memset(&old, 0, sizeof old);
+    old.magic = USER_PATCH_MAGIC;
+    old.schema = USER_PATCH_PREVIOUS_SCHEMA;
+    old.state_bytes = (uint16_t)sizeof(m55_saved_patch_t);
+    old.state = source;
+    raw_write(0, &old, sizeof old);
+
+    assert(m55_user_patch_load(0, &loaded) == 1);
+    assert(loaded.aux.seq.patterns[0].steps[0].accent == 0u);
+    assert(loaded.aux.seq.patterns[0].steps[1].accent == 127u);
+    assert(loaded.aux.seq.patterns[M55_SEQ_PATTERN_COUNT - 1u].steps[M55_SEQ_STEP_COUNT - 1u].accent == 127u);
+    assert(m55_user_patch_save(0, &loaded) == 0);
+    user_patch_record_t upgraded;
+    memcpy(&upgraded, store_bytes[object_for_slot(0)], sizeof upgraded);
+    assert(upgraded.schema == USER_PATCH_SCHEMA);
+}
+
+static void test_schema5_accent_one_is_literal(void)
+{
+    reset_store();
+    m55_saved_patch_t source, loaded;
+    init_saved(&source, "SCHEMA5-ACCENT");
+    source.aux.seq.patterns[0].steps[0].accent = 1u;
+    source.aux.seq.patterns[0].steps[1].accent = 127u;
+    assert(m55_user_patch_save(0, &source) == 0);
+    user_patch_record_t saved;
+    memcpy(&saved, store_bytes[object_for_slot(0)], sizeof saved);
+    assert(saved.schema == USER_PATCH_SCHEMA);
+    assert(saved.state.aux.seq.patterns[0].steps[0].accent == 1u);
+    assert(m55_user_patch_load(0, &loaded) == 1);
+    assert(loaded.aux.seq.patterns[0].steps[0].accent == 1u);
+    assert(loaded.aux.seq.patterns[0].steps[1].accent == 127u);
+    assert(m55_seq_step_velocity(0u) == 90u);
+    assert(m55_seq_step_velocity(1u) == 1u);
+    assert(m55_seq_step_velocity(127u) == 127u);
 }
 
 static void test_schema2_migration_and_resave(void)
@@ -374,6 +422,10 @@ int main(void)
     puts("PASS M55-SLOT-01");
     test_schema3_migration_defaults_952_off();
     puts("PASS M55-MIG-03");
+    test_schema4_boolean_accent_migration();
+    puts("PASS M55-MIG-04-ACCENT-0-1-TO-0-127");
+    test_schema5_accent_one_is_literal();
+    puts("PASS M55-SCHEMA5-ACCENT-1-LITERAL");
     test_schema2_migration_and_resave();
     puts("PASS M55-MIG-02");
     test_schema2_legacy_s960_clock_boundary();

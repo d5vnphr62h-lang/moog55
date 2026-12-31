@@ -1138,11 +1138,7 @@ static void s960_tick(uint32_t now)
 
 static uint8_t seq_step_velocity(uint8_t accent)
 {
-    /* Preserve legacy boolean accents (0/1) in saved user patterns while
-     * allowing factory patterns to carry the full 0..127 accent level. */
-    if (accent == 0u) return 90u;
-    if (accent == 1u) return 127u;
-    return (uint8_t)(90u + ((uint16_t)accent * 37u + 63u) / 127u);
+    return m55_seq_step_velocity(accent);
 }
 
 static void seq_tick(void)
@@ -2908,6 +2904,8 @@ int app_expect(const char *what, int *got)
         *got = ui_aux.seq.patterns[ui_aux.seq.pattern].steps[0].gate;
     else if (!strcmp(what, "seq_step_accent"))
         *got = ui_aux.seq.patterns[ui_aux.seq.pattern].steps[0].accent;
+    else if (!strcmp(what, "seq_step_velocity"))
+        *got = seq_step_velocity(ui_aux.seq.patterns[ui_aux.seq.pattern].steps[0].accent);
     else if (!strcmp(what, "seq_gate"))
         *got = seq_gate_active;
     else if (!strcmp(what, "arp_running"))
