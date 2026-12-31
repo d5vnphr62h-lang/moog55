@@ -17,10 +17,10 @@ if (new Set(indexes).size !== 32 || indexes.includes(13) || indexes.some(i => !N
   throw new Error('factory patch indices must be unique and cover the 32 non-INIT bank positions');
 const patches = [...factoryEntries.map(entry => entry.patch), initEntry.patch];
 patches.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
-const aliases = {
-  'factory-21': { name: 'RAINGLASS GUITAR', firmwareNameCandidate: 'RAINGLASS GTR' },
-  'factory-33': { name: 'SOLAR BRASS', firmwareNameCandidate: 'CHARIOTS FIRE' }
-};
+const aliasRegistry = JSON.parse(fs.readFileSync(path.join(root, 'shared', 'contracts', 'preset-aliases.json'), 'utf8'));
+const aliases = Object.fromEntries(Object.entries(aliasRegistry.aliases).map(([id, alias]) => [
+  id, { name: alias.webplayerDisplayName, firmwareNameCandidate: alias.firmwareNameCandidate }
+]));
 const bundlePatches = patches.map(p => {
   const out = JSON.parse(JSON.stringify(p));
   const alias = aliases[out.id];
