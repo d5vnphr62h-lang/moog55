@@ -979,3 +979,12 @@ expect edit_page 13
 expect edit_mode 0
 expect preset 0
 expect wave1 1
+
+# HOME exits the transient sequencer editor and remains the stable overview.
+tap SEQ
+wait 20
+expect seq_ui_mode 1
+tap HOME
+wait 20
+expect seq_ui_mode 0
+expect home_view 1
