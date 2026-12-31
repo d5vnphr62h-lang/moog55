@@ -3,7 +3,8 @@
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
-  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  // Keep single-element and collection selectors distinct in both PWA and standalone bundles.
+  const $ = (s, r) => (r || document).querySelector(s), $ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
