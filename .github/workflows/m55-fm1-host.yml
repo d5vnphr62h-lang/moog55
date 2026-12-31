@@ -58,6 +58,14 @@ jobs:
         run: python scripts/validate_pr106_log.py --mode v16-baseline
       - name: Build pinned fm1-base host simulator
         run: sh firmware/build.sh --host
+      - name: Apply slow LCD simulator model
+        run: python3 scripts/sim_slow_lcd.py
+      - name: Rebuild host simulator with slow LCD model
+        run: sh firmware/build.sh --host
+      - name: Verify PRESET changes under slow LCD load
+        env:
+          SLOW_LCD: "1"
+        run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
 
