@@ -754,8 +754,11 @@ static int test_home_cursor_order_and_algorithm_jump(void)
     if (home_cursor_module != HOME_MOD_VCO1 || home_cursor_stop != 0u)
         return fail("SELECT cursor did not wrap after the FX reverb bar");
     navigate_select(-1);
-    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 2u || edit_page != PAGE_REVERB)
+    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 2u || edit_page != PAGE_REVERB) {
+        fprintf(stderr, "DEBUG HOME cursor reverse: module=%u stop=%u page=%u expected=%u home=%u\\n",
+                home_cursor_module, home_cursor_stop, edit_page, PAGE_REVERB, home_view);
         return fail("reverse SELECT did not wrap to the FX reverb bar");
+    }
     home_cursor_set(HOME_MOD_VCO2, 1u);
     navigate_algorithm(1);
     if (home_cursor_module != HOME_MOD_VCF || home_cursor_stop != 0u || edit_page != PAGE_VCF)
