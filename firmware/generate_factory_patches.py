@@ -34,13 +34,13 @@ def c_array(values, render) -> str:
     return "{ " + ", ".join(render(v) for v in values) + " }"
 
 def factory_paths():
-    """01..12, 14 and 15: every numbered patch except the separate 13-init.json."""
+    """all numbered factory patches except the separate 13-init.json."""
     return [p for p in sorted(PATCH_DIR.glob("[0-9][0-9]-*.json")) if p.name != "13-init.json"]
 
 def main() -> None:
     paths = factory_paths()
-    if len(paths) != 14:
-        raise SystemExit(f"expected exactly 14 numbered factory patches, found {len(paths)}")
+    if len(paths) != 32:
+        raise SystemExit(f"expected exactly 32 numbered factory patches, found {len(paths)}")
     patches = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
@@ -91,7 +91,7 @@ def main() -> None:
             ", ".join(cables) if cables else "{0}"
         ))
 
-    source = """/* Generated from canonical patches/01..12 JSON. Do not edit by hand.
+    source = """/* Generated from canonical numbered factory JSON. Do not edit by hand.
  * Run python3 firmware/generate_factory_patches.py to regenerate.
  * FX, sequencer and arpeggiator data are ported by their dedicated firmware modules. */
 #include "factory_patches.h"
@@ -128,8 +128,8 @@ ARP_MODE = {"UP": "M55_ARP_UP", "DOWN": "M55_ARP_DOWN", "INCL": "M55_ARP_INCL",
 
 def generate_aux() -> None:
     paths = factory_paths() + [PATCH_DIR / "13-init.json"]
-    if len(paths) != 15:
-        raise SystemExit(f"expected 14 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
+    if len(paths) != 33:
+        raise SystemExit(f"expected 32 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
     rows = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
