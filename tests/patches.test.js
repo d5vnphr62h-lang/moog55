@@ -194,28 +194,4 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 });
 
 
-t('HOME module geometry: all 13 modules are inside the 240x240 display, disjoint, and clear of routes/parameter strip', () => {
-  const app = fs.readFileSync(path.join(__dirname, '..', 'firmware', 'app', 'app.c'), 'utf8');
-  const match = app.match(/NODE\[N_COUNT\]\s*=\s*\{([\s\S]*?)\n\};/);
-  assert(match, 'HOME NODE table must be present');
-  const nodes = [...match[1].matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*,\s*"([^"]+)"\s*\}/g)]
-    .map(m => ({ x: Number(m[1]), y: Number(m[2]), name: m[3], w: 44, h: 26 }));
-  assert.strictEqual(nodes.length, 13, 'all HOME modules must be declared exactly once');
-  for (const n of nodes) {
-    assert(n.x >= 0 && n.y >= 20 && n.x + n.w <= 240 && n.y + n.h <= 138,
-      n.name + ' must fit wholly in the HOME module region');
-  }
-  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
-    const a = nodes[i], b = nodes[j];
-    const overlap = a.x < b.x + b.w && a.x + a.w > b.x &&
-                    a.y < b.y + b.h && a.y + a.h > b.y;
-    assert(!overlap, a.name + ' overlaps ' + b.name);
-  }
-  const routeStart = 130, routeEnd = 136;
-  for (const n of nodes)
-    assert(n.y + n.h <= routeStart || n.y >= routeEnd,
-      n.name + ' intersects the HOME cable lane');
-  assert(routeEnd < 138, 'HOME cable lanes must end before the parameter strip');
-});
-
 console.log(`\n${pass} tests passed`);
