@@ -590,6 +590,12 @@
     } finally { button.disabled = false; }
   });
   window.M55LINK = { handle: FM1LINK.handle };
+  const hud = $('#hud'), hudToggle = $('#hud-toggle');
+  hudToggle.addEventListener('click', () => {
+    const expanded = hud.classList.toggle('collapsed') === false;
+    hudToggle.textContent = expanded ? 'STATUS · SLUIT' : 'STATUS · OPEN';
+    hudToggle.setAttribute('aria-expanded', String(expanded));
+  });
   $('#btn-full').addEventListener('click', () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d)); });
 
   /* ---------- fit stage (portrait is rotated 90 degrees) ---------- */
