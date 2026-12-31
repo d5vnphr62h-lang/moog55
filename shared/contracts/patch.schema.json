@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/d5vnphr62h-lang/moog55/blob/shared/m55-contracts-v1-2026-12-31/shared/contracts/patch.schema.json",
+  "$id": "urn:m55:patch:v1",
   "title": "M55 shared patch interchange record",
   "description": "Draft structural contract. Runtime semantics, module-port compatibility and parameter ranges are defined by accompanying registries and runtime conformance tests; this schema does not assert that every runtime implements every module.",
   "type": "object",
@@ -303,7 +303,7 @@
           "minItems": 16,
           "maxItems": 16,
           "items": {
-            "$ref": "sequencer-pattern.schema.json"
+            "$ref": "urn:m55:sequencer-pattern:v1"
           }
         },
         "kind": {
@@ -377,7 +377,7 @@
       "additionalProperties": false
     },
     "s960": {
-      "$ref": "moog-960.schema.json"
+      "$ref": "urn:m55:moog-960:v1"
     },
     "webplayerOnly": {
       "type": "boolean"
