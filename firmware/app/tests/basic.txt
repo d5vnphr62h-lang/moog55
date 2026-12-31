@@ -8,8 +8,10 @@ expect home_view 1
 # K1-K4 edit the highlighted bar, while box K1 is reserved for module ON/OFF.
 expect preset 0
 expect vco1_hz 440
+shot m55-home-cursor-box.png
 turn SELECT 1
 wait 20
+shot m55-home-cursor-bar.png
 turn K2 1
 wait 30
 expect vco1_hz 451
