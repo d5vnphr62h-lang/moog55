@@ -597,3 +597,151 @@ Own M55 approximation of an instrument: M55 PIANO
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 60% |
 
+
+
+# Additional factory patches (25–33)
+
+## 23 SYNTH LEAD — INSPIRED
+
+Own M55 approximation of an instrument: SYNTH LEAD
+
+**Play behaviour:** Speel zelf.
+
+**Source:** SYNTH LEAD (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 35% |
+
+## 24 VIOLIN — INSPIRED
+
+Own M55 approximation of an instrument: VIOLIN
+
+**Play behaviour:** Speel zelf.
+
+**Source:** VIOLIN (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 20% |
+
+## 25 CELLO — INSPIRED
+
+Own M55 approximation of an instrument: CELLO
+
+**Play behaviour:** Speel zelf.
+
+**Source:** CELLO (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 22% |
+
+## 26 E GUITAR — INSPIRED
+
+Own M55 approximation of an instrument: E GUITAR
+
+**Play behaviour:** Speel zelf.
+
+**Source:** E GUITAR (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 45% |
+
+## 27 TRUMPET — INSPIRED
+
+Own M55 approximation of an instrument: TRUMPET
+
+**Play behaviour:** Speel zelf.
+
+**Source:** TRUMPET (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 65% |
+
+## 26 SAXOPHONE — INSPIRED
+
+Own M55 approximation of an instrument: SAXOPHONE
+
+**Play behaviour:** Speel zelf.
+
+**Source:** SAXOPHONE (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 45% |
+
+## 27 FLUTE — INSPIRED
+
+Own M55 approximation of an instrument: FLUTE
+
+**Play behaviour:** Speel zelf.
+
+**Source:** FLUTE (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 15% |
+
+## 28 CLARINET — INSPIRED
+
+Own M55 approximation of an instrument: CLARINET
+
+**Play behaviour:** Speel zelf.
+
+**Source:** CLARINET (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 20% |
+
+## 29 ORGAN — INSPIRED
+
+Own M55 approximation of an instrument: ORGAN
+
+**Play behaviour:** Speel zelf.
+
+**Source:** ORGAN (instrument approximation) — Synthesis approximation, not a sample.
+
+**Source-stated:** instrument requested by owner
+
+**Reconstruction notes:** all parameters, cables and pattern
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 5% |
+
