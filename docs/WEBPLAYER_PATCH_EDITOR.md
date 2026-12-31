@@ -54,3 +54,8 @@ The WebPlayer bank contains 32 factory patches, followed by a separate RAM-only 
 ## Module quick edit
 
 Cabinet View exposes an **EDIT MODULE** shortcut only for a module that is active in the current patch and has an existing parameter page. Selecting it closes the cabinet overlay and opens the normal EDIT page for that module. This reuses the established parameter descriptors and DSP commit path rather than introducing a second parameter-editing implementation.
+
+
+## WebPlayer-only display names
+
+The 18 additions under `patches/webplayer/` are marked `webplayerOnly: true` while the WebPlayer is developed independently of the current firmware branch. They may retain the approved full browser label even when it exceeds the FM-1's 15-character LCD field. `RAINGLASS GUITAR` is 16 characters; the firmware-facing label remains an explicit alignment decision and has not been silently shortened.
