@@ -2780,7 +2780,19 @@ static void draw(void)
 void app_frame(void)
 {
     static uint32_t last_cpu = 0xFFFFFFFFu, last_xruns = 0xFFFFFFFFu;
+    static uint32_t last_scope_pos;
     const uint32_t cpu = plat_cpu_pct(), xruns = plat_xruns();
+    /* Repaint HOME only when the audio trace advances; do not make idle UI
+     * work depend on a fixed redraw timer. */
+    if (home_view) {
+        const uint32_t irq = plat_lock();
+        const uint32_t scope_pos_now = engine.scope_tap_pos;
+        plat_unlock(irq);
+        if (scope_pos_now != last_scope_pos) {
+            last_scope_pos = scope_pos_now;
+            redraw = 1u;
+        }
+    }
     /* HOME shows no CPU figures: do not repaint it for load changes. */
     if (!home_view && (cpu != last_cpu || xruns != last_xruns)) {
         last_cpu = cpu;
