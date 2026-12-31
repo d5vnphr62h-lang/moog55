@@ -1,0 +1,10 @@
+# Isolated PRESET responsiveness check with SLOW_LCD=1.
+wait 100
+expect home_view 1
+expect preset 0
+turn PRESET 1
+wait 120
+expect preset 1
+turn PRESET -1
+wait 120
+expect preset 0
