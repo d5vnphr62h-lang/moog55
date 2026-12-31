@@ -45,5 +45,6 @@
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$id": "urn:m55:sequencer-pattern:v1"
 }
