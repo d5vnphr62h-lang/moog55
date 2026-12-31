@@ -723,6 +723,16 @@ static void home_algorithm_advance(int32_t turns)
 static void home_cursor_from_page(uint8_t page)
 {
     uint8_t module;
+    /* Cable View is not a HOME module. Preserve it as the active page and
+     * retain the last HOME module as the return point. */
+    if (page == PAGE_CABLES) return;
+    /* The shared legacy ADSR page belongs to the EG-A module family, but
+     * must remain PAGE_EG rather than being rewritten to PAGE_EG_A. */
+    if (page == PAGE_EG) {
+        home_cursor_set(HOME_MOD_EG_A, 0u);
+        edit_page = PAGE_EG;
+        return;
+    }
     for (module = 0u; module < HOME_MOD_COUNT; ++module) {
         if (HOME_MODULE_PAGE[module] == page) {
             home_cursor_set(module, 0u);
