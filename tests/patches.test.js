@@ -19,7 +19,13 @@ const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(
 
 t('33 factory patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
-  for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
+  for (const source of patches) {
+    // Match tools/build_patches.js: legacy pattern patches with S960 metadata
+    // are normalized only in the generated in-memory representation.
+    const p = clone(source);
+    if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1';
+    assert.deepStrictEqual(Mo.validate(p), [], source.id);
+  }
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   const expected = {
