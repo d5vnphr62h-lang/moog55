@@ -3135,7 +3135,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       case 'REC': if (S.mode !== 'SEQ' || S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDITOR ONLY'); break; } S.rec = !S.rec; if (S.rec) { if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
-  $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
+  $$$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
   const setOct = (d) => { S.oct = clamp(S.oct + d, -3, 3); flash('OCT ' + (S.oct > 0 ? '+' : '') + S.oct); FM1LINK.state.logEvent('APP', 'OCTAVE ' + S.oct); };
   $('#btn-oct-down').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(-1); });
   $('#btn-oct-up').addEventListener('pointerdown', (e) => { e.preventDefault(); setOct(1); });
@@ -3451,7 +3451,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
       cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, { ...S.ctl, seqKind: S.seqKind }), cableIdx: S.cableIdx, seqSelect: S.seqSelect, seqKind: S.seqKind };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
-    $('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
+    $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
   /* ---------- start ---------- */
