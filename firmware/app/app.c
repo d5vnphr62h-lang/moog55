@@ -124,6 +124,7 @@ static uint8_t key_velocity[NKEYS];
 static int32_t last_note = -1;
 static uint8_t last_velocity = 100;
 static uint8_t preset_index;
+static uint8_t patch_modified;
 static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
@@ -1086,6 +1087,7 @@ static void flush_fx_update(void)
 
 static void commit_ui_fx(void)
 {
+    patch_modified = 1u;
     if (preset_index == M55_INIT_PATCH_INDEX)
         base_aux = ui_aux;
     fx_pending = 1u;
@@ -1094,6 +1096,7 @@ static void commit_ui_fx(void)
 
 static void commit_ui_patch(const m55_patch_t *candidate)
 {
+    patch_modified = 1u;
     if (candidate != &ui_patch) memcpy(&ui_patch, candidate, sizeof ui_patch);
     request_952_patch_config();
     if (preset_index == M55_INIT_PATCH_INDEX)
@@ -1584,6 +1587,7 @@ static void s960_input(void)
         if (turns) s->chain = (uint8_t)clamp((int32_t)s->chain + turns, 1, 3);
     }
     if (memcmp(&before, s, sizeof before) != 0) {
+        patch_modified = 1u;
         /* The active patch owns its 960 rows and global controls. Keep the
          * patch mirror in sync so switching pages/types cannot lose edits. */
         ui_aux.s960 = *s;
@@ -1653,6 +1657,7 @@ static void seq_input(void)
     if (pattern->length < 1u) pattern->length = 1u;
     if (pattern->length > 16u) pattern->length = 16u;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
+    patch_modified = 1u;
 }
 
 static void seq_stop(void);
@@ -1908,6 +1913,7 @@ static void arp_input(void)
         if (turns) { ui_aux.arp.gate_percent = (uint8_t)clamp((int32_t)ui_aux.arp.gate_percent + turns, 20, 100); redraw = 1u; }
         turns = read_panel_encoder(EN_K4);
         if (turns) { ui_aux.arp.swing_percent = (uint8_t)clamp((int32_t)ui_aux.arp.swing_percent + turns, 50, 75); redraw = 1u; }
+        if (turns) patch_modified = 1u;
     } else {
         /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
         turns = read_panel_encoder(EN_K1);
@@ -1962,6 +1968,7 @@ static void select_preset(int index, int initial)
         return;
     }
     preset_index = (uint8_t)index;
+    patch_modified = 0u;
     edit_mode = 1u;
     ui_patch = p;
     ui_aux = aux;
@@ -2045,6 +2052,7 @@ static void save_commit_target(void)
         user_save_ok = 1u;
         preset_index = (uint8_t)(M55_USER_PRESET_FIRST + save_target_slot);
         ui_patch = saved.dsp;
+        patch_modified = 0u;
         settings_save();
         text_copy(status_line, sizeof status_line, "USER PATCH SAVED");
     } else {
@@ -2220,6 +2228,7 @@ static void midi_apply_control_cc(uint8_t cc, uint8_t value)
     default: return; /* Unknown or unsupported CCs are intentionally ignored. */
     }
     if (!changed) return;
+    patch_modified = 1u;
     if (preset_index == M55_INIT_PATCH_INDEX) base_patch = ui_patch;
     patch_pending = 1u; /* one bounded patch snapshot per input frame */
     redraw = 1u;
@@ -3051,6 +3060,12 @@ static void draw_home(void)
         for (n = 0u; preset_text[n]; ++n) {}
         preset_text[n++] = ' ';
         text_copy(preset_text + n, (uint32_t)sizeof preset_text - n, PRESET_NAMES[preset_index]);
+        n = 0u;
+        while (preset_text[n]) ++n;
+        if (patch_modified && n + 1u < sizeof preset_text) {
+            preset_text[n++] = '*';
+            preset_text[n] = '\0';
+        }
         cv_text(4, 3, &FONT_XS, preset_text, C_HI);
     }
     if (edit_page < PAGE_COUNT) cv_text(110, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
