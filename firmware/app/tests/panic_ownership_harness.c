@@ -1188,6 +1188,74 @@ static int test_home_save_off_then_reload(void)
     return 0;
 }
 
+static int test_e5_live_playback_isolated_from_selected_patch(void)
+{
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_patches[1] = engine.current_patch;
+    test_factory_aux[0] = ui_aux;
+    test_factory_aux[0].seq.bpm = 111u;
+    test_factory_aux[0].seq.patterns[0].length = 1u;
+    test_factory_aux[0].seq.patterns[0].steps[0].note = 48u;
+    test_factory_aux[1] = ui_aux;
+    test_factory_aux[1].seq.bpm = 222u;
+    test_factory_aux[1].seq.patterns[0].length = 1u;
+    test_factory_aux[1].seq.patterns[0].steps[0].note = 72u;
+
+    seq_kind = M55_SEQ_PATTERN;
+    seq_ui_mode = 1u;
+    select_preset(0, 0);
+    seq_start();
+    if (!seq_playing || playback_aux.seq.bpm != 111u ||
+        playback_aux.seq.patterns[0].steps[0].note != 48u)
+        return fail("E5 sequencer did not snapshot patch X at start");
+
+    select_preset(1, 0);
+    if (!seq_playing || preset_index != 1u || ui_aux.seq.bpm != 222u ||
+        ui_aux.seq.patterns[0].steps[0].note != 72u)
+        return fail("E5 preset Y selection stopped playback or failed to load Y");
+    if (playback_aux.seq.bpm != 111u ||
+        playback_aux.seq.patterns[0].steps[0].note != 48u)
+        return fail("E5 running sequence was replaced by patch Y data");
+
+    save_target_slot = 0u;
+    save_commit_target();
+    if (!test_user_slot_valid[0] || test_user_slots[0].aux.seq.bpm != 222u ||
+        test_user_slots[0].aux.seq.patterns[0].steps[0].note != 72u)
+        return fail("E5 SAVE while playing did not store selected patch Y sequence");
+
+    seq_stop();
+    if (seq_playing) return fail("E5 STOP did not stop the running sequence");
+    seq_start();
+    if (playback_aux.seq.bpm != 222u ||
+        playback_aux.seq.patterns[0].steps[0].note != 72u)
+        return fail("E5 restart after STOP did not use selected patch Y sequence");
+    seq_stop();
+
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_patches[1] = engine.current_patch;
+    test_factory_aux[0] = ui_aux;
+    test_factory_aux[0].arp.bpm = 101u;
+    test_factory_aux[1] = ui_aux;
+    test_factory_aux[1].arp.bpm = 203u;
+    select_preset(0, 0);
+    arp_start();
+    if (!arp_enabled || playback_aux.arp.bpm != 101u)
+        return fail("E5 arpeggiator did not snapshot patch X at start");
+    select_preset(1, 0);
+    if (!arp_enabled || ui_aux.arp.bpm != 203u || playback_aux.arp.bpm != 101u)
+        return fail("E5 preset Y selection stopped ARP or replaced its runtime settings");
+    save_target_slot = 0u;
+    save_commit_target();
+    if (!test_user_slot_valid[0] || test_user_slots[0].aux.arp.bpm != 203u)
+        return fail("E5 SAVE while ARP plays did not store selected patch Y settings");
+    arp_stop();
+    if (arp_enabled) return fail("E5 STOP did not stop the running arpeggiator");
+    puts("PASS M55-E5-PLAYBACK-ISOLATION-01: SEQ/ARP keep patch X runtime data across patch Y selection; SAVE stores Y; restart uses Y.");
+    return 0;
+}
+
 int main(void)
 {
     if (test_home_cursor_order_and_algorithm_jump() != 0) return 1;
@@ -1200,6 +1268,7 @@ int main(void)
     if (test_home_knobs_edit_shown_values() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
+    if (test_e5_live_playback_isolated_from_selected_patch() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
     if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;
