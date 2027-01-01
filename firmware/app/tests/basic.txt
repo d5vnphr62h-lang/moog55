@@ -746,8 +746,6 @@ expect reverb_decay_ms 2009
 tap SAVE
 wait 20
 tap SAVE
-wait 20
-tap SAVE
 wait 80
 expect user_saved 1
 turn PRESET 1
@@ -1162,8 +1160,6 @@ expect arp_gate_percent 100
 expect arp_swing 75
 tap ARP
 wait 5
-tap SAVE
-wait 20
 tap SAVE
 wait 20
 tap SAVE
