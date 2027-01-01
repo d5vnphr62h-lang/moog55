@@ -20,22 +20,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout live Pages source
         uses: actions/checkout@v4
+
+      - name: Checkout approved WebPlayer test build
+        uses: actions/checkout@v4
+        with:
+          ref: ab514734908217ace7eb041ea3746ac7504c7677
+          path: _webplayer_test
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
-      # dist/m55-pocket.html is the standalone release snapshot.
-      # Its source integration remains tracked in the feature PR chain separately.
+      # Keep the existing live root sourced from main. Build the isolated
+      # /test page from the exact CI-validated WebPlayer PR commit.
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
           cp dist/m55-pocket.html _site/index.html
           mkdir -p _site/test
-          cp test/index.html _site/test/index.html
+          python3 _webplayer_test/tools/build_standalone.py
+          cp _webplayer_test/dist/m55-pocket.html _site/test/index.html
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
