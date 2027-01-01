@@ -712,8 +712,6 @@ expect seq_bpm 107
 tap SAVE
 wait 20
 tap SAVE
-wait 20
-tap SAVE
 wait 80
 expect user_saved 1
 tap SEQ
