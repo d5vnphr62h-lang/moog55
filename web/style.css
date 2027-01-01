@@ -524,3 +524,7 @@
 .matrix-cell.active { background:#70451f; border-color:#e5a93c; color:#fff; }
 .matrix-na { color:#59636e; }
 @media (max-width:700px) { .cabinet-head-actions button { padding:7px 8px; font-size:10px; } .matrix-table-wrap { max-height:calc(100vh - 230px); } }
+
+/* Persistent connection labels: readable even when the compact HUD is not hovered. */
+#audio-status,
+#midi-status { opacity:1; }
