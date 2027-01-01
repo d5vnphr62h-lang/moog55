@@ -548,7 +548,7 @@
 
 /* iOS fallback: hide overlays and keep a discreet edge control; Safari browser chrome remains OS-controlled. */
 body.immersive #event-console { display:none !important; }
-body.immersive #hud-controls { display:none !important; }
+/* Keep the drawer available when its edge toggle is opened in immersive mode. */
 body.immersive #hud { top:auto; bottom:max(6px,env(safe-area-inset-bottom,0px)); right:max(6px,env(safe-area-inset-right,0px)); }
 body.immersive #hud-toggle { opacity:.22; }
 body.immersive #hud-toggle:focus-visible, body.immersive #hud-toggle:active { opacity:1; }
