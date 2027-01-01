@@ -397,11 +397,14 @@
   }
 
   /* Compact connection drawer: the FM-1 chassis remains unobstructed by default. */
-  #hud { position:fixed; top:max(6px,env(safe-area-inset-top,0px)); left:6px; z-index:10000; display:flex; flex-direction:column; align-items:flex-start; gap:5px; pointer-events:none; }
+  #hud { position:fixed; top:max(6px,env(safe-area-inset-top,0px)); right:max(6px,env(safe-area-inset-right,0px)); z-index:10000; display:flex; flex-direction:column; align-items:flex-end; gap:5px; pointer-events:none; }
   #hud > * { pointer-events:auto; }
   #hud-controls { display:flex; flex-wrap:wrap; align-items:center; gap:5px; max-width:min(360px,calc(100vw - 16px)); padding:6px; border:1px solid #59616b; border-radius:10px; background:rgba(7,8,9,.97); box-shadow:0 8px 24px #000b; }
   #hud.collapsed #hud-controls { display:none; }
-  .hud-toggle { min-height:28px; padding:5px 9px; font-size:10px; letter-spacing:.04em; }
+  .hud-toggle { width:30px; height:30px; min-height:30px; padding:0; border-radius:50%; font-size:14px; line-height:1; letter-spacing:0; opacity:.72; }
+  #hud:not(.collapsed) .hud-toggle { width:auto; min-width:30px; border-radius:8px; padding:5px 9px; font-size:10px; }
+  body.immersive #hud.collapsed .hud-toggle { opacity:.28; background:#15191f99; border-color:#737b8644; }
+  body.immersive #hud.collapsed .hud-toggle:focus-visible, body.immersive #hud.collapsed .hud-toggle:active { opacity:1; }
   .hud-status { display:inline-flex; align-items:center; min-height:28px; padding:5px 8px; border:1px solid #59616b; border-radius:7px; background:#090b0e; color:#f0f3f6; font:700 10px/1.1 -apple-system,"Segoe UI",Roboto,sans-serif; white-space:nowrap; }
   .hud-status[data-state="active"] { border-color:#aeb6c1; color:#fff; }
   .hud-status[data-state="paused"] { border-color:#cfd5dc; color:#fff; }
@@ -541,3 +544,11 @@
 #midi-status {
   opacity: 1;
 }
+
+
+/* iOS fallback: hide overlays and keep a discreet edge control; Safari browser chrome remains OS-controlled. */
+body.immersive #event-console { display:none !important; }
+body.immersive #hud-controls { display:none !important; }
+body.immersive #hud { top:auto; bottom:max(6px,env(safe-area-inset-bottom,0px)); right:max(6px,env(safe-area-inset-right,0px)); }
+body.immersive #hud-toggle { opacity:.22; }
+body.immersive #hud-toggle:focus-visible, body.immersive #hud-toggle:active { opacity:1; }
