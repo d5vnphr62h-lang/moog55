@@ -665,6 +665,8 @@ static const char *const GROUP_NAMES[GROUP_COUNT] = {
     "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE", "PATCHING"
 };
 
+static uint8_t page_home_module(uint8_t page);
+
 static void home_cursor_set(uint8_t module, uint8_t stop)
 {
     if (module >= HOME_MOD_COUNT) module = 0u;
@@ -1190,21 +1192,24 @@ p = ui_patch;
         }
     } else if (edit_page == PAGE_VCA) {
         switch (knob) {
-        case 0: if (turns & 1) p.vca_exponential = !p.vca_exponential; break;
+        case 0: p.vca_exponential = turns > 0; break; /* right EXP, left LINEAR */
         case 1: p.vca_base_gain = adjust_web_linear(p.vca_base_gain, turns, 0.0f, 2.0f); break;
         case 2: p.glide_s = adjust_web_linear(p.glide_s, turns, 0.0f, 5.0f); break;
         case 3: p.master_gain = adjust_web_linear(p.master_gain, turns, 0.0f, 1.5f); break;
         }
     } else if (edit_page == PAGE_952) {
-        if (knob == 0u && (turns & 1)) {
-            if (p.m55_952_mode == M55_952_OFF) {
-                p.m55_952_mode = M55_952_MONO_RETRIG;
+        if (knob == 0u) {
+            /* right = next mode, left = previous, one step per detent */
+            static const m55_952_mode_t modes952[3] = { M55_952_OFF, M55_952_MONO_RETRIG, M55_952_DUO };
+            int32_t at = p.m55_952_mode == M55_952_DUO ? 2 :
+                         p.m55_952_mode == M55_952_MONO_RETRIG ? 1 : 0;
+            const m55_952_mode_t before = p.m55_952_mode;
+            at = (at + turns) % 3;
+            if (at < 0) at += 3;
+            p.m55_952_mode = modes952[at];
+            if (before == M55_952_OFF && p.m55_952_mode == M55_952_MONO_RETRIG) {
                 p.m55_952_priority = M55_952_PRIO_LOW;
                 p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
-            } else if (p.m55_952_mode == M55_952_MONO_RETRIG) {
-                p.m55_952_mode = M55_952_DUO;
-            } else {
-                p.m55_952_mode = M55_952_OFF;
             }
         } else if (knob == 1u) {
             int32_t next = ((int32_t)p.m55_952_priority + turns) % 3;
@@ -1531,7 +1536,7 @@ static void s960_input(void)
         turns = read_panel_encoder(EN_K3);
         if (turns) s->root = (uint8_t)clamp((int32_t)s->root + turns, 24, 72);
         turns = read_panel_encoder(EN_K4);
-        if (turns & 1) s->row3_time = (uint8_t)!s->row3_time;
+        if (turns) s->row3_time = turns > 0 ? 1u : 0u;
     } else {
         turns = read_panel_encoder(EN_K1);
         if (turns) s->rows[s960_row][s960_cursor] =
@@ -1618,12 +1623,12 @@ static void seq_input(void)
         }
         turns = read_panel_encoder(EN_K2);
         if (turns) {
-            step->gate = (uint8_t)!step->gate;
+            step->gate = turns > 0 ? 1u : 0u;
             if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
             redraw = 1u;
         }
         turns = read_panel_encoder(EN_K3);
-        if (turns) { step->accent = step->accent ? 0u : 127u; redraw = 1u; }
+        if (turns) { step->accent = turns > 0 ? 127u : 0u; redraw = 1u; }
         turns = read_panel_encoder(EN_K4);
         if (turns) { pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16); redraw = 1u; }
     }
@@ -1887,7 +1892,7 @@ static void arp_input(void)
     } else {
         /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
         turns = read_panel_encoder(EN_K1);
-        if (turns) { arp_set_latch((uint8_t)!ui_aux.arp.latch); redraw = 1u; }
+        if (turns && (turns > 0) != (ui_aux.arp.latch != 0u)) { arp_set_latch(turns > 0 ? 1u : 0u); redraw = 1u; }
         (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
     }
     (void)modes;
@@ -2027,6 +2032,12 @@ static void save_commit_target(void)
     redraw = 1u;
 }
 
+static void save_overwrite_prompt(uint8_t slot)
+{
+    text_copy(status_line, sizeof status_line, "OVERWRITE USER 1?");
+    status_line[15] = (char)('1' + slot);
+}
+
 static void save_current(void)
 {
     m55_user_slot_status_t status;
@@ -2056,8 +2067,7 @@ static void save_current(void)
         } else if (status == M55_USER_SLOT_VALID) {
             /* The selected slot and its preset name are shown before the
              * second SAVE press confirms replacement. HOME cancels. */
-            text_copy(status_line, sizeof status_line,
-                PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+            save_overwrite_prompt(save_target_slot);
         } else {
             text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
         }
@@ -2427,8 +2437,7 @@ void app_input_only(void)
             if (selected_status == M55_USER_SLOT_CORRUPT)
                 text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
             else if (selected_status == M55_USER_SLOT_VALID)
-                text_copy(status_line, sizeof status_line,
-                    PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+                save_overwrite_prompt(save_target_slot);
             else
                 text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
         }
@@ -2469,9 +2478,15 @@ void app_input_only(void)
                 text_copy(status_line, sizeof status_line, "ALWAYS ON");
             }
             redraw = 1u;
-        } else {
-            select_edit_page((uint8_t)(edit_page + 1u));
-            home_selected_module = edit_page;
+        } else if (edit_page != PAGE_CABLES) {
+            const uint8_t module = page_home_module(edit_page);
+            if (set_home_module_enabled(module, home_module_is_off(module))) {
+                text_copy(status_line, sizeof status_line,
+                          home_module_is_off(module) ? "MODULE OFF" : "MODULE ON");
+            } else {
+                text_copy(status_line, sizeof status_line, "ALWAYS ON");
+            }
+            redraw = 1u;
         }
     }
     if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
@@ -2722,6 +2737,16 @@ case PAGE_LFO:
 }
 
 /* One of the four knob boxes, laid out like the strip in web/lcd.js. */
+static uint8_t page_home_module(uint8_t page)
+{
+    uint8_t module;
+    if (page == PAGE_REVERB) return HOME_MOD_FX;
+    if (page == PAGE_EG) return HOME_MOD_EG_A;
+    for (module = 0u; module < HOME_MOD_COUNT; ++module)
+        if (HOME_MODULE_PAGE[module] == page) return module;
+    return HOME_MOD_COUNT;
+}
+
 static void draw_parameter(uint8_t knob)
 {
     char label[12] = "", value[16] = "";
@@ -2973,12 +2998,15 @@ static const uint16_t SRC_COLOR[M55_SRC_COUNT] = {
 static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t w, uint16_t col)
 {
     const uint32_t ax = NODE[a].x + 36u, bx = NODE[b].x + dx + 4u;
-    const uint32_t ay = NODE[a].y < 100u ? NODE[a].y + 26u : NODE[a].y;
-    const uint32_t by = NODE[b].y < 100u ? NODE[b].y + 26u : NODE[b].y;
+    /* Leave and enter on the tile edge that faces the lane. Lanes sit in the
+     * gaps between rows and tiles are drawn afterwards, so a vertical run
+     * passes behind any tile in between. */
+    const uint32_t ay = ly < NODE[a].y ? NODE[a].y : NODE[a].y + 32u;
+    const uint32_t by = ly < NODE[b].y ? NODE[b].y : NODE[b].y + 32u;
     cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
     cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
     cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
-    cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
+    cv_rect(bx - 2u, ly < NODE[b].y ? by - 5u : by, 5, 5, col); /* plug */
 }
 
 static void draw_home(void)
@@ -2990,11 +3018,20 @@ static void draw_home(void)
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
     int_text((int32_t)octave_shift, octave_text + 4);
-    cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
-    if (edit_page < PAGE_COUNT) cv_text(132, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
-    cv_text(198, 3, &FONT_XS, octave_text, C_WHITE);
-    if (arp_enabled) cv_text(204, 3, &FONT_XS, "ARP", C_HI);
-    else if (seq_playing) cv_text(204, 3, &FONT_XS, "SEQ", C_HI);
+    {
+        /* number + name <= 104 px, page 110..181, ARP/SEQ 183..202, OCT 206.. */
+        char preset_text[24];
+        uint32_t n;
+        int_text((int32_t)preset_index + 1, preset_text);
+        for (n = 0u; preset_text[n]; ++n) {}
+        preset_text[n++] = ' ';
+        text_copy(preset_text + n, (uint32_t)sizeof preset_text - n, PRESET_NAMES[preset_index]);
+        cv_text(4, 3, &FONT_XS, preset_text, C_HI);
+    }
+    if (edit_page < PAGE_COUNT) cv_text(110, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
+    cv_text(206, 3, &FONT_XS, octave_text, C_WHITE);
+    if (arp_enabled) cv_text(183, 3, &FONT_XS, "ARP", C_HI);
+    else if (seq_playing) cv_text(183, 3, &FONT_XS, "SEQ", C_HI);
     /* fixed audio path: bus above the top row, VCF into VCA */
     cv_rect(24, 23, 145, 2, C_DIM);
     for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
@@ -3013,18 +3050,11 @@ static void draw_home(void)
     if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
     if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
-    for (i = 0u; i < N_COUNT; ++i) {
-        const uint16_t edge = (i == sel) ? C_HI : used[i] ? C_WHITE : C_LINE;
-        cv_rect(NODE[i].x, NODE[i].y, 46, 32, edge);
-        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 42, 28, C_BLACK);
-        cv_text(NODE[i].x + 5u, NODE[i].y + 9u, &FONT_XS, NODE[i].name,
-                (i == sel) ? C_HI : used[i] ? C_WHITE : C_DIM);
-    }
-    home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
-    if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 137u, 1u, C_GRAY);
-    if (ui_patch.lfo_amp > 0.0f) home_route(N_LFO, N_VCA, 12u, 132u, 1u, C_GRAY);
+    home_route(vca_env, N_VCA, 20u, 131u, 1u, C_GRAY);
+    if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 127u, 1u, C_GRAY);
+    if (ui_patch.lfo_amp > 0.0f) home_route(N_LFO, N_VCA, 12u, 123u, 1u, C_GRAY);
     if (ui_patch.lfo_pitch > 0.0f)
-        for (i = 0u; i < 3u; ++i) home_route(N_LFO, (uint8_t)(N_VCO1 + i), 36u, 127u, 1u, C_GRAY);
+        for (i = 0u; i < 3u; ++i) home_route(N_LFO, (uint8_t)(N_VCO1 + i), 36u, 119u, 1u, C_GRAY);
     for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
         const m55_cable_t *c = &ui_patch.cables[i];
         uint32_t w;
@@ -3035,7 +3065,14 @@ static void draw_home(void)
         b = DST_JACK[c->dst].node;
         col = SRC_COLOR[c->src];
         w = (a == sel || b == sel) ? 3u : 1u;
-        home_route(a, b, DST_JACK[c->dst].dx, 59u + (uint32_t)lane++ * 3u, w, col);
+        home_route(a, b, DST_JACK[c->dst].dx, 62u + (uint32_t)(lane++ % 5u) * 3u, w, col);
+    }
+    for (i = 0u; i < N_COUNT; ++i) {
+        const uint16_t edge = (i == sel) ? C_HI : used[i] ? C_WHITE : C_LINE;
+        cv_rect(NODE[i].x, NODE[i].y, 46, 32, edge);
+        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 42, 28, C_BLACK);
+        cv_text(NODE[i].x + 5u, NODE[i].y + 9u, &FONT_XS, NODE[i].name,
+                (i == sel) ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
     cv_rect(0, 182, 240, 42, C_LINE);
@@ -3053,12 +3090,12 @@ static void draw_home(void)
     }
     /* Status and SAVE feedback are anchored at the very bottom. */
     cv_rect(0, 226, 240, 14, C_LINE);
-    cv_text(4, 228, &FONT_XS, status_line, C_WHITE);
+    cv_text(4, 225, &FONT_XS, status_line, C_WHITE);
     if (save_mode) {
         char slot_text[12];
         int_text((int32_t)save_target_slot + 1, slot_text);
-        cv_text(174, 228, &FONT_XS, "SLOT", C_GRAY);
-        cv_text(204, 228, &FONT_XS, slot_text, C_HI);
+        cv_text(174, 225, &FONT_XS, "SLOT", C_GRAY);
+        cv_text(204, 225, &FONT_XS, slot_text, C_HI);
     }
     cv_blit(0, 0);
 }
@@ -3083,6 +3120,14 @@ static void draw(void)
     cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
     cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
     cv_text(164, 58, &FONT_XS, "EDIT", C_HI);
+    {
+        const uint8_t module = page_home_module(edit_page);
+        if (module <= HOME_MOD_VCO3 || module == HOME_MOD_LFO ||
+            module == HOME_MOD_NOISE || module == HOME_MOD_FX) {
+            const int off = home_module_is_off(module);
+            cv_text(204, 58, &FONT_XS, off ? "OFF" : "ON", off ? C_DIM : C_HI);
+        }
+    }
     /* Direct physical-control hints: navigation remains available while EDIT is locked. */
     cv_text(8, 94, &FONT_XS, "ALGO GROUP   SELECT MODULE", C_GRAY);
     cv_text(8, 110, &FONT_XS, "ENV EG-A/B  LFO LFO  GLO VCA  FX FX/REV", C_GRAY);
@@ -3097,7 +3142,7 @@ static void draw(void)
     for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
     /* bottom bar */
     cv_rect(0, 224, 240, 16, C_LINE);
-    cv_text(4, 224, &FONT_XS, "SEL PAGE  HOME MENU", C_GRAY);
+    cv_text(4, 224, &FONT_XS, "SEL ON/OFF  HOME MENU", C_GRAY);
     cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
     cv_blit(0, 0);
 }
