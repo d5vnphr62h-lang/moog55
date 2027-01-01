@@ -45,8 +45,11 @@ function windowRms(samples, start, end) {
 }
 const dbfs = (x) => 20 * Math.log10(Math.max(x, 1e-12));
 
-t('33 factory patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
+t('32 factory patches plus RAM-only INIT; all 33 source JSON files validate', () => {
+  assert.strictEqual(patches.length, 33);
+  assert.strictEqual(sourcePatches.filter(p => p.id !== 'init').length, 32);
+  assert(sourcePatches.some(p => p.id === 'init'), 'RAM-only INIT source patch missing');
+  assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
