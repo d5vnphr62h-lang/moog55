@@ -3159,6 +3159,9 @@ static void draw_home(void)
         int_text((int32_t)save_target_slot + 1, slot_text);
         cv_text(174, 225, &FONT_XS, "SLOT", C_GRAY);
         cv_text(204, 225, &FONT_XS, slot_text, C_HI);
+    } else {
+        /* Firmware identity is always discoverable from the HOME screen. */
+        cv_text(204, 225, &FONT_XS, APP_VERSION_LABEL, C_GRAY);
     }
     cv_blit(0, 0);
 }
@@ -3239,7 +3242,9 @@ int app_expect(const char *what, int *got)
      * compiling fm1-base's USB-host mode or changing the device configuration.
      * The platform snapshot is restored so the synthetic epoch cannot leak
      * into subsequent simulator frames. */
-    if (!strcmp(what, "usb_epoch_injected_note")) {
+    if (!strcmp(what, "firmware_version"))
+        *got = (int)APP_VERSION_CODE;
+    else if (!strcmp(what, "usb_epoch_injected_note")) {
         const uint32_t platform_epoch = plat_midi_out_link();
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
