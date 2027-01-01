@@ -207,33 +207,23 @@ static void note_off(m55_engine_t *e, const m55_patch_t *p, uint8_t note) {
     }
 }
 static float envelope_step(m55_voice_t *v, const m55_patch_t *p, float dt) {
-    const float attack = clamp_finite(p->env_attack_s, 0.0005f, 10.0f, 0.01f);
-    const float decay = clamp_finite(p->env_decay_s, 0.001f, 10.0f, 0.2f);
-    const float sustain = clamp_finite(p->env_sustain, 0.0f, 1.0f, 0.0f);
-    const float release = clamp_finite(p->env_release_s, 0.001f, 10.0f, 0.25f);
-    const float step = clamp_finite(dt, 0.0f, 0.01f, 1.0f / 48000.0f);
-
-    if (!v->gate && v->env_stage != M55_ENV_IDLE && v->env_stage != M55_ENV_RELEASE) {
-        v->release_start_level = clamp_finite(v->env_level, 0.0f, 1.0f, 0.0f);
-        v->env_stage = M55_ENV_RELEASE;
-    }
-    switch (v->env_stage) {
-        case M55_ENV_ATTACK:
-            v->env_level += step / attack;
-            if (v->env_level >= 1.0f) { v->env_level = 1.0f; v->env_stage = M55_ENV_DECAY; }
-            break;
-        case M55_ENV_DECAY:
-            v->env_level -= (1.0f - sustain) * step / decay;
-            if (v->env_level <= sustain) { v->env_level = sustain; v->env_stage = M55_ENV_SUSTAIN; }
-            break;
-        case M55_ENV_SUSTAIN: v->env_level = sustain; break;
-        case M55_ENV_RELEASE:
-            v->env_level -= v->release_start_level * step / release;
-            if (v->env_level <= 0.0001f || !isfinite(v->env_level)) {
-                v->env_level = 0.0f; v->release_start_level = 0.0f; v->env_stage = M55_ENV_IDLE;
-            }
-            break;
-        default: v->env_level = 0.0f; break;
+    const m55_911_params_t params = {
+        .delay_s = 0.0f,
+        .attack_s = clamp_finite(p->env_attack_s, 0.0005f, 10.0f, 0.01f),
+        .decay_s = clamp_finite(p->env_decay_s, 0.001f, 10.0f, 0.2f),
+        .sustain = clamp_finite(p->env_sustain, 0.0f, 1.0f, 0.0f),
+        .release_s = clamp_finite(p->env_release_s, 0.001f, 10.0f, 0.25f)
+    };
+    const bool trigger = v->trig_samples_rem > 0u;
+    v->env_level = m55_911_process(&v->contour, &params, v->gate, trigger, dt);
+    switch (v->contour.stage) {
+        case M55_911_ATTACK:  v->env_stage = M55_ENV_ATTACK; break;
+        case M55_911_DECAY:   v->env_stage = M55_ENV_DECAY; break;
+        case M55_911_SUSTAIN: v->env_stage = M55_ENV_SUSTAIN; break;
+        case M55_911_RELEASE: v->env_stage = M55_ENV_RELEASE; break;
+        case M55_911_IDLE:
+        case M55_911_DELAY:
+        default:              v->env_stage = M55_ENV_IDLE; break;
     }
     return clamp_finite(v->env_level, 0.0f, 1.0f, 0.0f);
 }

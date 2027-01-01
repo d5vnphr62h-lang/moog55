@@ -280,6 +280,38 @@ static void test_event_queue_overflow(void) {
     render(&e,1);
     assert(m55_engine_get_dropped_events(&e)==1);
 }
+static void test_911_contour_production_integration(void) {
+    m55_engine_t e;
+    m55_engine_init(&e, 48000.0f);
+    m55_patch_t p = e.current_patch;
+    p.poly_mode = false;
+    p.env_attack_s = 0.020f;
+    p.env_decay_s = 0.020f;
+    p.env_sustain = 0.5f;
+    p.env_release_s = 0.020f;
+    assert(m55_engine_try_set_patch(&e, &p));
+    render(&e, 1);
+
+    note_on(&e, 60);
+    render(&e, 240); /* 5 ms into a 20 ms attack */
+    assert(e.voices[0].contour.stage == M55_911_ATTACK);
+    assert(e.voices[0].env_stage == M55_ENV_ATTACK);
+    assert(e.voices[0].env_level > 0.20f && e.voices[0].env_level < 0.30f);
+
+    /* A second note-on while the gate is already high must retrigger this voice. */
+    assert(m55_engine_push_event(&e, (m55_event_t){ .type=M55_EVT_NOTE_ON, .note=60, .velocity=100 }));
+    render(&e, 1);
+    assert(e.voices[0].contour.stage == M55_911_ATTACK);
+    assert(fabs(e.voices[0].contour.elapsed_s - 1.0 / 48000.0) < 1.0e-9);
+
+    note_off(&e, 60);
+    assert(e.voices[0].contour.stage == M55_911_RELEASE);
+    assert(e.voices[0].env_stage == M55_ENV_RELEASE);
+    render(&e, 960);
+    assert(e.voices[0].contour.stage == M55_911_IDLE);
+    assert(e.voices[0].env_stage == M55_ENV_IDLE);
+    assert(e.voices[0].env_level == 0.0f);
+}
 int main(void) {
     test_pitch_and_validation();
     test_note_off_during_attack();
@@ -292,6 +324,7 @@ int main(void) {
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
+    test_911_contour_production_integration();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;
