@@ -155,3 +155,23 @@ The assertion requires `web/style.css` to contain explicit selectors for both `#
 3. In a separate change, specify and test legacy user-patch import semantics before implementing migration.
 4. Keep production AudioGraph work separate; do not mark it complete based on validator tests.
 5. Ask for independent review of PR #206 and preserve all future findings, decisions, test run IDs, commit SHAs and unresolved risks in this audit log.
+
+
+## Audit refinement — storage safeguards and generated-file test ordering
+
+### Storage behaviour observed in the current standalone branch
+
+- User-slot keys are exactly `m55.user.slot.0` through `m55.user.slot.7`.
+- `userSlotState()` distinguishes empty, valid and corrupt records. A corrupt record is not loaded as a patch; the UI falls back to the INIT data and shows `USER SLOT CORRUPT`.
+- Saving to a corrupt slot is refused. Replacing a valid slot requires a second save confirmation. A successful write is read back and compared; failed writes are reported instead of being treated as success.
+- When saving a factory patch, the UI searches for the first empty slot and refuses when all eight slots are occupied. It does not silently choose an occupied slot.
+- These safeguards reduce overwrite risk in the current eight-slot model. They do not constitute a migration from the older patch-ID key namespace. No migration routine for `m55.user.<patch-id>` records was found in the inspected `web/ui.js` or `web/model.js` path.
+- Therefore the correct status remains: legacy patch-ID migration is unimplemented/unverified; no data-loss incident has been demonstrated. Any future importer must be additive, validated, deterministic, preserve original keys, and never overwrite a current slot without explicit user confirmation.
+
+### Why the generated-document test currently misses repository drift
+
+- `webplayer-test.sh` runs `node tools/build_patches.js` before `node tests/patches.test.js`.
+- The generator writes both `web/patches.js` and `docs/PATCH_LIBRARY.md` before the test reads the document.
+- The current test asserts that the regenerated document contains 33 headings in index order; it does not compare the checked-in generated files with generator output before generation.
+- Consequently a stale committed `docs/PATCH_LIBRARY.md` can be overwritten in the CI workspace before the test inspects it. A passing test is not evidence that the checked-in generated document was current.
+- Proposed correction: in a separate PR, regenerate and commit the outputs, then add a CI step that runs the generator and checks `git diff --exit-code -- web/patches.js docs/PATCH_LIBRARY.md`. This check must run after generation and must fail if generated outputs differ from the committed tree.
