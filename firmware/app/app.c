@@ -1687,7 +1687,9 @@ static void arp_add_held(uint8_t note)
 static void arp_set_latch(uint8_t enabled)
 {
     uint8_t i;
-    ui_aux.arp.latch = enabled ? 1u : 0u;
+    enabled = enabled ? 1u : 0u;
+    if (ui_aux.arp.latch != enabled) patch_modified = 1u;
+    ui_aux.arp.latch = enabled;
     if (arp_enabled) playback_aux.arp.latch = ui_aux.arp.latch;
     if (ui_aux.arp.latch) {
         arp_latched_count = 0u;
@@ -1897,12 +1899,17 @@ static void arp_input(void)
     if (turns) {
         int32_t next = ((int32_t)ui_aux.arp.mode + turns) % M55_ARP_MODE_COUNT;
         if (next < 0) next += M55_ARP_MODE_COUNT;
+        if (ui_aux.arp.mode != (uint8_t)next) patch_modified = 1u;
         ui_aux.arp.mode = (uint8_t)next;
         redraw = 1u;
     }
     turns = read_panel_encoder(EN_SELECT);
     if (turns) {
-        ui_aux.arp.octaves = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
+        {
+            const uint8_t next = (uint8_t)clamp((int32_t)ui_aux.arp.octaves + turns, 1, 4);
+            if (next != ui_aux.arp.octaves) patch_modified = 1u;
+            ui_aux.arp.octaves = next;
+        }
         redraw = 1u;
     }
     if (arp_settings_page) {
