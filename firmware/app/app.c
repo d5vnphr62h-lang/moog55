@@ -1660,7 +1660,7 @@ static void arp_add_held(uint8_t note)
     if (arp_note_refcount[note] < 255u) ++arp_note_refcount[note];
     for (i = 0; i < arp_order_count; ++i) if (arp_order[i] == note) return;
     if (arp_order_count < NKEYS) arp_order[arp_order_count++] = note;
-    if (ui_aux.arp.latch) {
+    if (playback_aux.arp.latch) {
         for (i = 0; i < arp_latched_count; ++i) if (arp_latched[i] == note) return;
         if (arp_latched_count < NKEYS) arp_latched[arp_latched_count++] = note;
     }
@@ -1670,6 +1670,7 @@ static void arp_set_latch(uint8_t enabled)
 {
     uint8_t i;
     ui_aux.arp.latch = enabled ? 1u : 0u;
+    if (arp_enabled) playback_aux.arp.latch = ui_aux.arp.latch;
     if (ui_aux.arp.latch) {
         arp_latched_count = 0u;
         for (i = 0; i < arp_order_count && i < NKEYS; ++i)
