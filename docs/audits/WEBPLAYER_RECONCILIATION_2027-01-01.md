@@ -111,3 +111,14 @@ The assertion requires `web/style.css` to contain explicit selectors for both `#
 - Restored the event-console presentation rules from the expanded WebPlayer implementation, retaining the standalone compact width and positioning the console above the keyboard with top: max(64px, ...) and bottom: auto. The test was not changed.
 - Correction commit: 189bff42ab116f998150725b56c180a91cb7c90c (web/style.css).
 - Next: verify the new workflow against this exact commit. No artifact was recorded or uploaded by run 53193090311 because the validation step failed before the artifact steps.
+
+
+## Fourth CI run and safe-area assertion correction
+
+- Workflow runs [53193717617](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53193717617) and [53193726638](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53193726638) both completed with failure after Chromium installation succeeded.
+- Both runs passed patch generation (33 records), DSP (25 tests), patch model/bank (23 tests), AudioGraph validator (8/8), Cabinet/Cable/Matrix (9 tests), transport (10 tests), and the preceding MIDI assertions.
+- Both failed at tests/fm1link.test.js:190: event console is kept above the keyboard and respects the iOS safe area.
+- Root cause: the stylesheet used compact tokens top:max(...) and bottom:auto; the test's explicit CSS contract checks for top: max(64px and bottom: auto. The values were semantically equivalent CSS, but the required literal strings were not present.
+- Corrected the event-console declaration to explicit readable spacing: top: max(64px, calc(env(safe-area-inset-top, 0px) + 60px)); bottom: auto;. No test was weakened or changed.
+- Correction commit: 3c220b2ff89fff00536296f8e674e61eef91e171 (web/style.css).
+- Next: check the new push and PR Actions runs against this exact commit. Browser tests and standalone artifact steps remain unverified until the workflow reaches and completes them.
