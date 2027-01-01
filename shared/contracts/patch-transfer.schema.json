@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M55 patch import/export envelope",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "patch"
+  ],
+  "properties": {
+    "format": {
+      "const": "m55-patch-transfer"
+    },
+    "version": {
+      "const": 1
+    },
+    "patch": {
+      "$ref": "urn:m55:patch:v1"
+    },
+    "producer": {
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "enum": [
+            "webplayer",
+            "fm1-firmware",
+            "other"
+          ]
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "$id": "urn:m55:patch-transfer:v1"
+}

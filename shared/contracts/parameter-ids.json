@@ -1,0 +1,331 @@
+{
+  "contractVersion": 1,
+  "status": "draft-id-inventory",
+  "ids": [
+    {
+      "id": "vco1.wave",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco1.range",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco1.fine",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco1.pw",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco1.fm",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco1.level",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco2.wave",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco2.range",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco2.fine",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco2.pw",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco2.fm",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco2.level",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco3.wave",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco3.range",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco3.fine",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco3.pw",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco3.fm",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vco3.level",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "noise.level",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "noise.color",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vcf.cutoff",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vcf.res",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vcf.env",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vcf.lfo",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vca.gain",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "vca.curve",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "eg.model",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "eg.a",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "eg.d",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "eg.s",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "eg.r",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "ega.delay",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "ega.attack",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "ega.decay",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "ega.sustain",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "ega.release",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "egb.delay",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "egb.attack",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "egb.decay",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "egb.sustain",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "egb.release",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "lfo.wave",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "lfo.rate",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "lfo.pmd",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "lfo.amd",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "kbd.glide",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "kbd.mode",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "kbd.octave",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "out.master",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "fx.rev.mix",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "fx.rev.decay",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "fx.dly.mix",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "fx.dly.time",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "fx.dly.fb",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "fx.drive",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.bpm",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.rate",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.gate",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.swing",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.len",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.pat",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.note",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.on",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.acc",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "seq.kind",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.val",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.stage",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.range",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.chain",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.clock",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.gate",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.root",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "s960.r3t",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.on",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.mode",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.oct",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.rate",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.gate",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.swing",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.bpm",
+      "status": "range-and-type-definition-pending"
+    },
+    {
+      "id": "arp.latch",
+      "status": "range-and-type-definition-pending"
+    }
+  ],
+  "notes": "Do not treat this inventory as normative parameter ranges. Both runtimes must independently implement and test the eventual common range definitions."
+}

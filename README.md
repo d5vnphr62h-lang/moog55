@@ -1,25 +1,40 @@
-# M55 Pocket v0.7
+# M55 Pocket — WebPlayer and FM-1 firmware
 
-**The primary goal of the M55 project is to develop synthesizer firmware for the M-VAVE FM-1.** The webplayer in this repository is a test and development project: it provides a browser-based environment for experimenting with the synthesizer architecture, patching, controls, audio behaviour, and MIDI communication. It is not the primary product or the source of truth for the firmware.
+This repository contains **two independent products**:
 
-The longer-term goals are to:
-- Build a webplayer that emulates the behaviour and interface of the FM-1 firmware, using the firmware as its reference.
-- Integrate the FM-1 firmware with DAWs and music applications, including GarageBand on iOS.
+1. **M55 WebPlayer** — a browser instrument with its own JavaScript AudioWorklet DSP, UI, patch editor, transport, browser storage and browser audio/MIDI integration.
+2. **FM-1 firmware** — a separate embedded instrument implementation with its own native DSP, hardware application, storage, display, physical controls and firmware build/test targets.
 
-## Webplayer test environment
+Neither product is the implementation source of truth for the other. The WebPlayer is not a firmware runtime or wrapper, and firmware is not a runtime dependency of the WebPlayer. A defect or failed build in one project must not remove, hide or block the other project's functionality.
 
-The current webplayer includes an **FM-1-style control panel** (27 piano keys, 240×240 display), 13 patches with patch-cable routing, an arpeggiator, and a sequencer. These features support development and testing; their presence in the webplayer does not by itself establish that the corresponding functionality is implemented or validated in FM-1 firmware.
+## Shared contracts
 
-- **Getting started:** Open `dist/m55-pocket.html` (or serve `web/` over HTTPS as a PWA), then tap to start audio. Rotate the phone: portrait orientation is rotated automatically.
-- **Quick controls:** HOME = patch diagram + 4 macros · EDIT + SELECT = choose a module · ENV/LFO/FX/GLO = pages · ARP: button 4 on page 1 = on/off · SEQ: SELECT chooses a step, button 1 = note · PLAY/STOP = sequencer · REC = step recording from the keys · SEL = list of all cables · ALGORITHM = select a cable · PRESETS = patch · SAVE = save in this browser. Full table: `docs/FM1_VS_M55_MAPPING.md`.
-- **Connect a physical FM-1:** Use the *FM-1 / MIDI* button (a browser runtime with Web MIDI, such as Chrome on Android or desktop; USB-C or paired Bluetooth MIDI). On iPhone/iPad, availability is determined by `navigator.requestMIDIAccess`; do not rely on the browser name or user-agent alone. See `docs/FM1_VS_M55_MAPPING.md` and `docs/FM1_MIDI_TWOWAY_BLE.md`.
-- **Sequencers:** PATTERN SEQ (FM-1 style, 16 patterns) and Moog 960 mode (SEQ button; page 3 switches the type).
+The projects may share implementation-neutral schemas, stable module/port/parameter IDs, patch records, sequencer fixtures, preset identity/aliases and import/export definitions under `shared/`.
 
-## Development and validation
+Each project must independently implement and validate those contracts. Shared data does not imply shared DSP or UI implementation. See [Project Boundaries](docs/PROJECT_BOUNDARIES.md).
 
-- **Tests:** `sh tests/run_all.sh` (C regression, JS↔C parity, all 27 MIDI keys, one-VCO/EG/VCF/VCA slice including CV cable insertion/removal, patch library, transport, headless UI).
-- **Roadmap and guidelines for all AI contributors:** `ROADMAP.md`, `FEEDBACK_AAN_ALLE_AIS.md`.
-- **Firmware-oriented C engine:** `engine-c/` contains the v2 engine work, including fixes, filter calibration, a band-limited VCO, and parity work with the JavaScript reference. `dsp-c/` remains the unchanged v0.3.1 reference.
-- **Handover:** `HANDOVER.md` and `feedback/`.
+The shared contract branch currently contains 32 factory patch records and a separate RAM-only INIT record. The WebPlayer additionally owns eight browser-local user slots. INIT is never a persistent factory slot.
 
-**Validation status:** Host tests and headless Chromium run through CI. For manual FM-1 tests, the owner uses stock V16 or RemoteFM1 custom firmware, depending on the selected profile. FM1 Open V14 is not a test target. CI results do not prove physical USB/BLE or iOS browser compatibility. Webplayer test results must not be presented as proof of firmware functionality or hardware validation.
+## WebPlayer
+
+The WebPlayer is an independent browser instrument. Its own implementation includes the AudioWorklet engine, Cabinet View, Cable View, Patch Matrix, patch editor, Pattern Seq, Moog 960 mode, arpeggiator and browser MIDI support.
+
+The current WebPlayer build provides browser audio output. Microphone and audio-file input are not implemented and must not be reported as supported.
+
+The patch editor is not yet a fully free audio graph: fixed/normalled audio paths remain in the renderer. The approved free-patching requirement is a separate WebPlayer implementation and release gate; hidden routes must not be added to mask missing patch connections.
+
+The standalone WebPlayer branch and its Draft PR are being validated independently. Its dedicated test entry point is `sh webplayer-test.sh` once that branch is checked out. WebPlayer test results do not prove firmware behaviour or physical FM-1 operation.
+
+## FM-1 firmware
+
+Firmware has its own source, DSP, target build, native tests, storage, physical UI and hardware acceptance. Firmware tests do not substitute for WebPlayer tests. WebPlayer tests do not substitute for firmware or hardware tests.
+
+## Development and release
+
+- Shared schemas and patch data: `shared/`
+- WebPlayer implementation: `web/`, with its own tests and generated standalone bundle.
+- Firmware implementation and tests: owned by the independent firmware project branch/PR.
+- Keep shared, WebPlayer and firmware PRs separate.
+- Do not merge, deploy, release, flash firmware or change licences without the head developer's explicit authorization.
+
+Earlier parity documents are historical references only where they conflict with the current independent-project boundary.

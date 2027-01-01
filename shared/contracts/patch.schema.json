@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:m55:patch:v1",
+  "title": "M55 shared patch interchange record",
+  "description": "Draft structural contract. Runtime semantics, module-port compatibility and parameter ranges are defined by accompanying registries and runtime conformance tests; this schema does not assert that every runtime implements every module.",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "origin",
+    "play",
+    "modules",
+    "params",
+    "cables",
+    "fx",
+    "macros",
+    "seq",
+    "arp",
+    "s960",
+    "index"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 33
+    },
+    "origin": {
+      "type": "object",
+      "required": [
+        "status",
+        "translation",
+        "sources",
+        "stated",
+        "reconstructed"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "HISTORICAL",
+            "RECONSTRUCTION",
+            "INSPIRED"
+          ]
+        },
+        "translation": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "note"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "stated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reconstructed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "play": {
+      "type": "string"
+    },
+    "modules": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "KBD",
+          "SEQ",
+          "S960",
+          "ARP",
+          "VCO1",
+          "VCO2",
+          "VCO3",
+          "NOISE",
+          "MIX",
+          "LFO",
+          "VCF",
+          "EG",
+          "EGA",
+          "EGB",
+          "VCA",
+          "FX",
+          "OUT"
+        ]
+      }
+    },
+    "params": {
+      "type": "object"
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "type",
+          "amount"
+        ],
+        "properties": {
+          "from": {
+            "enum": [
+              "VCO1.OUT",
+              "VCO2.OUT",
+              "VCO3.OUT",
+              "LFO.OUT",
+              "EG.OUT",
+              "EGA.OUT",
+              "EGB.OUT",
+              "NOISE.OUT",
+              "VCF.OUT",
+              "EG.TRIG",
+              "EGA.TRIG",
+              "EGB.TRIG",
+              "S960.CV2",
+              "S960.CV3"
+            ]
+          },
+          "to": {
+            "enum": [
+              "VCO1.CV",
+              "VCO1.FM",
+              "VCO2.CV",
+              "VCO2.FM",
+              "VCO3.CV",
+              "VCO3.FM",
+              "VCO1.PW",
+              "VCO2.PW",
+              "VCO3.PW",
+              "VCO2.SYNC",
+              "VCO3.SYNC",
+              "VCF.CV",
+              "VCA.CV",
+              "LFO.RATE"
+            ]
+          },
+          "type": {
+            "enum": [
+              "AUDIO",
+              "CV",
+              "GATE",
+              "TRIGGER"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fx": {
+      "type": "object",
+      "required": [
+        "rev",
+        "dly",
+        "drive"
+      ],
+      "properties": {
+        "rev": {
+          "type": "object",
+          "required": [
+            "mix",
+            "decay"
+          ],
+          "properties": {
+            "mix": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "decay": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 6
+            }
+          },
+          "additionalProperties": false
+        },
+        "dly": {
+          "type": "object",
+          "required": [
+            "mix",
+            "time",
+            "fb"
+          ],
+          "properties": {
+            "mix": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 1
+            },
+            "fb": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.9
+            }
+          },
+          "additionalProperties": false
+        },
+        "drive": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "macros": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "seq": {
+      "type": "object",
+      "required": [
+        "bpm",
+        "rate",
+        "gate",
+        "swing",
+        "pat",
+        "patterns",
+        "kind"
+      ],
+      "properties": {
+        "bpm": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 300
+        },
+        "rate": {
+          "enum": [
+            "1/8",
+            "1/16",
+            "1/32"
+          ]
+        },
+        "gate": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "swing": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 75
+        },
+        "pat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "patterns": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": {
+            "$ref": "urn:m55:sequencer-pattern:v1"
+          }
+        },
+        "kind": {
+          "enum": [
+            "FM1",
+            "pattern",
+            "960"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "arp": {
+      "type": "object",
+      "required": [
+        "on",
+        "mode",
+        "oct",
+        "rate",
+        "gate",
+        "swing",
+        "bpm",
+        "latch"
+      ],
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "mode": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "INCL",
+            "EXCL",
+            "RAND",
+            "ORDER",
+            "REPEAT"
+          ]
+        },
+        "oct": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "rate": {
+          "enum": [
+            "1/8",
+            "1/16",
+            "1/32"
+          ]
+        },
+        "gate": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "swing": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 75
+        },
+        "bpm": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 300
+        },
+        "latch": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "s960": {
+      "$ref": "urn:m55:moog-960:v1"
+    },
+    "webplayerOnly": {
+      "type": "boolean"
+    },
+    "firmwareNameCandidate": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

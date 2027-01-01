@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M55 Moog 960 sequencer state",
+  "description": "Separate from Pattern Seq. Draft values observed in the WebPlayer model; cross-runtime conformance is pending.",
+  "type": "object",
+  "required": [
+    "rows",
+    "ranges",
+    "stage",
+    "chain",
+    "clock",
+    "gate",
+    "root",
+    "r3t"
+  ],
+  "properties": {
+    "rows": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 8,
+        "maxItems": 8,
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8
+        }
+      }
+    },
+    "ranges": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "enum": [
+          2,
+          4,
+          8
+        ]
+      }
+    },
+    "stage": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    "chain": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "clock": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 20
+    },
+    "gate": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 1
+    },
+    "root": {
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 72
+    },
+    "r3t": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "$id": "urn:m55:moog-960:v1"
+}
