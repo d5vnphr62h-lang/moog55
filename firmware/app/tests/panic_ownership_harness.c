@@ -1078,16 +1078,17 @@ static int test_home_save_prompt_visible(void)
     preset_index = M55_USER_PRESET_FIRST;
     save_mode = 0u;
     save_current();
-    if (!save_mode || strcmp(status_line, "SAVE AGAIN TO OVERWRITE") != 0)
-        return fail("overwrite SAVE prompt was not set for an occupied user slot");
+    if (save_mode != 2u || strcmp(status_line, "SAVE AGAIN TO OVERWRITE") == 0 ||
+        strcmp(status_line, "SAVE TO USER SLOT?") == 0)
+        return fail("first SAVE did not show the selected occupied preset name");
     draw_home();
     before_hash = lcd_last_hash;
     save_current();
-    if (strcmp(status_line, "SAVE AGAIN TO CONFIRM") != 0)
-        return fail("second overwrite confirmation prompt was not set");
+    if (save_mode != 0u || strcmp(status_line, "USER PATCH SAVED") != 0)
+        return fail("second SAVE did not commit the selected overwrite");
     draw_home();
     if (lcd_last_hash == before_hash)
-        return fail("overwrite confirmation did not change the HOME framebuffer");
+        return fail("overwrite completion did not change the HOME framebuffer");
     puts("PASS M55-HOME-SAVE-PROMPT-01: initial SAVE and overwrite confirmation are visible on HOME.");
     return 0;
 }
