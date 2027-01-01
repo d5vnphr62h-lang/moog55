@@ -1,5 +1,5 @@
 // Behaviour tests for the JS engine incl. the four deliberate deviations D1-D4 from the C reference.
-const M = require('../web/m55-worklet.js'); const assert = require('assert');
+const M = require('../web/m55-worklet.js'); const assert = require('assert'); const fs = require('node:fs'); const path = require('node:path');
 const { SRC, DST, SIG, WAVE, ENV } = M;
 function mk(fs = 48000, patch) { const e = new M.Engine(fs); const p = Object.assign(M.defaultPatch(), patch || {}); e.setPatch(p); return e; }
 function run(e, n) { const o = new Float32Array(n); e.render(o, n); return o; }
@@ -81,6 +81,16 @@ t('CV patch cables modulate each oscillator pulse width in the JS renderer', () 
   for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
   assert(Math.sqrt(diff / x.length) > 1e-6, 'LFO -> VCO1 PWM must change the rendered signal');
 });
+t('audio-rate linear FM patch cables modulate VCO3 in the JS renderer', () => {
+  const base = { poly: false, wave: [0, 0, 2], mix: [0, 0, 1], fmIndex: [1, 1, 1], attack: 0.001, sustain: 1, cables: [] };
+  const cable = { src: SRC.VCO1, dst: DST.VCO3_FM, type: SIG.AUDIO, amount: 1, enabled: true };
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO3_FM, SIG.AUDIO));
+  const a = mk(48000, base), b = mk(48000, Object.assign({}, base, { cables: [cable] }));
+  a.noteOn(60, 110); b.noteOn(60, 110);
+  const x = run(a, 4096), y = run(b, 4096); let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-6, 'VCO1 -> VCO3 linear FM must change the rendered signal');
+});
 t('stereo renderer spreads polyphonic pitches and preserves mono fold-down', () => {
   const patch = { poly: true, mix: [1, 0, 0], noiseMix: 0, wave: [2, 2, 2],
     attack: 0.001, decay: 0.001, sustain: 1, release: 0.05,
@@ -105,6 +115,20 @@ t('stereo renderer keeps monophonic output centred', () => {
   e.render(l, 256, 0, r);
   for (let i = 0; i < 256; i++) assert(Math.abs(l[i] - r[i]) < 1e-7);
 });
+t('stereo side limiter preserves centre and bounds both channels', () => {
+  for (const center of [-1, -0.95, -0.8, -0.25, 0, 0.25, 0.8, 0.95, 1]) {
+    for (const side of [-4, -1, -0.25, 0, 0.25, 1, 4]) {
+      const bounded = M.boundStereoSide(center, side);
+      const left = center - bounded, right = center + bounded;
+      assert(Number.isFinite(left) && Number.isFinite(right));
+      assert(left >= -1 - 1e-12 && left <= 1 + 1e-12);
+      assert(right >= -1 - 1e-12 && right <= 1 + 1e-12);
+      assert(Math.abs((left + right) * 0.5 - center) < 1e-12);
+    }
+  }
+  assert(Math.abs(M.boundStereoSide(0.8, 4) - 0.2) < 1e-12);
+  assert(Math.abs(M.boundStereoSide(-0.8, -4) + 0.2) < 1e-12);
+});
 t('sample-rate guard', () => { for (const r of [NaN, Infinity, 0, 500, 1e6]) assert.strictEqual(new M.Engine(r).fs, 48000); });
 
 t('glide: mono pitch moves gradually, glide=0 jumps', () => {
@@ -124,6 +148,140 @@ t('mix[] scales VCO level; noiseMix feeds noise through the filter', () => {
   assert(rms(run(n, 9600)) > 0.01, 'noise must be audible with all VCOs at 0');
   const z = mk(48000, { poly: false, cables: [], sustain: 1, mix: [0, 0, 0], noiseMix: 0 }); z.noteOn(60, 100); run(z, 4800);
   assert(rms(run(z, 9600)) < 1e-6, 'silent when nothing is mixed');
+});
+
+
+t('dual 911 Engine drives EG-A filter CV and EG-B VCA independently', () => {
+  const p = Object.assign(M.defaultPatch(), {
+    poly: false, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0.030, attack: 0.120, decay: 0.250, sustain: 0.25, release: 0.40 },
+    egB: { delay: 0, attack: 0.005, decay: 0.020, sustain: 0.80, release: 0.050 },
+    cables: [
+      { src: SRC.EG1, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.75, enabled: true },
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.65, enabled: true },
+    ],
+  });
+  const e = mk(48000, p);
+  e.noteOn(60, 100);
+  run(e, 480);
+  const v = e.voices[0];
+  assert.strictEqual(v.egAState.stage, M.ENV911.DELAY);
+  assert.strictEqual(v.egALevel, 0);
+  assert(v.egBLevel > 0.9 && v.egBLevel <= 1.0);
+  assert.notStrictEqual(v.egALevel, v.egBLevel);
+  assert.strictEqual(e.patch.envModel, M.ENV_MODEL.DUAL_911);
+});
+
+t('dual 911 EG2 cable is restricted to VCA and invalid routes are discarded', () => {
+  assert(M.cableCompatible(SRC.EG2, DST.VCA, SIG.CV));
+  assert(!M.cableCompatible(SRC.EG2, DST.VCF_CUT, SIG.CV));
+  const p = Object.assign(M.defaultPatch(), {
+    envModel: M.ENV_MODEL.DUAL_911,
+    cables: [
+      { src: SRC.EG2, dst: DST.VCA, type: SIG.CV, amount: 0.5, enabled: true },
+      { src: SRC.EG2, dst: DST.VCF_CUT, type: SIG.CV, amount: 0.5, enabled: true },
+    ],
+  });
+  const e = mk(48000, p);
+  assert.strictEqual(e.patch.cables.length, 1);
+  assert.strictEqual(e.patch.cables[0].dst, DST.VCA);
+});
+
+t('dual 911 retrigger, note-off release and poly voice lifecycle use independent contour states', () => {
+  const e = mk(48000, {
+    poly: true, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0, attack: 0.2, decay: 0.1, sustain: 0.5, release: 0.08 },
+    egB: { delay: 0, attack: 0.01, decay: 0.02, sustain: 0.9, release: 0.03 },
+    cables: [],
+  });
+  e.noteOn(60, 100); run(e, 1200);
+  const first = e.voices[0];
+  assert(first.egALevel > 0 && first.egBLevel > first.egALevel);
+  const before = first.egALevel;
+  e.noteOn(60, 100); run(e, 48);
+  assert(first.egAState.stage === M.ENV911.ATTACK || first.egAState.stage === M.ENV911.DELAY);
+  assert(first.egALevel >= before - 0.02);
+  e.noteOff(60); run(e, 4800);
+  assert.strictEqual(first.egAState.stage, M.ENV911.IDLE);
+  assert.strictEqual(first.egBState.stage, M.ENV911.IDLE);
+  e.noteOn(64, 100); run(e, 1);
+  assert.strictEqual(e.voices[0].note, 64);
+  assert.strictEqual(e.voices[0].egAState.stage, M.ENV911.ATTACK);
+});
+
+t('dual 911 note-on retriggers inside the active 1 ms trigger pulse', () => {
+  const e = mk(48000, {
+    poly: false, envModel: M.ENV_MODEL.DUAL_911,
+    egA: { delay: 0.05, attack: 0.1, decay: 0.1, sustain: 0.5, release: 0.05 },
+    egB: { delay: 0.05, attack: 0.1, decay: 0.1, sustain: 0.5, release: 0.05 },
+    cables: [],
+  });
+  e.noteOn(60, 100); run(e, 12);
+  const v = e.voices[0];
+  assert(v.trigRem > 0, 'first 1 ms trigger pulse should still be active');
+  const before = v.egAState.elapsed;
+  assert(before > 10 / 48000, 'first contour should have advanced');
+  e.noteOn(62, 100); run(e, 1);
+  assert(v.trigRem > 0, 'second 1 ms trigger pulse should be active');
+  assert(v.egAState.elapsed <= 1.01 / 48000, 'EG-A must restart its delay on the second note-on');
+  assert(v.egBState.elapsed <= 1.01 / 48000, 'EG-B must restart its delay on the second note-on');
+  assert(v.egAState.elapsed < before / 4, 'second trigger edge must not be swallowed by the previous pulse');
+});
+
+t('legacy ADSR remains selected by default and ignores stored dual contour values', () => {
+  const e = mk(48000, { poly: false, cables: [], attack: 0.1, sustain: 0.8 });
+  assert.strictEqual(e.patch.envModel, M.ENV_MODEL.LEGACY_ADSR);
+  e.noteOn(60, 100); run(e, 480);
+  assert(e.voices[0].envLevel > 0.09);
+  assert.strictEqual(e.voices[0].egALevel, e.voices[0].envLevel);
+});
+
+
+t('921B hard sync uses VCO1 wrap events to reset VCO2 phase', () => {
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO2_SYNC, SIG.TRIGGER));
+  assert(M.cableCompatible(SRC.VCO1, DST.VCO3_SYNC, SIG.TRIGGER));
+  assert(M.cableCompatible(SRC.VCO2, DST.VCO3_SYNC, SIG.TRIGGER));
+  assert(!M.cableCompatible(SRC.VCO2, DST.VCO2_SYNC, SIG.TRIGGER));
+  assert(!M.cableCompatible(SRC.VCO3, DST.VCO3_SYNC, SIG.TRIGGER));
+  assert.strictEqual(M.cableType(SRC.VCO1, DST.VCO2_SYNC), SIG.TRIGGER);
+
+  const basePatch = {
+    poly: false, wave: [WAVE.SINE, WAVE.SINE, WAVE.SINE],
+    baseHz: [110, 165, 440], mix: [0, 1, 0], noiseMix: 0,
+    attack: 0.001, sustain: 1, release: 0.05,
+    vcaGain: 1, vcaExp: false, master: 1, cutoff: 18000, res: 0,
+    cables: [],
+  };
+  const syncedPatch = Object.assign({}, basePatch, {
+    cables: [{ src: SRC.VCO1, dst: DST.VCO2_SYNC, type: SIG.TRIGGER, amount: 1, enabled: true }],
+  });
+  const a = mk(48000, basePatch), b = mk(48000, syncedPatch);
+  a.noteOn(60, 127); b.noteOn(60, 127);
+  const x = run(a, 4096), y = run(b, 4096);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff += (x[i] - y[i]) ** 2;
+  assert(Math.sqrt(diff / x.length) > 1e-5, 'VCO1 wrap must reset VCO2 phase and change the slave waveform');
+});
+
+t('canonical DSP parameter ranges and effective LFO frequency match the FM-1 engine', () => {
+  const e = mk(48000, {
+    master: 2, vcaGain: 2, lfoHz: 0.01, lfoPitch: 2, lfoAmp: 2,
+    glide: 5, noiseMix: 2, mix: [2, 2, 2], fmIndex: [16, 16, 16], cables: [],
+  });
+  assert.strictEqual(e.patch.master, 2);
+  assert.strictEqual(e.patch.vcaGain, 2);
+  assert.strictEqual(e.patch.lfoPitch, 2);
+  assert.strictEqual(e.patch.lfoAmp, 2);
+  assert.strictEqual(e.patch.glide, 5);
+  assert.deepStrictEqual(e.patch.mix, [2, 2, 2]);
+  assert.deepStrictEqual(e.patch.fmIndex, [16, 16, 16]);
+  let before = e.lfoPhase;
+  run(e, 1);
+  assert(Math.abs((e.lfoPhase - before) - (0.01 / 48000)) < 1e-10, 'effective LFO lower limit');
+  e.setPatch(Object.assign({}, e.patch, { lfoHz: 30 }));
+  before = e.lfoPhase;
+  run(e, 1);
+  assert(Math.abs((e.lfoPhase - before) - (30 / 48000)) < 1e-10, 'effective LFO upper limit');
 });
 
 console.log(`\n${pass} tests passed`);
@@ -210,4 +368,11 @@ t('911 cancels an empty delay on gate-off and shortens retrigger attack from cur
   assert.strictEqual(x.stage, M.ENV911.ATTACK);
   M.process911(x, q, true, false, 0.001);
   assert.strictEqual(x.stage, M.ENV911.DECAY);
+});
+
+
+t('standalone bundle embeds the current dual 911 retrigger worklet twice', () => {
+  const dist = fs.readFileSync(path.join(__dirname, '../dist/m55-pocket.html'), 'utf8');
+  const current = 'if (p.envModel === ENV_MODEL.DUAL_911) { v.egAState.triggerPrev = false; v.egBState.triggerPrev = false; }';
+  assert.strictEqual(dist.split(current).length - 1, 2, 'both embedded worklet copies must match the source fix');
 });

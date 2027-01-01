@@ -396,11 +396,23 @@
     pointer-events: none;
   }
 
-  /* ---- additions for M55 Pocket v0.5 ---- */
-  #hud { position: fixed; top: 2px; right: 4px; z-index: 30; display: flex; gap: 4px; opacity: .45; }
-  .hud-btn { background: rgba(20,23,27,.8); color: #d7e2ec; border: 1px solid #353b44; border-radius: 8px; padding: 2px 6px; font: 600 10px -apple-system, "Segoe UI", Roboto, sans-serif; opacity: .55; }
-  .hud-btn.active { background: var(--panel-charcoal); color: var(--panel-ink); opacity: .9; }
-  .hud-btn:active, .hud-btn:hover { opacity: 1; }
+  /* Compact connection drawer: the FM-1 chassis remains unobstructed by default. */
+  #hud { position:fixed; top:max(6px,env(safe-area-inset-top,0px)); right:max(6px,env(safe-area-inset-right,0px)); z-index:10000; display:flex; flex-direction:column; align-items:flex-end; gap:5px; pointer-events:none; }
+  #hud > * { pointer-events:auto; }
+  #hud-controls { display:flex; flex-wrap:wrap; align-items:center; gap:5px; max-width:min(360px,calc(100vw - 16px)); padding:6px; border:1px solid #59616b; border-radius:10px; background:rgba(7,8,9,.97); box-shadow:0 8px 24px #000b; }
+  #hud.collapsed #hud-controls { display:none; }
+  .hud-toggle { width:30px; height:30px; min-height:30px; padding:0; border-radius:50%; font-size:14px; line-height:1; letter-spacing:0; opacity:.72; }
+  #hud:not(.collapsed) .hud-toggle { width:auto; min-width:30px; border-radius:8px; padding:5px 9px; font-size:10px; }
+  body.immersive #hud.collapsed .hud-toggle { opacity:.28; background:#15191f99; border-color:#737b8644; }
+  body.immersive #hud.collapsed .hud-toggle:focus-visible, body.immersive #hud.collapsed .hud-toggle:active { opacity:1; }
+  .hud-status { display:inline-flex; align-items:center; min-height:28px; padding:5px 8px; border:1px solid #59616b; border-radius:7px; background:#090b0e; color:#f0f3f6; font:700 10px/1.1 -apple-system,"Segoe UI",Roboto,sans-serif; white-space:nowrap; }
+  .hud-status[data-state="active"] { border-color:#aeb6c1; color:#fff; }
+  .hud-status[data-state="paused"] { border-color:#cfd5dc; color:#fff; }
+  .hud-btn { background:rgba(20,23,27,.98); color:#f0f3f6; border:1px solid #737b86; border-radius:7px; padding:6px 8px; min-height:28px; font:700 10px -apple-system,"Segoe UI",Roboto,sans-serif; }
+  .hud-btn[hidden] { display:none !important; }
+  .midi-connect-btn { background:linear-gradient(180deg,#737b86 0%,#555b64 65%,#292e35 100%); border-color:#cfd5dc; color:#fff; }
+  .hud-btn.active { background:var(--panel-charcoal); color:var(--panel-ink); }
+  .hud-btn:active,.hud-btn:hover { opacity:1; }
   #probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: #070809dd; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 9999; user-select: none; -webkit-user-select: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #start:focus-visible { outline: 3px solid var(--panel-charcoal); outline-offset: -8px; }
@@ -431,3 +443,112 @@
   #mon button:disabled { opacity: .45; }
   #mon a { color: #dce8f6; text-decoration: underline; }
   #btn-midi:disabled { opacity: .55; }
+
+
+/* Compact session event console; collapsed by default to preserve the FM-1 keybed. */
+.event-console { position: fixed; right: 6px; top: max(64px, calc(env(safe-area-inset-top, 0px) + 60px)); bottom: auto; z-index:36; width:min(340px,calc(100vw - 12px)); max-height:min(36vh,280px); overflow:hidden; background:#111419f5; color:#e1e5ea; border:1px solid #59616b; border-radius:9px; padding:5px 7px; font:10px/1.4 ui-monospace,Menlo,monospace; box-shadow:0 8px 24px #000b; touch-action:pan-y; }
+.event-console.collapsed { width:min(160px,calc(100vw - 12px)); max-height:none; }
+.event-console-head, .event-console-tools { display:flex; align-items:center; gap:6px; }
+.event-console-head { min-height:28px; } .event-console-head b { flex:1; letter-spacing:.08em; }
+.event-console-head button, .event-console-tools button, .event-console-tools select { min-height:28px; background:#252a30; color:#e1e5ea; border:1px solid #59616b; border-radius:6px; padding:3px 7px; font:inherit; touch-action:manipulation; }
+#event-console-body { max-height:calc(min(36vh,280px) - 42px); overflow:auto; overscroll-behavior:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+.event-console-tools { flex-wrap:wrap; padding:4px 0; } .event-console-tools select { flex:1; min-width:100px; }
+#event-copy-fallback { display:block; width:100%; min-height:96px; margin:6px 0; padding:6px; background:#0b0e12; color:#e1e5ea; border:1px solid #59616b; border-radius:6px; font:inherit; user-select:text; -webkit-user-select:text; }
+#event-lines { margin:4px 0; max-height:210px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; color:#d3dae2; user-select:text; -webkit-user-select:text; }
+#event-note { display:block; color:#9da8b4; font-size:10px; }
+@media (max-width:640px) { .event-console { right:5px; top:max(64px,calc(env(safe-area-inset-top,0px) + 60px)); width:min(340px,calc(100vw - 10px)); } .event-console.collapsed { width:min(160px,calc(100vw - 10px)); } }
+
+
+/* Restored from PR #195: Cabinet, Cable and Matrix presentation. */
+/* System 55 cabinet patch editor preview */
+#cabinet-panel {
+  position: fixed; z-index: 30; inset: 3vh 3vw; overflow: hidden;
+  border: 1px solid #444b55; border-radius: 18px;
+  background: linear-gradient(160deg,#171a1f,#090b0e 72%);
+  box-shadow: 0 24px 80px rgba(0,0,0,.8); color:#edf1f5;
+  display:flex; flex-direction:column; padding:16px; gap:10px;
+}
+#cabinet-panel[hidden] { display:none; }
+.cabinet-head,.cabinet-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.cabinet-head strong { display:block; font-size:15px; letter-spacing:.12em; }
+.cabinet-head small,.cabinet-module small { display:block; color:#aeb6c0; font-size:11px; margin-top:4px; }
+.cabinet-head button,.cabinet-foot button,.cabinet-cables button {
+  background:#343a43; color:#f0f3f6; border:1px solid #59616c; border-radius:7px; padding:8px 12px; font-weight:700;
+}
+.cabinet-help { min-height:20px; color:#e7ad62; font-size:12px; }
+.cabinet-scroll { position:relative; flex:1; min-height:0; overflow:auto; touch-action:pan-x pan-y; padding:12px; border:1px solid #303741; border-radius:12px; background:#0b0e12; }
+.cabinet-grid { position:relative; z-index:2; min-width:1260px; min-height:360px; display:grid; grid-template-columns:repeat(18,minmax(58px,1fr)); grid-template-rows:repeat(3,minmax(112px,auto)); gap:7px; }
+.cabinet-module { grid-column:var(--col) / span var(--span); grid-row:var(--row); min-width:0; padding:5px; border:1px solid #59616c; border-radius:6px; background:linear-gradient(145deg,#303640,#171b21); box-shadow:inset 0 1px rgba(255,255,255,.1); }
+.cabinet-module h3 { margin:0; color:#fff; font:700 9px ui-monospace,monospace; white-space:nowrap; }
+.cabinet-module h3 span { color:#e0a45f; }
+.cabinet-module > small { display:block; min-height:22px; margin-top:3px; color:#c4cbd3; font-size:8px; line-height:1.15; }
+.cabinet-module.cabinet-unmapped { opacity:.78; background:linear-gradient(145deg,#242a32,#15191f); }
+.cabinet-module.cabinet-blank { background:#101317; border-style:dashed; opacity:.5; }
+.cabinet-edit-module { display:block; margin-top:5px; width:100%; min-height:25px; padding:4px 6px; border:1px solid #727d89; border-radius:3px; background:#262d36; color:#f0f3f6; font:700 8px ui-monospace,monospace; letter-spacing:.04em; cursor:pointer; }
+.cabinet-edit-module:focus-visible { outline:2px solid #e0a45f; outline-offset:2px; }
+.cabinet-engine,.cabinet-no-engine { display:block; margin-top:4px; color:#d5a56c; font:700 7px ui-monospace,monospace; }
+.cabinet-no-engine { color:#8893a0; }
+.cabinet-engine-note { display:block; color:#aab3be; font-size:7px; line-height:1.15; margin-top:3px; }
+.cabinet-ports { display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-top:4px; }
+.cabinet-port-group { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.cabinet-jack { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px; border-radius:3px; font:7px ui-monospace,monospace; color:#f2f4f6; border:1px solid #69727e; background:#11151a; text-align:left; }
+.cabinet-jack i { display:none; }
+.cabinet-jack.out { border-left:3px solid #e87d1e; }
+.cabinet-jack.in { border-left:3px solid #e5a93c; }
+.cabinet-jack:focus,.cabinet-jack:hover,.cabinet-jack.selected { outline:2px solid #ff9d3b; background:#392619; }
+.cabinet-wires { position:absolute; z-index:1; left:12px; top:12px; width:max(1260px, calc(100% - 24px)); height:360px; pointer-events:none; overflow:visible; }
+.cabinet-software { position:relative; z-index:3; min-width:1260px; margin-top:12px; padding-top:10px; border-top:1px solid #414a55; }
+.cabinet-software > h3 { margin:0 0 8px; color:#c3a47e; font:700 10px ui-monospace,monospace; }
+.cabinet-software-grid { display:grid; grid-template-columns:repeat(6,minmax(160px,1fr)); gap:8px; }
+.cabinet-software-module { padding:8px; border:1px dashed #8a7256; border-radius:6px; background:#1b1b1b; }
+.cabinet-software-module h4 { margin:0; color:#fff; font:700 10px ui-monospace,monospace; }
+.cabinet-software-module small { display:block; color:#b9c1cb; font-size:9px; }
+.cabinet-software-module em { display:block; margin-top:4px; color:#d5a56c; font:700 8px ui-monospace,monospace; }
+.cabinet-cables { position:relative; z-index:3; border-top:1px solid #303741; padding-top:8px; }
+.cabinet-cables h3 { margin:0 0 6px; font-size:11px; letter-spacing:.1em; }
+.cabinet-cables ul { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; }
+.cabinet-cables li { display:flex; align-items:center; gap:6px; font:10px ui-monospace,monospace; color:#e6ecf2; }
+.cabinet-cables li small { color:#aeb6c0; }
+.cabinet-cables li button { padding:1px 7px; font-size:14px; }
+.cabinet-cables .empty { color:#aeb6c0; }
+.wire-chip { width:18px; height:3px; border-radius:3px; background:var(--wire); }
+.cabinet-foot { color:#aeb6c0; font-size:11px; }
+.cabinet-foot button:disabled { opacity:.4; }
+@media (max-width:700px) { #cabinet-panel { inset:8px; padding:10px; } .cabinet-head strong { font-size:12px; } }
+.cabinet-no-ports { display:block; margin-top:8px; color:#818b97; font-size:9px; }
+
+
+/* Source × destination patch matrix */
+.cabinet-head-actions { display:flex; align-items:center; gap:8px; }
+.cabinet-head-actions button { background:#343a43; color:#f0f3f6; border:1px solid #59616c; border-radius:7px; padding:8px 12px; font-weight:700; }
+.cabinet-matrix { position:relative; z-index:3; min-width:max-content; }
+.cabinet-matrix[hidden] { display:none; }
+.matrix-intro { display:flex; flex-direction:column; gap:4px; padding:4px 0 12px; }
+.matrix-intro strong { color:#e4b47e; font:700 12px ui-monospace,monospace; letter-spacing:.12em; }
+.matrix-intro small { color:#aeb6c0; font-size:11px; }
+.matrix-table-wrap { overflow:auto; max-width:100%; max-height:100%; border:1px solid #39424c; border-radius:8px; }
+.cabinet-matrix table { border-collapse:separate; border-spacing:1px; min-width:max-content; background:#242a32; font:10px ui-monospace,monospace; }
+.cabinet-matrix caption { text-align:left; color:#aeb6c0; padding:8px; }
+.cabinet-matrix th { position:sticky; top:0; z-index:2; padding:7px 5px; background:#303741; color:#e8edf2; white-space:nowrap; }
+.cabinet-matrix th[scope="row"] { position:sticky; left:0; z-index:1; text-align:left; background:#303741; }
+.cabinet-matrix th:first-child { left:0; z-index:3; }
+.cabinet-matrix td { min-width:30px; height:30px; padding:0; text-align:center; background:#11151a; }
+.matrix-cell { width:100%; height:100%; min-width:30px; border:1px solid #56616d; border-radius:3px; background:#252c34; color:#d5a56c; font-weight:800; }
+.matrix-cell:hover,.matrix-cell:focus-visible { outline:2px solid #ff9d3b; outline-offset:0; background:#46301e; }
+.matrix-cell.active { background:#70451f; border-color:#e5a93c; color:#fff; }
+.matrix-na { color:#59636e; }
+@media (max-width:700px) { .cabinet-head-actions button { padding:7px 8px; font-size:10px; } .matrix-table-wrap { max-height:calc(100vh - 230px); } }
+
+/* Persistent connection labels: readable even when the compact HUD is not hovered. */
+#audio-status,
+#midi-status {
+  opacity: 1;
+}
+
+
+/* iOS fallback: hide overlays and keep a discreet edge control; Safari browser chrome remains OS-controlled. */
+body.immersive #event-console { display:none !important; }
+/* Keep the drawer available when its edge toggle is opened in immersive mode. */
+body.immersive #hud { top:auto; bottom:max(6px,env(safe-area-inset-bottom,0px)); right:max(6px,env(safe-area-inset-right,0px)); }
+body.immersive #hud-toggle { opacity:.22; }
+body.immersive #hud-toggle:focus-visible, body.immersive #hud-toggle:active { opacity:1; }

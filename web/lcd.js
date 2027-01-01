@@ -41,11 +41,11 @@ const LCD = (() => {
   function b0(m, g) { return g(m); }
 
   function box(ctx, mod, gm, st) {
-    const m = Mo().MODULES[mod], g = gm(mod), on = st.hl.has(mod), dim = st.hl.size && !on;
-    ctx.globalAlpha = dim ? 0.62 : 1;
-    ctx.fillStyle = on ? C.orange : C.box; ctx.strokeStyle = on ? C.orangeHi : C.dim; ctx.lineWidth = on ? 1.5 : 1;
+    const m = Mo().MODULES[mod], g = gm(mod), on = st.hl.has(mod), active = !st.active || st.active.has(mod), dim = !active;
+    ctx.globalAlpha = dim ? 0.42 : 1;
+    ctx.fillStyle = on ? C.orange : C.box; ctx.strokeStyle = on ? C.orangeHi : active ? C.dim : '#242424'; ctx.lineWidth = on ? 1.5 : active ? 1 : 0.8;
     ctx.beginPath(); ctx.roundRect(g.x, g.y, g.w, g.h, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = on ? '#1a1008' : C.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = on ? '#1a1008' : active ? C.fg : '#777777'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (st.mini) { ctx.font = F(8, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + g.h / 2 + 0.5); }
     else {
       ctx.font = F(9, 1); ctx.fillText(mod, g.x + g.w / 2, g.y + 8);
@@ -60,10 +60,11 @@ const LCD = (() => {
     ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
   }
 
-  function diagram(ctx, v, mini) {
-    const gm = (m) => geom(m, mini), mods = Mo().activeModules(v.patch, v.ctl), conns = Mo().connections(v.patch, v.ctl);
+  function diagram(ctx, v, mini, showAll) {
+    const gm = (m) => geom(m, mini), active = new Set(Mo().activeModules(v.patch, v.ctl));
+    const mods = Mo().modulesForView(v.patch, v.ctl, showAll), conns = Mo().connections(v.patch, v.ctl);
     const lanes = {}, slots = {}, top = mini ? 18 : 21;
-    const st = { hl: v.hl, live: v.live, ctl: v.ctl, mini };
+    const st = { hl: v.hl, active, live: v.live, ctl: v.ctl, mini };
     for (const c of conns) {
       if (!mods.includes(c.from.split('.')[0]) || !mods.includes(c.to.split('.')[0])) continue;
       const pts = route(c, gm, lanes, slots, top);
@@ -218,15 +219,40 @@ const LCD = (() => {
       ctx.fillText(`${c.type.slice(0, 5)} ${c.kind === 'ctl' || c.kind === 'normal' ? c.kind.slice(0, 4) : (c.amount >= 0 ? '+' : '') + Math.round(c.amount * 100) + '%'}`, 236, y); ctx.textAlign = 'left';
     }
   }
+  function seqSelect(ctx, v) {
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 24, 240, 200);
+    ctx.fillStyle = C.fg; ctx.font = F(12); ctx.textAlign = 'left';
+    ctx.fillText('SEQUENCER SELECT', 8, 48);
+    ctx.fillStyle = C.hi; ctx.font = F(17);
+    ctx.fillText(v.seqKind === '960' ? 'MOOG 960' : 'PATTERN', 8, 92);
+    ctx.fillStyle = C.dim; ctx.font = F(8);
+    ctx.fillText('ALGORITHM: CHANGE TYPE', 8, 132);
+    ctx.fillText('SEL: OPEN EDITOR', 8, 151);
+    ctx.fillText('PLAY: START / STOP', 8, 190);
+  }
+  function saveSelect(ctx, v) {
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 24, 240, 200);
+    ctx.fillStyle = C.fg; ctx.font = F(12); ctx.textAlign = 'left';
+    ctx.fillText('SAVE USER PATCH', 8, 48);
+    ctx.fillStyle = C.hi; ctx.font = F(18);
+    ctx.fillText('USER ' + v.saveTarget, 8, 94);
+    ctx.fillStyle = C.dim; ctx.font = F(8);
+    ctx.fillText(v.savePrompt || 'SAVE TO USER SLOT?', 8, 132);
+    ctx.fillText('PRESETS: SELECT SLOT', 8, 164);
+    ctx.fillText('SAVE: CONFIRM / OVERWRITE', 8, 184);
+    ctx.fillText('HOME: CANCEL · 10S TIMEOUT', 8, 204);
+  }
   function draw(ctx, v) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 240, 240); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     topBar(ctx, v);
-    if (v.view === 'list') list(ctx, v);
+    if (v.saveMode) saveSelect(ctx, v);
+    else if (v.seqSelect) seqSelect(ctx, v);
+    else if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
-      diagram(ctx, v, false);
+      diagram(ctx, v, true, true);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
       ctx.fillText(v.caption || '', 4, 163);
-    } else { diagram(ctx, v, true); graphFor(ctx, v, 3, 84, 234, 76); }
+    } else { diagram(ctx, v, true, true); graphFor(ctx, v, 3, 84, 234, 76); }
     strip(ctx, v); bottomBar(ctx, v);
   }
   return { draw, C };

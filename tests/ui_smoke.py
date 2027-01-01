@@ -23,6 +23,7 @@ with sync_playwright() as p:
     res['audio_state'] = pg.evaluate("A.ctx && A.ctx.state")
     res['keys'] = pg.evaluate("[document.querySelectorAll('.white-key').length, document.querySelectorAll('.black-key').length]")
     res['patches'] = pg.evaluate("M55_PATCHES.length")
+    res['factory_patch_count'] = res['patches'] - 1
     # play a chord through the real pointer path and read the engine meter
     box = pg.evaluate("(()=>{const r=document.querySelector('.white-key[data-note=\"60\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height*0.8]})()")
     pg.mouse.move(*box); pg.mouse.down(); pg.wait_for_timeout(700)
@@ -37,7 +38,7 @@ with sync_playwright() as p:
     snap('12-list', "M55APP.S.mode='HOME';M55APP.pressFn('SEL')")
     pg.evaluate("M55APP.pressFn('SEL')")
     # sequencer: Pop Corn + PLAY; count scheduled steps and measure timing of real step events
-    pg.evaluate("M55APP.loadPatch(3);M55APP.pressFn('SEQ')"); pg.wait_for_timeout(200)
+    pg.evaluate("M55APP.loadPatch(3);M55APP.pressFn('SEQ');M55APP.S.seqKind='pattern';M55APP.S.seqSelect=false"); pg.wait_for_timeout(200)
     pg.evaluate("window.__steps=[];const o=M55APP.tr.o.onStep;M55APP.tr.o.onStep=(s)=>{window.__steps.push(s.when);o(s)};0")
     pg.evaluate("M55APP.pressFn('PLAY')"); pg.wait_for_timeout(2500)
     st = pg.evaluate("window.__steps"); gaps = [round(b-a,4) for a,b in zip(st,st[1:])]
@@ -53,10 +54,10 @@ with sync_playwright() as p:
     pg.screenshot(path=out / '21-arp-playing.png')
     pg.evaluate("M55APP.releaseNote('a');M55APP.releaseNote('b');M55APP.releaseNote('c')")
     # Moog 960 mode (Karn Evil 9)
-    pg.evaluate("M55APP.loadPatch(10);M55APP.pressFn('SEQ')"); pg.wait_for_timeout(200)
+    pg.evaluate("M55APP.loadPatch(10);M55APP.pressFn('SEQ');M55APP.S.seqKind='960';M55APP.S.seqSelect=false"); pg.wait_for_timeout(200)
     pg.evaluate("window.__steps=[];const o2=M55APP.tr.o.onStep;M55APP.tr.o.onStep=(s)=>{window.__steps.push(s.when);o2(s)};0")
     pg.evaluate("M55APP.pressFn('PLAY')"); pg.wait_for_timeout(2200)
-    res['s960_kind'] = pg.evaluate("M55APP.S.patch.seq.kind"); res['s960_running'] = pg.evaluate("M55APP.S.ctl.S960")
+    res['s960_kind'] = pg.evaluate("M55APP.S.seqKind"); res['s960_running'] = pg.evaluate("M55APP.S.ctl.S960")
     res['s960_steps'] = pg.evaluate("window.__steps.length"); pg.screenshot(path=out / '22-s960-playing.png')
     pg.evaluate("M55APP.pressFn('PLAY')")
     # FM-1 hardware messages through the same handler the Web MIDI port uses
@@ -65,18 +66,72 @@ with sync_playwright() as p:
     res['hw_key_held'] = pg.evaluate("M55APP.S.held.length")
     pg.evaluate("M55LINK.handle(new Uint8Array([0x8f, 60, 0]))")
     pg.evaluate("M55LINK.handle(new Uint8Array([0x9e, 5, 127]))"); res['hw_button_mode'] = pg.evaluate("M55APP.S.mode")
+    # Encoder messages use the opt-in RemoteFM1 panel map; test them in the LFO page, where K1/K2 are LFO WAVE/RATE.
+    pg.evaluate("localStorage.setItem('m55.fm1link', JSON.stringify({profile:'remotefm1'}))")
+    pg.reload(); pg.wait_for_load_state('load'); pg.wait_for_timeout(500)
+    pg.evaluate("M55APP.pressFn('LFO')")
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 40]))"); before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
     # every preset: load, commit, screenshot HOME
-    for i in range(13):
+    for i in range(33):
         pg.evaluate(f"M55APP.loadPatch({i});M55APP.S.mode='HOME';M55APP.S.page=0;M55APP.pressFn('HOME')"); pg.wait_for_timeout(120)
-        if i in (0, 1, 2, 6, 11): pg.screenshot(path=out / f'30-patch-{i+1:02d}.png')
+        if i in (0, 1, 2, 6, 11, 13, 14, 30, 31, 32): pg.screenshot(path=out / f'30-patch-{i+1:02d}.png')
+    # Browser-local user slots: save a distinct marker to all eight slots, reload each slot and verify persistence.
+    res['user_slots'] = pg.evaluate("""(() => {
+      const results = [];
+      for (let slot = 0; slot < 8; slot++) {
+        M55APP.loadPatch(slot % 32);
+        const marker = 900 + slot * 137;
+        M55APP.S.patch.params.cutoff = marker;
+        M55APP.pressFn('SAVE');
+        M55APP.pressFn('SAVE');
+        const raw = localStorage.getItem('m55.user.slot.' + slot);
+        const saved = raw ? JSON.parse(raw) : null;
+        M55APP.loadPatch(33 + slot);
+        results.push({slot, stored: !!saved, savedCutoff: saved && saved.params.cutoff, loadedCutoff: M55APP.S.patch.params.cutoff});
+      }
+      return results;
+    })()""")
+    res['stored_preset_index'] = pg.evaluate("localStorage.getItem('m55.preset')")
+    assert res['factory_patch_count'] == 32, res
+    assert len(res['user_slots']) == 8 and all(x['stored'] and x['savedCutoff'] == x['loadedCutoff'] for x in res['user_slots']), res
+    assert res['stored_preset_index'] == '40', res
+    # A true document reload must restore the last selected user slot and its saved patch data.
+    pg.reload(); pg.wait_for_timeout(500)
+    res['reload_persistence'] = pg.evaluate("({idx:M55APP.S.idx, cutoff:M55APP.S.patch.params.cutoff})")
+    assert res['reload_persistence'] == {'idx': 40, 'cutoff': 1859}, res
+    # Simulate quota/private-mode write failure: the UI must not claim that an overwrite succeeded.
+    res['storage_failure'] = pg.evaluate("""(() => {
+      M55APP.loadPatch(33);
+      M55APP.S.patch.params.cutoff = 1234;
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'm55.user.slot.0') throw new DOMException('quota exceeded', 'QuotaExceededError');
+        return original.call(this, key, value);
+      };
+      try {
+        M55APP.pressFn('SAVE'); M55APP.pressFn('SAVE'); M55APP.pressFn('SAVE');
+        const saved = JSON.parse(localStorage.getItem('m55.user.slot.0'));
+        return {idx:M55APP.S.idx, savedCutoff:saved.params.cutoff};
+      } finally { Storage.prototype.setItem = original; }
+    })()""")
+    assert res['storage_failure'] == {'idx': 33, 'savedCutoff': 900}, res
     # portrait
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(400); pg.screenshot(path=out / '40-portrait.png')
     res['portrait_transform'] = pg.evaluate("document.getElementById('stage').style.transform")
     b.close()
 res['console_errors'] = errs
+assert res['audio_state'] == 'running', res
+assert res['keys'] == [16, 11], res
+assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
+assert res['seq_steps'] > 0, res
+assert res['arp_on'] is True and res['arp_steps'] > 0, res
+assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
+assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
+assert res['portrait_transform'], res
+assert not errs, errs
+(out / 'ui-smoke-results.json').write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
 print(json.dumps(res, indent=1))

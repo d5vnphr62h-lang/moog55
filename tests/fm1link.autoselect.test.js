@@ -15,7 +15,7 @@ ok('persisted inputChosen and inputId are type-validated');
 const migration = require('child_process').spawnSync(process.execPath, ['-e', `
   const assert = require('assert');
   Object.defineProperty(global, 'localStorage', { configurable: true, value: { getItem: () => JSON.stringify({ inputId: '' }), setItem: () => {} } });
-  const FM = require('../web/fm1link.js');
+  const FM = require('./web/fm1link.js');
   const port = { id: 'legacy-fm1', name: 'FM-1 USB', state: 'connected', onmidimessage: null };
   Object.defineProperty(global, 'navigator', { configurable: true, value: {
     userAgent: 'test', requestMIDIAccess: async () => ({ inputs: new Map([[port.id, port]]), outputs: new Map(), onstatechange: null })
