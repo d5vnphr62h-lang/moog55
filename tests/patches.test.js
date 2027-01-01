@@ -109,10 +109,14 @@ t('eight owner-supplied patches: fixed-note relative-loudness diagnostic', () =>
     ...rows.map(x => [x.name, dbfs(x.peak), dbfs(x.early), dbfs(x.lateHold), dbfs(x.fullHold), dbfs(x.tail)].join(' | ')),
     'DISCO CIRCUIT late-hold RMS relative to median of other seven: ' +
       (rows.find(x => x.id === 'factory-32').lateHold / Math.max(medianOtherLate, 1e-12)).toFixed(4)
-  ].join('\n');
+  ].join('
+');
   fs.mkdirSync(path.join(__dirname, 'build'), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '\n');
-  console.log('\n' + report + '\n');
+  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '
+');
+  console.log('
+' + report + '
+');
 });
 t('each patch: every patch-cable and depth-cable on the screen changes the sound; each ctl/normal audio link exists', () => {
   const report = [];
@@ -133,7 +137,9 @@ t('each patch: every patch-cable and depth-cable on the screen changes the sound
       }
     }
   }
-  fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('\n') + '\n');
+  fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('
+') + '
+');
 });
 t('vertical slice: one VCO/EG/VCF/VCA CV cable changes sound; removing it restores the baseline route', () => {
   const base = clone(patches[0]);
@@ -250,4 +256,19 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 });
 
 
-t('DISCO CIRCUIT metadata matches the documented 8-step 126 BPM rest template', () => {\n  const p = sourcePatches.find(x => x.id === 'factory-32');\n  assert(p, 'DISCO CIRCUIT missing');\n  assert.strictEqual(p.seq.bpm, 126);\n  assert.strictEqual(p.seq.rate, '1/16');\n  assert.strictEqual(p.seq.patterns[0].len, 8);\n  assert(p.seq.patterns[0].steps.slice(0, 8).every(s => s.g === 0 && s.a === 0));\n});\nt('CHARIOTS FIRE remains live-played; stored pattern has no active gates', () => {\n  const p = sourcePatches.find(x => x.id === 'factory-33');\n  assert(p, 'CHARIOTS FIRE missing');\n  assert(p.seq.patterns.every(pattern => pattern.steps.every(s => s.g === 0)),\n         'live-play patch must not contain active sequencer gates');\n});\nconsole.log(`\n${pass} tests passed`);
+t('DISCO CIRCUIT metadata matches the documented 8-step 126 BPM rest template', () => {
+  const p = sourcePatches.find(x => x.id === 'factory-32');
+  assert(p, 'DISCO CIRCUIT missing');
+  assert.strictEqual(p.seq.bpm, 126);
+  assert.strictEqual(p.seq.rate, '1/16');
+  assert.strictEqual(p.seq.patterns[0].len, 8);
+  assert(p.seq.patterns[0].steps.slice(0, 8).every(s => s.g === 0 && s.a === 0));
+});
+t('CHARIOTS FIRE remains live-played; stored pattern has no active gates', () => {
+  const p = sourcePatches.find(x => x.id === 'factory-33');
+  assert(p, 'CHARIOTS FIRE missing');
+  assert(p.seq.patterns.every(pattern => pattern.steps.every(s => s.g === 0)),
+         'live-play patch must not contain active sequencer gates');
+});
+console.log(`
+${pass} tests passed`);
