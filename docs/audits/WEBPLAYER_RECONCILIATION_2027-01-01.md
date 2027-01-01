@@ -67,3 +67,13 @@ The assertion requires `web/style.css` to contain explicit selectors for both `#
 |---|---|---|
 | 2027-01-01 | Restored Cabinet/Matrix CSS on the PR #199 standalone base | Commit `161cef9ee0e6397c93d223e221f1d8aa3bf299af`; PR #206 |
 | 2027-01-01 | Ran standalone WebPlayer validation; workflow failed at the connection HUD visibility assertion | Actions run `53192397559`, job `164720534120`, `tests/fm1link.test.js:172` |
+
+
+## Follow-up validation and exact correction
+
+- Workflow run [53192846138](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53192846138), job 164721977381, checked out commit `28d4f758fc737b2a58670d6f4ba9bcf4fb4a0e15`.
+- The run confirmed the prior Cabinet/Matrix regression is repaired: all 9 Cabinet/Cable/Matrix tests passed. DSP, patch bank, AudioGraph unit, transport and the preceding MIDI tests also passed.
+- The run then failed at `tests/fm1link.test.js:172`, specifically because the CSS assertion searches for the literal substring `opacity: 1`. The prior repair used compact `opacity:1`; semantically equivalent CSS, but it did not satisfy the repository's textual contract.
+- Corrected the declaration formatting to `opacity: 1;` without changing the intended styling or weakening the test.
+- Correction commit: `9ab970c196d8b66ee84e1ecd086f7f2a910325d1`.
+- Next: rerun the full standalone workflow and verify the browser tests and artifact steps.
