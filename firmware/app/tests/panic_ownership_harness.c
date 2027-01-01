@@ -1232,6 +1232,14 @@ static int test_e5_live_playback_isolated_from_selected_patch(void)
         return fail("E5 restart after STOP did not use selected patch Y sequence");
     seq_stop();
 
+    /* Selecting a patch with no pattern must not start stale or zero-length
+     * playback after STOP/restart. */
+    test_factory_aux[1].seq.patterns[0].length = 0u;
+    select_preset(1, 0);
+    seq_start();
+    if (seq_playing || strcmp(status_line, "PATTERN EMPTY") != 0)
+        return fail("E5 restart on selected patch with no pattern started playback");
+
     reset_home_test_fixture();
     test_factory_patches[0] = engine.current_patch;
     test_factory_patches[1] = engine.current_patch;
