@@ -122,3 +122,36 @@ The assertion requires `web/style.css` to contain explicit selectors for both `#
 - Corrected the event-console declaration to explicit readable spacing: top: max(64px, calc(env(safe-area-inset-top, 0px) + 60px)); bottom: auto;. No test was weakened or changed.
 - Correction commit: 3c220b2ff89fff00536296f8e674e61eef91e171 (web/style.css).
 - Next: check the new push and PR Actions runs against this exact commit. Browser tests and standalone artifact steps remain unverified until the workflow reaches and completes them.
+
+
+## Fifth and sixth CI runs — successful validation and test artifact
+
+- PR validation run [53196141373](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53196141373) completed successfully for the PR merge ref, with PR head commit `3c220b2ff89fff00536296f8e674e61eef91e171`.
+- Branch validation run [53196151027](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53196151027) completed successfully against exact branch head `d62f33d66213b626835cb6ee6d58c0a5ef4cc9ee`.
+- Both runs passed patch generation (33 records), DSP (25 tests), patch model/bank (23 tests), AudioGraph validator/compiler (8/8), Cabinet/Cable/Matrix (9 tests), transport (10 tests), MIDI link (21 tests), MIDI autoselect (10 tests), standalone build, and Chromium browser smoke tests.
+- Browser smoke results for the working tree and the exact standalone HTML both reported `audio_state: running` and `console_errors: []`.
+- Keyboard coverage: 27 keys (16 white, 11 black). User-slot save/reload checks covered all eight slots.
+- Run 152 uploaded artifact [m55-webplayer-d62f33d66213b626835cb6ee6d58c0a5ef4cc9ee](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53196151027/artifacts/18424740278), artifact ID `18424740278`, expiring 2027-01-15.
+- The artifact ZIP SHA-256 is `2aa2b1d5a6d0cc81239a326dff7b62f17a01c21ffa2d195b6abb34254f304183`.
+- The extracted standalone player `dist/m55-pocket.html` SHA-256, independently checked against `dist/SHA256SUMS` and `dist/BUILD-METADATA.txt`, is `611a1f01980fbbfbe7b984806cd8b1c0d6686b882251222f49765fe99f0757e6`.
+- The ZIP digest and HTML digest are different objects and must not be interchanged.
+- A copy of the exact standalone HTML was extracted from the run-152 artifact for user testing. This is a test build, not a deployed/public Pages URL.
+- The successful checks establish browser smoke and unit-test status only. They do not establish that the AudioGraph validator/compiler is connected to production DSP or that arbitrary patch-cable routing is audible.
+
+## Current risk register and next work
+
+| ID | Finding | Evidence/status | Required next action |
+|---|---|---|---|
+| WP-AUD-01 | Legacy patch-ID storage records are not proven to migrate into the current eight slot model | Read-only audit; no confirmed data loss | Define a no-overwrite migration policy; preserve source keys; validate payloads; handle collisions and more than eight records; add fixtures before implementation |
+| WP-AUD-02 | Checked-in generated patch-library documentation can drift from generator output | Generator/test inspection; CI regenerates before checking and therefore masks committed-tree drift | Regenerate using the checked-in generator, review the complete generated diff, then add a clean-tree reproducibility check |
+| WP-AUD-03 | AudioGraph is not yet production DSP routing | Current module validates/compiles edges; production worklet and audio chain remain fixed | Separate design/implementation track with silence, explicit-route, bypass, edge-removal, fan-in, gain, cycle, bounded-render, and all-factory-patch acceptance tests |
+| WP-AUD-04 | Passing browser smoke does not prove full interactive/device compatibility | CI Chromium evidence only | User test on target mobile browsers and actual MIDI/audio devices; record device/browser and observed results |
+| WP-AUD-05 | PR #206 remains Draft and has no merge/deployment approval | PR metadata checked after successful CI | Keep Draft pending independent review; do not merge or publish without explicit authorization |
+
+### Evidence-based next sequence
+
+1. Keep PR #206 narrowly scoped to restoring Cabinet/Matrix/event-console styling and its test evidence.
+2. Start a separate branch/PR for generated-document reproducibility; regenerate rather than hand-edit the generated document.
+3. In a separate change, specify and test legacy user-patch import semantics before implementing migration.
+4. Keep production AudioGraph work separate; do not mark it complete based on validator tests.
+5. Ask for independent review of PR #206 and preserve all future findings, decisions, test run IDs, commit SHAs and unresolved risks in this audit log.
