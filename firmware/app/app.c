@@ -2046,16 +2046,20 @@ static void save_current(void)
                 save_target_slot = slot;
             }
         }
-        save_mode = 1u;
-        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
         status = m55_user_patch_status(save_target_slot);
+        save_mode = status == M55_USER_SLOT_VALID ? 2u : 1u;
+        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
         if (status == M55_USER_SLOT_CORRUPT) {
             save_mode = 0u;
             save_mode_deadline_ms = 0u;
             text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
-        } else {
+        } else if (status == M55_USER_SLOT_VALID) {
+            /* The selected slot and its preset name are shown before the
+             * second SAVE press confirms replacement. HOME cancels. */
             text_copy(status_line, sizeof status_line,
-                status == M55_USER_SLOT_VALID ? "SAVE AGAIN TO OVERWRITE" : "SAVE TO USER SLOT?");
+                PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+        } else {
+            text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
         }
         redraw = 1u;
         return;
@@ -2065,10 +2069,6 @@ static void save_current(void)
         save_mode = 0u;
         save_mode_deadline_ms = 0u;
         text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
-    } else if (save_mode == 1u && status == M55_USER_SLOT_VALID) {
-        save_mode = 2u;
-        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
-        text_copy(status_line, sizeof status_line, "SAVE AGAIN TO CONFIRM");
     } else {
         save_commit_target();
         return;
@@ -2419,14 +2419,19 @@ void app_input_only(void)
         int32_t next = ((int32_t)save_target_slot + turns) % (int32_t)M55_USER_PATCH_COUNT;
         if (next < 0) next += M55_USER_PATCH_COUNT;
         save_target_slot = (uint8_t)next;
-        save_mode = 1u;
-        save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
-        if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_CORRUPT)
-            text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
-        else if (m55_user_patch_status(save_target_slot) == M55_USER_SLOT_VALID)
-            text_copy(status_line, sizeof status_line, "SAVE AGAIN TO OVERWRITE");
-        else
-            text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
+        {
+            const m55_user_slot_status_t selected_status =
+                m55_user_patch_status(save_target_slot);
+            save_mode = selected_status == M55_USER_SLOT_VALID ? 2u : 1u;
+            save_mode_deadline_ms = plat_ms() + M55_SAVE_MODE_TIMEOUT_MS;
+            if (selected_status == M55_USER_SLOT_CORRUPT)
+                text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
+            else if (selected_status == M55_USER_SLOT_VALID)
+                text_copy(status_line, sizeof status_line,
+                    PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+            else
+                text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
+        }
         redraw = 1u;
     } else if (turns) select_preset((int)preset_index + turns, 0);
 
