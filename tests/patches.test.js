@@ -24,6 +24,27 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
+function renderLoudnessProbe(patch, holdSeconds = 1.0, tailSeconds = 0.5) {
+  const e = new M.Engine(48000);
+  e.setPatch(Mo.toEngine(patch)); e.setExt(0, 0.7); e.setExt(1, 0.5);
+  const note = 60, holdN = Math.round(holdSeconds * 48000);
+  const totalN = Math.round((holdSeconds + tailSeconds) * 48000);
+  const out = new Float32Array(totalN), blk = new Float32Array(128);
+  e.noteOn(note, 100);
+  for (let i = 0; i < totalN; i += 128) {
+    if (i === holdN) e.noteOff(note);
+    const n = Math.min(128, totalN - i);
+    e.render(blk, n); out.set(blk.subarray(0, n), i);
+  }
+  return out;
+}
+function windowRms(samples, start, end) {
+  let sum = 0;
+  for (let i = start; i < end; i++) sum += samples[i] * samples[i];
+  return Math.sqrt(sum / Math.max(1, end - start));
+}
+const dbfs = (x) => 20 * Math.log10(Math.max(x, 1e-12));
+
 t('33 factory patches, unique ids, all validate', () => {
   assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
@@ -57,6 +78,38 @@ t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
 
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
+});
+
+t('eight owner-supplied patches: fixed-note relative-loudness diagnostic', () => {
+  const ids = ['factory-16', 'factory-17', 'factory-18', 'factory-19',
+               'factory-20', 'factory-21', 'factory-32', 'factory-33'];
+  const rows = ids.map(id => {
+    const p = patches.find(x => x.id === id);
+    assert(p, 'missing owner-supplied patch ' + id);
+    const audio = renderLoudnessProbe(p, 1.0, 0.5);
+    assert(audio.every(Number.isFinite), id + ' produced non-finite output');
+    const early = windowRms(audio, 0, 7200);             // first 150 ms
+    const lateHold = windowRms(audio, 12000, 48000);     // 250 ms to 1 s, note still held
+    const fullHold = windowRms(audio, 0, 48000);         // full 1 s held note
+    const tail = windowRms(audio, 48000, 72000);         // 500 ms after Note Off
+    const p = peak(audio);
+    assert(p > 0, id + ' rendered silence');
+    return { id, name: patches.find(x => x.id === id).name, peak: p,
+             early, lateHold, fullHold, tail };
+  });
+  const others = rows.filter(x => x.id !== 'factory-32').map(x => x.lateHold).sort((a,b) => a-b);
+  const medianOtherLate = (others[3] + others[4]) / 2;
+  const report = [
+    'Fixed note: MIDI 60, velocity 100; 48 kHz; one note; 1.0 s hold + 0.5 s release tail.',
+    'No normalization or gain matching. Values are linear RMS/peak and dBFS.',
+    'name | peak dBFS | first 150 ms RMS dBFS | held 250-1000 ms RMS dBFS | full hold RMS dBFS | release tail RMS dBFS',
+    ...rows.map(x => [x.name, dbfs(x.peak), dbfs(x.early), dbfs(x.lateHold), dbfs(x.fullHold), dbfs(x.tail)].join(' | ')),
+    'DISCO CIRCUIT late-hold RMS relative to median of other seven: ' +
+      (rows.find(x => x.id === 'factory-32').lateHold / Math.max(medianOtherLate, 1e-12)).toFixed(4)
+  ].join('\\n');
+  fs.mkdirSync(path.join(__dirname, 'build'), { recursive: true });
+  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '\\n');
+  console.log('\\n' + report + '\\n');
 });
 t('each patch: every patch-cable and depth-cable on the screen changes the sound; each ctl/normal audio link exists', () => {
   const report = [];
