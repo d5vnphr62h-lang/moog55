@@ -7,6 +7,26 @@ t('stock profile is the default and does not misread MIDI channels 15/16 as Remo
   assert.deepStrictEqual(L.decode([0x9e, 0, 100], c, {}), { type: 'note', on: true, note: 0, vel: 100, ch: 15 });
   assert.strictEqual(L.decode([0xbf, 16, 65], c, {}).type, 'other', 'stock mode does not infer a RemoteFM1 encoder');
 });
+t('stock profile warns once on channel-15 M55/RemoteFM1 panel-shaped traffic without changing generic decoding', () => {
+  assert.strictEqual(L.looksLikeRemotePanelMessage([0x9e, 2, 127]), true, 'panel button note is recognized');
+  assert.strictEqual(L.looksLikeRemotePanelMessage([0xbe, 16, 65]), true, 'panel encoder CC is recognized');
+  assert.strictEqual(L.looksLikeRemotePanelMessage([0xbe, 7, 64]), true, 'MASTER CC is recognized');
+  assert.strictEqual(L.looksLikeRemotePanelMessage([0x9d, 2, 127]), false, 'other channels are not panel hints');
+  assert.strictEqual(L.looksLikeRemotePanelMessage([0x9e, 60, 127]), false, 'ordinary notes are not panel hints');
+  const state = L.state, oldProfile = state.cfg.profile, oldShown = state.panelHintShown;
+  const oldLog = state.log.slice(), oldOnEvent = state.onEvent;
+  const received = [];
+  state.cfg.profile = 'stock'; state.panelHintShown = false; state.log = [];
+  state.onEvent = ev => received.push(ev);
+  const ev = L.handle([0x9e, 2, 127], 'M55');
+  assert.strictEqual(ev.type, 'note', 'stock MIDI decoding remains generic');
+  assert.strictEqual(received.length, 1, 'event still reaches the normal input callback');
+  assert(state.log.some(line => line.includes('PROFILE HINT')), 'a profile hint is logged');
+  L.handle([0xbe, 16, 65], 'M55');
+  assert.strictEqual(state.log.filter(line => line.includes('PROFILE HINT')).length, 1, 'hint is emitted only once');
+  state.cfg.profile = oldProfile; state.panelHintShown = oldShown;
+  state.log = oldLog; state.onEvent = oldOnEvent;
+});
 t('keys: channel 16, note 53 = key 0 (F3), 79 = key 26; 80 rejected', () => {
   assert.deepStrictEqual(L.decode([0x9f, 53, 100], cfg(), {}), { type: 'key', on: true, note: 53, vel: 100, k: 0 });
   assert.strictEqual(L.decode([0x8f, 79, 0], cfg(), {}).on, false); assert.strictEqual(L.decode([0x9f, 80, 100], cfg(), {}).type, 'unknown');
