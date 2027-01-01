@@ -109,14 +109,10 @@ t('eight owner-supplied patches: fixed-note relative-loudness diagnostic', () =>
     ...rows.map(x => [x.name, dbfs(x.peak), dbfs(x.early), dbfs(x.lateHold), dbfs(x.fullHold), dbfs(x.tail)].join(' | ')),
     'DISCO CIRCUIT late-hold RMS relative to median of other seven: ' +
       (rows.find(x => x.id === 'factory-32').lateHold / Math.max(medianOtherLate, 1e-12)).toFixed(4)
-  ].join('
-');
+  ].join('\n');
   fs.mkdirSync(path.join(__dirname, 'build'), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '
-');
-  console.log('
-' + report + '
-');
+  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '\n');
+  console.log('\n' + report + '\n');
 });
 t('each patch: every patch-cable and depth-cable on the screen changes the sound; each ctl/normal audio link exists', () => {
   const report = [];
@@ -137,9 +133,7 @@ t('each patch: every patch-cable and depth-cable on the screen changes the sound
       }
     }
   }
-  fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('
-') + '
-');
+  fs.writeFileSync(path.join(__dirname, 'build', 'cable_effects.txt'), report.join('\n') + '\n');
 });
 t('vertical slice: one VCO/EG/VCF/VCA CV cable changes sound; removing it restores the baseline route', () => {
   const base = clone(patches[0]);
@@ -270,5 +264,4 @@ t('CHARIOTS FIRE remains live-played; stored pattern has no active gates', () =>
   assert(p.seq.patterns.every(pattern => pattern.steps.every(s => s.g === 0)),
          'live-play patch must not contain active sequencer gates');
 });
-console.log(`
-${pass} tests passed`);
+console.log(`\n${pass} tests passed`);
