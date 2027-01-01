@@ -14,14 +14,11 @@
 
 ## Validation gates
 
-The exact commit and package identity must be recorded here after all jobs complete.
-
 - [x] FM-1 host validation — [run 53207152773](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152773), `GATE: PASS`
 - [x] User-patch persistence/migration harness — [run 53207152810](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152810)
 - [x] FM-1 target package build — [run 53207152922](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152922)
-- [x] SHA-256 verified against downloaded `.fwsc` package — running
-- [ ] FM1Kit static package/recovery audit
-- [ ] Owner physical FM-1 acceptance
+- [x] SHA-256 verified against downloaded `.fwsc` package
+- [ ] FM1Kit static package/recovery audit — in progress
 - [ ] Owner physical FM-1 acceptance
 
 ## Known limitations — do not mistake this candidate for feature-complete
@@ -34,7 +31,7 @@ The exact commit and package identity must be recorded here after all jobs compl
 
 ## Package identity
 
-Pending successful target build and static audit.
+Target build passed; static audit is still in progress.
 
 - Tested code commit: `7ee3151d8dce818ffe4d0814ed962c2e66821c37`
 - `m55pocket.fwsc` size: 617,092 bytes
