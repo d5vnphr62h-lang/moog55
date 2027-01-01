@@ -987,6 +987,10 @@ static float adjust_web_linear(float value, int32_t turns, float minimum, float 
     float norm;
     turns = clamp(turns, -32, 32);
     if (maximum <= minimum) return minimum;
+    /* At a boundary, a detent pointing farther out is an exact no-op.
+     * Return the exact endpoint rather than allowing float round-off to dirty the patch. */
+    if (turns > 0 && value >= maximum) return maximum;
+    if (turns < 0 && value <= minimum) return minimum;
     norm = (value - minimum) / (maximum - minimum);
     norm = fclamp(norm + (float)turns * (0.1f / 64.0f), 0.0f, 1.0f);
     return minimum + norm * (maximum - minimum);
@@ -1030,6 +1034,10 @@ static float adjust_web_log(float value, int32_t turns, float minimum, float max
     turns = clamp(turns, -32, 32);
     if (maximum <= minimum || minimum <= 0.0f)
         return adjust_web_linear(value, turns, minimum, maximum);
+    /* Preserve exact endpoints for outward turns; ln/exp approximations are
+     * intentionally not required to round-trip the maximum/minimum exactly. */
+    if (turns > 0 && value >= maximum) return maximum;
+    if (turns < 0 && value <= minimum) return minimum;
     if (value < minimum) value = minimum;
     if (value > maximum) value = maximum;
     log_range = ln_approx(maximum / minimum);
