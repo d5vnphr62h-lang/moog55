@@ -1603,11 +1603,12 @@ static void s960_input(void)
 static void seq_input(void)
 {
     int32_t turns;
+    uint8_t edited = 0u;
     m55_seq_config_t *seq = &ui_aux.seq;
     m55_seq_pattern_t *pattern;
     if (seq_kind == M55_SEQ_960) { s960_input(); return; }
     turns = read_panel_encoder(EN_ALGO);
-    if (turns) {
+    if (turns) { edited = 1u;
         int32_t next = ((int32_t)seq->pattern + turns) % (int32_t)M55_SEQ_PATTERN_COUNT;
         if (next < 0) next += M55_SEQ_PATTERN_COUNT;
         seq->pattern = (uint8_t)next;
@@ -1623,9 +1624,9 @@ static void seq_input(void)
     }
     if (seq_settings_page) {
         turns = read_panel_encoder(EN_K1);
-        if (turns) { seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
+        if (turns) { edited = 1u; seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
         turns = read_panel_encoder(EN_K2);
-        if (turns) {
+        if (turns) { edited = 1u;
             int32_t rate = clamp((int32_t)seq->rate + turns, 0, 2);
             seq->rate = (uint8_t)rate;
             redraw = 1u;
@@ -1657,7 +1658,7 @@ static void seq_input(void)
     if (pattern->length < 1u) pattern->length = 1u;
     if (pattern->length > 16u) pattern->length = 16u;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
-    patch_modified = 1u;
+    if (edited) patch_modified = 1u;
 }
 
 static void seq_stop(void);
