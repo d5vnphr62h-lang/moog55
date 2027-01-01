@@ -178,7 +178,8 @@ const FM1LINK = (() => {
     const selected = inputs.find(inp => portId(inp) === String(L.cfg.inputId || '') && inp.state !== 'disconnected') || null;
     if (L.boundInput !== selected) detachInput();
     if (selected && !L.boundInput) {
-      L.boundHandler = (m) => handle(m.data, selected.name);
+      // claimedInputId: another MIDIAccess (RemoteFM1) owns this device; ignore it here to avoid double events.
+      L.boundHandler = (m) => { if (L.claimedInputId && selected.id === L.claimedInputId) return; handle(m.data, selected.name); };
       selected.onmidimessage = L.boundHandler; L.boundInput = selected;
     }
     const selectedOut = (L.outs || []).find(o => o.id === String(L.cfg.outputId || '') && o.state !== 'disconnected');

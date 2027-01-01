@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button></div>
+<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button><button id="btn-remotefm1" class="hud-btn" type="button" aria-pressed="false">RemoteFM1 SysEx opt-in</button></div>
 <div id="stage">
     <div class="fm1-chassis" role="application" aria-label="M-VAVE FM-1 System 55">
       <div class="top-deck">
@@ -106,6 +106,11 @@
 <script src="audio.js"></script>
 <script src="lcd.js"></script>
 <script src="fm1link.js"></script>
+<script src="remote-fm1-session.js"></script>
+<script src="remote-fm1-panel.js"></script>
+<script src="remote-fm1-panel-sync.js"></script>
+<script src="remote-fm1-runtime-adapter.js"></script>
+<script src="remote-fm1-production.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>
