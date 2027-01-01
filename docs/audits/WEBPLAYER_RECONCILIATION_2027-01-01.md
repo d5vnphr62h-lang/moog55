@@ -47,9 +47,15 @@ The first failing assertion was in `tests/fm1link.test.js:172`:
 
 The assertion requires `web/style.css` to contain explicit selectors for both `#midi-status` and `#audio-status`, as well as an `opacity: 1` declaration. The current stylesheet has the shared `.hud-status` styling and an opacity declaration for HUD buttons, but no explicit ID rule for the two status labels. This is the current evidence-backed failure to address next. It is not evidence that the restored Cabinet/Matrix block failed.
 
+## Additional action after the first CI run
+
+- Added explicit `#audio-status, #midi-status { opacity:1; }` styling. This addresses the exact missing selector contract identified by the failing test; the test was not weakened or removed.
+- Commit: `28d4f758fc737b2a58670d6f4ba9bcf4fb4a0e15`.
+- A new standalone workflow run is expected from this push; its result must be checked before claiming validation success.
+
 ## Open work
 
-1. Add the narrowly scoped explicit status-label visibility rule and rerun the standalone workflow. Do not weaken or remove the test.
+1. Check the standalone workflow triggered by commit `28d4f758fc737b2a58670d6f4ba9bcf4fb4a0e15`. Do not claim success until all required steps complete.
 2. Review the complete workflow output after rerun; confirm browser tests and standalone artifact identity/upload only if the workflow actually completes successfully.
 3. Continue the factory bank and storage migration audit, recording any compatibility gaps before changing behaviour.
 4. Treat full AudioGraph-to-DSP integration and migration of all factory patches as a separate, substantial task with explicit silence, routing, bypass, fan-in, gain, cycle and bounded-render tests.
