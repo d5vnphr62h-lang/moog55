@@ -2998,12 +2998,15 @@ static const uint16_t SRC_COLOR[M55_SRC_COUNT] = {
 static void home_route(uint8_t a, uint8_t b, uint32_t dx, uint32_t ly, uint32_t w, uint16_t col)
 {
     const uint32_t ax = NODE[a].x + 36u, bx = NODE[b].x + dx + 4u;
-    const uint32_t ay = NODE[a].y < 100u ? NODE[a].y + 26u : NODE[a].y;
-    const uint32_t by = NODE[b].y < 100u ? NODE[b].y + 26u : NODE[b].y;
+    /* Leave and enter on the tile edge that faces the lane. Lanes sit in the
+     * gaps between rows and tiles are drawn afterwards, so a vertical run
+     * passes behind any tile in between. */
+    const uint32_t ay = ly < NODE[a].y ? NODE[a].y : NODE[a].y + 32u;
+    const uint32_t by = ly < NODE[b].y ? NODE[b].y : NODE[b].y + 32u;
     cv_rect(ax, ay < ly ? ay : ly, w, ay < ly ? ly - ay : ay - ly, col);
     cv_rect(ax < bx ? ax : bx, ly, (ax < bx ? bx - ax : ax - bx) + w, w, col);
     cv_rect(bx, by < ly ? by : ly, w, by < ly ? ly - by : by - ly, col);
-    cv_rect(bx - 2u, by < 100u ? by : by - 5u, 5, 5, col); /* plug */
+    cv_rect(bx - 2u, ly < NODE[b].y ? by - 5u : by, 5, 5, col); /* plug */
 }
 
 static void draw_home(void)
@@ -3047,18 +3050,11 @@ static void draw_home(void)
     if (ui_patch.noise_mix > 0.0f) used[N_NOISE] = 1u;
     if (ui_aux.fx.drive > 0.0f || ui_aux.fx.delay_mix > 0.0f || ui_aux.fx.reverb_mix > 0.0f) used[N_FX] = 1u;
     if (ui_patch.lfo_amp > 0.0f || ui_patch.lfo_pitch > 0.0f) used[N_LFO] = 1u;
-    for (i = 0u; i < N_COUNT; ++i) {
-        const uint16_t edge = (i == sel) ? C_HI : used[i] ? C_WHITE : C_LINE;
-        cv_rect(NODE[i].x, NODE[i].y, 46, 32, edge);
-        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 42, 28, C_BLACK);
-        cv_text(NODE[i].x + 5u, NODE[i].y + 9u, &FONT_XS, NODE[i].name,
-                (i == sel) ? C_HI : used[i] ? C_WHITE : C_DIM);
-    }
-    home_route(vca_env, N_VCA, 20u, 142u, 1u, C_GRAY);
-    if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 137u, 1u, C_GRAY);
-    if (ui_patch.lfo_amp > 0.0f) home_route(N_LFO, N_VCA, 12u, 132u, 1u, C_GRAY);
+    home_route(vca_env, N_VCA, 20u, 131u, 1u, C_GRAY);
+    if (ui_patch.noise_mix > 0.0f) home_route(N_NOISE, N_VCF, 4u, 127u, 1u, C_GRAY);
+    if (ui_patch.lfo_amp > 0.0f) home_route(N_LFO, N_VCA, 12u, 123u, 1u, C_GRAY);
     if (ui_patch.lfo_pitch > 0.0f)
-        for (i = 0u; i < 3u; ++i) home_route(N_LFO, (uint8_t)(N_VCO1 + i), 36u, 127u, 1u, C_GRAY);
+        for (i = 0u; i < 3u; ++i) home_route(N_LFO, (uint8_t)(N_VCO1 + i), 36u, 119u, 1u, C_GRAY);
     for (i = 0u; i < ui_patch.cable_count && i < M55_MAX_CABLES; ++i) {
         const m55_cable_t *c = &ui_patch.cables[i];
         uint32_t w;
@@ -3069,7 +3065,14 @@ static void draw_home(void)
         b = DST_JACK[c->dst].node;
         col = SRC_COLOR[c->src];
         w = (a == sel || b == sel) ? 3u : 1u;
-        home_route(a, b, DST_JACK[c->dst].dx, 59u + (uint32_t)lane++ * 3u, w, col);
+        home_route(a, b, DST_JACK[c->dst].dx, 62u + (uint32_t)(lane++ % 5u) * 3u, w, col);
+    }
+    for (i = 0u; i < N_COUNT; ++i) {
+        const uint16_t edge = (i == sel) ? C_HI : used[i] ? C_WHITE : C_LINE;
+        cv_rect(NODE[i].x, NODE[i].y, 46, 32, edge);
+        cv_rect(NODE[i].x + 2u, NODE[i].y + 2u, 42, 28, C_BLACK);
+        cv_text(NODE[i].x + 5u, NODE[i].y + 9u, &FONT_XS, NODE[i].name,
+                (i == sel) ? C_HI : used[i] ? C_WHITE : C_DIM);
     }
     /* K1-K4 of the highlighted module, live from the working patch. */
     cv_rect(0, 182, 240, 42, C_LINE);
