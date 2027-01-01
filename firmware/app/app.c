@@ -2925,7 +2925,7 @@ static void draw_arp(void)
         cv_text(8, 154, &FONT_XS, "HELD KEYS", C_GRAY);
         cv_text(96, 154, &FONT_B, line, C_WHITE);
         cv_text(8, 198, &FONT_XS, ui_aux.arp.latch ? "LATCH ON" : "LATCH OFF", ui_aux.arp.latch ? C_HI : C_GRAY);
-        cv_text(8, 224, &FONT_XS, "ALGO MODE SELECT OCT K1 LATCH SEL SET", C_GRAY);
+        cv_text(8, 224, &FONT_XS, "K1 LATCH K2 -- K3 -- K4 --", C_GRAY);
     }
     cv_blit(0, 0);
 }
