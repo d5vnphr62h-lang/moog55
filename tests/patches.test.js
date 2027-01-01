@@ -84,17 +84,17 @@ t('eight owner-supplied patches: fixed-note relative-loudness diagnostic', () =>
   const ids = ['factory-16', 'factory-17', 'factory-18', 'factory-19',
                'factory-20', 'factory-21', 'factory-32', 'factory-33'];
   const rows = ids.map(id => {
-    const p = patches.find(x => x.id === id);
-    assert(p, 'missing owner-supplied patch ' + id);
-    const audio = renderLoudnessProbe(p, 1.0, 0.5);
+    const patch = patches.find(x => x.id === id);
+    assert(patch, 'missing owner-supplied patch ' + id);
+    const audio = renderLoudnessProbe(patch, 1.0, 0.5);
     assert(audio.every(Number.isFinite), id + ' produced non-finite output');
     const early = windowRms(audio, 0, 7200);             // first 150 ms
     const lateHold = windowRms(audio, 12000, 48000);     // 250 ms to 1 s, note still held
     const fullHold = windowRms(audio, 0, 48000);         // full 1 s held note
     const tail = windowRms(audio, 48000, 72000);         // 500 ms after Note Off
-    const p = peak(audio);
-    assert(p > 0, id + ' rendered silence');
-    return { id, name: patches.find(x => x.id === id).name, peak: p,
+    const peakValue = peak(audio);
+    assert(peakValue > 0, id + ' rendered silence');
+    return { id, name: patch.name, peak: peakValue,
              early, lateHold, fullHold, tail };
   });
   const others = rows.filter(x => x.id !== 'factory-32').map(x => x.lateHold).sort((a,b) => a-b);
@@ -106,10 +106,10 @@ t('eight owner-supplied patches: fixed-note relative-loudness diagnostic', () =>
     ...rows.map(x => [x.name, dbfs(x.peak), dbfs(x.early), dbfs(x.lateHold), dbfs(x.fullHold), dbfs(x.tail)].join(' | ')),
     'DISCO CIRCUIT late-hold RMS relative to median of other seven: ' +
       (rows.find(x => x.id === 'factory-32').lateHold / Math.max(medianOtherLate, 1e-12)).toFixed(4)
-  ].join('\\n');
+  ].join('\n');
   fs.mkdirSync(path.join(__dirname, 'build'), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '\\n');
-  console.log('\\n' + report + '\\n');
+  fs.writeFileSync(path.join(__dirname, 'build', 'eight_patch_loudness.txt'), report + '\n');
+  console.log('\n' + report + '\n');
 });
 t('each patch: every patch-cable and depth-cable on the screen changes the sound; each ctl/normal audio link exists', () => {
   const report = [];
