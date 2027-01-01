@@ -665,6 +665,8 @@ static const char *const GROUP_NAMES[GROUP_COUNT] = {
     "OSC", "MIX", "FILTER", "ENVELOPE", "MODULATION", "AMPLIFIER", "FX", "VOICE", "PATCHING"
 };
 
+static uint8_t page_home_module(uint8_t page);
+
 static void home_cursor_set(uint8_t module, uint8_t stop)
 {
     if (module >= HOME_MOD_COUNT) module = 0u;
@@ -2027,6 +2029,12 @@ static void save_commit_target(void)
     redraw = 1u;
 }
 
+static void save_overwrite_prompt(uint8_t slot)
+{
+    text_copy(status_line, sizeof status_line, "OVERWRITE USER 1?");
+    status_line[15] = (char)('1' + slot);
+}
+
 static void save_current(void)
 {
     m55_user_slot_status_t status;
@@ -2056,8 +2064,7 @@ static void save_current(void)
         } else if (status == M55_USER_SLOT_VALID) {
             /* The selected slot and its preset name are shown before the
              * second SAVE press confirms replacement. HOME cancels. */
-            text_copy(status_line, sizeof status_line,
-                PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+            save_overwrite_prompt(save_target_slot);
         } else {
             text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
         }
@@ -2427,8 +2434,7 @@ void app_input_only(void)
             if (selected_status == M55_USER_SLOT_CORRUPT)
                 text_copy(status_line, sizeof status_line, "SLOT CORRUPT - REFUSED");
             else if (selected_status == M55_USER_SLOT_VALID)
-                text_copy(status_line, sizeof status_line,
-                    PRESET_NAMES[M55_USER_PRESET_FIRST + save_target_slot]);
+                save_overwrite_prompt(save_target_slot);
             else
                 text_copy(status_line, sizeof status_line, "SAVE TO USER SLOT?");
         }
@@ -2469,9 +2475,15 @@ void app_input_only(void)
                 text_copy(status_line, sizeof status_line, "ALWAYS ON");
             }
             redraw = 1u;
-        } else {
-            select_edit_page((uint8_t)(edit_page + 1u));
-            home_selected_module = edit_page;
+        } else if (edit_page != PAGE_CABLES) {
+            const uint8_t module = page_home_module(edit_page);
+            if (set_home_module_enabled(module, home_module_is_off(module))) {
+                text_copy(status_line, sizeof status_line,
+                          home_module_is_off(module) ? "MODULE OFF" : "MODULE ON");
+            } else {
+                text_copy(status_line, sizeof status_line, "ALWAYS ON");
+            }
+            redraw = 1u;
         }
     }
     if (arp_enabled && !seq_ui_mode && (buttons & (1u << B_REC)) && !(buttons_prev & (1u << B_REC))) {
@@ -2722,6 +2734,16 @@ case PAGE_LFO:
 }
 
 /* One of the four knob boxes, laid out like the strip in web/lcd.js. */
+static uint8_t page_home_module(uint8_t page)
+{
+    uint8_t module;
+    if (page == PAGE_REVERB) return HOME_MOD_FX;
+    if (page == PAGE_EG) return HOME_MOD_EG_A;
+    for (module = 0u; module < HOME_MOD_COUNT; ++module)
+        if (HOME_MODULE_PAGE[module] == page) return module;
+    return HOME_MOD_COUNT;
+}
+
 static void draw_parameter(uint8_t knob)
 {
     char label[12] = "", value[16] = "";
@@ -2990,11 +3012,20 @@ static void draw_home(void)
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 20, C_LINE);
     int_text((int32_t)octave_shift, octave_text + 4);
-    cv_text(4, 3, &FONT_XS, PRESET_NAMES[preset_index], C_HI);
-    if (edit_page < PAGE_COUNT) cv_text(132, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
-    cv_text(198, 3, &FONT_XS, octave_text, C_WHITE);
-    if (arp_enabled) cv_text(204, 3, &FONT_XS, "ARP", C_HI);
-    else if (seq_playing) cv_text(204, 3, &FONT_XS, "SEQ", C_HI);
+    {
+        /* number + name <= 104 px, page 110..181, ARP/SEQ 183..202, OCT 206.. */
+        char preset_text[24];
+        uint32_t n;
+        int_text((int32_t)preset_index + 1, preset_text);
+        for (n = 0u; preset_text[n]; ++n) {}
+        preset_text[n++] = ' ';
+        text_copy(preset_text + n, (uint32_t)sizeof preset_text - n, PRESET_NAMES[preset_index]);
+        cv_text(4, 3, &FONT_XS, preset_text, C_HI);
+    }
+    if (edit_page < PAGE_COUNT) cv_text(110, 3, &FONT_XS, PAGE_NAMES[edit_page], C_WHITE);
+    cv_text(206, 3, &FONT_XS, octave_text, C_WHITE);
+    if (arp_enabled) cv_text(183, 3, &FONT_XS, "ARP", C_HI);
+    else if (seq_playing) cv_text(183, 3, &FONT_XS, "SEQ", C_HI);
     /* fixed audio path: bus above the top row, VCF into VCA */
     cv_rect(24, 23, 145, 2, C_DIM);
     for (i = N_VCO1; i <= N_VCF; ++i) cv_rect(NODE[i].x + 22u, 23u, 2u, 5u, C_DIM);
@@ -3053,12 +3084,12 @@ static void draw_home(void)
     }
     /* Status and SAVE feedback are anchored at the very bottom. */
     cv_rect(0, 226, 240, 14, C_LINE);
-    cv_text(4, 228, &FONT_XS, status_line, C_WHITE);
+    cv_text(4, 225, &FONT_XS, status_line, C_WHITE);
     if (save_mode) {
         char slot_text[12];
         int_text((int32_t)save_target_slot + 1, slot_text);
-        cv_text(174, 228, &FONT_XS, "SLOT", C_GRAY);
-        cv_text(204, 228, &FONT_XS, slot_text, C_HI);
+        cv_text(174, 225, &FONT_XS, "SLOT", C_GRAY);
+        cv_text(204, 225, &FONT_XS, slot_text, C_HI);
     }
     cv_blit(0, 0);
 }
@@ -3083,6 +3114,14 @@ static void draw(void)
     cv_text(8, 54, &FONT_XS, GROUP_NAMES[page_group(edit_page)], C_GRAY);
     cv_text(8, 72, &FONT_B, PAGE_NAMES[edit_page], C_HI);
     cv_text(164, 58, &FONT_XS, "EDIT", C_HI);
+    {
+        const uint8_t module = page_home_module(edit_page);
+        if (module <= HOME_MOD_VCO3 || module == HOME_MOD_LFO ||
+            module == HOME_MOD_NOISE || module == HOME_MOD_FX) {
+            const int off = home_module_is_off(module);
+            cv_text(204, 58, &FONT_XS, off ? "OFF" : "ON", off ? C_DIM : C_HI);
+        }
+    }
     /* Direct physical-control hints: navigation remains available while EDIT is locked. */
     cv_text(8, 94, &FONT_XS, "ALGO GROUP   SELECT MODULE", C_GRAY);
     cv_text(8, 110, &FONT_XS, "ENV EG-A/B  LFO LFO  GLO VCA  FX FX/REV", C_GRAY);
@@ -3097,7 +3136,7 @@ static void draw(void)
     for (uint8_t knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
     /* bottom bar */
     cv_rect(0, 224, 240, 16, C_LINE);
-    cv_text(4, 224, &FONT_XS, "SEL PAGE  HOME MENU", C_GRAY);
+    cv_text(4, 224, &FONT_XS, "SEL ON/OFF  HOME MENU", C_GRAY);
     cv_text(196, 224, &FONT_XS, ui_patch.poly_mode ? "POLY" : "MONO", C_WHITE);
     cv_blit(0, 0);
 }

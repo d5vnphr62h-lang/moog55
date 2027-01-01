@@ -1078,9 +1078,8 @@ static int test_home_save_prompt_visible(void)
     preset_index = M55_USER_PRESET_FIRST;
     save_mode = 0u;
     save_current();
-    if (save_mode != 2u || strcmp(status_line, "SAVE AGAIN TO OVERWRITE") == 0 ||
-        strcmp(status_line, "SAVE TO USER SLOT?") == 0)
-        return fail("first SAVE did not show the selected occupied preset name");
+    if (save_mode != 2u || strcmp(status_line, "OVERWRITE USER 1?") != 0)
+        return fail("first SAVE did not ask to overwrite USER 1");
     draw_home();
     before_hash = lcd_last_hash;
     save_current();
