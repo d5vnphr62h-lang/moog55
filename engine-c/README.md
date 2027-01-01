@@ -9,7 +9,9 @@ Verschil met `dsp-c/` (de ongewijzigde referentie v0.3.1):
 
 **ABI-wijziging:** `m55_patch_t` is groter en `m55_note_to_freq_1v_oct` neemt een `float` noot. Patches die je zelf opbouwt moeten `mix[0..2]` zetten (1.0 = oud gedrag); `m55_engine_init` doet dat voor de standaardpatch. `calibrated=false` geeft het v0.3.1-filter/oscillatorgedrag terug (parity-test met JS `cal=false`).
 
-Nog niet: libm-vervangers (tanhf/expf/powf/tanf/sinf), transport (ARP/SEQ/960) in C, 44,1 kHz/128-blok-integratie met de FM-1 SDK, meting op de SoC. Zie `../ROADMAP.md` B4–B7.
+**C++ boundary:** `m55_engine_t` is opaque in C++ and fully defined only in C. C++ translation units may include this header and call the `extern "C"` API using a handle created and owned by C. They must not allocate, copy, or inspect the engine object. This avoids relying on representation/alignment equivalence between C11 `atomic_uint` and C++ `std::atomic<unsigned>`. Firmware and engine storage remain C-owned; no heap allocation is introduced in the audio callback.
+
+Nog niet: libm-vervangers (`tanhf/expf/powf/tanf/sinf`), transport (ARP/SEQ/960) in C, 44,1 kHz/128-blok-integratie met de FM-1 SDK, meting op de SoC. Zie `../ROADMAP.md` B4–B7.
 
 Tests: `sh ../tests/run_all.sh` (stap 11–12). Sanitizers: `./run_sanitizers.sh`.
 
@@ -21,10 +23,15 @@ Tests: `sh ../tests/run_all.sh` (stap 11–12). Sanitizers: `./run_sanitizers.sh
 
 This is the first extraction of module primitives, not yet a full 911 contour implementation or a complete patchable module graph. The existing ADSR-derived envelope remains `911*` until the dedicated 911 contour and independent EG-A/EG-B routing are integrated and parity-tested.
 
-
 ## 911 five-stage contour primitive (new)
 
 - `modules/m55_911.c/.h` implements linear delay, attack, decay, sustain and release with caller-owned state. It is a 911-inspired first slice, not yet a historically accurate RC-curve model.
 - Gate rising starts a contour; gate falling releases it; a rising trigger retriggers while the gate is held.
 - Each 911 instance has independent state. The API is allocation-free and processes one sample per call; callers can keep separate EG-A and EG-B instances per voice.
 - The matching scalar implementation is exported by the AudioWorklet for JS tests. This commit adds the module and parity-oriented behavior tests; it does not yet switch the production render path or alter legacy patch behavior. EG-A/EG-B routing is the next integration step.
+
+## Issue #127: enforce the v2 DSP readiness checks
+
+- The frozen `dsp-c/` v0.3.1 source remains a diagnostic reference; its known filter saturation, release-voice stealing behavior, and C++ header limitation are not treated as production v2 behavior.
+- `engine-c/` now has gating tests for all 60 calibrated filter combinations and for release-first voice stealing with oldest-held fallback.
+- The C++ link test compiles engine objects and a fixture in C, then calls the C API from C++ through an opaque handle. It deliberately does not instantiate `m55_engine_t` in C++, so no C/C++ atomic object ABI equivalence is assumed.
