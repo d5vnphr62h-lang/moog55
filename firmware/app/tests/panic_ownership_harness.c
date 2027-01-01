@@ -1188,6 +1188,27 @@ static int test_home_save_off_then_reload(void)
     return 0;
 }
 
+static int test_e7_modified_marker_lifecycle(void)
+{
+    m55_patch_t edited;
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_aux[0] = ui_aux;
+    select_preset(0, 0);
+    if (patch_modified)
+        return fail("E7 preset selection did not clear the modified marker");
+    edited = ui_patch;
+    edited.master_gain += 0.125f;
+    commit_ui_patch(&edited);
+    if (!patch_modified)
+        return fail("E7 committed patch edit did not set the modified marker");
+    select_preset(0, 0);
+    if (patch_modified)
+        return fail("E7 reselecting the preset did not clear the modified marker");
+    puts("PASS M55-E7-MODIFIED-MARKER-01: clean on preset load, set on committed edit, clear on reload.");
+    return 0;
+}
+
 static int test_e5_live_playback_isolated_from_selected_patch(void)
 {
     reset_home_test_fixture();
@@ -1276,6 +1297,7 @@ int main(void)
     if (test_home_knobs_edit_shown_values() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
+    if (test_e7_modified_marker_lifecycle() != 0) return 1;
     if (test_e5_live_playback_isolated_from_selected_patch() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
