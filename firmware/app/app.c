@@ -1311,6 +1311,18 @@ static void seq_start(void)
     if (arp_enabled) arp_stop();
     playback_aux = ui_aux;
     playback_s960_config = ui_aux.s960;
+    if (seq_kind != M55_SEQ_960 &&
+        (playback_aux.seq.pattern >=
+             (uint8_t)(sizeof playback_aux.seq.patterns / sizeof playback_aux.seq.patterns[0]) ||
+         playback_aux.seq.patterns[playback_aux.seq.pattern].length == 0u)) {
+        seq_playing = 0u;
+        seq_play_step = 0u;
+        seq_cursor = 0u;
+        seq_gate_active = 0u;
+        text_copy(status_line, sizeof status_line, "PATTERN EMPTY");
+        redraw = 1u;
+        return;
+    }
     seq_playing = 1u;
     seq_play_step = 0u;
     seq_cursor = 0u;
