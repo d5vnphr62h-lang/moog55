@@ -1227,6 +1227,9 @@ static int test_e7_noop_edits_do_not_dirty_patch(void)
     ui_patch.vco_base_hz[0] = 2000.0f;
     edit_parameter(1u, 1);
     if (patch_modified) return fail("E7 upper-clamped VCO frequency no-op dirtied patch");
+    ui_patch.vco_base_hz[0] = 20.0f;
+    edit_parameter(1u, -1);
+    if (patch_modified) return fail("E7 lower-clamped VCO frequency no-op dirtied patch");
     ui_patch.vca_exponential = 1u;
     edit_page = PAGE_VCA;
     edit_parameter(0u, 1);
