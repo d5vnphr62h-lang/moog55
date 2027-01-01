@@ -98,10 +98,10 @@ t('eight owner-supplied patches: fixed-note relative-loudness diagnostic', () =>
              early, lateHold, fullHold, tail };
   });
   const others = rows.filter(x => x.id !== 'factory-32').map(x => x.lateHold).sort((a,b) => a-b);
-  const medianOtherLate = (others[3] + others[4]) / 2;
+  const medianOtherLate = others[Math.floor(others.length / 2)];
   const report = [
     'Fixed note: MIDI 60, velocity 100; 48 kHz; one note; 1.0 s hold + 0.5 s release tail.',
-    'No normalization or gain matching. Values are linear RMS/peak and dBFS.',
+    'No normalization or gain matching. Table values are dBFS; the relative ratio is linear.',
     'name | peak dBFS | first 150 ms RMS dBFS | held 250-1000 ms RMS dBFS | full hold RMS dBFS | release tail RMS dBFS',
     ...rows.map(x => [x.name, dbfs(x.peak), dbfs(x.early), dbfs(x.lateHold), dbfs(x.fullHold), dbfs(x.tail)].join(' | ')),
     'DISCO CIRCUIT late-hold RMS relative to median of other seven: ' +
