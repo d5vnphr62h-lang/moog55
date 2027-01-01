@@ -101,3 +101,13 @@ The assertion requires `web/style.css` to contain explicit selectors for both `#
 2. If the run is green, verify both browser smoke targets and the artifact identity/upload steps; no deployment or publication is authorized.
 3. Handle generated-doc regeneration and the storage migration policy as separate changes with explicit tests and review notes.
 4. Do not start production AudioGraph implementation until these smaller reconciliation issues are closed and a separate graph-runtime plan is agreed in code/tests.
+
+
+## Third CI run and event-console correction
+
+- Workflow run [53193090311](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53193090311), job 164722748239, checked out PR #206 merge ref 8b6d0f0e437699469d91e3be8dcedb1300148b8b, which includes head commit e663eacb390a369a3c0e35500f7a9b15e32b296a.
+- Browser dependency installation succeeded. DSP (25 tests), patch bank/model (23 tests), AudioGraph validator (8/8), Cabinet/Cable/Matrix (9 tests), transport (10 tests), and the earlier MIDI link assertions passed.
+- The run failed at tests/fm1link.test.js:189: css.includes('.event-console.collapsed'). Inspection confirmed that the current stylesheet contained only the base .event-console rule; the collapsed-state, header, filter, event rows, and responsive/safe-area rules were missing from the standalone branch.
+- Restored the event-console presentation rules from the expanded WebPlayer implementation, retaining the standalone compact width and positioning the console above the keyboard with top: max(64px, ...) and bottom: auto. The test was not changed.
+- Correction commit: 189bff42ab116f998150725b56c180a91cb7c90c (web/style.css).
+- Next: verify the new workflow against this exact commit. No artifact was recorded or uploaded by run 53193090311 because the validation step failed before the artifact steps.
