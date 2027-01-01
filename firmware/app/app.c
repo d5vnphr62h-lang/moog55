@@ -1192,21 +1192,24 @@ p = ui_patch;
         }
     } else if (edit_page == PAGE_VCA) {
         switch (knob) {
-        case 0: if (turns & 1) p.vca_exponential = !p.vca_exponential; break;
+        case 0: p.vca_exponential = turns > 0; break; /* right EXP, left LINEAR */
         case 1: p.vca_base_gain = adjust_web_linear(p.vca_base_gain, turns, 0.0f, 2.0f); break;
         case 2: p.glide_s = adjust_web_linear(p.glide_s, turns, 0.0f, 5.0f); break;
         case 3: p.master_gain = adjust_web_linear(p.master_gain, turns, 0.0f, 1.5f); break;
         }
     } else if (edit_page == PAGE_952) {
-        if (knob == 0u && (turns & 1)) {
-            if (p.m55_952_mode == M55_952_OFF) {
-                p.m55_952_mode = M55_952_MONO_RETRIG;
+        if (knob == 0u) {
+            /* right = next mode, left = previous, one step per detent */
+            static const m55_952_mode_t modes952[3] = { M55_952_OFF, M55_952_MONO_RETRIG, M55_952_DUO };
+            int32_t at = p.m55_952_mode == M55_952_DUO ? 2 :
+                         p.m55_952_mode == M55_952_MONO_RETRIG ? 1 : 0;
+            const m55_952_mode_t before = p.m55_952_mode;
+            at = (at + turns) % 3;
+            if (at < 0) at += 3;
+            p.m55_952_mode = modes952[at];
+            if (before == M55_952_OFF && p.m55_952_mode == M55_952_MONO_RETRIG) {
                 p.m55_952_priority = M55_952_PRIO_LOW;
                 p.m55_952_retrig_rule = M55_952_RETRIG_ANY_NEW_KEY;
-            } else if (p.m55_952_mode == M55_952_MONO_RETRIG) {
-                p.m55_952_mode = M55_952_DUO;
-            } else {
-                p.m55_952_mode = M55_952_OFF;
             }
         } else if (knob == 1u) {
             int32_t next = ((int32_t)p.m55_952_priority + turns) % 3;
@@ -1533,7 +1536,7 @@ static void s960_input(void)
         turns = read_panel_encoder(EN_K3);
         if (turns) s->root = (uint8_t)clamp((int32_t)s->root + turns, 24, 72);
         turns = read_panel_encoder(EN_K4);
-        if (turns & 1) s->row3_time = (uint8_t)!s->row3_time;
+        if (turns) s->row3_time = turns > 0 ? 1u : 0u;
     } else {
         turns = read_panel_encoder(EN_K1);
         if (turns) s->rows[s960_row][s960_cursor] =
@@ -1620,12 +1623,12 @@ static void seq_input(void)
         }
         turns = read_panel_encoder(EN_K2);
         if (turns) {
-            step->gate = (uint8_t)!step->gate;
+            step->gate = turns > 0 ? 1u : 0u;
             if (step->gate && pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
             redraw = 1u;
         }
         turns = read_panel_encoder(EN_K3);
-        if (turns) { step->accent = step->accent ? 0u : 127u; redraw = 1u; }
+        if (turns) { step->accent = turns > 0 ? 127u : 0u; redraw = 1u; }
         turns = read_panel_encoder(EN_K4);
         if (turns) { pattern->length = (uint8_t)clamp((int32_t)pattern->length + turns, 1, 16); redraw = 1u; }
     }
@@ -1889,7 +1892,7 @@ static void arp_input(void)
     } else {
         /* K1 toggles latch; K2–K4 are reserved for later arp macros. */
         turns = read_panel_encoder(EN_K1);
-        if (turns) { arp_set_latch((uint8_t)!ui_aux.arp.latch); redraw = 1u; }
+        if (turns && (turns > 0) != (ui_aux.arp.latch != 0u)) { arp_set_latch(turns > 0 ? 1u : 0u); redraw = 1u; }
         (void)read_panel_encoder(EN_K2); (void)read_panel_encoder(EN_K3); (void)read_panel_encoder(EN_K4);
     }
     (void)modes;

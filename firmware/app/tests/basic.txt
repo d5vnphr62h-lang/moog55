@@ -810,6 +810,31 @@ midi USB 80 3C 00
 wait 10
 tap REC
 wait 5
+# E4: K2 gate / K3 accent follow turn direction
+spin SELECT -1
+wait 30
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin K2 -3
+spin K3 -3
+wait 30
+expect seq_step_gate 0
+expect seq_step_accent 0
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin SELECT 1
+wait 30
 tap SEQ
 wait 10
 
@@ -1019,6 +1044,19 @@ wait 5
 expect arp_latch 0
 tap SEL
 wait 5
+# E4: encoder toggles are directional; repeated detents are idempotent
+spin K1 3
+wait 30
+expect arp_latch 1
+spin K1 3
+wait 30
+expect arp_latch 1
+spin K1 -3
+wait 30
+expect arp_latch 0
+spin K1 -3
+wait 30
+expect arp_latch 0
 tap ARP
 wait 5
 # Octave changes move only the physical key; an overlapping MIDI-held old pitch remains in the arp.
