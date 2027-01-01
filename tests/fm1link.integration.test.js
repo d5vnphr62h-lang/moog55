@@ -41,6 +41,7 @@ const FM1LINK = require('../web/fm1link.js');
       configurable: true,
       value: { userAgent: 'Node.js test', requestMIDIAccess: async () => access },
     });
+    FM1LINK.selectInput(''); // Explicit opt-out keeps this integration test independent of first-use auto-selection.
     const result = await FM1LINK.connect();
     assert.strictEqual(result.ok, true, 'MIDI access should connect');
     assert.strictEqual(FM1LINK.state.ports.length, 1, 'initial input scan');

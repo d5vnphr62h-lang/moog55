@@ -136,6 +136,18 @@ static m55_patch_t sanitize_patch(const m55_patch_t *src) {
     return p;
 }
 
+static m55_fx_params_t sanitize_fx(const m55_fx_params_t *src)
+{
+    m55_fx_params_t fx = *src;
+    fx.drive = clamp_finite(fx.drive, 0.0f, 1.0f, 0.0f);
+    fx.delay_mix = clamp_finite(fx.delay_mix, 0.0f, 1.0f, 0.0f);
+    fx.delay_time_s = clamp_finite(fx.delay_time_s, 0.01f, 1.2f, 0.35f);
+    fx.delay_feedback = clamp_finite(fx.delay_feedback, 0.0f, 0.9f, 0.0f);
+    fx.reverb_mix = clamp_finite(fx.reverb_mix, 0.0f, 1.0f, 0.0f);
+    fx.reverb_decay_s = clamp_finite(fx.reverb_decay_s, 0.1f, 6.0f, 2.0f);
+    return fx;
+}
+
 float m55_note_to_freq_1v_oct(float note, int8_t octave, float cents, float cv_octaves, float base_hz) {
     const float base = (isfinite(base_hz) && base_hz > 1.0f && base_hz < 10000.0f) ? base_hz : 440.0f;
     const float semitones = (note - 69.0f) + clamp_finite((float)octave, -4.0f, 4.0f, 0.0f) * 12.0f + clamp_finite(cents, -100.0f, 100.0f, 0.0f);
@@ -272,8 +284,20 @@ void m55_engine_init(m55_engine_t *e, float sample_rate) {
     e->sample_rate = (isfinite(sample_rate) && sample_rate > 1000.0f && sample_rate <= 192000.0f) ? sample_rate : 48000.0f;
     e->rng_state = 0x55921A04u;
     atomic_init(&e->patch_head, 0u); atomic_init(&e->patch_tail, 0u);
+    atomic_init(&e->fx_head, 0u); atomic_init(&e->fx_tail, 0u);
     atomic_init(&e->evt_head, 0u); atomic_init(&e->evt_tail, 0u);
-    atomic_init(&e->dropped_events, 0u); atomic_init(&e->dropped_patches, 0u);
+    e->fx_current = (m55_fx_params_t){ .delay_time_s = 0.35f, .reverb_decay_s = 2.0f };
+    e->drive_k = 1.0f; e->drive_norm = 1.0f;
+    e->drive_prev_input = 0.0f; e->drive_prev_wet = 0.0f;
+    e->delay_write = 0u; e->delay_samples = 1u; e->delay_rng = 0xD31A7E55u;
+    e->delay_tone_state = 0.0f;
+    e->delay_tone_alpha = 1.0f - expf(-2.0f * (float)M_PI * 3800.0f / e->sample_rate);
+    e->reverb_damp_alpha = 1.0f - expf(-2.0f * (float)M_PI * 6500.0f / e->sample_rate);
+    e->reverb_comb_feedback[0] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB1_SAMPLES / e->sample_rate) / 2.0f);
+    e->reverb_comb_feedback[1] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB2_SAMPLES / e->sample_rate) / 2.0f);
+    e->reverb_comb_feedback[2] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB3_SAMPLES / e->sample_rate) / 2.0f);
+    e->reverb_comb_feedback[3] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB4_SAMPLES / e->sample_rate) / 2.0f);
+    e->dropped_events = 0u; e->dropped_patches = 0u; e->dropped_fx = 0u;
     m55_patch_t p; memset(&p, 0, sizeof(p));
     (void)strncpy(p.name, "M55_INIT", sizeof(p.name) - 1u);
     p.poly_mode = true; p.master_gain = 0.75f;
@@ -293,9 +317,28 @@ bool m55_engine_try_set_patch(m55_engine_t *e, const m55_patch_t *p) {
     const unsigned head = atomic_load_explicit(&e->patch_head, memory_order_relaxed);
     const unsigned tail = atomic_load_explicit(&e->patch_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_PATCH_QUEUE_CAP;
-    if (next == tail) { atomic_fetch_add_explicit(&e->dropped_patches, 1u, memory_order_relaxed); return false; }
+    if (next == tail) {
+        /* Drop counters are plain integers: the SPSC contract gives this
+         * function exactly one producer, and only the producer reads them. */
+        ++e->dropped_patches;
+        return false;
+    }
     e->patch_queue[head] = sanitize_patch(p);
     atomic_store_explicit(&e->patch_head, next, memory_order_release);
+    return true;
+}
+bool m55_engine_try_set_fx(m55_engine_t *e, const m55_fx_params_t *fx)
+{
+    if (!e || !fx) return false;
+    const unsigned head = atomic_load_explicit(&e->fx_head, memory_order_relaxed);
+    const unsigned tail = atomic_load_explicit(&e->fx_tail, memory_order_acquire);
+    const unsigned next = (head + 1u) % M55_FX_QUEUE_CAP;
+    if (next == tail) {
+        ++e->dropped_fx;
+        return false;
+    }
+    e->fx_queue[head] = sanitize_fx(fx);
+    atomic_store_explicit(&e->fx_head, next, memory_order_release);
     return true;
 }
 void m55_engine_set_patch(m55_engine_t *e, const m55_patch_t *p) { (void)m55_engine_try_set_patch(e, p); }
@@ -310,18 +353,53 @@ bool m55_engine_push_event(m55_engine_t *e, m55_event_t event) {
     const unsigned head = atomic_load_explicit(&e->evt_head, memory_order_relaxed);
     const unsigned tail = atomic_load_explicit(&e->evt_tail, memory_order_acquire);
     const unsigned next = (head + 1u) % M55_EVENT_QUEUE_CAP;
-    if (next == tail) { atomic_fetch_add_explicit(&e->dropped_events, 1u, memory_order_relaxed); return false; }
+    if (next == tail) {
+        ++e->dropped_events;
+        return false;
+    }
     e->evt_ring[head] = event;
     atomic_store_explicit(&e->evt_head, next, memory_order_release);
     return true;
 }
-uint32_t m55_engine_get_dropped_events(const m55_engine_t *e) { return e ? atomic_load_explicit(&e->dropped_events, memory_order_relaxed) : 0u; }
-uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e) { return e ? atomic_load_explicit(&e->dropped_patches, memory_order_relaxed) : 0u; }
+/* The SPSC producer alone updates these counters; a plain read is sufficient
+ * for diagnostics and avoids adding an atomic read-modify-write to the audio path. */
+uint32_t m55_engine_get_dropped_events(const m55_engine_t *e)
+{
+    return e ? e->dropped_events : 0u;
+}
+uint32_t m55_engine_get_dropped_patches(const m55_engine_t *e)
+{
+    return e ? e->dropped_patches : 0u;
+}
 
 void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
     if (!e || !out) return;
     const float fs = (isfinite(e->sample_rate) && e->sample_rate > 1000.0f && e->sample_rate <= 192000.0f) ? e->sample_rate : 48000.0f;
     const float dt = 1.0f / fs;
+    /* Consume the latest effect settings at the audio-block boundary. The main
+     * loop is the sole producer; this callback is the sole consumer. */
+    {
+        unsigned tail = atomic_load_explicit(&e->fx_tail, memory_order_relaxed);
+        const unsigned head = atomic_load_explicit(&e->fx_head, memory_order_acquire);
+        while (tail != head) {
+            e->fx_current = e->fx_queue[tail];
+            tail = (tail + 1u) % M55_FX_QUEUE_CAP;
+        }
+        atomic_store_explicit(&e->fx_tail, tail, memory_order_release);
+        e->drive_k = 1.0f + 14.0f * e->fx_current.drive;
+        e->drive_norm = e->fx_current.drive > 0.0001f ? tanhf(e->drive_k) : 1.0f;
+        e->delay_samples = (uint32_t)(e->fx_current.delay_time_s * fs + 0.5f);
+        if (e->delay_samples < 1u) e->delay_samples = 1u;
+        if (e->delay_samples >= M55_DELAY_MAX_SAMPLES)
+            e->delay_samples = M55_DELAY_MAX_SAMPLES - 1u;
+        {
+            const float decay = clamp_finite(e->fx_current.reverb_decay_s, 0.1f, 6.0f, 2.0f);
+            e->reverb_comb_feedback[0] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB1_SAMPLES / fs) / decay);
+            e->reverb_comb_feedback[1] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB2_SAMPLES / fs) / decay);
+            e->reverb_comb_feedback[2] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB3_SAMPLES / fs) / decay);
+            e->reverb_comb_feedback[3] = powf(10.0f, -3.0f * ((float)M55_REVERB_COMB4_SAMPLES / fs) / decay);
+        }
+    }
     for (size_t frame = 0; frame < frames; ++frame) {
         const unsigned pt = atomic_load_explicit(&e->patch_tail, memory_order_relaxed);
         const unsigned ph = atomic_load_explicit(&e->patch_head, memory_order_acquire);
@@ -436,7 +514,95 @@ void m55_engine_render_f32(m55_engine_t *e, float *out, size_t frames) {
             mix += filtered * gain;
         }
         const float normalized = active ? mix / sqrtf((float)active) : 0.0f;
-        const float output = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
+        const float dry = clamp_finite(normalized * p->master_gain, -1.0f, 1.0f, 0.0f);
+        float output = dry;
+        if (e->fx_current.drive > 0.0001f) {
+            /* 2x linear upsampling into tanh, followed by a 3-tap low-pass
+             * decimator. This is a compact alias-reduction approximation of
+             * the webplayer's WaveShaperNode oversample='2x'. */
+            const float midpoint = 0.5f * (e->drive_prev_input + dry);
+            const float mid_wet = tanhf(e->drive_k * midpoint) / e->drive_norm;
+            const float current_wet = tanhf(e->drive_k * dry) / e->drive_norm;
+            output = clamp_finite(0.25f * e->drive_prev_wet +
+                                  0.5f * mid_wet + 0.25f * current_wet,
+                                  -1.0f, 1.0f, 0.0f);
+            e->drive_prev_input = dry;
+            e->drive_prev_wet = current_wet;
+        } else {
+            e->drive_prev_input = dry;
+            e->drive_prev_wet = dry;
+        }
+        /* Fixed 1.2 s mono delay. The 16-bit ring is dithered on write to
+         * keep memory bounded; feedback passes through a 3.8 kHz one-pole tone
+         * stage, matching the webplayer's low-pass feedback loop. */
+        {
+            uint32_t read = e->delay_write + M55_DELAY_MAX_SAMPLES - e->delay_samples;
+            if (read >= M55_DELAY_MAX_SAMPLES) read -= M55_DELAY_MAX_SAMPLES;
+            const float delayed = (float)e->delay_buffer[read] * (1.0f / 32768.0f);
+            e->delay_tone_state += e->delay_tone_alpha * (delayed - e->delay_tone_state);
+            const float delay_mix = e->fx_current.delay_mix;
+            const float feedback = e->fx_current.delay_feedback;
+            const float feedback_input = clamp_finite(output + e->delay_tone_state * feedback,
+                                                       -1.0f, 1.0f, 0.0f);
+            const uint32_t r1 = random_u32(&e->delay_rng);
+            const uint32_t r2 = random_u32(&e->delay_rng);
+            const float dither = ((float)(r1 & 0xFFFFu) - (float)(r2 & 0xFFFFu)) * (1.0f / 65536.0f);
+            int32_t stored = (int32_t)(feedback_input * 32767.0f + dither);
+            if (stored > 32767) stored = 32767;
+            if (stored < -32768) stored = -32768;
+            e->delay_buffer[e->delay_write] = (int16_t)stored;
+            if (delay_mix > 0.0001f)
+                output = clamp_finite(output * (1.0f - 0.35f * delay_mix) +
+                                      e->delay_tone_state * delay_mix,
+                                      -1.0f, 1.0f, 0.0f);
+            ++e->delay_write;
+            if (e->delay_write >= M55_DELAY_MAX_SAMPLES) e->delay_write = 0u;
+        }
+        /* Lightweight Schroeder-style mono reverb. Four fixed comb lines feed
+         * two all-pass diffusers; no allocation or variable-size memory. */
+        {
+            float wet = 0.0f;
+            float delayed;
+            delayed = e->reverb_comb1[e->reverb_comb_idx[0]];
+            e->reverb_comb_lp[0] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[0]);
+            e->reverb_comb1[e->reverb_comb_idx[0]] = clamp_finite(output + e->reverb_comb_lp[0] * e->reverb_comb_feedback[0], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[0] >= M55_REVERB_COMB1_SAMPLES) e->reverb_comb_idx[0] = 0u;
+            wet += delayed;
+
+            delayed = e->reverb_comb2[e->reverb_comb_idx[1]];
+            e->reverb_comb_lp[1] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[1]);
+            e->reverb_comb2[e->reverb_comb_idx[1]] = clamp_finite(output + e->reverb_comb_lp[1] * e->reverb_comb_feedback[1], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[1] >= M55_REVERB_COMB2_SAMPLES) e->reverb_comb_idx[1] = 0u;
+            wet += delayed;
+
+            delayed = e->reverb_comb3[e->reverb_comb_idx[2]];
+            e->reverb_comb_lp[2] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[2]);
+            e->reverb_comb3[e->reverb_comb_idx[2]] = clamp_finite(output + e->reverb_comb_lp[2] * e->reverb_comb_feedback[2], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[2] >= M55_REVERB_COMB3_SAMPLES) e->reverb_comb_idx[2] = 0u;
+            wet += delayed;
+
+            delayed = e->reverb_comb4[e->reverb_comb_idx[3]];
+            e->reverb_comb_lp[3] += e->reverb_damp_alpha * (delayed - e->reverb_comb_lp[3]);
+            e->reverb_comb4[e->reverb_comb_idx[3]] = clamp_finite(output + e->reverb_comb_lp[3] * e->reverb_comb_feedback[3], -2.0f, 2.0f, 0.0f);
+            if (++e->reverb_comb_idx[3] >= M55_REVERB_COMB4_SAMPLES) e->reverb_comb_idx[3] = 0u;
+            wet = 0.25f * (wet + delayed);
+
+            {
+                const float ap = -0.7f * wet + e->reverb_ap1[e->reverb_ap_idx[0]];
+                e->reverb_ap1[e->reverb_ap_idx[0]] = wet + 0.7f * ap;
+                if (++e->reverb_ap_idx[0] >= M55_REVERB_AP1_SAMPLES) e->reverb_ap_idx[0] = 0u;
+                wet = ap;
+            }
+            {
+                const float ap = -0.7f * wet + e->reverb_ap2[e->reverb_ap_idx[1]];
+                e->reverb_ap2[e->reverb_ap_idx[1]] = wet + 0.7f * ap;
+                if (++e->reverb_ap_idx[1] >= M55_REVERB_AP2_SAMPLES) e->reverb_ap_idx[1] = 0u;
+                wet = ap;
+            }
+            output = clamp_finite(output * (1.0f - 0.25f * e->fx_current.reverb_mix) +
+                                  wet * e->fx_current.reverb_mix,
+                                  -1.0f, 1.0f, 0.0f);
+        }
         e->last_mono_sample = output;
         out[frame] = output;
     }

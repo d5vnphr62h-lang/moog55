@@ -270,6 +270,128 @@ static void test_vertical_slice_note_range_and_cable_removal(void) {
     assert(sqrt(restored_diff / 1024.0) < 1.0e-8); /* Removing the cable restores the no-cable route. */
 }
 
+static void test_fx_drive_queue_and_waveshaper(void)
+{
+    m55_engine_t dry, driven, queued;
+    m55_patch_t p;
+    setup_vertical_slice(&dry, &p);
+    setup_vertical_slice(&driven, &p);
+    note_on(&dry, 60);
+    note_on(&driven, 60);
+
+    const m55_fx_params_t drive = {
+        .drive = 1.0f, .delay_mix = 0.0f, .delay_time_s = 0.35f,
+        .delay_feedback = 0.35f, .reverb_mix = 0.0f, .reverb_decay_s = 2.0f
+    };
+    assert(m55_engine_try_set_fx(&driven, &drive));
+    float a[1024], b[1024];
+    m55_engine_render_f32(&dry, a, 1024);
+    m55_engine_render_f32(&driven, b, 1024);
+    assert(driven.fx_current.drive == 1.0f);
+    assert(fabsf(driven.drive_k - 15.0f) < 0.0001f);
+    double diff = 0.0, rms = 0.0;
+    for (int i = 0; i < 1024; ++i) {
+        assert(isfinite(b[i]) && b[i] >= -1.0f && b[i] <= 1.0f);
+        const double d = (double)a[i] - (double)b[i];
+        diff += d * d;
+        rms += (double)b[i] * (double)b[i];
+    }
+    assert(sqrt(diff / 1024.0) > 1.0e-5); /* drive measurably changes the signal */
+    assert(rms > 1.0e-5);
+
+    m55_engine_init(&queued, 48000.0f);
+    m55_fx_params_t invalid = {
+        .drive = NAN, .delay_mix = 2.0f, .delay_time_s = -1.0f,
+        .delay_feedback = INFINITY, .reverb_mix = -1.0f, .reverb_decay_s = 100.0f
+    };
+    assert(m55_engine_try_set_fx(&queued, &invalid));
+    render(&queued, 1);
+    assert(queued.fx_current.drive == 0.0f);
+    assert(queued.fx_current.delay_mix == 1.0f);
+    assert(queued.fx_current.delay_time_s == 0.01f);
+    assert(queued.fx_current.delay_feedback == 0.0f);
+    assert(queued.fx_current.reverb_mix == 0.0f);
+    assert(queued.fx_current.reverb_decay_s == 6.0f);
+
+    m55_engine_init(&queued, 48000.0f);
+    for (unsigned i = 0; i < M55_FX_QUEUE_CAP - 1u; ++i)
+        assert(m55_engine_try_set_fx(&queued, &drive));
+    assert(!m55_engine_try_set_fx(&queued, &drive));
+    assert(queued.dropped_fx == 1u);
+    render(&queued, 1);
+    assert(m55_engine_try_set_fx(&queued, &drive));
+}
+
+static void test_fixed_delay_line(void)
+{
+    m55_engine_t dry, delayed, max_delay;
+    m55_patch_t p;
+    setup_vertical_slice(&dry, &p);
+    setup_vertical_slice(&delayed, &p);
+    note_on(&dry, 60);
+    note_on(&delayed, 60);
+
+    const m55_fx_params_t fx = {
+        .drive = 0.0f, .delay_mix = 1.0f, .delay_time_s = 0.01f,
+        .delay_feedback = 0.65f, .reverb_mix = 0.0f, .reverb_decay_s = 2.0f
+    };
+    assert(m55_engine_try_set_fx(&delayed, &fx));
+    float a[2048], b[2048];
+    m55_engine_render_f32(&dry, a, 2048);
+    m55_engine_render_f32(&delayed, b, 2048);
+    assert(delayed.fx_current.delay_mix == 1.0f);
+    assert(delayed.delay_samples == 480u);
+    assert(delayed.delay_write == 2050u); /* setup_vertical_slice and note_on each render one sample */
+    double tail_diff = 0.0, tail_energy = 0.0;
+    for (int i = 480; i < 2048; ++i) {
+        assert(isfinite(b[i]) && b[i] >= -1.0f && b[i] <= 1.0f);
+        const double d = (double)a[i] - (double)b[i];
+        tail_diff += d * d;
+        tail_energy += (double)b[i] * (double)b[i];
+    }
+    assert(sqrt(tail_diff / (2048.0 - 480.0)) > 1.0e-5); /* delayed signal is audible */
+    assert(tail_energy > 1.0e-5);
+
+    m55_engine_init(&max_delay, 48000.0f);
+    m55_fx_params_t max_fx = { .drive=0.0f, .delay_mix=1.0f, .delay_time_s=100.0f,
+                               .delay_feedback=0.9f, .reverb_mix=0.0f, .reverb_decay_s=2.0f };
+    assert(m55_engine_try_set_fx(&max_delay, &max_fx));
+    render(&max_delay, 1);
+    assert(max_delay.fx_current.delay_time_s == 1.2f);
+    assert(max_delay.delay_samples == M55_DELAY_MAX_SAMPLES - 1u);
+}
+
+static void test_schroeder_reverb(void)
+{
+    m55_engine_t dry, wet;
+    m55_patch_t p;
+    setup_vertical_slice(&dry, &p);
+    setup_vertical_slice(&wet, &p);
+    note_on(&dry, 60);
+    note_on(&wet, 60);
+
+    const m55_fx_params_t fx = {
+        .drive = 0.0f, .delay_mix = 0.0f, .delay_time_s = 0.35f,
+        .delay_feedback = 0.0f, .reverb_mix = 1.0f, .reverb_decay_s = 2.0f
+    };
+    assert(m55_engine_try_set_fx(&wet, &fx));
+    float a[8192], b[8192];
+    m55_engine_render_f32(&dry, a, 8192);
+    m55_engine_render_f32(&wet, b, 8192);
+    assert(wet.fx_current.reverb_mix == 1.0f);
+    assert(wet.fx_current.reverb_decay_s == 2.0f);
+    double tail_diff = 0.0, tail_energy = 0.0;
+    for (int i = 1800; i < 8192; ++i) {
+        assert(isfinite(b[i]) && b[i] >= -1.0f && b[i] <= 1.0f);
+        const double d = (double)a[i] - (double)b[i];
+        tail_diff += d * d;
+        tail_energy += (double)b[i] * (double)b[i];
+    }
+    assert(sqrt(tail_diff / (8192.0 - 1800.0)) > 1.0e-5);
+    assert(tail_energy > 1.0e-5);
+    assert(wet.reverb_comb_idx[0] == (8194u % M55_REVERB_COMB1_SAMPLES));
+}
+
 static void test_event_queue_overflow(void) {
     m55_engine_t e; m55_engine_init(&e,48000);
     for(unsigned i=0;i<M55_EVENT_QUEUE_CAP-1u;i++) assert(m55_engine_push_event(&e,(m55_event_t){.type=M55_EVT_NOTE_OFF,.note=60}));
@@ -292,6 +414,9 @@ int main(void) {
     test_pwm_and_per_voice_filter_state();
     test_vcf_and_lin_fm_cable_effects();
     test_vertical_slice_note_range_and_cable_removal();
+    test_fx_drive_queue_and_waveshaper();
+    test_fixed_delay_line();
+    test_schroeder_reverb();
     test_event_queue_overflow();
     puts("PASS: M55 DSP regression tests");
     return 0;

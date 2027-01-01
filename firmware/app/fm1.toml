@@ -1,0 +1,16 @@
+name = "M55POCKET"
+id_prefix = "FM-1_12"
+usb_manufacturer = "M55 Pocket"
+usb_product = "M55 Pocket Synth"
+o2 = ["dsp/m55_dsp.c", "dsp/modules/m55_902.c", "dsp/modules/m55_984.c", "factory_patches.c", "factory_aux.c", "user_patches.c"]
+o2_include = ["target_math.h"]
+include = ["include", "dsp"]
+ble = true
+ble_stack = "own"
+cpu2 = false
+usb_audio_in = true
+usb_audio_out = true
+usb_midi_last = true
+tagline = "Moog System 55-inspired FM-1 instrument"
+description = "A first owner-testable M55 Pocket firmware prototype for the M-VAVE FM-1."
+tags = ["synth"]

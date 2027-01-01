@@ -1,0 +1,508 @@
+# M55 Pocket host-simulator acceptance tests.
+wait 100
+key 7 down 100
+wait 40
+expect note 60
+key 7 up
+wait 250
+expect note -1
+
+# USB and BLE can both own the same pitch; one transport releasing must not stop the other.
+midi USB 90 3C 64
+wait 30
+expect note 60
+midi BLE 90 3C 64
+wait 30
+expect note 60
+midi USB 80 3C 00
+wait 30
+expect note 60
+midi BLE 80 3C 00
+wait 300
+expect note -1
+
+# A physical key and external MIDI may overlap on the same pitch.
+key 7 down 100
+wait 30
+midi USB 90 3C 64
+wait 30
+key 7 up
+wait 30
+expect note 60
+midi USB 80 3C 00
+wait 300
+expect note -1
+
+# Basic patch selection and octave controls.
+turn PRESET 1
+wait 30
+expect preset 1
+tap HOME
+wait 30
+expect preset 12
+tap OCT+
+wait 30
+expect octave 1
+tap OCT-
+wait 30
+expect octave 0
+
+# Factory bank contains twelve protected patches; HOME recalls the separate INIT buffer.
+turn PRESET 14
+wait 30
+expect preset 9
+turn PRESET 2
+wait 30
+expect preset 11
+tap HOME
+wait 30
+expect preset 12
+
+# FM-1 edit pages use the existing EDIT/SEL/ENV/LFO/GLO buttons and K1-K4.
+# Factory patches remain editable in the working buffer; edits are not yet saved to user slots.
+turn PRESET 5
+wait 30
+expect preset 0
+tap EDIT
+wait 30
+expect edit_mode 1
+turn K1 1
+wait 30
+expect wave1 2
+tap SEL
+wait 30
+expect edit_page 1
+tap ENV
+wait 30
+expect edit_page 5
+tap LFO
+wait 30
+expect edit_page 6
+tap GLO
+wait 30
+expect edit_page 7
+tap FX
+wait 30
+expect edit_page 8
+spin K1 32
+wait 5
+spin K1 18
+wait 20
+expect drive 50
+expect fx_drive 50
+spin K1 -32
+wait 5
+spin K1 -18
+wait 20
+expect drive 0
+expect fx_drive 0
+spin K2 32
+wait 5
+spin K2 18
+wait 20
+expect delay_mix 50
+expect fx_delay_mix 50
+spin K2 -32
+wait 5
+spin K2 -18
+wait 20
+expect delay_mix 0
+expect fx_delay_mix 0
+spin K3 1
+wait 20
+expect delay_time_ms 360
+expect fx_delay_time_ms 360
+spin K3 -1
+wait 20
+expect delay_time_ms 350
+expect fx_delay_time_ms 350
+spin K4 -32
+wait 5
+spin K4 -3
+wait 20
+expect delay_feedback 0
+expect fx_delay_feedback 0
+spin K4 32
+wait 5
+spin K4 18
+wait 20
+expect delay_feedback 50
+expect fx_delay_feedback 50
+spin K4 -32
+wait 5
+spin K4 -18
+wait 20
+expect delay_feedback 0
+expect fx_delay_feedback 0
+tap FX
+wait 20
+expect edit_page 9
+spin K1 30
+wait 20
+expect reverb_mix 30
+expect fx_reverb_mix 30
+spin K1 -30
+wait 20
+expect reverb_mix 0
+expect fx_reverb_mix 0
+spin K2 1
+wait 20
+expect reverb_decay_ms 2050
+expect fx_reverb_decay_ms 2050
+tap EDIT
+wait 30
+expect edit_mode 0
+
+# Four persistent user slots follow the twelve factory patches and INIT.
+# Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
+turn PRESET 13
+wait 40
+expect preset 13
+expect edit_page 0
+tap EDIT
+wait 20
+turn K1 1
+wait 30
+expect wave1 3
+# Sequence/arp metadata is part of the same durable user patch record.
+tap SEQ
+wait 20
+tap SEL
+wait 20
+turn K1 7
+wait 30
+expect seq_bpm 107
+tap SAVE
+wait 80
+expect user_saved 1
+tap SEQ
+wait 20
+tap FX
+wait 10
+spin K1 32
+wait 5
+spin K1 18
+wait 20
+expect drive 50
+spin K2 32
+wait 5
+spin K2 8
+wait 20
+expect delay_mix 40
+spin K3 1
+wait 20
+expect delay_time_ms 360
+spin K4 25
+wait 20
+expect delay_feedback 60
+tap FX
+wait 20
+expect edit_page 9
+spin K1 30
+wait 20
+expect reverb_mix 30
+spin K2 1
+wait 20
+expect reverb_decay_ms 2050
+tap SAVE
+wait 80
+expect user_saved 1
+turn PRESET 1
+wait 30
+expect preset 14
+turn PRESET -1
+wait 40
+expect preset 13
+expect user_loaded 1
+expect wave1 3
+expect seq_bpm 107
+expect drive 50
+expect fx_drive 50
+expect delay_mix 40
+expect fx_delay_mix 40
+expect delay_time_ms 360
+expect fx_delay_time_ms 360
+expect delay_feedback 60
+expect fx_delay_feedback 60
+expect reverb_mix 30
+expect fx_reverb_mix 30
+expect reverb_decay_ms 2050
+expect fx_reverb_decay_ms 2050
+
+# Native 16-step pattern scheduler: ENGINE IN G is a pattern patch, not a 960 patch.
+turn PRESET -6
+wait 40
+expect preset 7
+expect seq_kind 0
+tap SEQ
+wait 20
+expect seq_ui_mode 1
+expect seq_toggles 3
+tap PLAY
+wait 90
+expect seq_running 1
+expect seq_gate 1
+tap PLAY
+wait 30
+expect seq_running 0
+expect seq_gate 0
+tap SEQ
+wait 20
+
+# External MIDI Note On records a note, gate and accent into the active pattern while REC is enabled.
+tap SEQ
+wait 10
+tap REC
+wait 5
+midi USB 90 3C 78
+wait 10
+expect seq_cursor 1
+expect seq_step_note 60
+expect seq_step_gate 1
+expect seq_step_accent 1
+midi USB 80 3C 00
+wait 10
+tap REC
+wait 5
+tap SEQ
+wait 10
+
+# 960 factory patches are explicitly gated until the 960 engine is ported.
+turn PRESET 3
+wait 40
+expect preset 10
+tap SEQ
+wait 20
+tap PLAY
+wait 30
+expect seq_running 0
+
+# Native arpeggiator: held physical key is transferred to arp ownership and released on stop.
+tap SEQ
+wait 20
+turn PRESET -3
+wait 40
+key 7 down 100
+wait 10
+tap ARP
+wait 10
+expect arp_running 1
+expect arp_gate 1
+tap ARP
+wait 10
+expect arp_running 0
+expect arp_gate 0
+key 7 up
+wait 30
+
+# ARP and the sequencer editor are mutually exclusive; stopping ARP restores held-key ownership.
+key 8 down 100
+wait 10
+tap ARP
+wait 30
+expect arp_running 1
+tap FX
+wait 10
+expect edit_page 0
+tap SEQ
+wait 10
+expect arp_running 0
+expect seq_ui_mode 1
+expect note 61
+tap ARP
+wait 10
+expect arp_running 0
+tap SEQ
+wait 10
+key 8 up
+wait 30
+expect arp_held 0
+
+# Arpeggiator mode/range/timing controls clamp to valid limits and persist in the active patch.
+tap ARP
+wait 5
+spin ALGO 6
+wait 5
+expect arp_mode 6
+spin ALGO -6
+wait 5
+expect arp_mode 0
+spin SELECT 99
+wait 5
+expect arp_octaves 4
+spin SELECT -99
+wait 5
+expect arp_octaves 1
+tap SEL
+wait 5
+spin K1 300
+spin K2 99
+spin K3 99
+spin K4 99
+wait 5
+expect arp_bpm 300
+expect arp_rate 2
+expect arp_gate_percent 100
+expect arp_swing 75
+tap REC
+wait 5
+expect arp_latch 1
+tap REC
+wait 5
+expect arp_latch 0
+tap SEL
+wait 5
+tap ARP
+wait 5
+# Octave changes move only the physical key; an overlapping MIDI-held old pitch remains in the arp.
+key 7 down 100
+midi USB 90 3C 64
+wait 5
+tap ARP
+wait 5
+tap OCT+
+wait 5
+expect arp_held 2
+midi USB 80 3C 00
+wait 5
+expect arp_held 1
+key 7 up
+wait 5
+expect arp_held 0
+tap ARP
+wait 5
+expect arp_running 0
+tap OCT-
+wait 5
+
+# UP mode: use a slower deterministic interval so button debounce/count-in cannot skip the first pitch.
+tap ARP
+wait 5
+tap SEL
+wait 5
+spin K1 -180
+spin K2 -2
+spin K4 -25
+wait 5
+expect arp_bpm 120
+expect arp_rate 0
+expect arp_gate_percent 100
+expect arp_swing 50
+tap SEL
+wait 5
+tap ARP
+wait 5
+key 7 down 100
+key 9 down 100
+wait 5
+tap ARP
+wait 10
+expect arp_note 60
+wait 200
+expect arp_note 62
+tap ARP
+wait 5
+expect arp_gate 0
+expect arp_running 0
+expect note 62
+key 7 up
+key 9 up
+wait 30
+
+# External MIDI is captured by the arp; duplicate same-pitch sources retain the note until the final source releases it.
+tap ARP
+wait 5
+midi USB 90 3C 64
+wait 550
+expect arp_running 1
+expect arp_held 1
+expect arp_note 60
+midi BLE 90 3C 64
+wait 5
+expect arp_held 1
+midi USB 80 3C 00
+wait 5
+expect arp_held 1
+midi BLE 80 3C 00
+wait 5
+expect arp_held 0
+tap ARP
+wait 5
+expect arp_gate 0
+expect arp_running 0
+expect note -1
+
+# A MIDI note held before arp activation is transferred into arp ownership and restored on stop.
+midi USB 90 3C 64
+wait 10
+expect note 60
+tap ARP
+wait 5
+expect arp_held 1
+tap ARP
+wait 5
+expect arp_running 0
+expect note 60
+midi USB 80 3C 00
+wait 30
+expect note -1
+
+# Same pitch shared by the physical keyboard and external MIDI remains held until both sources release it.
+key 7 down 100
+midi USB 90 3C 64
+wait 5
+tap ARP
+wait 5
+expect arp_held 1
+key 7 up
+wait 5
+expect arp_held 1
+midi USB 80 3C 00
+wait 5
+expect arp_held 0
+tap ARP
+wait 5
+expect arp_running 0
+
+# The four user slots persist the complete arpeggiator configuration, not just DSP parameters.
+spin PRESET 6
+wait 10
+expect preset 13
+tap ARP
+wait 5
+spin ALGO 6
+spin SELECT 4
+tap SEL
+wait 5
+spin K1 300
+spin K2 99
+spin K3 99
+spin K4 99
+wait 5
+expect arp_mode 6
+expect arp_octaves 4
+expect arp_bpm 300
+expect arp_rate 2
+expect arp_gate_percent 100
+expect arp_swing 75
+tap ARP
+wait 5
+tap SAVE
+wait 80
+expect user_saved 1
+spin PRESET 1
+wait 20
+spin PRESET -1
+wait 30
+expect preset 13
+expect user_loaded 1
+tap ARP
+wait 5
+expect arp_mode 6
+expect arp_octaves 4
+expect arp_bpm 300
+expect arp_rate 2
+expect arp_gate_percent 100
+expect arp_swing 75
+tap ARP
+wait 5

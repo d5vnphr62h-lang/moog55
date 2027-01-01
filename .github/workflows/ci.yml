@@ -34,3 +34,4 @@ jobs:
 
       - name: Run complete host test suite
         run: sh tests/run_all.sh
+

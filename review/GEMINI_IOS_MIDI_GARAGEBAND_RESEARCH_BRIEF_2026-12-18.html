@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M55 Pocket — Gemini research and audit brief: iOS MIDI / GarageBand</title>
+<style>
+:root{color-scheme:light;--ink:#202027;--muted:#626270;--line:#dedee5;--paper:#fff;--soft:#f5f4f6;--accent:#762d48}
+*{box-sizing:border-box}body{margin:0;background:#ecebf0;color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:32px auto;padding:44px;background:var(--paper);box-shadow:0 6px 30px #0001}
+h1,h2,h3{line-height:1.2}h1{font-size:30px;margin:0 0 8px}h2{font-size:21px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-top:34px}h3{font-size:17px;margin-top:22px}
+p,li{max-width:85ch}.meta,.muted{color:var(--muted)}.meta{font-size:14px}.callout{border-left:4px solid var(--accent);background:var(--soft);padding:12px 16px;margin:20px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}th,td{text-align:left;vertical-align:top;padding:9px;border-bottom:1px solid var(--line)}th{background:var(--soft)}
+code{background:var(--soft);padding:2px 4px;border-radius:4px}a{color:var(--accent);overflow-wrap:anywhere}
+@media print{body{background:white}main{box-shadow:none;margin:0;max-width:none;padding:20px}}
+</style></head>
+<body><main>
+<h1>M55 Pocket — Gemini research and audit brief</h1>
+<p class="meta">Created 18 December 2026 · Repository: d5vnphr62h-lang/moog55 · Purpose: independent source verification and architecture review</p>
+<div class="callout"><strong>Scope:</strong> Research and audit only. Do not copy third-party implementation code, change source files, flash firmware or merge PRs. Verify every current product/store/forum claim against a primary source where possible. Clearly label facts as VERIFIED, USER-SUPPLIED / NOT YET VERIFIED, INFERENCE or UNKNOWN.</div>
+
+<h2>1. Project invariants</h2>
+<ul>
+<li>GarageBand for iOS is the mandatory primary DAW acceptance environment, not an optional compatibility target.</li>
+<li>The first native FM-1 firmware branch is <code>firmware/first-flashable-mvp-plan-2026-12-18</code>, PR #72. The selected platform is <code>charlesvestal/fm1-base</code> pinned to <code>aa9042691c1a51c9c0360a708e9f94196cbd4e8b</code>, with <code>felucca-bsp</code> submodule commit <code>e8258822aea502324422b74e9984f8bfce76ac35</code>.</li>
+<li>Keep USB-MIDI, BLE-MIDI, USB audio input/output, TRS-MIDI and any iOS bridge as separate transports with separate evidence.</li>
+<li>Patch contract: 12 protected factory patches + 4 user slots + INIT as a separate working buffer.</li>
+<li>Do not assume Chrome on iOS provides Web MIDI. Do not treat AUM, desktop DAWs, simulators or RemoteFM1 product descriptions as proof of GarageBand end-to-end operation.</li>
+<li>No direct copying from GPL-3.0-only Felucca firmware, RemoteFM1IOS, FM1VST or FM-1 Hub into the M55 core. Inspect file-level SPDX and license texts; this is a technical provenance audit, not legal advice.</li>
+<li>Webplayer UI is frozen. Native firmware and the iOS AUv3/bridge are distinct implementation targets.</li>
+</ul>
+
+<h2>2. New iOS tools and reports — verify independently</h2>
+<p>The following points were supplied by the project owner from a research round dated 18 Dec 2026. Treat them as leads, not verified evidence until checked.</p>
+<table><thead><tr><th>Tool / product</th><th>Owner-supplied description</th><th>Questions to verify</th></tr></thead><tbody>
+<tr><td>RemoteFM1 (App Store)</td><td>Only identified AUv3 route whose listing explicitly names GarageBand, Logic Pro, AUM and Koala Sampler for host MIDI and sync.</td><td>Exact app listing/version; what “GarageBand support” means; AUv3 MIDI input vs MIDI output; CoreMIDI access from extension; audio output; real device evidence; limitations in GarageBand.</td></tr>
+<tr><td>FM-1 Hub (App Store + TestFlight)</td><td>Firmware backup, restore and USB flashing on iOS 17+; source reportedly GPL-3.0.</td><td>Official store page, publisher identity, source repository, exact licence, backup/restore coverage, supported hardware revisions, recovery from update error -5 and whether it can restore stock V16.</td></tr>
+<tr><td>FM-SWITCH (TestFlight + macOS)</td><td>Firmware switcher reportedly covers about 148 firmware builds and includes recovery / m-flasher / Web-MIDI workarounds.</td><td>Repository, release/testflight provenance, current supported firmware list, whether the 148 count is current, exact recovery capability and host requirements.</td></tr>
+<tr><td>FM-1 Manager (TestFlight)</td><td>Unofficial iOS beta for USB firmware/modules with recovery warnings.</td><td>Repository, developer identity, source licence, USB compatibility and recovery limitations.</td></tr>
+<tr><td>AR MIDI Patchbox</td><td>iOS/iPadOS/macOS patchbay with USB, BLE-MIDI, virtual/network ports, filters, slots, monitor, background routing and Panic.</td><td>Official app/source page; supported OS versions; route topology; loop prevention; background restrictions; whether it can route FM-1 panel CCs bidirectionally while GarageBand is open.</td></tr>
+</tbody></table>
+
+<h2>3. GarageBand iOS: isolate the actual bottleneck</h2>
+<p>Owner-supplied forum reports suggest GarageBand iOS may accept FM-1 MIDI input but does not provide a freely configurable MIDI output matrix for returning MIDI to external hardware. Do not repeat this as a universal fact without checking Apple's current documentation and version-specific physical tests.</p>
+<ol>
+<li>Establish what GarageBand iOS officially supports for external MIDI input, external MIDI output, AUv3 MIDI input/output, MIDI clock, transport sync and audio-unit state restoration.</li>
+<li>Separate the host's ability to receive MIDI from an AUv3 extension's ability to access CoreMIDI or send MIDI to a physical device. These are different capabilities.</li>
+<li>Determine whether GarageBand can record the FM-1's USB audio input, and separately whether audio from an AUv3 instrument can be sent back to the FM-1 speaker through the USB audio path.</li>
+<li>Check whether simultaneous USB-MIDI + USB-audio works on iPhone with the actual adapter/power topology. Do not assume enumeration or bus-power behaviour.</li>
+<li>For every claim, distinguish Apple API guarantees, GarageBand documented behaviour, app-vendor claims, simulator evidence and physical iPhone/FM-1 logs.</li>
+</ol>
+
+<h2>4. Workarounds: compare, do not overclaim</h2>
+<h3>A — External MIDI router beside GarageBand</h3>
+<p>AR MIDI Patchbox or a project-owned standalone iOS bridge may monitor raw MIDI, filter channels/CC, issue Panic and route panel feedback outside GarageBand. It is a test/debug layer, not a core M55 dependency. Verify whether iOS permits the chosen app to maintain the needed USB/BLE connections in the background while GarageBand owns audio.</p>
+<h3>B — AUv3 host with explicit MIDI matrix</h3>
+<p>AUM is a candidate for proving a two-way routing graph before returning to GarageBand. It is not a substitute for GarageBand acceptance. Verify actual routing features and distinguish host capabilities from AUv3 extension capabilities.</p>
+<h3>C — Project-owned bridge</h3>
+<p>Assess a Swift standalone app + App Group transport bridge + M55 AUv3 instrument. Separate panel lease, MIDI event routing, parameter automation and FullState. Evaluate CoreMIDI in the app versus the AUv3 extension and a bounded App Group ring-buffer fallback. No architecture should assume that an AUv3 extension can independently enumerate/own the same physical MIDI endpoint without host/device proof.</p>
+
+<h2>5. Felucca / Fune / CTL-1 / FM-1 Open provenance corrections</h2>
+<ul>
+<li>Use the spelling <strong>Felucca</strong> and <strong>Fune</strong> (reported successor); “Fenucci” and “Fader” are not verified project names.</li>
+<li>Owner-supplied licence map: Felucca whole firmware GPL-3.0-only; Felucca-Engines MIT; felucca-bsp MPL-2.0; sample pack / wave generator CC0; selected ported DSP files MIT or Apache-2.0. Verify every file header and repository LICENSING.md before relying on this map.</li>
+<li>Owner-supplied transport finding: Felucca uses USB-MIDI and USB audio, has TRS-MIDI input, and no BLE-MIDI in its GPL build because of closed vendor-library concerns. Verify against source and FAQ. Do not generalize this to Fune unless its source proves it.</li>
+<li>Fune's current MIDI stack and iOS/GarageBand behaviour remain UNKNOWN unless primary source evidence is found.</li>
+<li>CTL-1 and other fm1-base / felucca-bsp-based projects may offer useful modular patterns, but their existence does not prove M55 or GarageBand compatibility.</li>
+<li>FM-1 Open V14 and stock V16 are separate firmware targets. Do not infer the stock V16 control protocol from RemoteFM1 or community firmware.</li>
+</ul>
+
+<h2>6. Required audit deliverable</h2>
+<p>Return one concise but source-rich report with these sections:</p>
+<ol>
+<li><strong>Source register:</strong> primary URLs, access date, exact app/repo/release versions, SPDX/licence file paths.</li>
+<li><strong>Claim matrix:</strong> each claim labelled VERIFIED / USER-SUPPLIED / INFERENCE / UNKNOWN with exact source evidence.</li>
+<li><strong>GarageBand routing matrix:</strong> FM-1 to GarageBand MIDI-in; GarageBand/AUv3 to FM-1 MIDI-out; FM-1 USB audio to GarageBand recording; AUv3 audio to FM-1 speaker; BLE-MIDI; simultaneous USB-MIDI + USB audio. Mark each as documented, simulator-only or physically tested.</li>
+<li><strong>Tool comparison:</strong> RemoteFM1, FM-1 Hub, FM-SWITCH, FM-1 Manager, AR MIDI Patchbox, AUM — role, OS, licence, relevant MIDI/audio directions, limits.</li>
+<li><strong>Recommended next physical test:</strong> exactly one highest-value test that reduces uncertainty without flashing firmware, with expected observations and pass/fail criteria.</li>
+<li><strong>Repo corrections:</strong> exact file/path/line changes recommended, but do not edit the repository.</li>
+</ol>
+
+<h2>7. Existing repository pointers</h2>
+<ul>
+<li><a href="https://github.com/d5vnphr62h-lang/moog55/pull/72">PR #72 — first native FM-1 firmware prototype</a></li>
+<li><a href="https://github.com/d5vnphr62h-lang/moog55/pull/74">PR #74 — universal FM-1 MIDI control architecture</a></li>
+<li><a href="https://github.com/d5vnphr62h-lang/moog55/pull/75">PR #75 — RemoteFM1 MIDI channel conformance</a></li>
+<li><a href="https://github.com/d5vnphr62h-lang/moog55/issues/76">Issue #76 — independent RemoteFM1/AUv3 audit</a></li>
+<li><a href="https://github.com/charlesvestal/fm1-base/tree/aa9042691c1a51c9c0360a708e9f94196cbd4e8b">Pinned fm1-base source</a></li>
+<li><a href="https://github.com/hugelton/felucca-bsp/tree/e8258822aea502324422b74e9984f8bfce76ac35">Pinned felucca-bsp source</a></li>
+</ul>
+<p class="callout"><strong>Do not stop at product listings or forum summaries.</strong> The most useful result is a precise statement of which MIDI/audio direction is actually supported by GarageBand iOS, which route requires a separate app/host, and what exact physical test can prove it on the owner's iPhone and FM-1.</p>
+</main></body></html>

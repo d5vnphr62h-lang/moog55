@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M55 Pocket — Claude continuation handoff: firmware and iOS MIDI</title>
+<style>
+:root{color-scheme:light;--ink:#202027;--muted:#626270;--line:#dedee5;--soft:#f5f4f6;--accent:#762d48}
+*{box-sizing:border-box}body{margin:0;background:#ecebf0;color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:980px;margin:32px auto;padding:44px;background:white;box-shadow:0 6px 30px #0001}
+h1,h2,h3{line-height:1.2}h1{font-size:30px}h2{font-size:21px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-top:34px}h3{font-size:17px;margin-top:22px}
+.meta,.muted{color:var(--muted)}.meta{font-size:14px}.callout{border-left:4px solid var(--accent);background:var(--soft);padding:12px 16px;margin:20px 0}code{background:var(--soft);padding:2px 4px;border-radius:4px}a{color:var(--accent);overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+@media print{body{background:white}main{margin:0;max-width:none;box-shadow:none;padding:20px}}
+</style></head><body><main>
+<h1>M55 Pocket — Claude continuation handoff</h1>
+<p class="meta">Created 18 December 2026 · Repo: d5vnphr62h-lang/moog55 · Primary task: independent firmware review and next implementation steps</p>
+<div class="callout"><strong>Role:</strong> Act as independent senior embedded/audio reviewer. Continue from the exact current branch state. First inspect live GitHub files and CI; do not assume the previous handoff is current. Do not merge PRs or flash hardware. Report concrete file/line evidence and classify facts as host-verified, target-compiled, simulator-only or physically verified.</div>
+
+<h2>0. Where the prior Claude trail stopped — recovered facts and uncertainty</h2>
+<p>The retrievable conversation record confirms that Claude previously reviewed PR #75 on branch <code>fix/remotefm1-midi-channel-conformance-2026-12-18</code>, head <code>7ff301ef32fab4ad733cdc4a6c7f051244042b2c</code>. The last recorded completed action was that host CI and standalone bundle parity passed. The next explicit follow-up was an independent assessment of commit <code>490a0f6e93c9f900cb0dae1e9eb3360deedf4814</code> and adding an explicit integration assertion that <code>L.master</code> is reset on input detach/change.</p>
+<p>The subsequent recorded technical task was to assess AUv3 real-time threading, FullState persistence/restoration for 12 factory + 4 user patches + separate INIT, and GarageBand MIDI feedback based on physical iPhone logs. The available conversation record does <strong>not</strong> contain Claude's exact usage-limit interruption text or a later completed response proving where he stopped. Do not invent a more precise stopping point. Re-open the relevant Claude conversation if available; otherwise treat the items above as the last verifiable handoff. A live repository check now confirms the <code>L.master</code> reset assertion is already present in <code>tests/fm1link.integration.test.js</code> for both input switch and disconnect, and PR #75's complete host suite + standalone parity passed in run <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50324441880">50324441880</a>. Do not repeat that task; consider the PR #75 follow-up complete at host-test level, while physical FM-1/GarageBand validation remains open.</p>
+
+<h2>1. Current repository state to inspect first</h2>
+<table><tr><th>Item</th><th>Current recorded state</th></tr>
+<tr><td>Repo</td><td><a href="https://github.com/d5vnphr62h-lang/moog55">d5vnphr62h-lang/moog55</a></td></tr>
+<tr><td>Firmware PR</td><td><a href="https://github.com/d5vnphr62h-lang/moog55/pull/72">PR #72</a>, open draft, branch <code>firmware/first-flashable-mvp-plan-2026-12-18</code></td></tr>
+<tr><td>Platform</td><td><code>charlesvestal/fm1-base</code> pinned at <code>aa9042691c1a51c9c0360a708e9f94196cbd4e8b</code>; felucca-bsp submodule at <code>e8258822aea502324422b74e9984f8bfce76ac35</code></td></tr>
+<tr><td>Host build</td><td>Run <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50326404081">50326404081</a> passed: host simulator build + scripted acceptance tests.</td></tr>
+<tr><td>Target build</td><td>Run <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50327933601">50327933601</a> failed before M55 link: app-local <code>math.h</code> and <code>string.h</code> used <code>#include_next</code> because they tested <code>__STDC_HOSTED__</code>; PI32v2 has no hosted headers. They were just changed to branch on <code>PLAT_HOST</code>, with freestanding implementations. The next target attempt (run <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50328511879">50328511879</a>) got past the header failure but failed at link. It exposed two additional issues: an 8-bit <code>atomic_bool</code> exchange pulled in unresolved <code>__sync_lock_test_and_set_1</code>, and the freestanding <code>string.h</code> did not declare the BSP-provided <code>memset</code>. Current branch fixes are in <code>firmware/app/app.c</code> (use 32-bit <code>atomic_uint</code> panic flag) and <code>firmware/app/include/string.h</code> (declare BSP <code>memset/memcpy/memcmp</code>). The CI config now adds a PI32v2 target-build job to the existing <code>.github/workflows/ci.yml</code>. These latest fixes have not yet been confirmed by a fresh target build. Current PR #72 head at handoff refresh: <code>c1cb6470657467879e5b7a531d1bd560016cdfcd</code>. The firmware source used for the successful target package is commit <code>7d2f20135be6fdd53ec2a108d2cbeec31a7d6a58</code>; later commits through the current head are documentation/workflow/handoff changes, not M55 DSP or app-source changes. The latest target build passed in <a href="https://github.com/d5vnphr62h-lang/moog55/actions/runs/50330716548">run 50330716548</a> (artifact ID <code>17241716692</code>, expires 1 Jan 2027). It produced <code>m55pocket.fwsc</code> (616,895 bytes), SHA-256 <code>27130948ee204591d6674c01155d7027a701f1fd4cfb8b06a19deea0523027cf</code>. The attached linker size report is flash 137,504 bytes, RAM 37,724 bytes, pool 77,216 bytes, RAM text 3,752 bytes, app slot 581,564 bytes. These are static build sizes, not target render timing. Artifact ZIP digest: <code>08b5784b73538c2299ad1eb66fc46bf6010c770deb3ef9ea7d6b8908f194f5db</code>.</td></tr>
+<tr><td>Target build workflow</td><td><code>.github/workflows/m55-fm1-target-build.yml</code> now runs on changes to <code>firmware/**</code> and <code>engine-c/**</code>, as well as manual dispatch. It packages an artifact only; it never flashes.</td></tr>
+<tr><td>Current app</td><td><code>firmware/app/app.c</code>; platform config <code>firmware/app/fm1.toml</code>; compatibility headers <code>firmware/app/include/{math.h,string.h,limits.h}</code>; target math adapter <code>firmware/app/target_math.h</code>.</td></tr>
+<tr><td>Host tests</td><td><code>firmware/app/tests/basic.txt</code> covers key input, USB/BLE ownership overlap, physical key + MIDI overlap, release, preset selection and octave controls.</td></tr>
+<tr><td>Canonical DSP</td><td>Selected files in <code>engine-c/</code> are copied by <code>firmware/sync_engine.py</code> into ignored generated <code>firmware/app/dsp/</code>. Never edit generated copies.</td></tr>
+</table>
+
+<h2>2. Immediate task — audit and finish the first firmware slice</h2>
+<p>Review current PR #72 branch at its live head SHA. First fetch the target workflow after the freestanding-header fix. If it passes, inspect the package output and build report; if it fails, diagnose the first real target compiler/linker error and fix only that blocker. Continue until a reproducible development <code>.fwsc</code> package exists, but do not flash it.</p>
+<ul>
+<li>Audit the target-math mapping in <code>target_math.h</code> against fm1-base <code>fastmath.h</code>. Check numerical range/error, recursion/stack, NaN/Inf, fmod/atan accuracy and any function that the M55 engine actually calls.</li>
+<li>Audit all freestanding headers for ABI correctness and completeness. Do not silently provide conflicting declarations or incomplete standard functions to platform unity sources.</li>
+<li>Inspect <code>app_render</code> real-time safety: no allocation, locks, logging, flash, UI or unbounded loops; verify <code>n</code> cannot exceed <code>APP_BLOCK</code> or add safe chunking/assertions.</li>
+<li>Inspect the M55 engine API and SPSC queue memory ordering. Confirm one producer (main input path) and one consumer (audio render), including panic and patch-change paths. Review the new non-atomic dropped-event / dropped-patch counters for thread ownership and API documentation.</li>
+<li>Audit note ownership by source/port/channel/note, repeated Note On, Note Off velocity-zero, overlapping key/USB/BLE/TRS sources, BLE host versus BLE central routing, transport disconnect and queue overflow. A review found that Panic previously silenced the internal engine but did not send MIDI Note Off for held physical keys already sent to GarageBand. The branch now calls <code>release_local_key_outputs()</code> from both <code>app_panic()</code> and the PLAY/PANIC button path. Review this carefully and add a host regression test if the simulator exposes outgoing MIDI inspection.</li>
+<li>Check MIDI packet encoding (USB-MIDI CIN, status, data bytes), output destination flags and whether local keyboard Note On/Off should echo to the same external source. Ensure no MIDI feedback loops.</li>
+<li>Audit octave changes while keys are held, velocity retention per key, preset changes while notes are held, startup/reset, and save semantics.</li>
+<li>Review platform flash map: <code>APP_STORE_MAP</code> currently declares three settings objects at <code>0xFC000</code>, <code>0xDC000</code>, <code>0xDE000</code>. Check exact pinned fm1-base reserved regions and ensure no collision with BSP/FelUcca storage or key sectors.</li>
+<li>Review <code>fm1.toml</code> metadata. Dev builds may warn about missing author/licence/install/repo/screenshot. Do not invent the root M55 licence; report what is required before a distributable release.</li>
+<li>Review the four provisional patches. They are only bring-up sounds, not the final 12 factory + 4 user + INIT bank. Check parameter ranges, audible output, and whether setting <code>poly_mode=false</code> actually limits CPU/voice allocation as intended.</li>
+</ul>
+
+<h2>3. Next implementation after the target package</h2>
+<ol>
+<li>Add deterministic engine smoke tests: known pitch/frequency, note-on/off envelope, filter stability, clipping/NaN, panic, patch-switch under sustained note and render-block boundary behaviour.</li>
+<li>Add firmware diagnostics to the 240×240 FM-1 screen: firmware/build ID, MIDI input activity per USB/BLE/TRS, MIDI output activity, audio peak/clip, CPU, xrun count and current patch. Keep the layout compact and recognizable as FM-1; no redesign of the frozen webplayer UI.</li>
+<li>Add robust MIDI transport disconnect handling if fm1-base exposes source-disconnect events; if it does not, document timeout/ownership policy and a physical test rather than guessing.</li>
+<li>Implement the agreed 12 factory + 4 user + INIT storage model only after schema/versioning and atomic save/recovery are designed. Factory slots must be immutable. User writes must be power-loss safe and must not run in the audio callback. Current settings storage is only preset/octave, not FullState.</li>
+<li>Raise polyphony only after target worst-case CPU and RAM measurements at 44.1 kHz / 256-frame blocks on physical PI32v2. Host CPU percentage is not relevant proof.</li>
+</ol>
+
+<h2>4. iOS / GarageBand and AUv3 continuation</h2>
+<p>This is a separate workstream from the native FM-1 firmware. Do not assume the firmware app can provide GarageBand MIDI-out. GarageBand for iOS is the mandatory primary DAW acceptance environment.</p>
+<ul>
+<li>AUv3 threading: separate render-thread-safe DSP state from UI/parameter state; use bounded lock-free queues or atomics; no allocation/locks on render; define parameter snapshot and MIDI event ordering.</li>
+<li>FullState: deterministic serialization of 12 protected factory slots, 4 user slots and a separate INIT working buffer; versioned schema, CRC, migration, atomic save/restore and recovery after interruption. Keep AU fullState separate from FM-1 firmware flash storage.</li>
+<li>GarageBand: determine exactly what MIDI reaches an AUv3 instrument, what MIDI it can return to physical hardware, whether CoreMIDI is available inside an AUv3 extension, and whether a standalone app / App Group bridge is needed. Distinguish Apple platform API guarantees from GarageBand behaviour.</li>
+<li>Test the audio route independently: FM-1 USB audio input to GarageBand recording, and AUv3 output/USB audio routing to FM-1 speaker. Do not conflate USB audio input/output with MIDI.</li>
+<li>RemoteFM1 is a reference product and a separate licence boundary. No GPL-3.0-only RemoteFM1IOS/FM1VST code may be copied into the M55 core without an explicit project licence decision. MPL-2.0 protocol/panel pieces still need file-level provenance review.</li>
+</ul>
+
+<h2>5. Gemini research to reconcile</h2>
+<p>The owner supplied new leads: FM-1 Hub (iOS backup/restore/flash app, source reportedly GPL-3.0), FM-SWITCH (TestFlight/macOS firmware switcher), FM-1 Manager (unofficial iOS beta), and AR MIDI Patchbox (external MIDI router/monitor/Panic). These are not core dependencies. Independently verify their official listings/source/licences and assess whether they can help with pre-flash backup/recovery or isolated MIDI diagnostics.</p>
+<p>Owner-supplied forum conclusion: GarageBand iOS may accept FM-1 MIDI input but lacks a free MIDI output matrix for two-way hardware feedback. Treat this as a hypothesis until current Apple docs and physical iPhone/FM-1/GarageBand tests support it. AUM/Loopy Pro/Drambo/Cubasis/Koala are alternate hosts, not substitutes for GarageBand acceptance.</p>
+<p>Felucca / Fune corrections: exact names are Felucca and Fune. Felucca's full firmware is reportedly GPL-3.0-only, with separate MIT engine files, MPL-2.0 felucca-bsp, and CC0 sample/wave assets. Felucca reportedly has USB-MIDI + USB audio + TRS-MIDI input but no BLE-MIDI; Fune's current MIDI stack remains unconfirmed. Verify per-file SPDX and primary docs. Do not assume Fune inherited every transport detail.</p>
+
+<h2>6. Non-negotiable project constraints</h2>
+<ul>
+<li>GarageBand iOS remains condition sine qua non and primary DAW target.</li>
+<li>Patch bank: 12 factory + 4 user + separate INIT.</li>
+<li>FM-1 screen 240×240, 27 physical keys, existing controls; internal memory only, no SD slot.</li>
+<li>USB-MIDI, BLE-MIDI, TRS-MIDI, USB audio in/out, and BLE audio are separate transports.</li>
+<li>No physical flashing until the exact hardware revision, package hash, stock backup and recovery path are proven and the owner explicitly approves.</li>
+<li>Do not merge PR #72 or #75 merely because host CI passes.</li>
+</ul>
+
+<h2>7. Required Claude response</h2>
+<p>Return:</p>
+<ol>
+<li>Exact branch head SHA and CI run IDs inspected.</li>
+<li>Target-build status and first failing compiler/linker message, or package hash if it succeeds.</li>
+<li>Critical firmware findings ranked P0/P1/P2 with file/line evidence and a concrete patch/test proposal for each.</li>
+<li>Real-time / MIDI ownership / storage / license audit with clear VERIFIED vs NOT TESTED labels.</li>
+<li>The next single most valuable physical test on FM-1 and the exact expected observations.</li>
+<li>Separate AUv3/FullState/GarageBand findings, not conflated with the embedded firmware build.</li>
+</ol>
+<div class="callout"><strong>Do not claim:</strong> physical FM-1 operation, GarageBand end-to-end, BLE reliability, target CPU headroom or flash recovery from host CI or a successful package build alone.</div>
+</main></body></html>

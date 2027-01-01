@@ -1,0 +1,29 @@
+name: M55 FM-1 host validation
+
+on:
+  push:
+    paths:
+      - "engine-c/**"
+      - "firmware/**"
+      - ".github/workflows/m55-fm1-host.yml"
+  pull_request:
+    paths:
+      - "engine-c/**"
+      - "firmware/**"
+      - ".github/workflows/m55-fm1-host.yml"
+  workflow_dispatch:
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install host build dependencies
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Build pinned fm1-base host simulator
+        run: sh firmware/build.sh --host
+      - name: Run M55 firmware acceptance script
+        run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
