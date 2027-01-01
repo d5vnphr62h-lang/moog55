@@ -250,4 +250,4 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 });
 
 
-console.log(`\n${pass} tests passed`);
+t('DISCO CIRCUIT metadata matches the documented 8-step 126 BPM rest template', () => {\n  const p = sourcePatches.find(x => x.id === 'factory-32');\n  assert(p, 'DISCO CIRCUIT missing');\n  assert.strictEqual(p.seq.bpm, 126);\n  assert.strictEqual(p.seq.rate, '1/16');\n  assert.strictEqual(p.seq.patterns[0].len, 8);\n  assert(p.seq.patterns[0].steps.slice(0, 8).every(s => s.g === 0 && s.a === 0));\n});\nt('CHARIOTS FIRE remains live-played; stored pattern has no active gates', () => {\n  const p = sourcePatches.find(x => x.id === 'factory-33');\n  assert(p, 'CHARIOTS FIRE missing');\n  assert(p.seq.patterns.every(pattern => pattern.steps.every(s => s.g === 0)),\n         'live-play patch must not contain active sequencer gates');\n});\nconsole.log(`\n${pass} tests passed`);
