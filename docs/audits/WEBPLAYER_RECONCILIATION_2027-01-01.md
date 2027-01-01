@@ -1,0 +1,63 @@
+# WebPlayer reconciliation log — 2027-01-01
+
+## Scope and guardrails
+
+- Repository: `d5vnphr62h-lang/moog55`.
+- Workstream: standalone browser WebPlayer only.
+- PR: [#206 — WebPlayer: restore Cabinet and Matrix styling](https://github.com/d5vnphr62h-lang/moog55/pull/206).
+- Working branch: `webplayer/reconcile-cabinet-2027-01-01`.
+- Firmware branches and firmware-only PRs are outside this workstream.
+- No merge, deployment, release, firmware flash, licence change, or branch deletion is authorized or performed.
+
+## Decisions and rationale
+
+1. **Keep the WebPlayer work isolated from firmware.** PR #199 is the standalone WebPlayer development line; PR #195 is a separate line stacked on firmware integration. The standalone WebPlayer must remain browser-native and independently testable.
+2. **Use PR #199 as the base for the repair branch.** Its newer standalone architecture and runtime improvements are retained. The repair is not a wholesale replacement with PR #195.
+3. **Restore only the missing Cabinet/Matrix stylesheet block from PR #195.** Inspection showed that the Cabinet/Matrix UI and tests remained in the standalone line, but the corresponding CSS selectors had been dropped. Restoring the styling preserves the newer HUD and other standalone styles while repairing the visual layer.
+4. **Do not represent AudioGraph as production-complete.** The current graph module has validation/compilation tests, but the production renderer still needs separate end-to-end proof that the graph drives audio. This remains a distinct implementation task.
+5. **Keep the repair reviewable in a Draft PR.** PR #206 remains Draft; no merge or publication is part of this action.
+
+## Actions completed
+
+- Compared the exact heads of PRs #195, #199 and #200.
+- Created this branch from PR #199 head `d8f86bfb508d9a500125372cc23da9429864f3f0`.
+- Restored the Cabinet/Matrix CSS block into `web/style.css`, without replacing the standalone HUD.
+- Committed the CSS restoration:
+  - Commit: `161cef9ee0e6397c93d223e221f1d8aa3bf299af`
+  - File: `web/style.css`
+  - Diff: 80 additions, 0 deletions.
+- Opened Draft PR #206 against `shared/m55-contracts-v1-2026-12-31`.
+
+## Validation evidence
+
+GitHub Actions run [53192397559](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53192397559), job 164720534120, checked out exactly commit `161cef9ee0e6397c93d223e221f1d8aa3bf299af`.
+
+The workflow **failed**, so no standalone artifact identity was recorded and no artifact was uploaded.
+
+Successful checks before the failure included:
+- Shared patch generation: 33 records validated.
+- DSP tests: 25 passed (including D5/D6 checks).
+- Patch model/bank tests: 33 records validated; generated documentation order, legacy preset-index migration and six song-linked factory patterns passed.
+- AudioGraph unit tests: 8/8 passed. These tests prove graph validation/compilation only, not production DSP integration.
+- Cabinet/Cable/Matrix tests: 9 passed.
+- Transport tests: 10 passed.
+
+The first failing assertion was in `tests/fm1link.test.js:172`:
+`the connection HUD remains legible without hover`.
+
+The assertion requires `web/style.css` to contain explicit selectors for both `#midi-status` and `#audio-status`, as well as an `opacity: 1` declaration. The current stylesheet has the shared `.hud-status` styling and an opacity declaration for HUD buttons, but no explicit ID rule for the two status labels. This is the current evidence-backed failure to address next. It is not evidence that the restored Cabinet/Matrix block failed.
+
+## Open work
+
+1. Add the narrowly scoped explicit status-label visibility rule and rerun the standalone workflow. Do not weaken or remove the test.
+2. Review the complete workflow output after rerun; confirm browser tests and standalone artifact identity/upload only if the workflow actually completes successfully.
+3. Continue the factory bank and storage migration audit, recording any compatibility gaps before changing behaviour.
+4. Treat full AudioGraph-to-DSP integration and migration of all factory patches as a separate, substantial task with explicit silence, routing, bypass, fan-in, gain, cycle and bounded-render tests.
+5. Keep all future decisions, changed files, commit SHAs, test evidence, failures and unresolved questions appended to this log.
+
+## Change log
+
+| Date | Change | Evidence |
+|---|---|---|
+| 2027-01-01 | Restored Cabinet/Matrix CSS on the PR #199 standalone base | Commit `161cef9ee0e6397c93d223e221f1d8aa3bf299af`; PR #206 |
+| 2027-01-01 | Ran standalone WebPlayer validation; workflow failed at the connection HUD visibility assertion | Actions run `53192397559`, job `164720534120`, `tests/fm1link.test.js:172` |
