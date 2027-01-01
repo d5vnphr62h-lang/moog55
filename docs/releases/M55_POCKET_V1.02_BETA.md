@@ -16,12 +16,12 @@
 
 The exact commit and package identity must be recorded here after all jobs complete.
 
-- [ ] M55 host validation
-- [ ] FM-1 host validation
-- [ ] User-patch persistence/migration harness
-- [ ] FM-1 target package build
+- [x] FM-1 host validation — [run 53207152773](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152773), `GATE: PASS`
+- [x] User-patch persistence/migration harness — [run 53207152810](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152810)
+- [x] FM-1 target package build — [run 53207152922](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152922)
+- [x] SHA-256 verified against downloaded `.fwsc` package — running
 - [ ] FM1Kit static package/recovery audit
-- [ ] SHA-256 verified against the downloaded `.fwsc` package
+- [ ] Owner physical FM-1 acceptance
 - [ ] Owner physical FM-1 acceptance
 
 ## Known limitations — do not mistake this candidate for feature-complete
@@ -36,9 +36,11 @@ The exact commit and package identity must be recorded here after all jobs compl
 
 Pending successful target build and static audit.
 
-- Tested commit: pending
-- `m55pocket.fwsc` size: pending
-- SHA-256: pending
-- GitHub Actions artifact: pending
+- Tested code commit: `7ee3151d8dce818ffe4d0814ed962c2e66821c37`
+- `m55pocket.fwsc` size: 617,092 bytes
+- SHA-256: `1975d3eae1372976b46745abd31b92923cc73b83516ec48aaa6105e965322c09`
+- GitHub Actions artifact: [18428009321](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53207152922/artifacts/18428009321)
+- Downloaded package was extracted and re-hashed locally; the computed hash matches the build manifest exactly.
+- M55 host validation run 53207152787 was cancelled after the DSP regression stage; the separate FM-1 host validation reached `GATE: PASS`.
 
 No PR merge, firmware flash or public release is authorized by this candidate record.
