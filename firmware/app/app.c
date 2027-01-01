@@ -79,6 +79,9 @@ static uint8_t seq_ui_mode;
 /* Sequencer selection and 960 state are global instrument state, not patch metadata. */
 static uint8_t seq_kind = M55_SEQ_PATTERN;
 static m55_s960_config_t s960_config;
+/* Playback owns a snapshot of the selected patch's sequencer/ARP data. */
+static m55_patch_aux_t playback_aux;
+static m55_s960_config_t playback_s960_config;
 static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
 static uint8_t seq_recording;
@@ -1306,6 +1309,8 @@ static void seq_stop(void)
 static void seq_start(void)
 {
     if (arp_enabled) arp_stop();
+    playback_aux = ui_aux;
+    playback_s960_config = ui_aux.s960;
     seq_playing = 1u;
     seq_play_step = 0u;
     seq_cursor = 0u;
@@ -1355,7 +1360,7 @@ static uint32_t s960_step_ticks(float seconds)
 
 static void s960_tick(uint32_t now)
 {
-    const m55_s960_config_t *s = &s960_config;
+    const m55_s960_config_t *s = &playback_s960_config;
     const uint32_t count = 8u * (uint32_t)clamp((int32_t)s->chain, 1, 3);
     uint32_t skipped = 0u, pos, col, row, duration, gate_ticks;
     uint32_t start_tick;
@@ -1450,7 +1455,7 @@ static uint8_t seq_step_velocity(uint8_t accent)
 static void seq_tick(void)
 {
     const uint32_t now = seq_clock_ticks();
-    m55_seq_config_t *seq = &ui_aux.seq;
+    m55_seq_config_t *seq = &playback_aux.seq;
     m55_seq_pattern_t *pattern;
     uint32_t interval, start_tick, late;
     m55_seq_step_t *step;
@@ -1745,6 +1750,7 @@ static void arp_start(void)
 {
     uint32_t k;
     const uint32_t held_now = touch_keys();
+    playback_aux = ui_aux;
     keys_prev = held_now;
     if (seq_playing) seq_stop();
     arp_enabled = 1u;
@@ -1794,12 +1800,12 @@ static void arp_stop(void)
 
 static uint32_t arp_interval_ticks(uint8_t step)
 {
-    const uint32_t bpm = (uint32_t)clamp((int32_t)ui_aux.arp.bpm, 30, 300);
+    const uint32_t bpm = (uint32_t)clamp((int32_t)playback_aux.arp.bpm, 30, 300);
     const uint32_t divs[3] = { 2u, 4u, 8u };
-    const uint32_t rate = ui_aux.arp.rate < 3u ? ui_aux.arp.rate : 1u;
+    const uint32_t rate = playback_aux.arp.rate < 3u ? playback_aux.arp.rate : 1u;
     const uint32_t base = 1440000000u / (bpm * divs[rate]);
     const uint32_t pair = base * 2u;
-    const uint32_t first = pair * (uint32_t)clamp((int32_t)ui_aux.arp.swing_percent, 50, 75) / 100u;
+    const uint32_t first = pair * (uint32_t)clamp((int32_t)playback_aux.arp.swing_percent, 50, 75) / 100u;
     return (step & 1u) ? pair - first : first;
 }
 
@@ -1818,7 +1824,7 @@ static void arp_tick(void)
     arp_release_note();
 
     count = arp_order_count;
-    if (!count && ui_aux.arp.latch) {
+    if (!count && playback_aux.arp.latch) {
         count = arp_latched_count;
         for (i = 0; i < count; ++i) notes[i] = arp_latched[i];
     } else {
@@ -1829,7 +1835,7 @@ static void arp_tick(void)
         ++arp_step_index;
         return;
     }
-    mode = ui_aux.arp.mode < M55_ARP_MODE_COUNT ? ui_aux.arp.mode : M55_ARP_UP;
+    mode = playback_aux.arp.mode < M55_ARP_MODE_COUNT ? playback_aux.arp.mode : M55_ARP_UP;
     if (mode != M55_ARP_ORDER && mode != M55_ARP_REPEAT) {
         for (i = 1; i < count; ++i) {
             uint8_t v = notes[i], j = i;
@@ -1837,7 +1843,7 @@ static void arp_tick(void)
             notes[j] = v;
         }
     }
-    total = (uint32_t)count * (uint32_t)clamp((int32_t)ui_aux.arp.octaves, 1, 4);
+    total = (uint32_t)count * (uint32_t)clamp((int32_t)playback_aux.arp.octaves, 1, 4);
     pat_len = total;
     if (mode == M55_ARP_INCL) pat_len = total * 2u;
     else if (mode == M55_ARP_EXCL && total >= 3u) pat_len = total * 2u - 2u;
@@ -1857,7 +1863,7 @@ static void arp_tick(void)
         arp_gate_note = (uint8_t)note;
         arp_gate_active = 1u;
         send_owned_key_midi(arp_gate_note, OWNER_ARP_SOURCE, (arp_step_index & 3u) == 0u ? 112u : 96u, 1);
-        arp_gate_off_tick = start_tick + interval * (uint32_t)clamp((int32_t)ui_aux.arp.gate_percent, 20, 100) / 100u;
+        arp_gate_off_tick = start_tick + interval * (uint32_t)clamp((int32_t)playback_aux.arp.gate_percent, 20, 100) / 100u;
     }
     ++arp_step_index;
     arp_next_tick = start_tick + interval;
@@ -1902,7 +1908,12 @@ static void arp_input(void)
 static void select_preset(int index, int initial)
 {
     int user_empty = 0;
-    if (!initial) { seq_stop(); if (arp_enabled) arp_stop(); }
+    if (!initial) {
+        /* Release the current gate at the patch boundary, but keep the
+         * sequencer/arp clock and its private playback snapshot alive. */
+        if (seq_playing) seq_release_note();
+        if (arp_enabled) arp_release_note();
+    }
     m55_patch_t p;
     m55_patch_aux_t aux;
     while (index < 0) index += (int)M55_PRESET_SLOT_COUNT;
@@ -2605,9 +2616,10 @@ void app_input_only(void)
         redraw = 1u;
     }
     if ((buttons & (1u << B_PLAY)) && !(buttons_prev & (1u << B_PLAY))) {
-        if (seq_playing) {
+        if (seq_playing || arp_enabled) {
             seq_stop();
-            text_copy(status_line, sizeof status_line, "SEQ STOP");
+            if (arp_enabled) arp_stop();
+            text_copy(status_line, sizeof status_line, "PLAYBACK STOP");
         } else if (seq_ui_mode) {
             seq_start();
         } else {
