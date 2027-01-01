@@ -6,12 +6,9 @@
 #include <stddef.h>
 #include "modules/m55_902.h"
 #include "modules/m55_984.h"
-#ifdef __cplusplus
-#include <atomic>
-typedef std::atomic<unsigned> m55_atomic_uint; /* C++ <stdatomic.h> is only valid from C++23 */
-#else
+
+#ifndef __cplusplus
 #include <stdatomic.h>
-typedef atomic_uint m55_atomic_uint;
 #endif
 
 #ifdef __cplusplus
@@ -29,7 +26,7 @@ typedef enum { M55_WAVE_SINE, M55_WAVE_TRIANGLE, M55_WAVE_SAW, M55_WAVE_RECT, M5
 typedef enum { M55_NOISE_WHITE, M55_NOISE_PINK, M55_NOISE_COUNT } m55_noise_mode_t;
 typedef enum { M55_ENV_IDLE, M55_ENV_ATTACK, M55_ENV_DECAY, M55_ENV_SUSTAIN, M55_ENV_RELEASE } m55_env_stage_t;
 typedef enum { M55_SRC_VCO1_OUT, M55_SRC_VCO2_OUT, M55_SRC_VCO3_OUT, M55_SRC_LFO_OUT, M55_SRC_EG1_OUT, M55_SRC_NOISE, M55_SRC_VCF_OUT, M55_SRC_TRIG1, M55_SRC_EXT1, M55_SRC_EXT2, M55_SRC_COUNT } m55_src_t;
-typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_COUNT } m55_dst_t;
+typedef enum { M55_DST_VCO1_1V_OCT, M55_DST_VCO1_LIN_FM, M55_DST_VCO2_1V_OCT, M55_DST_VCO2_LIN_FM, M55_DST_VCO3_1V_OCT, M55_DST_VCF_CUTOFF, M55_DST_VCA_GAIN, M55_DST_LFO_RATE, M55_DST_VCO1_PWM, M55_DST_VCO2_PWM, M55_DST_VCO3_PWM, M55_DST_COUNT } m55_dst_t;
 typedef enum { M55_SIG_AUDIO, M55_SIG_CV, M55_SIG_GATE, M55_SIG_TRIGGER, M55_SIG_COUNT } m55_sig_type_t;
 typedef enum { M55_EVT_NOTE_ON=1, M55_EVT_NOTE_OFF=2, M55_EVT_PARAM=3, M55_EVT_BEND=4 /* value = semitones */, M55_EVT_EXT=5 /* param_id 0/1, value -1..1 */ } m55_evt_type_t;
 
@@ -53,14 +50,24 @@ typedef struct {
     m55_env_stage_t env_stage; uint8_t active_note; float velocity; bool gate;
     uint32_t trig_samples_rem, age; float vcf_s[4], vcf_fb_prev, vcf_in_prev, vcf_out_prev;
 } m55_voice_t;
-typedef struct {
+
+/*
+ * The engine contains C11 atomic queue state. Its object layout is deliberately
+ * private to C translation units: C++ callers receive and pass an opaque handle
+ * created/owned by C. Do not allocate, copy, or inspect m55_engine_t in C++.
+ */
+#ifdef __cplusplus
+typedef struct m55_engine m55_engine_t;
+#else
+typedef struct m55_engine {
     float sample_rate; bool calibrated; /* v2: D5 filter calibration + D6 band-limited oscillators; false = v0.3.1 behaviour */
     m55_patch_t current_patch;
-    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; m55_atomic_uint patch_head, patch_tail;
-    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
+    m55_patch_t patch_queue[M55_PATCH_QUEUE_CAP]; atomic_uint patch_head, patch_tail;
+    m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; atomic_uint evt_head, evt_tail, dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
     float bend, ext[2]; float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
 } m55_engine_t;
+#endif
 
 void m55_engine_init(m55_engine_t *eng, float sample_rate);
 /* Both queues are SPSC: exactly one producer and one audio-thread consumer. */
