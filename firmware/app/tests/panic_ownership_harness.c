@@ -1191,10 +1191,14 @@ static int test_home_save_off_then_reload(void)
 static int test_e7_modified_marker_lifecycle(void)
 {
     m55_patch_t edited;
+    uint32_t clean_hash, dirty_hash;
     reset_home_test_fixture();
     test_factory_patches[0] = engine.current_patch;
     test_factory_aux[0] = ui_aux;
     select_preset(0, 0);
+    home_view = 1u;
+    draw_home();
+    clean_hash = lcd_last_hash;
     if (patch_modified)
         return fail("E7 preset selection did not clear the modified marker");
     edited = ui_patch;
@@ -1202,10 +1206,59 @@ static int test_e7_modified_marker_lifecycle(void)
     commit_ui_patch(&edited);
     if (!patch_modified)
         return fail("E7 committed patch edit did not set the modified marker");
+    draw_home();
+    dirty_hash = lcd_last_hash;
+    if (dirty_hash == clean_hash)
+        return fail("E7 dirty marker did not change the rendered HOME framebuffer");
     select_preset(0, 0);
-    if (patch_modified)
-        return fail("E7 reselecting the preset did not clear the modified marker");
-    puts("PASS M55-E7-MODIFIED-MARKER-01: clean on preset load, set on committed edit, clear on reload.");
+    draw_home();
+    if (patch_modified || lcd_last_hash != clean_hash)
+        return fail("E7 HOME marker did not clear visually after reloading the preset");
+    puts("PASS M55-E7-MODIFIED-MARKER-01: clean/dirty/clean HOME framebuffer lifecycle verified.");
+    return 0;
+}
+
+static int test_e7_noop_edits_do_not_dirty_patch(void)
+{
+    reset_home_test_fixture();
+    patch_modified = 0u;
+    home_view = 0u;
+    edit_page = PAGE_VCO1;
+    ui_patch.vco_base_hz[0] = 2000.0f;
+    edit_parameter(1u, 1);
+    if (patch_modified) return fail("E7 upper-clamped VCO frequency no-op dirtied patch");
+    ui_patch.vca_exponential = 1u;
+    edit_page = PAGE_VCA;
+    edit_parameter(0u, 1);
+    if (patch_modified) return fail("E7 repeated VCA curve selection dirtied patch");
+    ui_aux.fx.drive = 1.0f;
+    edit_page = PAGE_FX;
+    edit_parameter(0u, 1);
+    if (patch_modified) return fail("E7 upper-clamped FX drive no-op dirtied patch");
+    ui_aux.fx.reverb_decay = 6.0f;
+    edit_page = PAGE_REVERB;
+    edit_parameter(1u, 1);
+    if (patch_modified) return fail("E7 upper-clamped reverb decay no-op dirtied patch");
+    puts("PASS M55-E7-NOOP-EDIT-01: clamped and idempotent edits do not set the dirty marker.");
+    return 0;
+}
+
+static int test_e5_empty_pattern_releases_owned_gate(void)
+{
+    reset_home_test_fixture();
+    seq_kind = M55_SEQ_PATTERN;
+    ui_aux.seq.pattern = 0u;
+    ui_aux.seq.patterns[0].length = 0u;
+    seq_gate_note = 60u;
+    seq_gate_active = 1u;
+    if (!owner_change(60u, OWNER_SEQ_SOURCE, 1, 100u))
+        return fail("E5 fixture could not establish sequencer note ownership");
+    send_owned_key_midi(60u, OWNER_SEQ_SOURCE, 100u, 1);
+    midi_note_off_seen[60u] = 0u;
+    seq_start();
+    if (seq_playing || seq_gate_active || owner_any(60u) || !midi_note_off_seen[60u])
+        return fail("E5 empty-pattern PLAY failed to release sequencer owner and outbound MIDI Note Off");
+    puts("PASS M55-E5-EMPTY-PATTERN-RELEASE-01: empty-pattern PLAY releases gate, owner and MIDI Note Off.");
     return 0;
 }
 
@@ -1298,6 +1351,8 @@ int main(void)
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
     if (test_e7_modified_marker_lifecycle() != 0) return 1;
+    if (test_e7_noop_edits_do_not_dirty_patch() != 0) return 1;
+    if (test_e5_empty_pattern_releases_owned_gate() != 0) return 1;
     if (test_e5_live_playback_isolated_from_selected_patch() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
