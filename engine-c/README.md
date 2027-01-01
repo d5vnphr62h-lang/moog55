@@ -28,3 +28,17 @@ This is the first extraction of module primitives, not yet a full 911 contour im
 - Gate rising starts a contour; gate falling releases it; a rising trigger retriggers while the gate is held.
 - Each 911 instance has independent state. The API is allocation-free and processes one sample per call; callers can keep separate EG-A and EG-B instances per voice.
 - The matching scalar implementation is exported by the AudioWorklet for JS tests. This commit adds the module and parity-oriented behavior tests; it does not yet switch the production render path or alter legacy patch behavior. EG-A/EG-B routing is the next integration step.
+
+
+## Strict patchgraph validator (contract v1.1)
+
+- `m55_graph.c/.h` provides a control-thread graph validator/planner, separate from the DSP render path.
+- The API uses caller-owned workspace buffers and performs no heap allocation.
+- `M55_MAX_CABLES` remains 12; `max_cables` is mandatory and applies to the complete patch cable array.
+- Port/module identifiers are uint16; module ordering is numeric and deterministic.
+- The planner emits topology edges with original source-array cable indices. DSP amounts/gains remain in the patch data.
+- The C tests consume a generated header from the same JSON fixture used by the JavaScript tests:
+  `tests/fixtures/patchgraph_v1_1.json`.
+- Run `sh build_and_test.sh` from this directory to execute the C11 graph fixtures along with the existing C-engine tests.
+
+This is validation/planning only. It does not yet route audio in the C engine or claim the empty-graph/bypass DSP integration gates.

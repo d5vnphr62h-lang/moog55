@@ -1,0 +1,99 @@
+{
+  "format": "m55-protected-factory-preset-source-manifest-v1",
+  "baselineCommit": "1d26a9df839d86fc3f7d576098d504b62ca99c76",
+  "hash": "Git blob SHA-1 (SHA-1 of `blob <byte-length>\\0` followed by exact file bytes)",
+  "policy": "Do not update this manifest as part of routine changes. Any intentional factory-preset change requires explicit owner review and a separately reviewed baseline update.",
+  "presets": [
+    {
+      "file": "01-lucky-man.json",
+      "id": "lucky-man",
+      "slot": 1,
+      "name": "LUCKY MAN",
+      "gitBlobSha1": "3dd1e1ada47c1fb8f388411f96636279381df538"
+    },
+    {
+      "file": "02-tomita-choir.json",
+      "id": "tomita-choir",
+      "slot": 2,
+      "name": "TOMITA CHOIR",
+      "gitBlobSha1": "f4314d158c022475e3dd9bc907602a0b3350b611"
+    },
+    {
+      "file": "03-frankenstein.json",
+      "id": "frankenstein",
+      "slot": 3,
+      "name": "FRANKEN SWOOSH",
+      "gitBlobSha1": "0d22b3ef24ba6fca4d09f0e3932306af3ea485b3"
+    },
+    {
+      "file": "04-pop-corn.json",
+      "id": "pop-corn",
+      "slot": 4,
+      "name": "POP CORN",
+      "gitBlobSha1": "a94d03aa939ebba274d0f6e7ed755e0783c102e5"
+    },
+    {
+      "file": "05-jarre-alien-drone.json",
+      "id": "jarre-alien-drone",
+      "slot": 5,
+      "name": "ALIEN DRONE",
+      "gitBlobSha1": "b182c0c80880fda8f4669c11b7ee2ce5939351ba"
+    },
+    {
+      "file": "06-jarre-mono-glide.json",
+      "id": "jarre-mono-glide",
+      "slot": 6,
+      "name": "MONO GLIDE",
+      "gitBlobSha1": "9a57557ea9061638dcc7a11667dea0c9c763b179"
+    },
+    {
+      "file": "07-jarre-modular-fx.json",
+      "id": "jarre-modular-fx",
+      "slot": 7,
+      "name": "MODULAR FX",
+      "gitBlobSha1": "2595f26387dfe3890d0a7f06246d065eded4be7a"
+    },
+    {
+      "file": "08-jarre-engine-g.json",
+      "id": "jarre-engine-g",
+      "slot": 8,
+      "name": "ENGINE IN G",
+      "gitBlobSha1": "087e44f4d705f7941eed18446fbac33a842eec8c"
+    },
+    {
+      "file": "09-jarre-lead-seq.json",
+      "id": "jarre-lead-seq",
+      "slot": 9,
+      "name": "LEAD SEQ",
+      "gitBlobSha1": "3c98392191499c2157cef5768555ec12edf60390"
+    },
+    {
+      "file": "10-jarre-epic-brass.json",
+      "id": "jarre-epic-brass",
+      "slot": 10,
+      "name": "EPIC BRASS",
+      "gitBlobSha1": "015d83f22f38b07074f23c9daab09cf3b1edb9d6"
+    },
+    {
+      "file": "11-karn-evil-9.json",
+      "id": "karn-evil-9",
+      "slot": 11,
+      "name": "KARN EVIL 9 SEQ",
+      "gitBlobSha1": "f00fcd3a37a62c973e91e6213b324bec8c8daf04"
+    },
+    {
+      "file": "12-tangerine-schulze.json",
+      "id": "tangerine-schulze",
+      "slot": 12,
+      "name": "TD SCHULZE SEQ",
+      "gitBlobSha1": "44e9c5fe4db98bf87989638a2ff44bbabaf31517"
+    },
+    {
+      "file": "13-init.json",
+      "id": "init",
+      "slot": 13,
+      "name": "M55 INIT",
+      "gitBlobSha1": "9cc05f8bc2fae7c09d126fd1aa444db3326251a8"
+    }
+  ]
+}

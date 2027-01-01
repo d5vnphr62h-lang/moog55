@@ -16,6 +16,10 @@ echo "== 6. JS engine behaviour tests =="; node engine.test.js
 echo "== 7. host CPU cost of C engine, 8 voices =="; gcc -std=gnu11 -O2 -I$D c_perf.c $D/m55_dsp.c -lm -o build/perf && ./build/perf
 echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het geluid =="
 (cd .. && node tools/build_patches.js) && node patches.test.js
+echo "== 8a. exact source integrity of all 13 protected factory presets =="; node factory_preset_integrity.test.js
+echo "== 8b. deterministic dry-DSP fingerprints for all 13 protected factory patches =="; node preset_baseline.js
+node preset_reference.test.js
+echo "== 8c. typed patch graph validation and deterministic planning =="; node graph.test.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
@@ -24,11 +28,11 @@ echo "== 10. UI in headless Chromium (alleen als playwright bestaat) =="
 if python3 -c "import playwright" 2>/dev/null; then (cd .. && python3 tools/build_standalone.py && python3 tests/ui_smoke.py web tests/build/shots | tr -d '\n '; echo); else echo "playwright ontbreekt: overgeslagen"; fi
 echo "== 11. C-engine v2 (engine-c): regressie, sanitizers, C++17-header, parity met calibratie uit en aan =="
 E=../engine-c
-(cd "$E"; trap 'rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan test_m55_902_984 test_m55_911 test_m55_911_asan_ubsan' EXIT; ./build_and_test.sh; ./run_sanitizers.sh >/dev/null; echo "sanitizers OK")
+(cd "$E"; trap 'rm -f test_m55_dsp_regression test_m55_dsp_asan_ubsan test_spsc_tsan test_m55_902_984 test_m55_911 test_m55_911_asan_ubsan test_m55_graph' EXIT; ./build_and_test.sh; ./run_sanitizers.sh >/dev/null; echo "sanitizers OK")
 g++ -std=c++17 -I$E -fsyntax-only build/c.cpp && echo "C++17 header OK"
 gcc -std=c11 -O1 -I$E c_filter_stability.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/filt2 && echo "saturated combos (v2): $(./build/filt2 | grep -c SATURATED || true)"
 gcc -std=c11 -O1 -I$E parity_dump_v2.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/dump2
-for m in 0 1; do for s in 0 1 2; do ./build/dump2 $s $m > build/c2_${m}_$s.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
+for m in 0 1; do for s in 0 1 2; do ./build/dump2 $s $m > build/c2_${m}_${s}.txt; done; echo "calibrated=$m"; node parity_v2.js $m; done
 gcc -std=gnu11 -O2 -I$E c_perf.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/perf2 && ./build/perf2
 echo "== 12. C-engine v2 extra's (glide, bend, mix, noiseMix, LFO-vorm/vibrato/tremolo, EXT) vs JS =="
 gcc -std=c11 -O1 -I$E parity_dump_v3.c $E/m55_dsp.c $E/modules/m55_984.c $E/modules/m55_902.c -lm -o build/dump3
