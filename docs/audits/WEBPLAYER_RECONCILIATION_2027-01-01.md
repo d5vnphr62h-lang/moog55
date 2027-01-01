@@ -77,3 +77,27 @@ The assertion requires `web/style.css` to contain explicit selectors for both `#
 - Corrected the declaration formatting to `opacity: 1;` without changing the intended styling or weakening the test.
 - Correction commit: `9ab970c196d8b66ee84e1ecd086f7f2a910325d1`.
 - Next: rerun the full standalone workflow and verify the browser tests and artifact steps.
+
+
+## Factory bank and browser-storage audit (read-only)
+
+### Bank and generated documentation
+
+- `tools/build_patches.js` is the authoritative WebPlayer generator in this branch. It reads 32 JSON records from `shared/patches/factory/`, adds `shared/patches/working/13-init.json` as RAM-only INIT, applies display aliases from `shared/contracts/preset-aliases.json`, validates through `web/model.js`, and writes `web/patches.js` plus `docs/PATCH_LIBRARY.md`.
+- `tests/patches.test.js` checks 32 factory records + INIT, 8 user slots, bank order, six song-linked patterns, generated-library heading count/order, and legacy preset-index mapping. The latest CI run showed these tests passing.
+- The currently committed `docs/PATCH_LIBRARY.md` does not match the current generator's output format: the generator emits an English title/labels and uses `shared/patches/` in its header, while the checked-in document begins with the older Dutch title and older wording. The generator test passes because CI regenerates the document before running tests; it does not verify that generated files are clean in the committed tree. This is a reproducibility/documentation-drift gap, not evidence that the underlying 33 patch records failed validation.
+- Decision: do not hand-edit this generated document. Regenerate it with the checked-in generator in a controlled run, review the full diff, then add a clean-tree check so CI detects future drift. This needs a separate, inspectable change because it will rewrite a substantial generated document.
+
+### User-slot storage compatibility
+
+- Current `web/ui.js` stores the eight user slots under `m55.user.slot.0` through `m55.user.slot.7`; writes are read-back verified and failures are surfaced to the UI/event log.
+- The earlier standalone PR #199 development branch already used these slot keys. The older shared-contracts branch instead stored individual edited patches under `m55.user.<patch-id>`. Those are different persistence models, not a simple key rename: the old records are patch-ID keyed, while the current UI is slot-indexed.
+- Current bank tests prove legacy preset-index migration through `Mo.PRESET_BANK.migrateIndex()`; they do not prove migration of old `m55.user.<patch-id>` patch payloads into the eight slot records.
+- Decision: do not silently map old patch-ID records into slots or overwrite any slot. First define a deterministic import policy (including collision handling, validation, and preservation of original keys), then add fixture-based migration tests. Until then, report this as an unverified compatibility gap, not as a confirmed data-loss bug.
+
+### Current next actions
+
+1. Verify the next Actions run against the CSS correction commit `9ab970c196d8b66ee84e1ecd086f7f2a910325d1`; the previous run's exact text-contract mismatch was whitespace-only (`opacity:1` vs the test's required `opacity: 1`).
+2. If the run is green, verify both browser smoke targets and the artifact identity/upload steps; no deployment or publication is authorized.
+3. Handle generated-doc regeneration and the storage migration policy as separate changes with explicit tests and review notes.
+4. Do not start production AudioGraph implementation until these smaller reconciliation issues are closed and a separate graph-runtime plan is agreed in code/tests.
