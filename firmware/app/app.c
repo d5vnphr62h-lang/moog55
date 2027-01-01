@@ -1120,26 +1120,30 @@ static void edit_parameter(uint8_t knob, int32_t turns)
     const uint8_t vco = edit_page <= PAGE_VCO3 ? edit_page : 0u;
     if (!turns) return;
     if (edit_page == PAGE_FX) {
+        m55_fx_params_t before;
+        memcpy(&before, &ui_aux.fx, sizeof before);
         switch (knob) {
         case 0: ui_aux.fx.drive = adjust_web_linear(ui_aux.fx.drive, turns, 0.0f, 1.0f); break;
         case 1: ui_aux.fx.delay_mix = adjust_web_linear(ui_aux.fx.delay_mix, turns, 0.0f, 1.0f); break;
         case 2: ui_aux.fx.delay_time = adjust_web_linear(ui_aux.fx.delay_time, turns, 0.05f, 1.0f); break;
         case 3: ui_aux.fx.delay_feedback = adjust_web_linear(ui_aux.fx.delay_feedback, turns, 0.0f, 0.9f); break;
         }
-        commit_ui_fx();
+        if (memcmp(&before, &ui_aux.fx, sizeof before) != 0) commit_ui_fx();
         redraw = 1u;
         return;
     }
-        if (edit_page == PAGE_REVERB) {
+    if (edit_page == PAGE_REVERB) {
+        m55_fx_params_t before;
+        memcpy(&before, &ui_aux.fx, sizeof before);
         if (knob == 0u)
             ui_aux.fx.reverb_mix = adjust_web_linear(ui_aux.fx.reverb_mix, turns, 0.0f, 1.0f);
         else if (knob == 1u)
             ui_aux.fx.reverb_decay = adjust_web_log(ui_aux.fx.reverb_decay, turns, 0.3f, 6.0f);
-        commit_ui_fx();
+        if (memcmp(&before, &ui_aux.fx, sizeof before) != 0) commit_ui_fx();
         redraw = 1u;
         return;
     }
-p = ui_patch;
+    memcpy(&p, &ui_patch, sizeof p);
 
     if (edit_page <= PAGE_VCO3) {
         switch (knob) {
@@ -1227,7 +1231,7 @@ p = ui_patch;
             p.m55_952_retrig_rule = (m55_952_retrig_rule_t)next;
         }
     }
-    commit_ui_patch(&p);
+    if (memcmp(&p, &ui_patch, sizeof p) != 0) commit_ui_patch(&p);
     /* Parameter edits must repaint the visible value strip as well as commit audio state. */
     redraw = 1u;
 }
@@ -1318,10 +1322,12 @@ static void seq_start(void)
         (playback_aux.seq.pattern >=
              (uint8_t)(sizeof playback_aux.seq.patterns / sizeof playback_aux.seq.patterns[0]) ||
          playback_aux.seq.patterns[playback_aux.seq.pattern].length == 0u)) {
+        /* Empty-pattern PLAY is also a release boundary: do not discard an
+         * active sequencer owner or its outbound MIDI Note Off. */
+        seq_release_note();
         seq_playing = 0u;
         seq_play_step = 0u;
         seq_cursor = 0u;
-        seq_gate_active = 0u;
         text_copy(status_line, sizeof status_line, "PATTERN EMPTY");
         redraw = 1u;
         return;
