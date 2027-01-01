@@ -527,4 +527,6 @@
 
 /* Persistent connection labels: readable even when the compact HUD is not hovered. */
 #audio-status,
-#midi-status { opacity:1; }
+#midi-status {
+  opacity: 1;
+}
