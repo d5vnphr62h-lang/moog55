@@ -443,10 +443,71 @@
   #mon a { color: #dce8f6; text-decoration: underline; }
   #btn-midi:disabled { opacity: .55; }
 
+
+/* System 55 cabinet patch editor preview */
+#cabinet-panel {
+  position: fixed; z-index: 30; inset: 3vh 3vw; overflow: hidden;
+  border: 1px solid #444b55; border-radius: 18px;
+  background: linear-gradient(160deg,#171a1f,#090b0e 72%);
+  box-shadow: 0 24px 80px rgba(0,0,0,.8); color:#edf1f5;
+  display:flex; flex-direction:column; padding:16px; gap:10px;
+}
+#cabinet-panel[hidden] { display:none; }
+.cabinet-head,.cabinet-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.cabinet-head strong { display:block; font-size:15px; letter-spacing:.12em; }
+.cabinet-head small,.cabinet-module small { display:block; color:#aeb6c0; font-size:11px; margin-top:4px; }
+.cabinet-head button,.cabinet-foot button,.cabinet-cables button {
+  background:#343a43; color:#f0f3f6; border:1px solid #59616c; border-radius:7px; padding:8px 12px; font-weight:700;
+}
+.cabinet-help { min-height:20px; color:#e7ad62; font-size:12px; }
+.cabinet-scroll { position:relative; flex:1; min-height:0; overflow:auto; touch-action:pan-x pan-y; padding:12px; border:1px solid #303741; border-radius:12px; background:#0b0e12; }
+.cabinet-grid { position:relative; z-index:2; min-width:1260px; min-height:360px; display:grid; grid-template-columns:repeat(18,minmax(58px,1fr)); grid-template-rows:repeat(3,minmax(112px,auto)); gap:7px; }
+.cabinet-module { grid-column:var(--col) / span var(--span); grid-row:var(--row); min-width:0; padding:5px; border:1px solid #59616c; border-radius:6px; background:linear-gradient(145deg,#303640,#171b21); box-shadow:inset 0 1px rgba(255,255,255,.1); }
+.cabinet-module h3 { margin:0; color:#fff; font:700 9px ui-monospace,monospace; white-space:nowrap; }
+.cabinet-module h3 span { color:#e0a45f; }
+.cabinet-module > small { display:block; min-height:22px; margin-top:3px; color:#c4cbd3; font-size:8px; line-height:1.15; }
+.cabinet-module.cabinet-unmapped { opacity:.78; background:linear-gradient(145deg,#242a32,#15191f); }
+.cabinet-module.cabinet-blank { background:#101317; border-style:dashed; opacity:.5; }
+.cabinet-engine,.cabinet-no-engine { display:block; margin-top:4px; color:#d5a56c; font:700 7px ui-monospace,monospace; }
+.cabinet-no-engine { color:#8893a0; }
+.cabinet-engine-note { display:block; color:#aab3be; font-size:7px; line-height:1.15; margin-top:3px; }
+.cabinet-ports { display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-top:4px; }
+.cabinet-port-group { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.cabinet-jack { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px; border-radius:3px; font:7px ui-monospace,monospace; color:#f2f4f6; border:1px solid #69727e; background:#11151a; text-align:left; }
+.cabinet-jack i { display:none; }
+.cabinet-jack.out { border-left:3px solid #e87d1e; }
+.cabinet-jack.in { border-left:3px solid #e5a93c; }
+.cabinet-jack:focus,.cabinet-jack:hover,.cabinet-jack.selected { outline:2px solid #ff9d3b; background:#392619; }
+.cabinet-wires { position:absolute; z-index:4; left:12px; top:12px; width:max(1260px, calc(100% - 24px)); height:360px; pointer-events:none; overflow:visible; }
+.cabinet-software { position:relative; z-index:3; min-width:1260px; margin-top:12px; padding-top:10px; border-top:1px solid #414a55; }
+.cabinet-software > h3 { margin:0 0 8px; color:#c3a47e; font:700 10px ui-monospace,monospace; }
+.cabinet-software-grid { display:grid; grid-template-columns:repeat(6,minmax(160px,1fr)); gap:8px; }
+.cabinet-software-module { padding:8px; border:1px dashed #8a7256; border-radius:6px; background:#1b1b1b; }
+.cabinet-software-module h4 { margin:0; color:#fff; font:700 10px ui-monospace,monospace; }
+.cabinet-software-module small { display:block; color:#b9c1cb; font-size:9px; }
+.cabinet-software-module em { display:block; margin-top:4px; color:#d5a56c; font:700 8px ui-monospace,monospace; }
+.cabinet-cables { position:relative; z-index:3; border-top:1px solid #303741; padding-top:8px; }
+.cabinet-cables h3 { margin:0 0 6px; font-size:11px; letter-spacing:.1em; }
+.cabinet-cables ul { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0; padding:0; list-style:none; }
+.cabinet-cables li { display:flex; align-items:center; gap:6px; font:10px ui-monospace,monospace; color:#e6ecf2; }
+.cabinet-cables li small { color:#aeb6c0; }
+.cabinet-cables li button { padding:1px 7px; font-size:14px; }
+.cabinet-cables .empty { color:#aeb6c0; }
+.wire-chip { width:18px; height:3px; border-radius:3px; background:var(--wire); }
+.cabinet-foot { color:#aeb6c0; font-size:11px; }
+.cabinet-foot button:disabled { opacity:.4; }
+@media (max-width:700px) {
+  #cabinet-panel { inset:8px; padding:10px; }
+  .cabinet-head strong { font-size:12px; }
+}
+
+.cabinet-origin { display:block; margin-top:4px; color:#d5a56c; font:700 8px ui-monospace,monospace; letter-spacing:.06em; }
+.cabinet-no-ports { display:block; margin-top:8px; color:#818b97; font-size:9px; }
+
 </style>
 </head>
 <body>
-<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button></div>
+<div id="hud"><button id="btn-full" class="hud-btn" type="button">Volledig scherm</button><button id="btn-midi" class="hud-btn" type="button">FM-1 / MIDI</button><button id="btn-cabinet" class="hud-btn" type="button">CABINET / PATCH</button></div>
 <div id="stage">
     <div class="fm1-chassis" role="application" aria-label="M-VAVE FM-1 System 55">
       <div class="top-deck">
@@ -1507,7 +1568,7 @@ const M55MODEL = (() => {
 
   /* ---------- modules: grid position on the LCD, Moog model number ---------- */
   const MODULES = {
-    KBD:  { name: 'KEYBOARD',  type: '950',  col: 0, row: 0 },
+    KBD:  { name: 'FM-1 KEYS', type: 'FM1*', col: 0, row: 0 }, /* FM-1's 27 keys are not the separate System 55 951 controller */
     SEQ:  { name: 'PATTERN SEQ', type: 'FM1*', col: 0, row: 1 },   /* digital 16-step pattern sequencer, NOT the 960 */
     S960: { name: 'SEQ 960',   type: '960',  col: 0, row: 3 },
     ARP:  { name: 'ARPEGGIO',  type: 'ARP*', col: 0, row: 2 },   /* * not a System 55 module (FM-1 style addition) */
@@ -1515,8 +1576,8 @@ const M55MODEL = (() => {
     VCO2: { name: 'OSC 2',     type: '921B', col: 1, row: 1 },
     VCO3: { name: 'OSC 3',     type: '921B', col: 1, row: 2 },
     NOISE:{ name: 'NOISE',     type: '903A', col: 1, row: 3 },
-    MIX:  { name: 'MIXER',     type: '984',  col: 2, row: 1 },
-    LFO:  { name: 'LFO',       type: '921LF', col: 3, row: 0 },   /* a 921 in its low range; not a separate System 55 module */
+    MIX:  { name: 'MIXER',     type: '984*', col: 2, row: 1 }, /* software summing stage; not the historical 984 four-channel mixer */
+    LFO:  { name: 'LFO',       type: '921*', col: 3, row: 0 }, /* software low-frequency abstraction of a 921, not a separate module */   /* a 921 in its low range; not a separate System 55 module */
     VCF:  { name: 'FILTER',    type: '904A', col: 3, row: 1 },
     EG:   { name: 'ENVELOPE',  type: '911*', col: 3, row: 2 },   /* * = modelled as ADSR, not the 911 contour */
     VCA:  { name: 'AMP',       type: '902',  col: 4, row: 1 },
@@ -2006,12 +2067,23 @@ const LCD = (() => {
               AUDIO: '#e87d1e', CV: '#e5a93c', GATE: '#c7b8a1', TRIGGER: '#b87324', warn: '#ff6b5e' };
   /* Moog-era LCD palette: warm signal colors remain keyed to AUDIO, CV, GATE and TRIGGER. */
   const F = (px, b) => `${b ? 'bold ' : ''}${px}px ui-monospace, Menlo, Consolas, monospace`;
-  const COLX = [5, 52, 99, 146, 193], BOXW = 38;
+  const COLX = [2, 42, 82, 122, 162, 202], BOXW = 36;
+  /* 240x240 cabinet approximation: physical System 55 positions first, FM-1/software additions on a separate third row. */
+  const CABINET_POS = {
+    VCF: { col: 1, row: 0, slot: 'C' }, VCA: { col: 2, row: 0, slot: 'E' }, EG: { col: 3, row: 0, slot: 'G' },
+    VCO1: { col: 0, row: 1, slot: 'S' }, VCO2: { col: 1, row: 1, slot: 'T' }, VCO3: { col: 2, row: 1, slot: 'U' },
+    LFO: { col: 3, row: 1, slot: 'Z' }, NOISE: { col: 4, row: 1, slot: 'BB' }, S960: { col: 5, row: 1, slot: 'DD' },
+    KBD: { col: 0, row: 2, software: true }, SEQ: { col: 1, row: 2, software: true },
+    ARP: { col: 2, row: 2, software: true }, MIX: { col: 3, row: 2, software: true },
+    FX: { col: 4, row: 2, software: true }, OUT: { col: 5, row: 2, software: true }
+  };
   const Mo = () => M55MODEL;
 
   function geom(mod, mini) {
-    const m = Mo().MODULES[mod];
-    return mini ? { x: COLX[m.col], y: 19 + m.row * 15, w: BOXW, h: 12 } : { x: COLX[m.col], y: 22 + m.row * 34.5, w: BOXW, h: 27 };
+    const m = Mo().MODULES[mod], p = CABINET_POS[mod] || { col: m.col, row: m.row };
+    return mini
+      ? { x: COLX[p.col], y: 18 + p.row * 15, w: BOXW, h: 12, col: p.col, row: p.row }
+      : { x: COLX[p.col], y: 24 + p.row * 35, w: BOXW, h: 27, col: p.col, row: p.row };
   }
   const PORTY = { 'KBD.CV': .3, 'SEQ.CV': .3, 'ARP.CV': .3, 'KBD.GATE': .7, 'SEQ.TRIG': .7, 'ARP.TRIG': .7 };
   function srcPt(c, g, mini) {
@@ -2021,8 +2093,8 @@ const LCD = (() => {
   }
   function route(c, g, lanes, slots, top) {
     const [dm, dp] = c.to.split('.'), [sm] = c.from.split('.');
-    const d = g(dm), s = srcPt(c, g), M = Mo().MODULES, sc = M[sm].col, dc = M[dm].col;
-    const lane = (gap) => { lanes[gap] = (lanes[gap] || 0) + 1; return gap * 47 + 5 + 38 + 2 + ((lanes[gap] * 2) % 7); };
+    const d = g(dm), s = srcPt(c, g), sc = g(sm).col, dc = d.col;
+    const lane = (gap) => { const x = gap < 0 ? 2 : Math.min(5, gap) * 40 + 38; lanes[gap] = (lanes[gap] || 0) + 1; return Math.min(238, x + ((lanes[gap] * 2) % 3)); };
     if (dp === 'IN' && (dm === 'FX' || dm === 'OUT')) return [[s.x, s.y], [s.x, d.y]];
     if (dm === 'VCF' && dp === 'CV' && (sm === 'EG' || sm === 'LFO')) {
       const k = (slots['VCF.CV'] = (slots['VCF.CV'] || 0) + 1), x = d.x + 6 + (k % 4) * 8, sg = g(sm);
@@ -2060,7 +2132,7 @@ const LCD = (() => {
 
   function diagram(ctx, v, mini) {
     const gm = (m) => geom(m, mini), mods = Mo().activeModules(v.patch, v.ctl), conns = Mo().connections(v.patch, v.ctl);
-    const lanes = {}, slots = {}, top = mini ? 18 : 21;
+    const lanes = {}, slots = {}, top = mini ? 18 : 23;
     const st = { hl: v.hl, live: v.live, ctl: v.ctl, mini };
     for (const c of conns) {
       if (!mods.includes(c.from.split('.')[0]) || !mods.includes(c.to.split('.')[0])) continue;
@@ -2221,6 +2293,10 @@ const LCD = (() => {
     topBar(ctx, v);
     if (v.view === 'list') list(ctx, v);
     else if (v.view === 'diagram') {
+      ctx.fillStyle = C.dim; ctx.font = F(6); ctx.textAlign = 'left';
+      ctx.fillText('1974 CABINET · FILTER / VCA / EG', 3, 21);
+      ctx.fillText('OSCILLATORS / NOISE / SEQUENCER', 3, 56);
+      ctx.fillText('SOFTWARE / FM-1 EXTENSIONS', 3, 91);
       diagram(ctx, v, false);
       ctx.fillStyle = C.fg; ctx.font = F(7); ctx.textAlign = 'left';
       ctx.fillText(v.caption || '', 4, 163);
@@ -3002,6 +3078,200 @@ if (typeof module !== 'undefined' && module.exports) module.exports = FM1LINK;
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) Promise.resolve().catch(() => {});
   window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
+})();
+
+</script>
+<script>
+/* Source-backed 1974 System 55 physical cabinet inventory.
+ * Physical positions are separate from software engine IDs. A null engineId means informational only.
+ * Source: docs/architecture/SYSTEM55_HISTORICAL_INVENTORY_1974.md
+ */
+const M55_SYSTEM55_1974_LAYOUT = Object.freeze([
+  {slot:"A",model:"914",name:"FIXED FILTER BANK",row:1,col:1,span:2,engineId:null},
+  {slot:"B",model:"904B",name:"HIGH-PASS FILTER",row:1,col:3,engineId:null},
+  {slot:"C",model:"904A",name:"LOW-PASS FILTER",row:1,col:4,engineId:"VCF"},
+  {slot:"D",model:"992",name:"CONTROL VOLTAGES",row:1,col:5,engineId:null},
+  {slot:"E",model:"902",name:"VCA 1 / 5",row:1,col:6,engineId:"VCA",engineNote:"One software VCA path; four other physical 902s are not modelled."},
+  {slot:"F",model:"902",name:"VCA 2 / 5",row:1,col:7,engineId:null},
+  {slot:"G",model:"911",name:"ENVELOPE 1 / 5",row:1,col:8,engineId:"EG",engineNote:"ADSR software abstraction, not verified 911 circuit."},
+  {slot:"H",model:"911",name:"ENVELOPE 2 / 5",row:1,col:9,engineId:null},
+  {slot:"I",model:"—",name:"BLANK PANEL",row:1,col:10,blank:true,engineId:null},
+  {slot:"J",model:"902",name:"VCA 3 / 5",row:1,col:11,engineId:null},
+  {slot:"K",model:"902",name:"VCA 4 / 5",row:1,col:12,engineId:null},
+  {slot:"L",model:"902",name:"VCA 5 / 5",row:1,col:13,engineId:null},
+  {slot:"M",model:"993",name:"TRIGGER / ENVELOPE",row:1,col:14,engineId:null},
+  {slot:"N",model:"911",name:"ENVELOPE 3 / 5",row:1,col:15,engineId:null},
+  {slot:"O",model:"911A",name:"DUAL TRIGGER DELAY",row:1,col:16,engineId:null},
+  {slot:"P",model:"911",name:"ENVELOPE 4 / 5",row:1,col:17,engineId:null},
+  {slot:"Q",model:"911",name:"ENVELOPE 5 / 5",row:1,col:18,engineId:null},
+
+  {slot:"R",model:"921A",name:"OSCILLATOR DRIVER 1",row:2,col:1,engineId:null},
+  {slot:"S",model:"921B",name:"VCO 1 / BANK 1",row:2,col:2,engineId:"VCO1"},
+  {slot:"T",model:"921B",name:"VCO 2 / BANK 1",row:2,col:3,engineId:"VCO2"},
+  {slot:"U",model:"921B",name:"VCO 3 / BANK 1",row:2,col:4,engineId:"VCO3"},
+  {slot:"V",model:"921A",name:"OSCILLATOR DRIVER 2",row:2,col:5,engineId:null},
+  {slot:"W",model:"921B",name:"VCO 1 / BANK 2",row:2,col:6,engineId:null},
+  {slot:"X",model:"921B",name:"VCO 2 / BANK 2",row:2,col:7,engineId:null},
+  {slot:"Y",model:"921B",name:"VCO 3 / BANK 2",row:2,col:8,engineId:null},
+  {slot:"Z",model:"921",name:"VCO / LFO",row:2,col:9,engineId:"LFO",engineNote:"Low-frequency software abstraction only; not a full 921 model."},
+  {slot:"AA",model:"995",name:"ATTENUATOR PANEL",row:2,col:10,engineId:null},
+  {slot:"BB",model:"903A",name:"RANDOM NOISE",row:2,col:11,engineId:"NOISE"},
+  {slot:"CC",model:"994",name:"DUAL MULTIPLES",row:2,col:12,engineId:null},
+  {slot:"DD",model:"960",name:"SEQUENTIAL CONTROLLER",row:2,col:13,engineId:"S960",engineNote:"Software sequencer mapping; full physical control parity not established."},
+  {slot:"EE",model:"962",name:"SEQUENTIAL SWITCH",row:2,col:14,engineId:null},
+
+  {slot:"FF",model:"CONSOLE 3",name:"CONSOLE PANEL #3",row:3,col:1,span:2,engineId:null},
+  {slot:"GG",model:"CONSOLE 3",name:"CONSOLE PANEL #3",row:3,col:3,span:2,engineId:null},
+  {slot:"HH",model:"CONSOLE 3",name:"CONSOLE PANEL #3",row:3,col:5,span:2,engineId:null},
+  {slot:"II",model:"961",name:"INTERFACE",row:3,col:7,span:2,engineId:null},
+  {slot:"JJ",model:"CONSOLE 2",name:"CONSOLE PANEL #2",row:3,col:9,span:3,engineId:null},
+  {slot:"KK",model:"CONSOLE 8",name:"CONSOLE PANEL #8",row:3,col:12,span:3,engineId:null}
+]);
+if (typeof window !== "undefined") window.M55_SYSTEM55_1974_LAYOUT = M55_SYSTEM55_1974_LAYOUT;
+if (typeof module !== "undefined" && module.exports) module.exports = M55_SYSTEM55_1974_LAYOUT;
+
+</script>
+<script>
+/* Interactive cabinet patching preview. Uses the same M55MODEL patch graph that feeds the LCD and DSP. */
+'use strict';
+(() => {
+  const Mo = M55MODEL;
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const typeNames = Object.keys(Mo.TYPE_MAP);
+  let pending = null, status = 'Kies een uitgang om een patchkabel te starten.';
+  let panel, svg, body;
+
+  function active() { return window.M55APP && window.M55APP.S && window.M55APP.S.patch; }
+  function jackList(map, direction) {
+    return Object.keys(map).map(id => ({ id, module: id.split('.')[0], port: id.split('.')[1], direction }));
+  }
+  const outputs = jackList(Mo.SRC_MAP, 'out');
+  const inputs = jackList(Mo.DST_MAP, 'in');
+
+  function compatible(from, to) {
+    const src = Mo.SRC_MAP[from], dst = Mo.DST_MAP[to];
+    return typeNames.filter(t => M55.cableCompatible(src, dst, Mo.TYPE_MAP[t]));
+  }
+  function cableColor(type) { return ({AUDIO:'#e87d1e',CV:'#e5a93c',GATE:'#c7b8a1',TRIGGER:'#b87324'})[type] || '#aaa'; }
+
+  function build() {
+    const btn = $('#btn-cabinet');
+    if (!btn || $('#cabinet-panel')) return;
+    panel = document.createElement('section');
+    panel.id = 'cabinet-panel';
+    panel.hidden = true;
+    panel.setAttribute('aria-label', 'System 55 virtuele patchkast');
+    panel.innerHTML = '<header class="cabinet-head"><div><strong>SYSTEM 55 · CABINET PATCH</strong><small>1974 brochurelayout · fysieke posities en DSP-mapping gescheiden</small></div><button id="cabinet-close" type="button" aria-label="Sluiten">SLUIT</button></header><div class="cabinet-help" id="cabinet-status" aria-live="polite"></div><div class="cabinet-scroll"><div class="cabinet-grid" id="cabinet-grid"></div><svg class="cabinet-wires" id="cabinet-wires" aria-hidden="true"></svg></div><footer class="cabinet-foot"><span>Audio · CV · Gate · Trigger</span><button id="cabinet-cancel" type="button">ANNULEREN</button></footer>';
+    document.body.appendChild(panel);
+    body = $('#cabinet-grid', panel); svg = $('#cabinet-wires', panel);
+    btn.addEventListener('click', () => { panel.hidden = false; render(); });
+    $('#cabinet-close', panel).addEventListener('click', close);
+    $('#cabinet-cancel', panel).addEventListener('click', () => { pending = null; status = 'Kabelselectie geannuleerd.'; render(); });
+    panel.addEventListener('click', onPanelClick);
+    window.addEventListener('resize', drawWires);
+  }
+  function close() { panel.hidden = true; pending = null; }
+  function onPanelClick(ev) {
+    const jack = ev.target.closest('[data-jack]');
+    const remove = ev.target.closest('[data-remove]');
+    if (remove) { removeCable(Number(remove.dataset.remove)); return; }
+    if (!jack) return;
+    const id = jack.dataset.jack, dir = jack.dataset.direction;
+    if (dir === 'out') {
+      pending = id; status = 'Uitgang ' + id + ' gekozen. Kies nu een compatibele ingang.';
+      render(); return;
+    }
+    if (!pending) { status = 'Kies eerst een module-uitgang.'; renderStatus(); return; }
+    const types = compatible(pending, id);
+    if (!types.length) { status = 'Niet compatibel: ' + pending + ' → ' + id + '. Kies een ander aansluitpunt.'; renderStatus(); return; }
+    addCable(pending, id, types[0]);
+  }
+  function addCable(from, to, type) {
+    const live = active(); if (!live) return;
+    const base = JSON.parse(JSON.stringify(live));
+    if (base.cables.some(c => c.from === from && c.to === to)) { status = 'Deze verbinding bestaat al.'; pending = null; render(); return; }
+    const candidate = JSON.parse(JSON.stringify(base));
+    candidate.cables.push({from, to, type, amount: 0.5});
+    const oldErrors = new Set(Mo.validate(base));
+    const newErrors = Mo.validate(candidate).filter(e => !oldErrors.has(e));
+    if (newErrors.length) { status = 'Verbinding geweigerd: ' + newErrors.join(' · '); pending = null; render(); return; }
+    window.M55APP.S.patch = candidate;
+    window.M55APP.commit();
+    pending = null; status = 'Verbonden: ' + from + ' → ' + to + ' (' + type + '). ' + (A.ready ? 'De actieve engine is bijgewerkt.' : 'De engine ontvangt deze patch bij audio-start.');
+    render();
+  }
+  function removeCable(index) {
+    const live = active(); if (!live || !live.cables[index]) return;
+    const candidate = JSON.parse(JSON.stringify(live));
+    const removed = candidate.cables.splice(index, 1)[0];
+    const oldErrors = new Set(Mo.validate(live));
+    const newErrors = Mo.validate(candidate).filter(e => !oldErrors.has(e));
+    if (newErrors.length) { status = 'Verwijderen kon niet worden gevalideerd: ' + newErrors.join(' · '); render(); return; }
+    window.M55APP.S.patch = candidate; window.M55APP.commit();
+    pending = null; status = 'Kabel verwijderd: ' + removed.from + ' → ' + removed.to; render();
+  }
+  function renderStatus() { $('#cabinet-status', panel).textContent = status; }
+  function render() {
+    const patch = active(); if (!patch) return;
+    renderStatus();
+    const physical = window.M55_SYSTEM55_1974_LAYOUT || [];
+    const mappedIds = new Set(physical.map(m => m.engineId).filter(Boolean));
+    const grid = physical.map(m => {
+      const id = m.engineId;
+      const outs = id ? outputs.filter(p => p.module === id) : [];
+      const ins = id ? inputs.filter(p => p.module === id) : [];
+      const cls = m.blank ? 'cabinet-blank' : id ? 'cabinet-mapped' : 'cabinet-unmapped';
+      const note = m.engineNote ? '<small class="cabinet-engine-note">'+esc(m.engineNote)+'</small>' : '';
+      const engine = id ? '<em class="cabinet-engine">DSP · '+esc(id)+'</em>' : '<em class="cabinet-no-engine">INFO ONLY · NO DSP ROUTE</em>';
+      return '<article class="cabinet-module '+cls+'" style="--col:'+m.col+';--row:'+m.row+';--span:'+(m.span||1)+'"><h3><span>'+esc(m.slot)+'</span> '+esc(m.model)+'</h3><small>'+esc(m.name)+'</small>'+engine+note+'<div class="cabinet-ports">'+
+        '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out" title="Uitgang '+esc(p.id)+'">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in" title="Ingang '+esc(p.id)+'">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div>' + ((!outs.length && !ins.length) ? '<small class="cabinet-no-ports">'+(m.blank ? 'LEEG' : id ? 'Geen actieve poorten' : 'Nog niet in DSP gemodelleerd')+'</small>' : '') + '</article>';
+    }).join('');
+    body.innerHTML = grid;
+    const softwareIds = Object.keys(Mo.MODULES).filter(id => !mappedIds.has(id) && ['KBD','SEQ','ARP','MIX','FX','OUT'].includes(id));
+    const software = softwareIds.map(id => {
+      const m = Mo.MODULES[id], outs = outputs.filter(p => p.module === id), ins = inputs.filter(p => p.module === id);
+      return '<article class="cabinet-software-module"><h4>'+esc(id)+' · '+esc(m.type)+'</h4><small>'+esc(m.name)+'</small><em>SOFTWARE / FM-1</em><div class="cabinet-ports">'+
+        '<div class="cabinet-port-group">'+outs.map(p => '<button class="cabinet-jack out '+(pending === p.id ? 'selected' : '')+'" data-jack="'+esc(p.id)+'" data-direction="out">'+esc(p.port)+' <i>OUT</i></button>').join('')+'</div>'+
+        '<div class="cabinet-port-group">'+ins.map(p => '<button class="cabinet-jack in" data-jack="'+esc(p.id)+'" data-direction="in">'+esc(p.port)+' <i>IN</i></button>').join('')+'</div></div></article>';
+    }).join('');
+    let softwarePanel = $('#cabinet-software', panel);
+    if (!softwarePanel) {
+      softwarePanel = document.createElement('section');
+      softwarePanel.id = 'cabinet-software'; softwarePanel.className = 'cabinet-software';
+      panel.querySelector('.cabinet-scroll').appendChild(softwarePanel);
+    }
+    softwarePanel.innerHTML = '<h3>SOFTWARE / FM-1 EXTENSIONS · NOT PART OF THE 1974 CABINET INVENTORY</h3><div class="cabinet-software-grid">'+software+'</div>';
+    const existing = patch.cables.map((c, i) => '<li><span class="wire-chip" style="--wire:'+cableColor(c.type)+'"></span><span>'+esc(c.from)+' → '+esc(c.to)+' <small>'+esc(c.type)+' · '+Math.round(c.amount*100)+'%</small></span><button type="button" data-remove="'+i+'" aria-label="Verwijder kabel '+esc(c.from)+' naar '+esc(c.to)+'">×</button></li>').join('');
+    let list = $('#cabinet-cables', panel);
+    if (!list) { list = document.createElement('aside'); list.id='cabinet-cables'; list.className='cabinet-cables'; panel.querySelector('.cabinet-scroll').appendChild(list); }
+    list.innerHTML = '<h3>PATCHKABELS · '+patch.cables.length+'</h3><ul>'+(existing || '<li class="empty">Nog geen patchkabels.</li>')+'</ul>';
+    drawWires();
+    const cancel = $('#cabinet-cancel', panel); cancel.disabled = !pending;
+  }
+  function drawWires() {
+    if (!svg || panel.hidden) return;
+    const rect = svg.getBoundingClientRect();
+    svg.setAttribute('viewBox', '0 0 '+rect.width+' '+rect.height);
+    svg.innerHTML = '';
+    const patch = active(); if (!patch) return;
+    patch.cables.forEach(c => {
+      const a = [...panel.querySelectorAll('[data-jack]')].find(e => e.dataset.jack === c.from);
+      const b = [...panel.querySelectorAll('[data-jack]')].find(e => e.dataset.jack === c.to);
+      if (!a || !b) return;
+      const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const x1 = ar.left + ar.width/2 - rect.left, y1 = ar.top + ar.height/2 - rect.top;
+      const x2 = br.left + br.width/2 - rect.left, y2 = br.top + br.height/2 - rect.top;
+      const mid = (x1+x2)/2;
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d','M '+x1+' '+y1+' C '+mid+' '+y1+', '+mid+' '+y2+', '+x2+' '+y2);
+      path.setAttribute('stroke',cableColor(c.type)); path.setAttribute('stroke-width','3'); path.setAttribute('fill','none'); path.setAttribute('opacity','.78');
+      svg.appendChild(path);
+    });
+  }
+  build();
+  window.M55CABINET = { render, addCable, removeCable, compatible };
 })();
 
 </script>
