@@ -70,6 +70,46 @@ with sync_playwright() as p:
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
+    # dual 911: SAVE -> browser reload -> validate both envelopes and patchbay data
+    pg.evaluate("localStorage.clear();M55APP.loadPatch(32)")
+    res['dual_911_save'] = pg.evaluate("""(() => {
+        const p = JSON.parse(JSON.stringify(M55APP.S.patch));
+        p.params.envModel = 1;
+        p.params.egA = { delay: 0.03, attack: 0.12, decay: 0.25, sustain: 0.25, release: 0.4 };
+        p.params.egB = { delay: 0.01, attack: 0.005, decay: 0.02, sustain: 0.8, release: 0.05 };
+        if (!p.modules.includes('EGA')) p.modules.push('EGA');
+        if (!p.modules.includes('EGB')) p.modules.push('EGB');
+        p.cables.push({ from: 'EGB.OUT', to: 'VCA.CV', type: 'CV', amount: 0.2 });
+        const errors = M55MODEL.validate(p);
+        if (errors.length) throw new Error('dual 911 fixture invalid: ' + JSON.stringify(errors));
+        M55APP.S.patch = p;
+        M55APP.commit();
+        M55APP.pressFn('SAVE');
+        M55APP.pressFn('SAVE');
+        const raw = localStorage.getItem('m55.user.slot.0');
+        if (!raw) throw new Error('SAVE did not write user slot 1');
+        const saved = JSON.parse(raw);
+        return {
+            envModel: saved.params.envModel,
+            egA: saved.params.egA,
+            egB: saved.params.egB,
+            dualCable: saved.cables.some(c => c.from === 'EGB.OUT' && c.to === 'VCA.CV' && c.amount === 0.2),
+            presetIndex: localStorage.getItem('m55.preset')
+        };
+    })()""")
+    pg.reload(); pg.wait_for_timeout(600)
+    res['dual_911_reload'] = pg.evaluate("""(() => {
+        const p = M55APP.S.patch;
+        const cable = p.cables.some(c => c.from === 'EGB.OUT' && c.to === 'VCA.CV' && c.amount === 0.2);
+        const ok = p.params.envModel === 1 &&
+            p.params.egA.delay === 0.03 && p.params.egA.attack === 0.12 &&
+            p.params.egB.delay === 0.01 && p.params.egB.attack === 0.005 &&
+            p.params.egB.sustain === 0.8 && cable &&
+            M55MODEL.validate(p).length === 0;
+        return { ok, envModel: p.params.envModel, egA: p.params.egA, egB: p.params.egB, dualCable: cable, validationErrors: M55MODEL.validate(p) };
+    })()""")
+    if not res['dual_911_reload']['ok']:
+        raise RuntimeError('dual 911 SAVE/reload round-trip failed: ' + json.dumps(res['dual_911_reload']))
     # every preset: load, commit, screenshot HOME
     for i in range(13):
         pg.evaluate(f"M55APP.loadPatch({i});M55APP.S.mode='HOME';M55APP.S.page=0;M55APP.pressFn('HOME')"); pg.wait_for_timeout(120)

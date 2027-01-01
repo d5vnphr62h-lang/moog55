@@ -3,6 +3,7 @@
 'use strict';
 (() => {
   const Mo = M55MODEL, PATCHES = window.M55_PATCHES, TR = M55TRANSPORT;
+  // Keep single-element and collection selectors distinct in both PWA and standalone bundles.
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -14,8 +15,8 @@
   Mo.PARAMS['glo.ch'] = { key: 'glo.ch', label: 'MIDI CH', mod: 'KBD', kind: 'int', min: 0, max: 16, step: 1, get: s => s.g.ch, set: (s, v) => { s.g.ch = v; }, fmt: v => v ? String(v) : 'OMNI' };
 
   const S = {
-    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0,
-    ctl: { SEQ: false, ARP: false, S960: false }, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
+    idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0, saveMode: 0, saveTargetSlot: 0, saveUntil: 0,
+    ctl: { SEQ: false, ARP: false, S960: false }, seqKind: lsGet('m55.seq.kind') === '960' ? '960' : 'pattern', seqSelect: false, s960: null, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
@@ -26,16 +27,52 @@
   function commit() {
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
+  const USER_SLOT_COUNT = Mo.PRESET_BANK.userSlotCount, PRESET_COUNT = PATCHES.length + USER_SLOT_COUNT;
+  if (PATCHES.length !== Mo.PRESET_BANK.factoryCount + 1) throw new Error('M55 preset bank mismatch: expected 32 factory patches plus RAM-only INIT');
+  const userSlotKey = slot => 'm55.user.slot.' + slot;
+  function userSlotState(slot) {
+    const raw = lsGet(userSlotKey(slot)); if (!raw) return { state: 'empty', patch: null };
+    try { const patch = JSON.parse(raw); return Mo.validate(patch).length ? { state: 'corrupt', patch: null } : { state: 'valid', patch }; }
+    catch (e) { return { state: 'corrupt', patch: null }; }
+  }
   function loadPatch(i) {
-    i = (i + PATCHES.length) % PATCHES.length; stopTransport(); S.ctl.ARP = false;
-    let p = clone(PATCHES[i]);
-    const saved = lsGet('m55.user.' + p.id);
-    if (saved) { try { const q = JSON.parse(saved); if (!Mo.validate(q).length) p = q; } catch (e) { /* ignore broken save */ } }
-    S.patch = p; S.idx = i; S.no = i + 1; S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
-    S.patch.arp.on = false; S.page = 0; S.modIdx = 0;
+    i = (i + PRESET_COUNT) % PRESET_COUNT; stopTransport(); S.ctl.ARP = false;
+    let p, warning = '';
+    if (i < PATCHES.length) p = clone(PATCHES[i]);
+    else {
+      const slot = i - PATCHES.length, saved = userSlotState(slot);
+      p = saved.state === 'valid' ? clone(saved.patch) : clone(PATCHES[PATCHES.length - 1]);
+      p.id = 'user-slot-' + (slot + 1);
+      p.name = 'USER ' + (slot + 1);
+      if (saved.state === 'corrupt') warning = 'USER SLOT CORRUPT';
+    }
+    S.patch = p; S.s960 = clone(p.s960); const s960Saved = lsGet('m55.s960.override'); if (s960Saved) { try { const q = JSON.parse(s960Saved); if (q && q.presetIndex === i && q.config && Array.isArray(q.config.rows) && q.config.rows.length === 3) S.s960 = q.config; else lsSet('m55.s960.override', ''); } catch (e) { lsSet('m55.s960.override', ''); } } S.idx = i; S.no = i + 1; lsSet('m55.preset', String(i)); S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
+    S.patch.arp.on = false; S.page = 0; S.modIdx = 0; S.seqSelect = false; S.saveMode = 0;
     if (A.ready) { A.panic(); commit(); }
-    flash(p.origin.status);
+    flash(warning || p.origin.status);
     FM1LINK.state.logEvent('APP', 'PATCH geladen · ' + String(S.no).padStart(3, '0') + ' · ' + p.name);
+  }
+  function savePrompt() {
+    const slot = userSlotState(S.saveTargetSlot);
+    return slot.state === 'corrupt' ? 'SLOT CORRUPT - REFUSED' : slot.state === 'valid' ? 'SAVE AGAIN TO OVERWRITE' : 'SAVE TO USER SLOT?';
+  }
+  function saveCurrent() {
+    if (S.saveMode === 0) {
+      let slot = S.idx >= PATCHES.length ? S.idx - PATCHES.length : -1;
+      if (slot < 0) { slot = 0; while (slot < USER_SLOT_COUNT && userSlotState(slot).state !== 'empty') slot++; }
+      if (slot >= USER_SLOT_COUNT) { flash('NO EMPTY USER SLOT'); return; }
+      S.saveTargetSlot = slot; S.saveMode = 1; S.saveUntil = performance.now() + 10000;
+      if (userSlotState(slot).state === 'corrupt') { S.saveMode = 0; flash('SLOT CORRUPT - REFUSED'); }
+      else flash(savePrompt());
+      return;
+    }
+    const status = userSlotState(S.saveTargetSlot).state;
+    if (status === 'corrupt') { S.saveMode = 0; flash('SLOT CORRUPT - REFUSED'); return; }
+    if (S.saveMode === 1 && status === 'valid') { S.saveMode = 2; S.saveUntil = performance.now() + 10000; flash('SAVE AGAIN TO CONFIRM'); return; }
+    S.patch.s960 = clone(S.s960); S.patch.id = 'user-slot-' + (S.saveTargetSlot + 1); S.patch.name = 'USER ' + (S.saveTargetSlot + 1);
+    lsSet(userSlotKey(S.saveTargetSlot), JSON.stringify(S.patch));
+    S.idx = PATCHES.length + S.saveTargetSlot; S.no = S.idx + 1; lsSet('m55.preset', String(S.idx)); S.saveMode = 0;
+    flash('USER PATCH SAVED'); FM1LINK.state.logEvent('APP', 'USER PATCH SAVED · USER ' + (S.saveTargetSlot + 1));
   }
   function selectedOutputId() {
     const c = FM1LINK.state.cfg;
@@ -70,7 +107,7 @@
       FM1LINK.noteOff(route.channel, n, false, route.outputId);
       if (!q.length) midiOutSeqNotes.delete(n);
     },
-    getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.patch.s960, transpose: S.oct * 12 }),
+    getHeld: () => S.held.map(h => h.note), getCfg: () => ({ seq: S.patch.seq, arp: S.patch.arp, s960: S.s960, transpose: S.oct * 12 }),
     ext: (i, v, w) => A.ext(i, v, w), onHalt: () => { S.ctl.S960 = false; S.ctl.SEQ = false; flash('STOP (960)'); },
     onStep: (st) => S.stepQ.push(st), rand: Math.random,
   });
@@ -83,10 +120,10 @@
   }
   function toggleSeq() {
     if (!A.ready) return;
-    FM1LINK.state.logEvent('APP', 'TRANSPORT ' + (S.ctl.SEQ || S.ctl.S960 ? 'STOP' : (S.patch.seq.kind === '960' ? 'START 960' : 'START SEQ')));
+    FM1LINK.state.logEvent('APP', 'TRANSPORT ' + (S.ctl.SEQ || S.ctl.S960 ? 'STOP' : (S.seqKind === '960' ? 'START 960' : 'START SEQ')));
     if (S.ctl.SEQ || S.ctl.S960) { tr.stop(); S.ctl.SEQ = false; S.ctl.S960 = false; flash('STOP'); return; }
     if (S.ctl.ARP) { tr.stop(); S.ctl.ARP = false; S.patch.arp.on = false; }
-    if (S.patch.seq.kind === '960') { S.ctl.S960 = true; tr.start('S960'); flash('PLAY 960'); }
+    if (S.seqKind === '960') { S.ctl.S960 = true; tr.start('S960'); flash('PLAY 960'); }
     else { S.ctl.SEQ = true; tr.start('SEQ'); flash('PLAY'); }
   }
   setInterval(() => tr.tick(), 25);
@@ -114,8 +151,8 @@
     if (routeMidi && linkCfg.profile === 'stock' && linkCfg.keyLedMirror && phys >= 53 && phys <= 79 && linkCfg.outputId) { const index = phys - 53, channel = linkCfg.keyLedChannel, outputId = linkCfg.outputId; if (FM1LINK.sendKeyLed(index, true, channel, outputId)) e.keyLed = { index, channel, outputId }; }
     S.held.push({ id, note });
     const el = keyEl.get(phys); if (el) el.classList.add('active');
-    if (S.rec && S.mode === 'SEQ' && S.patch.seq.kind === '960') {
-      const c = S.patch.s960; c.rows[S.row][S.cursor % 8] = clamp(Math.round((note - c.root) / 12 * 12) / 12, 0, c.ranges[S.row]); S.cursor = (S.cursor + 1) % 8;
+    if (S.rec && S.mode === 'SEQ' && S.seqKind === '960') {
+      const c = S.s960; c.rows[S.row][S.cursor % 8] = clamp(Math.round((note - c.root) / 12 * 12) / 12, 0, c.ranges[S.row]); S.cursor = (S.cursor + 1) % 8;
     } else if (S.rec && S.mode === 'SEQ') {
       const st = S.patch.seq.patterns[S.patch.seq.pat].steps[S.cursor]; st.n = clamp(note, 24, 96); st.g = 1; S.cursor = (S.cursor + 1) % Math.max(1, S.patch.seq.patterns[S.patch.seq.pat].len);
     }
@@ -157,7 +194,7 @@
   addEventListener('keyup', (e) => { if (kbHeld.delete(e.key)) releaseNote('k' + e.key); });
 
   /* ---------- pages / knob assignment ---------- */
-  const editMods = () => Mo.activeModules(S.patch, S.ctl);
+  const editMods = () => Mo.activeModules(S.patch, { ...S.ctl, seqKind: S.seqKind });
   function layout() {
     const P = S.patch, m = S.mode; let keys, focus = null, pages = 1, hl = new Set(), view = 'graph';
     const pg = (mod) => { const l = Mo.pagesFor(P, mod); pages = l.length; return l[Math.min(S.page, l.length - 1)]; };
@@ -169,13 +206,13 @@
       case 'FX': focus = 'FX'; keys = pg('FX'); break;
       case 'GLO': focus = 'KBD'; pages = 2; keys = S.page % 2 ? ['glo.ch', 'out.master'] : ['kbd.glide', 'kbd.mode', 'kbd.octave', 'glo.bend']; break;
       case 'ARP': focus = 'ARP'; keys = pg('ARP'); break;
-      case 'SEQ': focus = P.seq.kind === '960' ? 'S960' : 'SEQ'; keys = pg(focus); break;
+      case 'SEQ': focus = S.seqKind === '960' ? 'S960' : 'SEQ'; if (S.seqSelect) { keys = []; view = 'seq-select'; } else keys = pg(focus); break;
     }
     if (S.list) view = 'list';
     if (focus) hl.add(focus);
     return { keys: keys.slice(0, 4), focus, pages, hl, view };
   }
-  const state = () => ({ patch: S.patch, step: S.patch.seq.kind === '960' && S.mode === 'SEQ' || S.mode === 'EDIT' && editMods()[S.modIdx % editMods().length] === 'S960' ? S.cursor % 8 : S.cursor, row: S.row, g: S.g });
+  const state = () => ({ patch: S.patch, s960: S.s960, seqKind: S.seqKind, step: S.seqKind === '960' && S.mode === 'SEQ' || S.mode === 'EDIT' && editMods()[S.modIdx % editMods().length] === 'S960' ? S.cursor % 8 : S.cursor, row: S.row, g: S.g });
   function knobDesc(i) { const L = layout(); const k = L.keys[i]; return k ? Mo.PARAMS[k] : null; }
 
   function turnK(i, delta) {
@@ -187,6 +224,7 @@
     if (nv !== cur) {
       FM1LINK.state.logEvent('APP', 'PARAM ' + d.label + ' · ' + Mo.format(d, nv));
       d.set(s, nv);
+      if (d.key.startsWith('s960.')) { S.patch.s960 = clone(S.s960); lsSet('m55.s960.override', JSON.stringify({ presetIndex: S.idx, config: S.s960 })); }
       if (d.key === 'arp.on') setArp(!!nv);
       if (d.key === 'kbd.mode') A.panic();
       commit();
@@ -197,7 +235,7 @@
   function turnSelect(dir) {
     if (S.list) { moveCable(dir); return; }
     if (S.mode === 'EDIT') { const l = editMods(); S.modIdx = (S.modIdx + dir + l.length) % l.length; S.page = 0; }
-    else if (S.mode === 'SEQ') { const nn = S.patch.seq.kind === '960' ? 8 : 16; S.cursor = (S.cursor % nn + dir + nn) % nn; }
+    else if (S.mode === 'SEQ' && !S.seqSelect) { const nn = S.seqKind === '960' ? 8 : 16; S.cursor = (S.cursor % nn + dir + nn) % nn; }
     else if (S.mode === 'HOME') {
       const l = editMods(), i = l.indexOf(S.homeFocus);
       const n = i < 0 ? (dir > 0 ? 0 : l.length - 1) : i + dir;
@@ -205,8 +243,16 @@
     }
     else { const L = layout(); S.page = (S.page + dir + L.pages) % L.pages; }
   }
+  function focusModule(moduleId) {
+    const modules = editMods(), index = modules.indexOf(moduleId);
+    if (index < 0 || !Mo.pagesFor(S.patch, moduleId).length) return false;
+    S.mode = 'EDIT'; S.modIdx = index; S.page = 0; S.list = false;
+    S.seqSelect = false; S.homeFocus = null; S.cableSel = null; S.saveMode = 0;
+    FM1LINK.state.logEvent('APP', 'MODULE QUICK EDIT · ' + moduleId);
+    return true;
+  }
   function moveCable(dir) {
-    const l = Mo.connections(S.patch, S.ctl); if (!l.length) return;
+    const l = Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }); if (!l.length) return;
     S.cableIdx = (S.cableIdx + dir + l.length) % l.length; S.cableSel = l[S.cableIdx];
   }
 
@@ -236,9 +282,10 @@
   function encStep(name, dir) {
     FM1LINK.state.logEvent('APP', 'ENCODER ' + name.toUpperCase() + ' · ' + (dir > 0 ? '+1' : '-1'));
     setRot(name, (rot[name] || 0) + dir * 24);
-    if (name === 'presets') loadPatch(S.idx + dir);
+    if (name === 'presets') { if (S.saveMode) { S.saveTargetSlot = (S.saveTargetSlot + dir + USER_SLOT_COUNT) % USER_SLOT_COUNT; S.saveMode = 1; S.saveUntil = performance.now() + 10000; flash(savePrompt()); } else loadPatch(S.idx + dir); }
     else if (name === 'select') turnSelect(dir);
-    else if (name === 'algorithm' && S.mode === 'SEQ' && S.patch.seq.kind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
+    else if (name === 'algorithm' && S.mode === 'SEQ' && S.seqSelect) { S.seqKind = S.seqKind === '960' ? 'pattern' : '960'; lsSet('m55.seq.kind', S.seqKind); S.cursor = 0; S.row = 0; flash(S.seqKind === '960' ? 'MOOG 960 SELECTED' : 'PATTERN SELECTED'); }
+    else if (name === 'algorithm' && S.mode === 'SEQ' && S.seqKind === '960') { S.row = (S.row + dir + 3) % 3; flash('ROW ' + (S.row + 1)); }
     else if (name === 'algorithm' && S.mode === 'SEQ') { const q = S.patch.seq; q.pat = (q.pat + dir + 16) % 16; flash('PATTERN ' + (q.pat + 1)); }
     else if (name === 'algorithm') { S.list = false; moveCable(dir); flash(S.cableSel ? S.cableSel.from + '>' + S.cableSel.to : '', 1800); }
   }
@@ -248,15 +295,17 @@
   function pressFn(fn) {
     FM1LINK.state.logEvent('APP', 'BUTTON ' + fn + ' · mode ' + S.mode);
     if (MODE_BTN.includes(fn)) {
+      if (fn === 'HOME' && S.saveMode) { S.saveMode = 0; flash('SAVE CANCELLED'); return; }
+      if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.page = 0; S.list = false; S.rec = false; } return; }
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
-      else { S.mode = fn; S.page = 0; S.list = false; }
+      else { S.mode = fn; S.page = 0; S.list = false; S.seqSelect = false; }
       return;
     }
     switch (fn) {
-      case 'SEL': S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, S.ctl).length - 1)); } break;
-      case 'SAVE': lsSet('m55.user.' + S.patch.id, JSON.stringify(S.patch)); flash('SAVED ' + String(S.no).padStart(3, '0')); break;
-      case 'PLAY': toggleSeq(); break;
-      case 'REC': S.rec = !S.rec; if (S.rec) { S.mode = 'SEQ'; S.page = 0; S.list = false; if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
+      case 'SEL': if (S.saveMode) { flash('PRESS SAVE TO CONFIRM'); } else if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else if (S.mode === 'SEQ') { S.page = (S.page + 1) % layout().pages; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
+      case 'SAVE': saveCurrent(); break;
+      case 'PLAY': if (S.mode === 'SEQ') toggleSeq(); else { stopTransport(); S.ctl.SEQ = false; S.ctl.S960 = false; S.ctl.ARP = false; A.panic(); flash('PANIC / RELEASE'); } break;
+      case 'REC': if (S.mode !== 'SEQ' || S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDITOR ONLY'); break; } S.rec = !S.rec; if (S.rec) { if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
     }
   }
   $$('[data-fn]').forEach(b => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pressFn(b.dataset.fn); }));
@@ -550,12 +599,12 @@
   const cv = $('#tft'), g2 = cv.getContext('2d');
   let lastDraw = 0;
   function frame(t) {
-    requestAnimationFrame(frame); if (t - lastDraw < 33) return; lastDraw = t;
+    requestAnimationFrame(frame); if (S.saveMode && performance.now() >= S.saveUntil) { S.saveMode = 0; flash('SAVE TIMEOUT'); } if (t - lastDraw < 33) return; lastDraw = t;
     const now = A.now(), mt = A.meter;
-    while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; }
+    while (S.stepQ.length && S.stepQ[0].when <= now) { const st = S.stepQ.shift(); S.live.stepIdx = st.index; S.live.stepKind = st.kind; S.lastStepAt = performance.now(); if (st.kind === 'SEQ' && S.mode === 'SEQ') S.cursor = st.index; else if (st.kind === 'S960' && S.mode === 'SEQ') { S.cursor = st.col; S.row = st.row; } }
     const L = S.live; let env = 0; for (const e of (mt.env || [])) env = Math.max(env, e);
     L.env = env; L.lfo = mt.lfo || 0; L.scope = mt.scope || L.scope;
-    L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.ARP) && env > 0.02 ? 1 : 0;
+    L.gate = S.held.length ? 1 : (S.ctl.SEQ || S.ctl.S960 || S.ctl.ARP) && env > 0.02 ? 1 : 0;
     L.step = Math.max(0, 1 - (performance.now() - S.lastStepAt) / 140);
     let sq = 0; for (let i = 0; i < 256; i += 4) sq += L.scope[i] * L.scope[i]; L.audio = Math.min(1, Math.sqrt(sq / 64) * 4);
     const lay = layout(), P = S.patch, s = state();
@@ -569,17 +618,38 @@
     if (S.cableSel) caption = `${S.cableSel.from}>${S.cableSel.to} ${S.cableSel.type} ${S.cableSel.kind}${S.cableSel.kind === 'ctl' ? '' : ' ' + Math.round(S.cableSel.amount * 100) + '%'}`;
     else if (S.homeFocus) { const m = Mo.MODULES[S.homeFocus]; caption = `${S.homeFocus} · ${m.type} ${m.name}`; }
     const active = S.msgUntil > performance.now();
-    const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl,
+    const view = { no: S.no, patch: P, mode: S.mode, page: S.page % lay.pages, pages: lay.pages, view: lay.view, focus: lay.focus, hl: lay.hl, ctl: S.ctl, saveMode: S.saveMode, saveTarget: S.saveTargetSlot + 1, savePrompt: S.saveMode ? savePrompt() : '',
       live: { env: L.env, lfo: L.lfo, gate: L.gate, step: L.step, audio: L.audio, stepIdx: L.stepIdx, stepKind: L.stepKind, scope: L.scope },
       knobs, touched: performance.now() - S.touchedAt < 900 ? S.touched : -1, msg: active ? S.msg : '', caption: caption.slice(0, 58),
-      cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, S.ctl), cableIdx: S.cableIdx };
+      cursor: S.cursor, row: S.row, rec: S.rec, held: S.held.map(h => h.note), cableSel: S.cableSel, connsList: Mo.connections(P, { ...S.ctl, seqKind: S.seqKind }), cableIdx: S.cableIdx, seqSelect: S.seqSelect, seqKind: S.seqKind };
     view.live.gate = L.gate;
     LCD.draw(g2, view);
     $$('[data-fn]').forEach(b => { const f = b.dataset.fn; b.classList.toggle('active', f === S.mode); b.classList.toggle('lit', (f === 'PLAY' && (S.ctl.SEQ || S.ctl.S960)) || (f === 'REC' && S.rec) || (f === 'ARP' && S.ctl.ARP) || (f === 'SEL' && S.list)); });
   }
 
   /* ---------- start ---------- */
-  loadPatch(0);
+  function storedPresetIndex() {
+    let schema = Number(lsGet('m55.bank.schema') || 1);
+    if (!Number.isInteger(schema) || schema < 1) schema = 1;
+    let index = Number(lsGet('m55.preset') || 0);
+    if (!Number.isInteger(index) || index < 0) index = 0;
+    if (schema < Mo.PRESET_BANK.schema) {
+      index = Mo.PRESET_BANK.migrateIndex(index, schema);
+      const raw = lsGet('m55.s960.override');
+      if (raw) {
+        try {
+          const saved = JSON.parse(raw);
+          if (saved && Number.isInteger(saved.presetIndex))
+            saved.presetIndex = Mo.PRESET_BANK.migrateIndex(saved.presetIndex, schema);
+          lsSet('m55.s960.override', JSON.stringify(saved));
+        } catch (e) { lsSet('m55.s960.override', ''); }
+      }
+      lsSet('m55.preset', String(index));
+      lsSet('m55.bank.schema', String(Mo.PRESET_BANK.schema));
+    }
+    return clamp(index, 0, PRESET_COUNT - 1);
+  }
+  loadPatch(storedPresetIndex());
   const startLayer = $('#start'), startStatus = $('#start-status');
   const startAudio = async (ev) => {
     if (ev && ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
@@ -612,6 +682,6 @@
   window.addEventListener('error', (e) => { const el = $('#err'); el.textContent = e.message; el.style.display = 'block'; FM1LINK.state.logEvent('ERROR', 'JavaScript · ' + e.message); drawEventConsole(); });
   document.addEventListener('visibilitychange', () => { FM1LINK.state.logEvent('APP', 'Pagina ' + (document.hidden ? 'naar achtergrond' : 'weer zichtbaar')); if (document.hidden) { releaseTestNote(); releaseAll(); } });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, pressNote, releaseNote, commit, tr };   /* for tests */
+  window.M55APP = { S, layout, pressFn, encStep, turnK, loadPatch, focusModule, pressNote, releaseNote, commit, tr };   /* for tests */
   requestAnimationFrame(frame);
 })();

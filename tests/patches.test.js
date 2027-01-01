@@ -2,7 +2,20 @@
 const M = require('../web/m55-worklet.js'), Mo = require('../web/model.js'), assert = require('assert');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'patches');
-const patches = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+const patchFiles = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
+const loaded = patchFiles.map(f => ({ file: f, patch: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
+const initEntry = loaded.find(entry => entry.file === '13-init.json' && entry.patch.id === 'init');
+const factoryEntries = loaded.filter(entry => entry !== initEntry).sort((a, b) => a.patch.index - b.patch.index);
+const patches = [...factoryEntries.map(entry => entry.patch), initEntry.patch];
+const bundleExpected = patches.map(p => JSON.parse(JSON.stringify(p)));
+bundleExpected.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
+for (const [id, name, firmwareNameCandidate] of [
+  ['factory-21', 'RAINGLASS GUITAR', 'RAINGLASS GTR'],
+  ['factory-33', 'SOLAR BRASS', 'CHARIOTS FIRE']
+]) {
+  const p = bundleExpected.find(x => x.id === id);
+  p.name = name; p.firmwareNameCandidate = firmwareNameCandidate; p.webplayerOnly = true;
+}
 let pass = 0; const t = (n, f) => { f(); pass++; console.log('ok  -', n); };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function render(patch, secs = 3.0) {
@@ -17,9 +30,44 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('13 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 13); assert.strictEqual(new Set(patches.map(p => p.id)).size, 13);
+t('WebPlayer bundle mirrors 32 firmware factory presets followed by RAM-only INIT', () => {
+  global.window = {};
+  require('../web/patches.js');
+  const web = global.window.M55_PATCHES;
+  assert.strictEqual(web.length, 33);
+  assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
+  assert.deepStrictEqual(web, bundleExpected, 'generated browser bundle must match canonical firmware patches plus display-only aliases');
+  assert.strictEqual(web[32].id, 'init');
+  assert.strictEqual(web[32].name, 'M55 INIT');
+});
+t('33 patches, unique ids, all validate', () => {
+  assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, 33);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
+});
+t('18 additional factory patches match the approved bank order', () => {
+  const expected = ['REACTOR PULSE','REACTOR BASS','CHROME PLUCK','AFTERGLOW PAD','LONG ARC BASS','RAINGLASS GUITAR','M55 PIANO','SYNTH LEAD','VIOLIN','CELLO','E GUITAR','TRUMPET','SAXOPHONE','FLUTE','CLARINET','ORGAN','DISCO CIRCUIT','SOLAR BRASS'];
+  assert.deepStrictEqual(bundleExpected.slice(14, 32).map(p => p.name), expected);
+  assert.deepStrictEqual(bundleExpected.slice(14, 32).map(p => p.index), Array.from({ length: 18 }, (_, i) => i + 16));
+  assert.deepStrictEqual(bundleExpected.slice(14, 32).map(p => p.id), Array.from({ length: 18 }, (_, i) => 'factory-' + (i + 16)));
+  assert.deepStrictEqual(bundleExpected.filter(p => p.webplayerOnly === true).map(p => p.id), ['factory-21', 'factory-33']);
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-21').name, 'RAINGLASS GUITAR');
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-21').firmwareNameCandidate, 'RAINGLASS GTR');
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-33').name, 'SOLAR BRASS');
+  assert.strictEqual(bundleExpected.find(p => p.id === 'factory-33').firmwareNameCandidate, 'CHARIOTS FIRE');
+  assert.strictEqual(Mo.toEngine(bundleExpected.find(p => p.id === 'factory-21')).name, 'RAINGLASS GTR');
+  assert.strictEqual(Mo.toEngine(bundleExpected.find(p => p.id === 'factory-33')).name, 'CHARIOTS FIRE');
+  assert.strictEqual(Mo.PRESET_BANK.factoryCount, 32);
+  assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
+  assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
+  assert.strictEqual(Mo.PRESET_BANK.totalCount, 41);
+});
+t('legacy browser preset indices migrate while preserving factory indices', () => {
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(0, 1), 0);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(13, 1), 13);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(14, 1), 32);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(15, 1), 33);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(18, 1), 36);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(40, 2), 40);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   const expected = {
@@ -48,6 +96,67 @@ t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   }
 });
 
+t('sequencer type and Moog 960 settings are instrument state, not patch metadata', () => {
+  const patch = clone(patches[0]);
+  const s960 = clone(patch.s960);
+  const state = { patch, s960, seqKind: 'pattern', row: 0, step: 0 };
+  Mo.PARAMS['seq.kind'].set(state, 1);
+  assert.strictEqual(state.seqKind, '960');
+  assert.strictEqual(patch.seq.kind, 'pattern');
+  Mo.PARAMS['s960.val'].set(state, 1.25);
+  assert(Math.abs(state.s960.rows[0][0] - 1.25) < 1e-9);
+  assert.notStrictEqual(state.s960, patch.s960);
+  assert(Mo.activeModules(patch, { seqKind: '960' }).includes('S960'));
+  assert(Mo.connections(patch, { seqKind: '960' }).some(c => c.from === 'S960.CV1'));
+  const legacy960 = clone(patch); legacy960.seq.kind = '960';
+  assert(!Mo.activeModules(legacy960, { seqKind: 'pattern' }).includes('S960'), 'patch metadata must not override global sequencer type');
+  assert(Mo.activeModules(legacy960, { seqKind: '960' }).includes('S960'));
+  assert.strictEqual(Mo.pagesFor(patch, 'SEQ').length, 2);
+  assert.strictEqual(Mo.pagesFor(patch, 'S960').length, 2);
+});
+t('patch editor exposes only engine-mapped endpoints and respects sequencer mode', () => {
+  const p = clone(patches[0]);
+  assert(Mo.sourceEndpoints(p, { seqKind: 'pattern' }).every(x => !x.startsWith('S960.')));
+  assert(Mo.sourceEndpoints(p, { seqKind: '960' }).some(x => x.startsWith('S960.')));
+  assert(Mo.destinationEndpoints().includes('VCF.CV'));
+  assert(Mo.cableTypeFor('LFO.OUT', 'VCF.CV') === 'CV');
+  assert.strictEqual(Mo.cableTypeFor('VCO1.OUT', 'VCF.CV'), 'CV', 'VCO1 can drive the VCF CV input according to the engine contract');
+  assert.strictEqual(Mo.cableTypeFor('NOISE.OUT', 'LFO.RATE'), null, 'noise cannot drive the LFO rate input');
+});
+t('patch editor adds a compatible cable with bounded amount and removes only patch cables', () => {
+  const p = clone(patches[0]), before = p.cables.length;
+  const added = Mo.addCable(p, 'EG.OUT', 'VCF.CV', 1.4);
+  assert.strictEqual(added.ok, true);
+  assert.strictEqual(added.cable.amount, 1);
+  assert.strictEqual(p.cables.length, before + 1);
+  assert.strictEqual(Mo.validate(p).length, 0);
+  assert.strictEqual(Mo.removePatchCable(p, { kind: 'normal', from: 'EG.OUT', to: 'VCF.CV' }), false);
+  assert.strictEqual(Mo.removePatchCable(p, { kind: 'patch', from: 'EG.OUT', to: 'VCF.CV' }), true);
+  assert.strictEqual(p.cables.length, before);
+});
+t('patch editor rejects duplicate, invalid and over-capacity routes without mutation', () => {
+  const p = clone(patches[0]);
+  const first = Mo.addCable(p, 'LFO.OUT', 'VCO1.PW', 0.25);
+  assert.strictEqual(first.ok, true);
+  const duplicate = Mo.addCable(p, 'LFO.OUT', 'VCO1.PW', 0.5);
+  assert.strictEqual(duplicate.reason, 'exists');
+  assert.strictEqual(Mo.cableTypeFor('NOISE.OUT', 'LFO.RATE'), null);
+  const beforeInvalid = p.cables.length;
+  const invalid = Mo.addCable(p, 'UNKNOWN.OUT', 'LFO.RATE', 0.5);
+  assert.strictEqual(invalid.ok, false);
+  assert.strictEqual(p.cables.length, beforeInvalid);
+  while (p.cables.length < M.MAX_CABLES) {
+    const pair = [['LFO.OUT','VCO2.PW'],['LFO.OUT','VCO3.PW'],['LFO.OUT','VCO1.CV'],['LFO.OUT','VCO2.CV'],['LFO.OUT','VCO3.CV'],['LFO.OUT','VCF.CV'],['LFO.OUT','VCA.CV'],['LFO.OUT','LFO.RATE']];
+    const next = pair.find(([f,t]) => !p.cables.some(c => c.from === f && c.to === t) && Mo.cableTypeFor(f,t));
+    if (!next) break;
+    Mo.addCable(p, next[0], next[1], 0.2);
+  }
+  if (p.cables.length === M.MAX_CABLES) {
+    const snapshot = JSON.stringify(p.cables);
+    assert.strictEqual(Mo.addCable(p, 'LFO.OUT', 'VCO1.FM', 0.5).reason, 'full');
+    assert.strictEqual(JSON.stringify(p.cables), snapshot);
+  }
+});
 t('every patch is audible, finite and within [-1,1]', () => {
   for (const p of patches) { const o = render(p); assert(o.every(Number.isFinite)); assert(peak(o) <= 1); assert(rms(o) > 1e-3, p.id + ' silent: ' + rms(o)); }
 });
