@@ -593,10 +593,32 @@
   const hud = $('#hud'), hudToggle = $('#hud-toggle');
   hudToggle.addEventListener('click', () => {
     const expanded = hud.classList.toggle('collapsed') === false;
-    hudToggle.textContent = expanded ? 'STATUS · SLUIT' : 'STATUS · OPEN';
+    hudToggle.textContent = expanded ? 'SLUIT' : '•••';
+    hudToggle.setAttribute('aria-label', expanded ? 'Sluit verbindingsmenu' : 'Open verbindingsmenu');
     hudToggle.setAttribute('aria-expanded', String(expanded));
   });
-  $('#btn-full').addEventListener('click', () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d)); });
+  const fullButton = $('#btn-full');
+  function setImmersive(on) {
+    document.body.classList.toggle('immersive', !!on);
+    fullButton.textContent = on ? 'Schermvullend: UIT' : 'Schermvullend';
+    fullButton.setAttribute('aria-pressed', String(!!on));
+    if (on) { hud.classList.add('collapsed'); hudToggle.textContent = '•••'; hudToggle.setAttribute('aria-label', 'Open verbindingsmenu'); hudToggle.setAttribute('aria-expanded', 'false'); }
+    fit();
+  }
+  fullButton.addEventListener('click', async () => {
+    const d = document.documentElement;
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch (_) { setImmersive(false); }
+      setImmersive(false);
+      return;
+    }
+    const request = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (request) {
+      try { await request.call(d); setImmersive(true); return; } catch (_) { /* iOS Safari fallback below */ }
+    }
+    setImmersive(!document.body.classList.contains('immersive'));
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('immersive')) setImmersive(false); });
 
   /* ---------- fit stage (portrait is rotated 90 degrees) ---------- */
   const stage = $('#stage'), probe = $('#probe');
