@@ -34,10 +34,11 @@ An exact source inspection found a mismatch between that stated scope and the cu
 
 ### Actual delegated suite
 
-The current engine-c/build_and_test.sh builds and executes only:
+The current engine-c/build_and_test.sh builds and executes four targets:
 - test_m55_dsp_regression
 - test_m55_902_984
 - test_m55_911
+- test_m55_960_cv_routes (added during this work to prove exact EXT1/EXT2 CV-to-VCO pitch renderer effects)
 
 It does not invoke:
 - engine-c/run_sanitizers.sh
@@ -51,7 +52,7 @@ The main branch tests/run_all.sh does contain a wider host validation sequence, 
 
 ## Consequence
 
-The current preflight wrapper does not demonstrably cover all the tests described in the owner-approved procedure. In addition, the wrapper is absent from the candidate branch containing the 33 shared song candidates. The required command has now been run against the exact candidate branch commit and passed, but its actual coverage is narrower than the owner procedure describes. The preflight pass must not be interpreted as evidence for the missing test categories.
+The current preflight wrapper does not demonstrably cover all the tests described in the owner-approved procedure. In addition, the wrapper is absent from the candidate branch containing the 33 shared song candidates. The required command has now been run against the exact candidate branch commit and passed. The native suite was extended with exact 960 CV renderer-effect tests, but its actual coverage remains narrower than the owner procedure describes. The preflight pass must not be interpreted as evidence for the still-missing test categories.
 
 The Tier P candidate validation is separate and has passed:
 - Candidate branch commit 035ca5511c59eb11c7bb94147a45cc752fe06b56
@@ -60,7 +61,7 @@ The Tier P candidate validation is separate and has passed:
 
 That Tier P result does not substitute for the native preflight.
 
-## Actual candidate-branch preflight run\n\n- Candidate branch commit: dcbb9b6fe8d81de373941ddeaa30dce201a76d4d\n- GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53249556043 (run #70)\n- Command: sh tools/m55_patch_preflight.sh\n- Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\n- Result: command passed; log explicitly reports PASS for M55 DSP regression tests and 911 contour tests. The 902/984 module test also ran from engine-c/build_and_test.sh but produced no separate pass line.\n- The Tier P candidate validator and all 33 regression checks also passed in the same workflow.\n\nThis confirms the wrapper executes successfully on the candidate branch. It does not resolve the coverage mismatch: the delegated script still invokes only three engine-c targets.\n\n## Proposed resolution options
+## Actual candidate-branch preflight run\n\n- Candidate branch commit: dcbb9b6fe8d81de373941ddeaa30dce201a76d4d\n- GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53249556043 (run #70)\n- Command: sh tools/m55_patch_preflight.sh\n- Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\n- Result: command passed; log explicitly reports PASS for M55 DSP regression tests and 911 contour tests. The 902/984 module test also ran from engine-c/build_and_test.sh but produced no separate pass line.\n- The Tier P candidate validator and all 33 regression checks also passed in the same workflow.\n\nThis confirms the wrapper executes successfully on the candidate branch. It does not resolve the coverage mismatch: the delegated script still invokes only three engine-c targets.\n\n## Latest run after 960 CV renderer tests\n\n- Candidate branch commit: 2e34027c75a639bb4e1eb99a61e87605540c38c3\n- GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53250415811 (run #80)\n- Command: sh tools/m55_patch_preflight.sh\n- Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\n- Result: PASS. The log reports DSP regression, 911 contour and both 960 external-CV renderer route tests; the 902/984 module test also ran without a separate pass line.\n- EXT1 CV -> VCO2 1V/oct: 442.0 Hz baseline, 624.0 Hz at CV 0.5, 442.0 Hz after cable removal.\n- EXT2 CV -> VCO3 1V/oct: same result. Combined routes produced 523.3 Hz and 622.3 Hz simultaneously, peak 0.332, no clipping.\n- WebPlayer transport regression: 9 tests passed, including 960 row outputs, SKIP/STOP, row-3 timing and 962 24-stage chain.\n- Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_80_2027-01-02.txt.\n\nThe wrapper help text was corrected to describe the actual four-target suite and explicitly state that the broader cable matrix, patch editor, sanitizer, filter-stability and voice-steal tests are not run by this wrapper.\n\n## Proposed resolution options
 
 ### Preferred: make the wrapper match the documented gate
 
