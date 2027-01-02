@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied TAKE ON ME ARP patch specification",
         "note": "Reference: a-ha — \"Take On Me\" (1985). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "MuseScore — a-ha, Take On Me: chords and riff",
+        "note": "Describes A major, 169 BPM, 4/4 and the riff entering after the opening 12 bars. https://musescore.com/news/features/a-has-take-on-me-chords-and-the-riff-furuholmen-wrote-at-15/"
+      },
+      {
+        "title": "Musicnotes — a-ha, Take On Me official arrangement",
+        "note": "Lists original published key A major and an arrangement tempo marking of 162 BPM; this is an arrangement-specific marking, not the recording tempo. https://origin03-www.musicnotes.com/sheetmusic/a-ha/take-on-me/MN0196701"
+      },
+      {
+        "title": "Take On Me — recording metadata",
+        "note": "The original recording is widely listed at 169 BPM in A major. https://en.wikipedia.org/wiki/Take_On_Me"
       }
     ],
     "stated": [
@@ -29,7 +41,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit supports the owner-supplied 169 BPM and A-major context. The song has an extended opening before the signature riff; a full arrangement must represent the intro/harmony build before the riff rather than start the complete song at Pattern 1. The supplied pitch collection is consistent with A major."
     ]
   },
   "play": "169 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
