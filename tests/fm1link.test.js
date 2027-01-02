@@ -23,6 +23,39 @@ t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
     assert.strictEqual(off.k, key, `Note Off ${note} selected the wrong key`);
   }
 });
+t('M55 firmware profile: all 27 musical keys are channel 1, with Note On/Off and velocity-zero handling', () => {
+  const c = Object.assign({}, cfg(), { profile: 'm55' });
+  for (let note = 53; note <= 79; note++) {
+    const key = note - 53;
+    assert.deepStrictEqual(L.decode([0x90, note, 100], c, {}), { type: 'key', on: true, note, vel: 100, k: key });
+    const off = L.decode([0x80, note, 0], c, {});
+    assert.deepStrictEqual([off.type, off.on, off.k], ['key', false, key]);
+    const zero = L.decode([0x90, note, 0], c, {});
+    assert.deepStrictEqual([zero.type, zero.on, zero.k], ['key', false, key]);
+  }
+});
+t('M55 firmware profile: channel-1 notes outside the 27-key range remain ordinary MIDI notes', () => {
+  const c = Object.assign({}, cfg(), { profile: 'm55' });
+  assert.deepStrictEqual(L.decode([0x90, 48, 90], c, {}), { type: 'note', on: true, note: 48, vel: 90, ch: 1 });
+  assert.deepStrictEqual(L.decode([0x9f, 60, 90], c, {}), { type: 'note', on: true, note: 60, vel: 90, ch: 16 });
+});
+t('M55 firmware profile: panel buttons and relative-64 encoders use channel 15', () => {
+  const c = Object.assign({}, cfg(), { profile: 'm55', mode: 'rel64' });
+  assert.deepStrictEqual(L.decode([0x9e, 0, 127], c, {}), { type: 'btn', name: 'OCT-', on: true });
+  assert.deepStrictEqual(L.decode([0x8e, 0, 0], c, {}), { type: 'btn', name: 'OCT-', on: false });
+  const right = L.decode([0xbe, 19, 65], c, {});
+  const left = L.decode([0xbe, 19, 63], c, {});
+  assert.deepStrictEqual([right.type, right.name, right.delta, right.mode], ['enc', 'k1', 1, 'rel64']);
+  assert.deepStrictEqual([left.type, left.name, left.delta, left.mode], ['enc', 'k1', -1, 'rel64']);
+});
+t('M55 firmware and RemoteFM1 key channels remain separate profiles', () => {
+  const m55 = Object.assign({}, cfg(), { profile: 'm55' });
+  const remote = Object.assign({}, cfg(), { profile: 'remotefm1' });
+  assert.strictEqual(L.decode([0x90, 60, 100], m55, {}).type, 'key');
+  assert.strictEqual(L.decode([0x9f, 60, 100], m55, {}).type, 'note');
+  assert.strictEqual(L.decode([0x90, 60, 100], remote, {}).type, 'note');
+  assert.strictEqual(L.decode([0x9f, 60, 100], remote, {}).type, 'key');
+});
 t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
   const st = {}; assert.strictEqual(L.decode([0xbf, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbf, 19, 63], cfg(), st).delta, 3);
