@@ -13,7 +13,8 @@ static const char *const expected_names[M55_FACTORY_PATCH_COUNT] = {
     "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD",
     "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD",
     "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE",
-    "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE"
+    "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE",
+    "SHINE ON", "AUTOBAHN", "CARS"
 };
 
 static double dbfs(double value)
@@ -21,13 +22,13 @@ static double dbfs(double value)
     return 20.0 * log10(value > 1.0e-12 ? value : 1.0e-12);
 }
 
-static void report_eight_patch_loudness(void)
+static void report_eleven_patch_loudness(void)
 {
-    static const unsigned indices[8] = { 14u, 15u, 16u, 17u, 18u, 19u, 30u, 31u };
+    static const unsigned indices[11] = { 14u, 15u, 16u, 17u, 18u, 19u, 30u, 31u, 32u, 33u, 34u };
     unsigned row;
     puts("DRY native C fixed-note loudness: MIDI 60, velocity 100, 48 kHz, 1 s hold + 0.5 s tail");
     puts("name | peak dBFS | first 150 ms RMS dBFS | held 250-1000 ms RMS dBFS | full hold RMS dBFS | release tail RMS dBFS");
-    for (row = 0u; row < 8u; ++row) {
+    for (row = 0u; row < 11u; ++row) {
         const unsigned index = indices[row];
         m55_patch_t patch;
         m55_engine_t engine;
@@ -75,6 +76,72 @@ static void report_eight_patch_loudness(void)
     }
 }
 
+
+static void assert_song_pattern(unsigned index, uint16_t bpm,
+                                const uint8_t notes[M55_SEQ_STEP_COUNT],
+                                const uint8_t gates[M55_SEQ_STEP_COUNT],
+                                const uint8_t accents[M55_SEQ_STEP_COUNT])
+{
+    m55_patch_aux_t aux;
+    unsigned step;
+    assert(m55_factory_aux_get(index, &aux));
+    assert(aux.seq.kind == M55_SEQ_PATTERN);
+    assert(aux.seq.bpm == bpm);
+    assert(aux.seq.patterns[0].length == M55_SEQ_STEP_COUNT);
+    for (step = 0u; step < M55_SEQ_STEP_COUNT; ++step) {
+        const m55_seq_step_t *actual = &aux.seq.patterns[0].steps[step];
+        assert(actual->note == notes[step]);
+        assert(actual->gate == gates[step]);
+        assert(actual->accent == accents[step]);
+    }
+}
+
+static void test_song_patterns(void)
+{
+    static const uint8_t alien_n[16] = {52,52,55,55,59,59,57,57,52,52,55,55,59,59,62,62};
+    static const uint8_t alien_g[16] = {1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0};
+    static const uint8_t alien_a[16] = {102,0,83,0,95,0,83,0,102,0,83,0,95,0,89,0};
+    static const uint8_t oxy_n[16] = {67,67,69,69,71,71,74,74,72,72,71,71,69,69,67,67};
+    static const uint8_t oxy_g[16] = {1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0};
+    static const uint8_t oxy_a[16] = {114,0,95,0,108,0,102,0,114,0,89,0,102,0,95,0};
+    static const uint8_t daft_n[16] = {43,43,43,46,46,48,43,43,43,43,41,41,43,46,46,43};
+    static const uint8_t daft_g[16] = {1,0,1,1,0,1,1,0,1,0,1,0,1,1,0,1};
+    static const uint8_t daft_a[16] = {121,0,89,108,0,102,95,0,114,0,102,0,108,95,0,89};
+    static const uint8_t blue_n[16] = {41,41,41,53,41,41,41,53,36,36,48,36,38,38,50,38};
+    static const uint8_t blue_g[16] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    static const uint8_t blue_a[16] = {114,76,95,89,108,76,95,89,114,76,95,83,108,76,102,83};
+    static const uint8_t rain_n[16] = {54,61,58,54,52,59,63,59,54,61,58,54,52,59,63,59};
+    static const uint8_t rain_g[16] = {1,0,1,1,0,0,1,0,1,0,1,1,0,0,1,0};
+    static const uint8_t rain_a[16] = {114,0,0,0,0,0,0,0,114,0,0,0,0,0,0,0};
+    static const uint8_t disco_n[16] = {41,41,44,41,48,44,41,39,41,41,44,41,48,44,41,39};
+    static const uint8_t disco_g[16] = {1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0};
+    static const uint8_t disco_a[16] = {114,0,0,0,114,0,0,0,114,0,0,0,114,0,0,0};
+    static const uint8_t chariot_n[16] = {64,59,64,68,66,64,59,64,69,68,66,64,59,61,64,66};
+    static const uint8_t chariot_g[16] = {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
+    static const uint8_t chariot_a[16] = {114,0,0,0,0,0,0,0,114,0,0,0,0,0,0,0};
+    static const uint8_t shine_n[16] = {55,55,55,55,55,55,55,55,62,55,55,55,55,55,55,55};
+    static const uint8_t shine_g[16] = {1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0};
+    static const uint8_t shine_a[16] = {108,0,0,0,0,0,0,0,102,0,0,0,0,0,0,0};
+    static const uint8_t auto_n[16] = {48,48,48,48,55,55,52,52,48,48,48,48,50,50,43,43};
+    static const uint8_t auto_g[16] = {1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0};
+    static const uint8_t auto_a[16] = {108,0,89,0,102,0,95,0,108,0,89,0,102,0,95,0};
+    static const uint8_t cars_n[16] = {62,62,62,62,64,64,67,67,69,69,67,67,64,64,62,62};
+    static const uint8_t cars_g[16] = {1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0};
+    static const uint8_t cars_a[16] = {114,0,95,0,108,0,114,0,121,0,102,0,108,0,102,0};
+
+    assert_song_pattern(4u, 104u, alien_n, alien_g, alien_a);
+    assert_song_pattern(5u, 118u, oxy_n, oxy_g, oxy_a);
+    assert_song_pattern(7u, 111u, daft_n, daft_g, daft_a);
+    assert_song_pattern(12u, 130u, blue_n, blue_g, blue_a);
+    assert_song_pattern(19u, 91u, rain_n, rain_g, rain_a);
+    assert_song_pattern(30u, 126u, disco_n, disco_g, disco_a);
+    assert_song_pattern(31u, 120u, chariot_n, chariot_g, chariot_a);
+    assert_song_pattern(32u, 68u, shine_n, shine_g, shine_a);
+    assert_song_pattern(33u, 160u, auto_n, auto_g, auto_a);
+    assert_song_pattern(34u, 129u, cars_n, cars_g, cars_a);
+    puts("PASS all 10 song sequencer patterns, BPMs, gates and MIDI accent velocities");
+}
+
 int main(void)
 {
     unsigned i;
@@ -102,7 +169,8 @@ int main(void)
         assert(peak > 0.00001f);
         printf("PASS factory %02u %-15s peak=%0.6f\n", i + 1u, expected_names[i], peak);
     }
-    report_eight_patch_loudness();
+    test_song_patterns();
+    report_eleven_patch_loudness();
     {
         m55_patch_t patch;
         m55_patch_aux_t aux;
@@ -110,6 +178,6 @@ int main(void)
         assert(m55_factory_aux_get(M55_INIT_PATCH_INDEX, &aux));
         assert(!m55_factory_aux_get(M55_TOTAL_BUILTIN_PATCHES, &aux));
     }
-    puts("PASS all 32 factory patches are named, retrievable and render non-zero audio; INIT aux remains separate.");
+    puts("PASS all 35 factory patches are named, retrievable and render non-zero audio; INIT aux remains separate.");
     return 0;
 }
