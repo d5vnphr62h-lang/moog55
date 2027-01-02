@@ -439,6 +439,39 @@ const expected = [
       0
     ]
   }
+  {
+    "file": "34-shine-on-you-crazy-diamond.json",
+    "id": "shine-on-you-crazy-diamond",
+    "bpm": 68,
+    "rate": "1/16",
+    "gate": 0.6,
+    "swing": 50,
+    "notes": [55,55,55,55,55,55,55,55,62,55,55,55,55,55,55,55],
+    "gates": [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+    "accents": [0.85,0,0,0,0,0,0,0,0.8,0,0,0,0,0,0,0]
+  },
+  {
+    "file": "35-autobahn.json",
+    "id": "autobahn",
+    "bpm": 160,
+    "rate": "1/16",
+    "gate": 0.6,
+    "swing": 50,
+    "notes": [48,48,48,48,55,55,52,52,48,48,48,48,50,50,43,43],
+    "gates": [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
+    "accents": [0.85,0,0.7,0,0.8,0,0.75,0,0.85,0,0.7,0,0.8,0,0.75,0]
+  },
+  {
+    "file": "36-cars.json",
+    "id": "cars",
+    "bpm": 129,
+    "rate": "1/16",
+    "gate": 0.6,
+    "swing": 50,
+    "notes": [62,62,62,62,64,64,67,67,69,69,67,67,64,64,62,62],
+    "gates": [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],
+    "accents": [0.9,0,0.75,0,0.85,0,0.9,0,0.95,0,0.8,0,0.85,0,0.8,0]
+  }
 ];
 for (const e of expected) {
   const p = read(e.file);
@@ -456,4 +489,4 @@ for (const e of expected) {
   assert.deepStrictEqual(steps.map(s=>s.a),e.accents,e.file+' accents');
   assert(steps.every(s=>Number.isInteger(s.n)&&s.n>=0&&s.n<=127&&(s.g===0||s.g===1)&&Number.isFinite(s.a)&&s.a>=0&&s.a<=1),e.file+' value ranges');
 }
-console.log('7 song-inspired factory patterns: exact tempo, 16-step notes, gates, accents and bank shape OK');
+console.log('10 song-inspired factory patterns: exact tempo, 16-step notes, gates, accents and bank shape OK');
