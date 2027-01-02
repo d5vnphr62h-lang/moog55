@@ -135,3 +135,14 @@ This was a genuine compatibility regression found by CI, not a physical-device f
 - Do not use any of those intermediate failures as the status of the latest head. Do not mark the latest head green until run `53227041381` completes.
 
 No hardware acceptance, flash, merge, deployment or release has occurred.
+
+
+## Step 7 — latest exact-head CI failure and narrow test correction
+
+- Exact tested head: `88660e74b331e3962a73981b0ab0368ce1f25c16`.
+- Workflow run: [`53227192799`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227192799), completed **FAILURE**.
+- All setup stages passed. The independent WebPlayer validation ran through DSP, patch model/bank, graph, cabinet, transport and the new M55 MIDI profile tests. The M55 27-key octave-window, button, encoder, channel-isolation and RemoteFM1 separation tests passed.
+- The terminal failure was the final stock-profile panel-warning assertion in `tests/fm1link.test.js`: it searched for the obsolete text `Mogelijke M55/RemoteFM1-paneldata`, while `web/fm1link.js` correctly emits `Panel-MIDI op kanaal 15 gedetecteerd`. The test observed zero matches; the failure was a stale assertion, not a decoder failure.
+- Narrow correction committed: `a5e3c9645f5b333e625b7a54534bc96da5ed3b98` — `test(webplayer): align panel hint assertion with current message`. The assertion now matches the actual emitted diagnostic text. No runtime behavior was changed.
+- A fresh exact-head CI run is required for this correction. Do not treat run `53227192799` as green and do not claim physical hardware acceptance.
+- No merge, firmware flash, deployment or release occurred.
