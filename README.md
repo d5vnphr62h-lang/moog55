@@ -11,3 +11,8 @@ Moog System 55-geïnspireerde synth als webapp met een **FM-1-paneel** (27 piano
 - **Overdracht:** `HANDOVER.md` en `feedback/`.
 
 Status: **hosttests en headless Chromium via CI. Voor handmatige FM-1-tests gebruikt de eigenaar stock V16 of RemoteFM1-customfirmware, afhankelijk van het gekozen profiel. FM1 Open V14 is geen testdoel. CI-resultaten bewijzen geen fysieke USB/BLE- of iOS-browsercompatibiliteit.**
+
+
+## Factory bank revision — 2027-01-02
+
+The shared and WebPlayer bank candidate contains 35 persistent factory patches at JSON indices 1–12 and 14–36. Index 13 remains RAM-only INIT. The WebPlayer preset schema is v3: 35 factory patches + INIT + eight browser-local user slots. The FM-1 firmware bank expansion is tracked separately in the firmware follow-up PR; no physical device validation is implied by this repository status.
