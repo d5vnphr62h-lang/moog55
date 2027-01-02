@@ -81,3 +81,30 @@ The branch-specific push workflow was extended only on this validation branch to
 4. Continue separately with ERROR/WARN/INFO schema design, C/JS patch-load parity and release-gate integration only within Control Room-approved scope.
 
 No PR was merged. No factory-bank, firmware, release, licence or protected checklist change was made.
+
+
+## Follow-up exact-head workflow — FAIL with independent checks completed
+
+- Workflow run: [53266946888](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53266946888)
+- Tested branch/HEAD: `validation/m55-candidates-228-232-2027-01-02` / `65e19a33cfc41f3b25e92f1bf701722bac039e47`.
+- Overall conclusion: **FAIL**. This run is tied to the exact HEAD above, not to subsequent test-only commits.
+- Semantic validator: **FAIL** — unchanged result of 42 candidates + 13 factory records, 53 valid, 2 invalid, 12 warnings, 2 INFO. The only invalid records remain `redemption-pluck` and `prince-kiss-stabs`, each exceeding the 15-character LCD name limit.
+- Patch framework regression: **FAIL**, with one stale assertion exposed by the #232 `whip-it-lib` update. The test still required Patterns 2–16 to be silent placeholders, but the exact imported candidate now intentionally contains a source-derived 12-slot 6/4 interlude adaptation in Pattern 2; Patterns 3–16 remain placeholders. This is a test/corpus expectation mismatch, not a validator result or proof that the candidate arrangement is musically complete.
+- WebPlayer sequencer transport: **PASS**, 9 tests.
+- Native M55 patch preflight: **PASS** on host. The log reports DSP regression, 911 contour tests, EXT1/EXT2 external-CV renderer route tests and canonical engine-c host regression passing. It explicitly does not establish device access or flash acceptance.
+- Run checkout confirmed by Actions log: `65e19a33cfc41f3b25e92f1bf701722bac039e47`.
+
+### Test-only reconciliation after run 53266946888
+
+On this validation branch only, the patch-framework test was updated to:
+1. assert the exact 12-slot Pattern 2 interlude data supplied by the #232 `whip-it-lib` blob, while retaining the silent-placeholder assertion for Patterns 3–16;
+2. expect the reconciled 42-record inventory; and
+3. assert the known CLI result explicitly: 40 valid, 2 invalid, with the two LCD-name blockers named above.
+
+No candidate JSON, source PR branch, factory patch, persistent bank or slot allocation was changed. The two LCD-name errors remain unresolved and intentionally cause validator/overall workflow failure. These test updates must be checked by a new exact-head run before any test PASS is claimed.
+
+- Test-only commit 1: `339cc986bf6d34f6c3c707fa13cc4e8c31a1c6f4`.
+- Test-only commit 2 / current HEAD before this report update: `4c438d47ca4c064dfb5759198187acd70ef50dd6`.
+- Current report-update commit: to be recorded after this file update.
+
+Firmware patch-load parity, DSP/audio parity for candidate patches, source-fidelity review and physical FM-1 audition remain **NOT-RUN / NOT-OBSERVED**. Candidate validation remains separate from factory promotion.
