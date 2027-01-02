@@ -1065,3 +1065,112 @@ should be made only after the route-mask meaning and registry data contract
 are explicitly selected. The other report, formatting, base-prefix and
 commit-eligibility invariants above can then be encoded and tested against
 that frozen registry interface.
+
+## 15. Main-gate source audit — PWM, 13 patches, preflight and TSan
+
+**Audit date:** 2027-01-02 06:04 CET  
+**Audited proposal head before this section:** `20c4a947382e72a12f275e8f544877098dbc9be4`  
+**Status:** SOURCE INSPECTION ONLY / NO COMMAND EXECUTED
+
+### 15.1 PWM mismatch is confirmed at source level
+
+The exact proposal baseline contains a concrete WebPlayer/native-engine mismatch:
+
+- `web/m55-worklet.js` declares 11 destinations, including
+  `VCO1_PWM`, `VCO2_PWM`, and `VCO3_PWM`, and its renderer has explicit
+  cases that alter the three oscillator pulse widths.
+- `web/model.js` maps `VCO1.PW`, `VCO2.PW`, and `VCO3.PW` to those
+  WebPlayer destination IDs.
+- `engine-c/m55_dsp.h` declares only eight native destinations and has no
+  PWM destination enum values.
+- The native `m55_patch_t` does contain three base pulse-width parameters
+  (`vco_pw[3]`), but that is not equivalent to a patchable CV destination.
+
+Consequently, a WebPlayer LFO-to-PW cable can be legal and audible in the
+JavaScript engine while having no corresponding native engine-c route ID.
+This is a real cross-runtime capability gap, not evidence that native PWM
+validation passes. G1 must remain blocked until the owner decides whether
+PWM modulation is (a) WebPlayer-only and explicitly rejected by native
+candidate validation, or (b) a separately designed native ABI/DSP extension.
+The latter is outside this proposal's no-ABI-change boundary.
+
+### 15.2 The 13 patch fixtures exist, but the current engine-c path does not render them
+
+The exact branch contains 13 JSON files under `patches/`, including
+`13-init.json`.
+
+- `tools/build_patches.js` parses the JSON records and validates them with
+  `web/model.js` `M55MODEL.validate()`, then generates
+  `web/patches.js` and `docs/PATCH_LIBRARY.md`.
+- `tests/patches.test.js` asserts 13 unique IDs, validates each patch,
+  renders each patch through the JavaScript `M55.Engine`, checks audibility
+  and checks that displayed patch cables affect sound. It also has a
+  JavaScript LFO-to-PW effect test.
+- The native `engine-c` test suite does not parse these JSON files and does
+  not run the 13 fixture set through the native C renderer.
+
+Therefore the existing JS tests are useful library and WebPlayer evidence,
+but do not satisfy G2's direct native fixture validation or native render
+evidence. A deterministic bridge is still required: either generate
+C-compatible fixture records from the validated JSON in a reproducible build
+step, or define and test a narrow interchange format. Do not hand-copy
+13 patches into a separate C array without an automated parity check.
+
+### 15.3 The preflight wrapper does not run the broader suite
+
+The exact `tools/m55_patch_preflight.sh` calls only
+`engine-c/build_and_test.sh`. That script builds and executes:
+
+1. `test_m55_dsp_regression`
+2. `modules/test_m55_902_984.c`
+3. `modules/test_m55_911.c`
+
+It does not invoke `engine-c/run_sanitizers.sh`, the 13-patch JavaScript
+suite, or the standalone 50,000-iteration thread test. The wrapper's cleanup
+list contains filenames for several tests not built by the delegated script;
+that cleanup list is not proof of test coverage.
+
+The separate `tests/run_all.sh` includes the engine-c
+`run_sanitizers.sh` invocation, which in turn builds/runs ASan+UBSan and
+TSan tests, but `tools/m55_patch_preflight.sh` does not call
+`tests/run_all.sh`. The current G3 name and description must therefore
+remain scoped to the three tests actually invoked by the wrapper until the
+wrapper is deliberately expanded and verified.
+
+### 15.4 Existing SPSC thread test is not the required unique-identity test
+
+`engine-c/test_spsc_threads.c` already defines
+`ITERATIONS = 50000` and concurrently pushes 50,000 events and 50,000
+patch snapshots while the renderer drains both queues. The separate
+`engine-c/run_sanitizers.sh` compiles this file with
+`-fsanitize=thread -pthread` and runs it.
+
+However, the current test only alternates `master_gain` between two values
+and counts successful producer operations. It does not encode 50,000 unique
+patch identities, assert each identity exactly once, or verify strict FIFO
+identity order. Its final checks are producer counts, not a consumer-side
+sequence ledger.
+
+Thus it is a useful existing concurrency smoke test, but it does not yet
+satisfy the stronger H3 contract in this proposal. Extend the production-path
+test with a lossless identity representation and consumer-side sequence
+verification before claiming the 50,000-unique-snapshot gate. Also capture
+the exact TSan toolchain, full output and exit status; merely finding the
+script in the tree is not execution evidence.
+
+### 15.5 Gate status after source inspection
+
+No commands were run during this audit. No gate status changes:
+
+- G1 PWM boundary: NOT VERIFIED (source mismatch identified).
+- G2 13-patch native validation/render: NOT VERIFIED (JS coverage exists;
+  native fixture bridge/render evidence absent).
+- G3 patch preflight: NOT VERIFIED (scope discrepancy documented).
+- H3 50,000 unique TSan snapshots: NOT VERIFIED (existing test lacks unique
+  identity/FIFO assertions).
+- H1/H2: NOT VERIFIED pending the exact raw validator build and runtime logs.
+- T1 FM-1 lock-free check: NOT VERIFIED; no target toolchain/runtime command
+  was run.
+
+These findings are source-audit results only. They are not test results and
+do not authorize ABI changes, queue changes, merge, flash or release.
