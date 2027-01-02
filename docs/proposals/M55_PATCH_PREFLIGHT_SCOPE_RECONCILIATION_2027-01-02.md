@@ -98,3 +98,16 @@ Run 73 on commit 96d0184772a497e124e39629b7a301fc85d99632 also passed:
 - Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
 
 The scope discrepancy is unchanged: the wrapper still delegates to a three-target engine-c/build_and_test.sh, not the broader test set described by the owner procedure.
+
+
+## Run 83 after arrangement metadata updates
+
+Run 83 on commit 4754d54ba7d46a1690e8d1efde865c8f87cf6045 passed:
+- Candidate validation: 33 valid, 0 invalid.
+- Candidate regression checks: 33 passed.
+- WebPlayer transport: 9 tests passed.
+- Native preflight: PASS with cc 15.2.0.
+- Both individual 960 CV renderer routes and combined simultaneous pitch test passed.
+- Full output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_83_2027-01-02.txt.
+
+The wrapper coverage discrepancy is unchanged: the broader cable matrix, patch editor bounds, sanitizers, filter stability and voice-steal tests remain outside the wrapper.
