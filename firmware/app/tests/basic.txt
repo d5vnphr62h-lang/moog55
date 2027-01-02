@@ -632,21 +632,21 @@ expect wave2 1
 # Factory 34: AUTOBAHN.
 turn PRESET 1
 wait 30
-expect preset 39
+expect preset 33
 expect seq_bpm 160
 expect wave1 2
 expect wave2 3
 # Factory 35: CARS.
 turn PRESET 1
 wait 30
-expect preset 37
+expect preset 34
 expect seq_bpm 129
 expect wave1 2
 expect wave2 3
 # INIT remains at index 35, followed by the eight user slots.
 turn PRESET 1
 wait 30
-expect preset 38
+expect preset 35
 turn PRESET 9
 wait 30
 expect preset 0
@@ -838,10 +838,10 @@ wait 80
 expect user_saved 1
 turn PRESET 1
 wait 30
-expect preset 34
+expect preset 37
 turn PRESET -1
 wait 40
-expect preset 33
+expect preset 36
 expect user_loaded 1
 expect wave1 3
 expect seq_bpm 107
@@ -1264,9 +1264,9 @@ spin PRESET 8
 wait 10
 spin PRESET 8
 wait 10
-spin PRESET 2
+spin PRESET 5
 wait 10
-expect preset 33
+expect preset 36
 tap ARP
 wait 5
 spin ALGO 6
@@ -1295,7 +1295,7 @@ spin PRESET 1
 wait 20
 spin PRESET -1
 wait 30
-expect preset 33
+expect preset 36
 expect user_loaded 1
 tap ARP
 wait 5
@@ -1313,7 +1313,7 @@ wait 5
 # Exercise a DAW-originated parameter change, save it, and reload the fourth user slot.
 spin PRESET 3
 wait 20
-expect preset 36
+expect preset 39
 midi USB BF 28 40
 wait 30
 expect vcf_cutoff 4586
@@ -1325,10 +1325,10 @@ wait 80
 expect user_saved 1
 spin PRESET -1
 wait 20
-expect preset 35
+expect preset 38
 spin PRESET 1
 wait 30
-expect preset 36
+expect preset 39
 expect user_loaded 1
 expect vcf_cutoff 4586
 
@@ -1349,7 +1349,7 @@ spin PRESET -1
 wait 20
 spin PRESET 1
 wait 30
-expect preset 40
+expect preset 43
 expect user_loaded 1
 expect vcf_cutoff 4586
 
