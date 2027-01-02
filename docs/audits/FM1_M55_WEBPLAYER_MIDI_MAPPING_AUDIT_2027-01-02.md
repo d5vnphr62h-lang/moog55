@@ -23,7 +23,7 @@ The WebPlayer currently offers only `STOCK MIDI` and `REMOTE FM1`. STOCK MIDI in
 
 ## Planned correction (next code step)
 1. Add an explicit `m55` profile.
-2. In `m55` profile, decode notes 53–79 on channel 1 as the 27 physical FM-1 keys; retain other channel-1 notes as ordinary MIDI notes.
+2. In `m55` profile, decode the complete channel-1 range 29–103 as the 27 physical FM-1 keys across the firmware's saved octave shifts (-2..+2); retain channel-1 notes outside that range as ordinary MIDI notes.
 3. Decode channel-15 button IDs 0–13 and CC16–22 relative-64 using the same panel mapping already represented in the decoder.
 4. Keep `remotefm1` channel-16 key behavior unchanged; keep `stock` and MIDI Learn unchanged.
 5. Add regression tests for all 27 M55 channel-1 keys, Note Off/velocity-zero, channel isolation, panel button and encoder messages, and profile separation.
@@ -47,7 +47,7 @@ A separate `m55` profile has now been added; the existing `stock` and `remotefm1
 
 ### Code changes
 - `web/fm1link.js`: accepts `stock`, `m55`, and `remotefm1` as distinct persisted profiles.
-- M55 profile decodes channel-1 notes 53–79 as the 27 physical FM-1 keys. Other channel-1 notes remain ordinary MIDI notes; channel-16 notes are not misclassified as M55 keys.
+- M55 profile decodes channel-1 notes 29–103 as physical FM-1 key pitches across firmware octave shifts -2..+2. Other channel-1 notes remain ordinary MIDI notes; channel-16 notes are not misclassified as M55 keys. (This range was expanded in step 4 after the firmware octave-shift path was inspected.)
 - M55 profile decodes channel-15 Note IDs 0–13 as panel buttons and channel-15 CC16–22 as relative-64 encoder events.
 - RemoteFM1 profile retains its channel-16 key mapping; stock MIDI and learned mappings remain generic.
 - `web/ui.js`: adds explicit `M55 FIRMWARE` selection and explains the key-channel distinction. Switching away from STOCK disables stock-only key LED mirroring.
