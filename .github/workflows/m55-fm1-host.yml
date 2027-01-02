@@ -73,6 +73,9 @@ jobs:
       - name: Validate all canonical patch JSON with M55MODEL
         run: node tools/build_patches.js
 
+      - name: Run WebPlayer patch-library regression tests
+        run: node tests/patches.test.js
+
       - name: Validate all 35 factory patches render audio
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
