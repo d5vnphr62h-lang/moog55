@@ -33,14 +33,15 @@ def cf(value: float) -> str:
 def c_array(values, render) -> str:
     return "{ " + ", ".join(render(v) for v in values) + " }"
 
+# Canonical inputs are 32 persistent factory records; 13-init.json is separate and RAM-only.
 def factory_paths():
-    """01..12, 14 and 15: every numbered patch except the separate 13-init.json."""
+    """all numbered factory patches except the separate 13-init.json."""
     return [p for p in sorted(PATCH_DIR.glob("[0-9][0-9]-*.json")) if p.name != "13-init.json"]
 
 def main() -> None:
     paths = factory_paths()
-    if len(paths) != 14:
-        raise SystemExit(f"expected exactly 14 numbered factory patches, found {len(paths)}")
+    if len(paths) != 32:
+        raise SystemExit(f"expected exactly 32 numbered factory patches, found {len(paths)}")
     patches = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
@@ -91,7 +92,7 @@ def main() -> None:
             ", ".join(cables) if cables else "{0}"
         ))
 
-    source = """/* Generated from canonical patches/01..12 JSON. Do not edit by hand.
+    source = """/* Generated from canonical numbered factory JSON. Do not edit by hand.
  * Run python3 firmware/generate_factory_patches.py to regenerate.
  * FX, sequencer and arpeggiator data are ported by their dedicated firmware modules. */
 #include "factory_patches.h"
@@ -128,8 +129,8 @@ ARP_MODE = {"UP": "M55_ARP_UP", "DOWN": "M55_ARP_DOWN", "INCL": "M55_ARP_INCL",
 
 def generate_aux() -> None:
     paths = factory_paths() + [PATCH_DIR / "13-init.json"]
-    if len(paths) != 15:
-        raise SystemExit(f"expected 14 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
+    if len(paths) != 33:
+        raise SystemExit(f"expected 32 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
     rows = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
@@ -147,9 +148,12 @@ def generate_aux() -> None:
             step_rows = []
             for st in steps:
                 note = int(st["n"])
+                accent = float(st["a"])
                 if not 0 <= note <= 127:
                     raise SystemExit(f"{path.name}: step note outside MIDI range")
-                step_rows.append("{ %d, %d, %d }" % (note, 1 if st["g"] else 0, 1 if st["a"] else 0))
+                if not 0.0 <= accent <= 1.0:
+                    raise SystemExit(f"{path.name}: step accent outside 0..1")
+                step_rows.append("{ %d, %d, %d }" % (note, 1 if st["g"] else 0, round(accent * 127.0)))
             pattern_rows.append("{ .length = %d, .steps = { %s } }" %
                                 (int(pat["len"]), ", ".join(step_rows)))
         kind = "M55_SEQ_960" if q.get("kind") == "960" else "M55_SEQ_PATTERN"
@@ -180,7 +184,7 @@ def generate_aux() -> None:
         cf(fx["dly"]["fb"]), cf(fx["rev"]["mix"]), cf(fx["rev"]["decay"])
     )
         rows.append(row)
-    source = """/* Generated from patches/*.json (13-init last). Do not edit by hand.
+    source = """/* Generated from numbered patch JSON files (13-init last). Do not edit by hand.
  * Contains sequencer, arpeggiator, 960 and FX metadata; unsupported DSP modules
  * remain stored but are not executed by the current firmware. */
 #include "factory_aux.h"

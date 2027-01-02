@@ -9,8 +9,9 @@
 #include <string.h>
 
 #define USER_PATCH_MAGIC 0x4D355550u /* "M5UP" */
-#define USER_PATCH_SCHEMA 4u
-#define USER_PATCH_PREVIOUS_SCHEMA 3u
+#define USER_PATCH_SCHEMA 5u
+#define USER_PATCH_PREVIOUS_SCHEMA 4u
+#define USER_PATCH_SCHEMA_3 3u
 #define USER_PATCH_SCHEMA_2 2u
 #define USER_PATCH_LEGACY_SCHEMA 1u
 
@@ -316,7 +317,7 @@ static int aux_valid(const m55_patch_aux_t *a)
         if (a->seq.patterns[p].length < 1u || a->seq.patterns[p].length > M55_SEQ_STEP_COUNT) return 0;
         for (s = 0; s < M55_SEQ_STEP_COUNT; ++s) {
             const m55_seq_step_t *st = &a->seq.patterns[p].steps[s];
-            if (st->note > 127u || st->gate > 1u || st->accent > 1u) return 0;
+            if (st->note > 127u || st->gate > 1u || st->accent > 127u) return 0;
         }
     }
     for (r = 0; r < 3u; ++r) {
@@ -324,8 +325,29 @@ static int aux_valid(const m55_patch_aux_t *a)
         for (s = 0; s < 8u; ++s)
             if (!in_range(a->s960.rows[r][s], 0.0f, 16.0f)) return 0;
     }
-    for (s = 0; s < 8u; ++s) if (a->s960.stage[s] > 2u) return 0;
+    for (s = 0; s < 8u; ++s) if (a->s960.stage[s] > 3u) return 0;
     return 1;
+}
+
+/* Schemas 2-4 encoded accent as a boolean. Validate that legacy contract
+ * before converting it, so corrupt values are not silently normalized. */
+static int aux_legacy_valid(const m55_patch_aux_t *a)
+{
+    uint32_t p, s;
+    if (!aux_valid(a)) return 0;
+    for (p = 0; p < M55_SEQ_PATTERN_COUNT; ++p)
+        for (s = 0; s < M55_SEQ_STEP_COUNT; ++s)
+            if (a->seq.patterns[p].steps[s].accent > 1u) return 0;
+    return 1;
+}
+
+static void aux_migrate_legacy_accents(m55_patch_aux_t *a)
+{
+    uint32_t p, s;
+    for (p = 0; p < M55_SEQ_PATTERN_COUNT; ++p)
+        for (s = 0; s < M55_SEQ_STEP_COUNT; ++s)
+            a->seq.patterns[p].steps[s].accent =
+                a->seq.patterns[p].steps[s].accent ? 127u : 0u;
 }
 
 static uint32_t user_object(uint8_t slot)
@@ -354,31 +376,46 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
     user_patch_record_v3_t previous_v3;
     user_patch_record_v2_t previous_v2;
     legacy_user_patch_record_t legacy;
+    union { user_patch_record_t current; user_patch_record_v3_t v3; } raw;
     int n, size;
     if (slot >= M55_USER_PATCH_COUNT || !out) return 0;
     size = plat_store_size(user_object(slot));
-    if (size == (int)sizeof record) {
-        n = plat_store_load(user_object(slot), &record, sizeof record);
-        if (n != (int)sizeof record || record.magic != USER_PATCH_MAGIC ||
-            record.schema != USER_PATCH_SCHEMA || record.state_bytes != sizeof(m55_saved_patch_t) ||
-            !patch_valid(&record.state.dsp) || !aux_valid(&record.state.aux))
-            return 0;
-        patch_copy(&out->dsp, &record.state.dsp);
-        aux_copy(&out->aux, &record.state.aux);
-        return 1;
-    }
-    /* Schema 3 is the previous full DSP+aux layout, before 952 fields. */
-    if (size == (int)sizeof previous_v3) {
-        n = plat_store_load(user_object(slot), &previous_v3, sizeof previous_v3);
-        if (n != (int)sizeof previous_v3 || previous_v3.magic != USER_PATCH_MAGIC ||
-            previous_v3.schema != USER_PATCH_PREVIOUS_SCHEMA ||
-            previous_v3.state_bytes != sizeof(m55_saved_patch_v3_t) ||
-            !aux_valid(&previous_v3.state.aux))
-            return 0;
-        patch_from_v3(&out->dsp, &previous_v3.state.dsp);
-        if (!patch_valid(&out->dsp)) return 0;
-        aux_copy(&out->aux, &previous_v3.state.aux);
-        return 1;
+    /* Schema 3 and the current record can have equal total sizes. Dispatch by
+     * the stable header before interpreting either payload layout. */
+    if (size == (int)sizeof record || size == (int)sizeof previous_v3) {
+        /* The platform loader requires max >= stored object size, so read
+         * into a union large enough for either complete record layout. */
+        n = plat_store_load(user_object(slot), &raw, sizeof raw);
+        if (n != size || raw.current.magic != USER_PATCH_MAGIC) return 0;
+        if (raw.current.schema == USER_PATCH_SCHEMA_3) {
+            if (size != (int)sizeof previous_v3) return 0;
+            previous_v3 = raw.v3;
+            if (previous_v3.state_bytes != sizeof(m55_saved_patch_v3_t) ||
+                !aux_legacy_valid(&previous_v3.state.aux)) return 0;
+            patch_from_v3(&out->dsp, &previous_v3.state.dsp);
+            if (!patch_valid(&out->dsp)) return 0;
+            aux_copy(&out->aux, &previous_v3.state.aux);
+            aux_migrate_legacy_accents(&out->aux);
+            return 1;
+        }
+        if (size != (int)sizeof record) return 0;
+        record = raw.current;
+        if (record.state_bytes != sizeof(m55_saved_patch_t) ||
+            !patch_valid(&record.state.dsp)) return 0;
+        if (record.schema == USER_PATCH_SCHEMA) {
+            if (!aux_valid(&record.state.aux)) return 0;
+            patch_copy(&out->dsp, &record.state.dsp);
+            aux_copy(&out->aux, &record.state.aux);
+            return 1;
+        }
+        if (record.schema == USER_PATCH_PREVIOUS_SCHEMA) {
+            if (!aux_legacy_valid(&record.state.aux)) return 0;
+            patch_copy(&out->dsp, &record.state.dsp);
+            aux_copy(&out->aux, &record.state.aux);
+            aux_migrate_legacy_accents(&out->aux);
+            return 1;
+        }
+        return 0;
     }
     /* Schema 2 stored the expanded DSP patch plus sequence/arp/960/FX state. */
     if (size == (int)sizeof previous_v2) {
@@ -386,11 +423,12 @@ int m55_user_patch_load(uint8_t slot, m55_saved_patch_t *out)
         if (n != (int)sizeof previous_v2 || previous_v2.magic != USER_PATCH_MAGIC ||
             previous_v2.schema != USER_PATCH_SCHEMA_2 ||
             previous_v2.state_bytes != sizeof(m55_saved_patch_v2_t) ||
-            !aux_valid(&previous_v2.state.aux))
+            !aux_legacy_valid(&previous_v2.state.aux))
             return 0;
         patch_from_v2(&out->dsp, &previous_v2.state.dsp);
         if (!patch_valid(&out->dsp)) return 0;
         aux_copy(&out->aux, &previous_v2.state.aux);
+        aux_migrate_legacy_accents(&out->aux);
         return 1;
     }
     /* Schema 1 stored only the schema-2 DSP patch. Preserve its ADSR behavior

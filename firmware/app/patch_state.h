@@ -18,8 +18,15 @@ enum {
 typedef struct {
     uint8_t note;
     uint8_t gate;
-    uint8_t accent;
+    uint8_t accent; /* Schema 5: 0 = normal; 1..127 = literal MIDI velocity. */
 } m55_seq_step_t;
+
+/* A zero accent uses the sequencer's normal velocity; nonzero values are
+ * literal MIDI velocities. Legacy boolean records are migrated by the loader. */
+static inline uint8_t m55_seq_step_velocity(uint8_t accent)
+{
+    return accent ? accent : 90u;
+}
 
 typedef struct {
     uint8_t length;
@@ -49,7 +56,7 @@ typedef struct {
 typedef struct {
     float rows[3][8];
     float ranges[3];
-    uint8_t stage[8]; /* 0 NORMAL, 1 SKIP, 2 STOP */
+    uint8_t stage[8]; /* 0 NORMAL, 1 SKIP, 2 STOP, 3 REST (clock-preserving) */
     uint8_t chain;
     float clock;
     float gate;

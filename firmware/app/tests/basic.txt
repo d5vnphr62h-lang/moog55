@@ -2,11 +2,65 @@
 wait 100
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
+# Version is exposed by the app contract and shown on the HOME footer.
+expect firmware_version 103
+# HOME is an overview. SELECT moves between modules; FX has a second REVERB stop.
+# K1-K4 always edit the four values shown for the selected module.
+expect home_view 1
+expect preset 0
+expect vco1_hz 440
+shot m55-home-overview.png
+turn K2 1
+wait 30
+expect vco1_hz 441
+shot m55-home-k2-updated.png
+turn SELECT 1
+wait 20
+expect home_module 1
+shot m55-home-next-module.png
+# EDIT opens the selected module's large view; module pages never lock.
+tap EDIT
+wait 20
+expect home_view 0
+expect edit_mode 1
+tap EDIT
+wait 20
+expect edit_mode 1
+tap HOME
+wait 20
+expect home_view 1
+expect vco1_hz 441
+# The sequencer can be left with HOME, returning to the module overview.
+tap SEQ
+wait 20
+tap HOME
+wait 20
+expect seq_ui_mode 0
+expect home_view 1
+tap HOME
+wait 20
+expect home_view 1
+expect vco1_hz 441
+# Changing preset restores the original preset.
+turn PRESET 1
+wait 30
+turn PRESET -1
+wait 30
+expect preset 0
+expect vco1_hz 440
+tap EDIT
+wait 20
+expect home_view 0
+expect edit_mode 1
+tap HOME
+wait 20
+expect home_view 1
 
 # SAVE selection expires after ten seconds without confirmation or navigation.
 tap SAVE
 wait 20
 expect save_mode 1
+shot m55-home-save-prompt.png
 wait 10050
 expect save_mode 0
 
@@ -233,52 +287,37 @@ tap HOME
 wait 30
 expect preset 1
 expect home_view 1
-tap SEL
+expect home_module 0
+expect home_module_off 0
+turn SELECT 1
 wait 20
 expect home_module 1
+tap SEL
+wait 20
+expect home_module_off 1
+tap SEL
+wait 20
+expect home_module_off 0
 tap EDIT
 wait 20
 expect home_view 0
 expect edit_page 1
 expect edit_mode 1
-# HOME does not lock EDIT: lock it and walk SEL back to page 0.
 tap EDIT
 wait 20
-expect edit_mode 0
+expect edit_mode 1
 tap HOME
 wait 20
 expect preset 1
 expect home_view 1
-tap SEL
+turn SELECT -1
 wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-expect edit_page 0
-tap HOME
+expect home_module 0
+tap EDIT
 wait 20
 expect home_view 0
+expect edit_page 0
+expect edit_mode 1
 tap OCT+
 wait 30
 expect octave 1
@@ -286,7 +325,7 @@ tap OCT-
 wait 30
 expect octave 0
 
-# Factory bank contains fourteen protected patches; HOME is navigation only and never loads INIT.
+# Factory bank contains thirty-two protected patches; HOME is navigation only and never loads INIT.
 # HOME no longer recalls INIT, so count from preset 1.
 turn PRESET 8
 wait 30
@@ -298,77 +337,257 @@ tap HOME
 wait 30
 expect preset 11
 expect home_view 1
-tap HOME
+# EDIT enters the large module view; module pages remain editable.
+tap EDIT
+wait 20
+tap EDIT
 wait 20
 expect home_view 0
-# PULSE VAR and SOLAR BRASS VAR are factory presets 12 and 13, directly before INIT.
+# PULSE VAR and SOLAR BRASS VAR remain factory presets 12 and 13.
 turn PRESET 1
 wait 30
 expect preset 12
 turn PRESET 1
 wait 30
 expect preset 13
+# Factory 15: REACTOR PULSE.
 turn PRESET 1
 wait 30
 expect preset 14
-
-# FM-1 edit pages use the existing EDIT/SEL/ENV/LFO/GLO buttons and K1-K4.
-# Factory patches remain editable in the working buffer; edits are not yet saved to user slots.
-turn PRESET 5
+expect wave1 3
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 16: REACTOR BASS.
+turn PRESET 1
+wait 30
+expect preset 15
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 17: CHROME PLUCK.
+turn PRESET 1
+wait 30
+expect preset 16
+expect wave1 3
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 18: AFTERGLOW PAD.
+turn PRESET 1
+wait 30
+expect preset 17
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 19: LONG ARC BASS.
+turn PRESET 1
+wait 30
+expect preset 18
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 20: RAINGLASS GTR.
+turn PRESET 1
+wait 30
+expect preset 19
+expect wave1 3
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 21: M55 PIANO.
+turn PRESET 1
+wait 30
+expect preset 20
+expect wave1 1
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 22: SYNTH LEAD.
+turn PRESET 1
+wait 30
+expect preset 21
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 23: VIOLIN.
+turn PRESET 1
+wait 30
+expect preset 22
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 24: CELLO.
+turn PRESET 1
+wait 30
+expect preset 23
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 25: E GUITAR.
+turn PRESET 1
+wait 30
+expect preset 24
+expect wave1 3
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 26: TRUMPET.
+turn PRESET 1
+wait 30
+expect preset 25
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 27: SAXOPHONE.
+turn PRESET 1
+wait 30
+expect preset 26
+expect wave1 3
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 28: FLUTE.
+turn PRESET 1
+wait 30
+expect preset 27
+expect wave1 1
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 29: CLARINET.
+turn PRESET 1
+wait 30
+expect preset 28
+expect wave1 3
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 30: ORGAN.
+turn PRESET 1
+wait 30
+expect preset 29
+expect wave1 0
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 31: DISCO CIRCUIT.
+turn PRESET 1
+wait 30
+expect preset 30
+expect wave1 2
+expect vco1_hz 220
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# Factory 32: CHARIOTS FIRE.
+turn PRESET 1
+wait 30
+expect preset 31
+expect wave1 2
+expect vco1_hz 440
+key 7 down 100
+wait 30
+expect note 60
+key 7 up
+wait 30
+expect note -1
+# INIT remains at index 32, followed by the eight user slots.
+turn PRESET 10
 wait 30
 expect preset 0
 
-# Ordinary-view navigation: ALGORITHM selects module family and SELECT its instance.
-# EDIT remains locked; navigation must not materialize/edit the dual-911 patch model.
-expect edit_mode 0
+# FM-1 module pages use EDIT/SEL/ENV/LFO/GLO and K1-K4.
+# The HOME cursor/ALGORITHM/SELECT contract and module toggle behavior are
+# covered by M55-HOME-CURSOR-01 and M55-HOME-TOGGLE-01 in the app harness.
+# Enter the large module view; module-page knobs remain live-editable.
+tap EDIT
+wait 20
+expect home_view 0
+expect edit_mode 1
 expect edit_page 0
 expect wave1 1
-turn SELECT 1
-wait 20
-expect edit_page 1
-expect wave1 1
-turn SELECT 1
-wait 20
-expect edit_page 2
-turn SELECT 1
-wait 20
-expect edit_page 0
-turn ALGO 1
-wait 20
-expect edit_page 3
-turn ALGO 1
-wait 20
-expect edit_page 4
-turn ALGO 1
-wait 20
-expect edit_page 5
-turn SELECT 1
-wait 20
-expect edit_page 6
-expect edit_mode 0
-turn SELECT 1
-wait 20
-expect edit_page 7
-turn SELECT 1
-wait 20
-expect edit_page 5
-turn ALGO -1
-wait 20
-expect edit_page 4
-expect wave1 1
-expect preset 0
-
-# Return to VCO 1, then exercise the existing EDIT-protected parameter path.
-turn ALGO -2
-wait 20
-expect edit_page 0
 tap EDIT
 wait 30
 expect edit_mode 1
 turn K1 1
 wait 30
 expect wave1 2
-tap SEL
+turn SELECT 1
 wait 30
 expect edit_page 1
 tap ENV
@@ -390,8 +609,8 @@ spin K1 32
 wait 5
 spin K1 18
 wait 20
-expect drive 50
-expect fx_drive 50
+expect drive 8
+expect fx_drive 8
 spin K1 -32
 wait 5
 spin K1 -18
@@ -402,8 +621,8 @@ spin K2 32
 wait 5
 spin K2 18
 wait 20
-expect delay_mix 50
-expect fx_delay_mix 50
+expect delay_mix 8
+expect fx_delay_mix 8
 spin K2 -32
 wait 5
 spin K2 -18
@@ -412,8 +631,8 @@ expect delay_mix 0
 expect fx_delay_mix 0
 spin K3 1
 wait 20
-expect delay_time_ms 360
-expect fx_delay_time_ms 360
+expect delay_time_ms 351
+expect fx_delay_time_ms 351
 spin K3 -1
 wait 20
 expect delay_time_ms 350
@@ -422,44 +641,48 @@ spin K4 -32
 wait 5
 spin K4 -3
 wait 20
-expect delay_feedback 0
-expect fx_delay_feedback 0
+expect delay_feedback 30
+expect fx_delay_feedback 30
 spin K4 32
 wait 5
 spin K4 18
 wait 20
-expect delay_feedback 50
-expect fx_delay_feedback 50
+expect delay_feedback 37
+expect fx_delay_feedback 37
 spin K4 -32
 wait 5
 spin K4 -18
 wait 20
-expect delay_feedback 0
-expect fx_delay_feedback 0
+expect delay_feedback 30
+expect fx_delay_feedback 30
 tap FX
 wait 20
 expect edit_page 11
 spin K1 30
 wait 20
-expect reverb_mix 30
-expect fx_reverb_mix 30
+expect reverb_mix 5
+expect fx_reverb_mix 5
 spin K1 -30
 wait 20
 expect reverb_mix 0
 expect fx_reverb_mix 0
 spin K2 1
 wait 20
-expect reverb_decay_ms 2050
-expect fx_reverb_decay_ms 2050
+expect reverb_decay_ms 2009
+expect fx_reverb_decay_ms 2009
 tap EDIT
 wait 30
-expect edit_mode 0
+expect edit_mode 1
 
-# Four persistent user slots follow the fourteen factory patches and INIT (indices 15..18).
+# Four persistent user slots follow the thirty-two factory patches and INIT (indices 33..36).
 # Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
 turn PRESET 15
+wait 20
+turn PRESET 15
+wait 20
+turn PRESET 3
 wait 40
-expect preset 15
+expect preset 33
 expect edit_page 0
 tap EDIT
 wait 20
@@ -482,12 +705,12 @@ expect user_saved 1
 tap SEQ
 wait 20
 tap SEL
+wait 10
+tap SEL
 wait 20
 turn K1 7
 wait 30
 expect seq_bpm 107
-tap SAVE
-wait 20
 tap SAVE
 wait 20
 tap SAVE
@@ -501,29 +724,27 @@ spin K1 32
 wait 5
 spin K1 18
 wait 20
-expect drive 50
+expect drive 8
 spin K2 32
 wait 5
 spin K2 8
 wait 20
-expect delay_mix 40
+expect delay_mix 6
 spin K3 1
 wait 20
-expect delay_time_ms 360
+expect delay_time_ms 351
 spin K4 25
 wait 20
-expect delay_feedback 60
+expect delay_feedback 39
 tap FX
 wait 20
 expect edit_page 11
 spin K1 30
 wait 20
-expect reverb_mix 30
+expect reverb_mix 5
 spin K2 1
 wait 20
-expect reverb_decay_ms 2050
-tap SAVE
-wait 20
+expect reverb_decay_ms 2009
 tap SAVE
 wait 20
 tap SAVE
@@ -531,35 +752,37 @@ wait 80
 expect user_saved 1
 turn PRESET 1
 wait 30
-expect preset 16
+expect preset 34
 turn PRESET -1
 wait 40
-expect preset 15
+expect preset 33
 expect user_loaded 1
 expect wave1 3
 expect seq_bpm 107
-expect drive 50
-expect fx_drive 50
-expect delay_mix 40
-expect fx_delay_mix 40
-expect delay_time_ms 360
-expect fx_delay_time_ms 360
-expect delay_feedback 60
-expect fx_delay_feedback 60
-expect reverb_mix 30
-expect fx_reverb_mix 30
-expect reverb_decay_ms 2050
-expect fx_reverb_decay_ms 2050
+expect drive 8
+expect fx_drive 8
+expect delay_mix 6
+expect fx_delay_mix 6
+expect delay_time_ms 351
+expect fx_delay_time_ms 351
+expect delay_feedback 39
+expect fx_delay_feedback 39
+expect reverb_mix 5
+expect fx_reverb_mix 5
+expect reverb_decay_ms 2009
+expect fx_reverb_decay_ms 2009
 
 # Native 16-step pattern scheduler: ENGINE IN G is a pattern patch, not a 960 patch.
-turn PRESET -8
+turn PRESET -15
+wait 20
+turn PRESET -11
 wait 40
 expect preset 7
 expect seq_kind 0
 tap SEQ
 wait 20
 expect seq_ui_mode 1
-expect seq_toggles 3
+expect seq_toggles 4
 tap PLAY
 wait 90
 expect seq_running 1
@@ -574,6 +797,8 @@ wait 20
 # External MIDI Note On records a note, gate and accent into the active pattern while REC is enabled.
 tap SEQ
 wait 10
+tap SEL
+wait 5
 tap REC
 wait 5
 midi USB 90 3C 78
@@ -581,20 +806,51 @@ wait 10
 expect seq_cursor 1
 expect seq_step_note 60
 expect seq_step_gate 1
-expect seq_step_accent 1
+expect seq_step_accent 127
+expect seq_step_velocity 127
 midi USB 80 3C 00
 wait 10
 tap REC
 wait 5
+# E4: K2 gate / K3 accent follow turn direction
+spin SELECT -1
+wait 30
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin K2 -3
+spin K3 -3
+wait 30
+expect seq_step_gate 0
+expect seq_step_accent 0
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin SELECT 1
+wait 30
 tap SEQ
 wait 10
 
-# Native Moog 960 runtime: chained pitch rows, internal CV1/CV2, and stop ownership.
+# Native Moog 960 runtime: select it independently of the active sound preset.
 turn PRESET 3
 wait 40
 expect preset 10
 tap SEQ
 wait 20
+spin ALGO 1
+wait 10
+expect seq_kind 1
+tap SEL
+wait 10
 tap PLAY
 wait 75
 expect seq_running 1
@@ -602,7 +858,7 @@ expect s960_running 1
 expect s960_play_step 0
 expect seq_gate 1
 expect s960_note 48
-# KARN EVIL 9: row 2 = 0.2/4 V, row 3 = 2/4 V.
+# Factory patch 11 carries its own native 960 CV rows (CV2=0.05, CV3=0.5).
 expect s960_cv1 50
 expect s960_cv2 500
 tap PLAY
@@ -621,6 +877,7 @@ spin K4 1
 wait 10
 expect s960_root 49
 expect s960_row3_time 1
+spin K4 1
 tap SEL
 wait 10
 spin ALGO 1
@@ -632,8 +889,10 @@ expect s960_cursor 1
 expect s960_chain 2
 
 # Chaining reaches row 2 as the next pitch source after the first eight stages.
+# KARN EVIL 9's row-2 first value is 0.2, so root 49 produces MIDI 51.
+# Its patch-scoped 4.6 Hz clock reaches stage 8 after about 1.74 seconds.
 tap PLAY
-wait 1820
+wait 1800
 expect s960_running 1
 expect s960_play_step 8
 expect s960_note 51
@@ -642,16 +901,20 @@ wait 20
 expect s960_running 0
 
 # STOP stage completes its gate and halts the 960 clock.
+# Earlier chained-row setup left the editor cursor on stage 1; select stage 0.
+spin SELECT -1
+wait 5
 spin K2 2
 tap PLAY
 wait 450
 expect s960_running 0
 expect seq_gate 0
 
-# SKIP consumes no clock time; the playhead advances to stage 2 immediately.
-spin K2 1
-spin SELECT -1
-spin K2 1
+# SKIP consumes no clock time: stage 0 is currently STOP from the
+# preceding test. Two turns return it to NORMAL; one more selects SKIP.
+# Stage 1 remains NORMAL and must play immediately without a clock interval.
+spin K2 3
+wait 5
 tap PLAY
 wait 75
 expect s960_running 1
@@ -661,11 +924,24 @@ tap PLAY
 wait 20
 expect s960_running 0
 
-# Third chained row becomes the pitch source at stage 17.
+# REST is distinct from SKIP: it emits no note but holds the 960 clock interval.
+# Stage 0 is currently SKIP; two turns select REST (stage 3).
 spin K2 2
+tap PLAY
+wait 75
+expect s960_running 1
+expect s960_play_step 0
+expect s960_note -1
+tap PLAY
+wait 20
+expect s960_running 0
+
+# Third chained row becomes the pitch source at stage 17.
+# Return stage 0 to NORMAL; KARN's third row starts at 2.0, root 49 => MIDI 73.
+spin K2 1
 spin K4 1
 tap PLAY
-wait 3560
+wait 3500
 expect s960_running 1
 expect s960_play_step 16
 expect s960_note 73
@@ -677,7 +953,12 @@ expect s960_running 0
 tap SEL
 wait 10
 spin K1 300
+wait 5
 spin K1 300
+wait 5
+spin K1 1
+wait 5
+spin K1 1
 wait 10
 expect s960_clock_x100 2000
 tap SEL
@@ -686,6 +967,9 @@ turn PRESET 1
 wait 30
 turn PRESET -1
 wait 30
+expect seq_kind 1
+# Re-selecting the factory patch restores its patch-scoped 4.6 Hz clock.
+expect s960_clock_x100 460
 tap SEQ
 wait 20
 
@@ -713,7 +997,7 @@ wait 30
 expect arp_running 1
 tap FX
 wait 10
-expect edit_page 0
+expect edit_page 10
 tap SEQ
 wait 10
 expect arp_running 0
@@ -762,6 +1046,19 @@ wait 5
 expect arp_latch 0
 tap SEL
 wait 5
+# E4: encoder toggles are directional; repeated detents are idempotent
+spin K1 3
+wait 30
+expect arp_latch 1
+spin K1 3
+wait 30
+expect arp_latch 1
+spin K1 -3
+wait 30
+expect arp_latch 0
+spin K1 -3
+wait 30
+expect arp_latch 0
 tap ARP
 wait 5
 # Octave changes move only the physical key; an overlapping MIDI-held old pitch remains in the arp.
@@ -874,10 +1171,16 @@ tap ARP
 wait 5
 expect arp_running 0
 
-# All four user slots share the same complete patch format, including arpeggiator configuration.
+# All eight user slots share the same complete patch format, including arpeggiator configuration.
 spin PRESET 8
 wait 10
-expect preset 15
+spin PRESET 8
+wait 10
+spin PRESET 8
+wait 10
+spin PRESET 2
+wait 10
+expect preset 33
 tap ARP
 wait 5
 spin ALGO 6
@@ -900,15 +1203,13 @@ wait 5
 tap SAVE
 wait 20
 tap SAVE
-wait 20
-tap SAVE
 wait 80
 expect user_saved 1
 spin PRESET 1
 wait 20
 spin PRESET -1
 wait 30
-expect preset 15
+expect preset 33
 expect user_loaded 1
 tap ARP
 wait 5
@@ -922,11 +1223,11 @@ tap ARP
 wait 5
 
 
-# USER 4 is stored at UI preset index 18; INIT remains a separate working selection.
+# USER 4 is stored at UI preset index 36; INIT remains a separate working selection.
 # Exercise a DAW-originated parameter change, save it, and reload the fourth user slot.
 spin PRESET 3
 wait 20
-expect preset 18
+expect preset 36
 midi USB BF 28 40
 wait 30
 expect vcf_cutoff 4586
@@ -938,10 +1239,31 @@ wait 80
 expect user_saved 1
 spin PRESET -1
 wait 20
-expect preset 17
+expect preset 35
 spin PRESET 1
 wait 30
-expect preset 18
+expect preset 36
+expect user_loaded 1
+expect vcf_cutoff 4586
+
+
+# USER 8 is the final firmware slot at UI preset index 40.
+turn PRESET 4
+wait 30
+expect preset 40
+midi USB BF 28 40
+wait 30
+expect vcf_cutoff 4586
+tap SAVE
+wait 20
+tap SAVE
+wait 80
+expect user_saved 1
+spin PRESET -1
+wait 20
+spin PRESET 1
+wait 30
+expect preset 40
 expect user_loaded 1
 expect vcf_cutoff 4586
 
@@ -949,18 +1271,87 @@ expect vcf_cutoff 4586
 expect cv_cuts 0
 
 
-# Establish a known, locked INIT baseline before testing Cable View navigation.
-tap EDIT
-wait 20
-expect edit_mode 0
-turn PRESET -18
+# HOME and module navigation are covered by the dedicated control harness above.
+# No obsolete box/bar or cable-view navigation is part of this acceptance script.
+
+# Live edits reach the running sequencer, Moog 960 and arpeggiator.
+# (the script reaches this point with the Moog 960 selected)
+tap HOME
+wait 30
+turn PRESET -40
+wait 30
 wait 30
 expect preset 0
-expect wave1 1
-# Navigation must not change the preset, oscillator state, or EDIT lock.
-turn ALGO 8
-wait 20
-expect edit_page 13
-expect edit_mode 0
-expect preset 0
-expect wave1 1
+tap SEQ
+wait 30
+expect seq_kind 1
+tap SEL
+wait 30
+tap PLAY
+wait 30
+expect s960_running 1
+turn K1 3
+wait 30
+expect s960_play_synced 1
+expect s960_play_snapshot_capture 1
+# A preset change keeps the old 960 playback snapshot alive. Editing the
+# newly selected patch must not leak into that running snapshot.
+turn PRESET 1
+wait 30
+expect preset 1
+turn K1 2
+wait 30
+expect s960_play_isolated 1
+expect s960_play_snapshot_unchanged 1
+tap PLAY
+wait 30
+expect seq_running 0
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+spin ALGO 1
+wait 30
+expect seq_kind 0
+tap SEL
+wait 30
+tap SEL
+wait 30
+tap PLAY
+wait 30
+expect seq_running 1
+turn K1 7
+wait 30
+expect seq_play_synced 1
+expect seq_play_snapshot_capture 1
+# Pattern playback remains bound to its original patch after preset changes.
+turn PRESET 1
+wait 30
+expect preset 2
+turn K1 3
+wait 30
+expect seq_play_isolated 1
+expect seq_play_snapshot_unchanged 1
+tap PLAY
+wait 30
+expect seq_running 0
+tap SEQ
+wait 30
+tap ARP
+wait 30
+tap SEL
+wait 30
+turn K1 5
+wait 30
+expect arp_play_synced 1
+expect arp_play_snapshot_capture 1
+# ARP playback remains isolated from edits to the newly selected patch.
+turn PRESET 1
+wait 30
+expect preset 3
+turn K1 2
+wait 30
+expect arp_play_isolated 1
+expect arp_play_snapshot_unchanged 1
+tap PLAY
+wait 30

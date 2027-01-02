@@ -6,12 +6,15 @@ on:
       - "engine-c/**"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
+      - "scripts/check_release_gate.sh"
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
       - "tests/engine.test.js"
+      - "tests/patches.test.js"
+      - "tests/slow_lcd_preset.txt"
       - "tests/911_parity.js"
       - "tests/911_parity_dump.c"
       - "web/m55-worklet.js"
@@ -22,6 +25,7 @@ on:
       - "engine-c/**"
       - "firmware/**"
       - "scripts/validate_pr106_log.py"
+      - "scripts/check_release_gate.sh"
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
@@ -40,6 +44,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -53,8 +59,32 @@ jobs:
         run: python scripts/validate_pr106_log.py --mode v16-baseline
       - name: Build pinned fm1-base host simulator
         run: sh firmware/build.sh --host
+      - name: Apply slow LCD simulator model
+        run: python3 scripts/sim_slow_lcd.py
+      - name: Rebuild host simulator with slow LCD model
+        run: python3 firmware/.deps/fm1-base/tools/build.py firmware/app --host
+      - name: Verify PRESET changes under slow LCD load
+        env:
+          SLOW_LCD: "1"
+        run: firmware/app/build/host/m55pocket_host tests/slow_lcd_preset.txt firmware/app/build/host
       - name: Run canonical engine C regression suite
         run: (cd engine-c && sh build_and_test.sh)
+
+      - name: Validate all canonical patch JSON with M55MODEL
+        run: node tools/build_patches.js
+
+      - name: Validate all 32 factory patches render audio
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
+            -Ifirmware/app -Iengine-c \
+            firmware/app/tests/factory_bank_harness.c \
+            firmware/app/factory_patches.c firmware/app/factory_aux.c \
+            engine-c/m55_dsp.c engine-c/modules/m55_984.c \
+            engine-c/modules/m55_902.c engine-c/modules/m55_911.c \
+            engine-c/modules/m55_904a.c engine-c/modules/m55_921.c \
+            -lm -o /tmp/m55-factory-bank-harness
+          /tmp/m55-factory-bank-harness
+
 
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
@@ -122,7 +152,22 @@ jobs:
       - name: Run M55 firmware acceptance script
         run: firmware/app/build/host/m55pocket_host firmware/app/tests/basic.txt firmware/app/build/host
 
+      - name: Upload HOME cursor screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M55-HOME-cursor-screenshots
+          path: |
+            firmware/app/build/host/m55-home-overview.png
+            firmware/app/build/host/m55-home-k2-updated.png
+            firmware/app/build/host/m55-home-next-module.png
+            firmware/app/build/host/m55-home-save-prompt.png
+          if-no-files-found: warn
+
       - name: Run USB host audio routing test
         run: |
           python3 -c "import wave; w=wave.open('firmware/app/build/host/host-silence.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); w.writeframes(bytes(44100*4)); w.close()"
           firmware/app/build/host/m55pocket_host firmware/app/tests/usb_host_audio.txt firmware/app/build/host
+
+      - name: Run release gate on exact candidate HEAD
+        run: sh scripts/check_release_gate.sh
