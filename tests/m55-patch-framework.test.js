@@ -52,7 +52,7 @@ const badPattern = structuredClone(rasputin.patch);
 badPattern.seq.patterns[4].steps.pop();
 assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must contain exactly 16 steps')));
 
-const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--id', 'boney-m-rasputin-bass'], { encoding: 'utf8' });
+const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--all'], { encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr || cli.stdout);
 const report = JSON.parse(cli.stdout);
 assert.equal(report.candidateCount, 2);
