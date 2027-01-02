@@ -148,9 +148,9 @@
   });
   [25, 43.75, 68.75, 87.5].forEach(p => { const d = document.createElement('div'); d.className = 'key-dot'; d.style.left = p + '%'; $('#black-keys').appendChild(d); });
 
-  function pressNote(id, phys, vel, routeMidi) {
+  function pressNote(id, phys, vel, routeMidi, exactPitch) {
     if (keyDown.has(id)) return;
-    const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
+    const note = exactPitch ? phys : phys + 12 * S.oct; if (note < 0 || note > 127) return;
     const linkCfg = FM1LINK.state.cfg;
     const outputId = routeMidi && S.midiOut && !S.patch.arp.on ? selectedOutputId() : null;
     const e = { phys, note, direct: false, virtualKey: !!routeMidi, midiOut: false, midiOutChannel: linkCfg.noteChannel, midiOutPortId: outputId };
@@ -530,7 +530,7 @@
   };
   FM1LINK.state.onEvent = (ev) => {
     if (!ev) return;
-    if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
+    if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel, false, FM1LINK.state.cfg.profile === 'm55'); else releaseNote('hw' + ev.note); return; }
     if (ev.type === 'btn') { if (!ev.on) return; if (ev.name === 'OCT-') setOct(-1); else if (ev.name === 'OCT+') setOct(1); else if (BTN_FN[ev.name]) pressFn(BTN_FN[ev.name]); return; }
     if (ev.type === 'enc') {
       if (!ev.delta) return; const ki = ['k1', 'k2', 'k3', 'k4'].indexOf(ev.name);
