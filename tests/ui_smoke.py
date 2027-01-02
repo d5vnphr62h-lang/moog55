@@ -78,6 +78,37 @@ with sync_playwright() as p:
         exited, editorKey, loadedPatchClearsFocus: clearedOnLoad,
         editorKeyAfterLoad};
     })()""")
+    # BPM focus lifecycle: HOME, preset changes, SEQ exit/re-entry and reachable Pattern/960 selection.
+    res['seq_bpm_lifecycle'] = pg.evaluate("""(() => {
+      M55APP.loadPatch(3);
+      M55APP.S.seqKind = 'pattern';
+      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL'); M55APP.pressFn('ENV');
+      const homeFocused = M55APP.S.seqBpmFocus;
+      M55APP.pressFn('HOME');
+      const home = {wasFocused:homeFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
+
+      M55APP.loadPatch(3);
+      M55APP.S.seqKind = 'pattern';
+      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL'); M55APP.pressFn('ENV');
+      const presetBefore = M55APP.S.idx;
+      M55APP.encStep('presets', 1);
+      const preset = {before:presetBefore, after:M55APP.S.idx, mode:M55APP.S.mode,
+        focus:M55APP.S.seqBpmFocus, key:M55APP.layout().keys[0]};
+
+      M55APP.loadPatch(3);
+      M55APP.S.seqKind = 'pattern';
+      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL'); M55APP.pressFn('ENV');
+      const exitWasFocused = M55APP.S.seqBpmFocus;
+      M55APP.pressFn('SEQ');
+      const exit = {wasFocused:exitWasFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
+      M55APP.pressFn('SEQ');
+      const reentry = {mode:M55APP.S.mode, selector:M55APP.S.seqSelect, focus:M55APP.S.seqBpmFocus};
+      M55APP.encStep('algorithm', 1);
+      const s960 = {kind:M55APP.S.seqKind, focus:M55APP.S.seqBpmFocus};
+      M55APP.encStep('algorithm', 1);
+      const pattern = {kind:M55APP.S.seqKind, focus:M55APP.S.seqBpmFocus};
+      return {home, preset, exit, reentry, s960, pattern};
+    })()""")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
     pg.evaluate("M55APP.pressNote('a',60);M55APP.pressNote('b',64);M55APP.pressNote('c',67)")
