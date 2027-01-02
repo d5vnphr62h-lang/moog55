@@ -2551,7 +2551,7 @@ void app_input_only(void)
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
         redraw = 1u;
-    } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
+    } else if (arp_enabled && edit_page != PAGE_CABLES && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         /* ARP retains its SEL settings-page action even while HOME is visible. */
         home_view = 0u;
         arp_settings_page = (uint8_t)!arp_settings_page;
