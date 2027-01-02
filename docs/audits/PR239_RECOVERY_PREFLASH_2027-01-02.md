@@ -210,4 +210,4 @@ Host and persistence workflows are PASS on the exact firmware/test HEAD. The PI3
 
 ### Report revision identity
 
-The current recovery branch/report HEAD after recording this evidence is c8f287049d25fd355b2744df1f3f12028e1c0bae. The firmware and host-test source/test HEAD remains 2f18b684180061acfd9c7623ddfb460297a7f650; subsequent changes are workflow-trigger/report documentation only.
+The report was added and extended in commits 3fa391a6d81f5758563498f7d4c9541ccec33660 and c8f287049d25fd355b2744df1f3f12028e1c0bae, followed by this report-only revision. The firmware and host-test source/test HEAD remains 2f18b684180061acfd9c7623ddfb460297a7f650; subsequent changes are workflow-trigger/report documentation only.
