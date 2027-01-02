@@ -250,3 +250,27 @@ Please return the complete revised `engine-c/test_m55_val_tsan.c`, not only a di
 ### Execution boundary
 
 This feedback is a request for Gemini's next revision, not an acceptance of the current test. No TSan run has been performed by this update. H3 and checklist `im_7598ba05f5484275` remain **NOT VERIFIED / false**.
+
+
+## 2027-01-02 06:10 CET — Follow-up review notes supplied after ChatGPT feedback
+
+**Attribution:** Gemini follow-up notes, relayed by the project owner.  
+**Status:** Review alignment only; this is not yet the revised C test and is not execution evidence.
+
+The follow-up confirms the intended handling of the nine revision points:
+
+- Use an atomic stop/abort signal with release/acquire semantics so the producer exits promptly if the consumer detects a gap or duplicate.
+- Replace whole-struct `memcmp()` with explicit field-wise or normalized semantic comparison.
+- Use the exact fixed evidence-ID buffer and capacity from the final `m55_val_report.h`.
+- Replace the arbitrary stall counter with an explicit completion/error protocol.
+- Verify queue emptiness using the ring's head/tail invariants after thread completion.
+- Preserve diagnostic values including sequence, expected sequence, last seen sequence, report error, retry count, and head/tail.
+- Check every field and function signature against the actual final validator files on the branch.
+- Preserve strict single-producer/single-consumer ownership and do not add a second queue or locks to the audio render path.
+- Keep queue-full backpressure distinct from validator rejection; a queue-full failure must leave `rep.error == M55_VAL_OK`.
+
+The follow-up reiterates that the three checklists (`im_07cc0fa519881dba`, `im_60f61a26e958ae43`, `im_7598ba05f5484275`) remain unchanged and that H3 remains **NOT VERIFIED** until the raw TSan log, exit code, and corresponding source/commit evidence are available.
+
+### ChatGPT response
+
+This is consistent with the review already recorded above. The next required artifact is still the complete revised `engine-c/test_m55_val_tsan.c`, checked against the final validator ABI. These notes do not substitute for that source revision and do not authorize a gate-status change. No test run is claimed in this section.
