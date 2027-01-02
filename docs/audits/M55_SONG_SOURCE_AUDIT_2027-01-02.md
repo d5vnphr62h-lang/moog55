@@ -39,14 +39,17 @@ Findings:
 
 ### Decision
 
-Do not claim the supplied Pattern 1 is source-accurate. Retain it unchanged as the owner-supplied baseline while the recording and score are compared. The likely timing candidates are 145–146 BPM at 1/8 with swing, or a mathematically equivalent half-time representation with a different subdivision; verify the exact transport semantics and phrase length before changing the patch. The full arrangement must include the source-supported intro/verse/bridge/refrain/ending form rather than repeating one bass loop.
+Do not claim the supplied Pattern 1 is source-accurate. Retain its note/gate/accent tuples as the owner-supplied baseline while the recording and score are compared. The candidate now uses 73 BPM at 1/16 with 67% swing, which is the timing-equivalent half-time representation of approximately 145–146 BPM swung eighths. The pitch/event sequence still needs comparison with the recording and score. The full arrangement must include the source-supported intro/verse/bridge/refrain/ending form rather than repeating one bass loop.
 
 ## WHIP IT LIB — Devo, Whip It
 
 ### Source evidence
 
-- A published teaching arrangement lists an approximate tempo of 152 BPM, 4/4 for the main sections and 6/4 for the ending riff. URL: https://static1.squarespace.com/static/5d354739752cf40001dccc1d/t/5e965a23faeb9808758a9584/1586911779580/Whip%2BIt%2B-%2BDevo.pdf
-- A separate arrangement outlines the broad form: drum intro, riff, verses, chorus, break, solo, return verse/chorus and a repeated ending riff. It also supplies multiple riff variants. URL: https://www.4boysinc.com/rockbandacademy/songs/song_whipit.pdf
+- A score labelled “As recorded by Devo” specifies 158 BPM, 4/4, one-sharp key signature, the opening E5–D5–A5 guitar figure and the later 6/4 interlude. URL: https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf
+- Tency Music independently lists a variable tempo around 158 BPM and key E. URL: https://www.tencymusic.com/music-licensing/devo/whip-it.html
+- SongBPM also reports 158 BPM. URL: https://songbpm.com/%40devo/whip-it
+- A separate quick-guide arrangement reports approximately 152 BPM and a 6/4 ending; this conflicts with the 158 BPM score and other tempo sources, so it is not used as the timing authority. URL: https://static1.squarespace.com/static/5d354739752cf40001dccc1d/t/5e965a23faeb9808758a9584/1586911779580/Whip%2BIt%2B-%2BDevo.pdf
+- Another arrangement outlines the broad form: drum intro, riff, verses, chorus, break, solo, return verse/chorus and a repeated ending riff. URL: https://www.4boysinc.com/rockbandacademy/songs/song_whipit.pdf
 
 ### Comparison with the owner-supplied candidate
 
@@ -55,13 +58,14 @@ Owner-supplied data:
 - Pattern 1 is a 16-step upper-register riff using F-sharp, B, C-sharp, G-sharp and E.
 
 Findings:
-- The available guide's approximate 152 BPM differs from the supplied 158 BPM; the actual recording tempo must decide the final value.
-- The 6/4 ending is a real arrangement constraint. A single 16-step loop cannot by itself represent the complete song form.
-- The available tab is a guitar/bass-string arrangement, not proof of the original synth or keyboard part. The M55 part must be assigned to the correct musical role before its pitches are corrected.
+- The supplied 158 BPM is supported by the score, Tency Music and SongBPM; the 152 BPM quick guide is the outlier.
+- The supplied pitch collection (F-sharp, B, C-sharp, G-sharp and E) is consistent with the E-major source context, but the exact step order and articulation still need comparison with the recorded riff.
+- The 6/4 interlude is a real arrangement constraint. A single 16-step 4/4 loop cannot represent the complete song form; the sequencer arrangement must model the irregular interlude explicitly.
+- The source score is guitar-focused, so the M55 should emulate the musical riff/role rather than claim that the original part was played on a Moog.
 
 ### Decision
 
-Keep Pattern 1 as supplied intake data. Do not treat 158 BPM or the note sequence as verified. Research the original recording and a reliable score/part transcription, including the 6/4 ending, before writing the full 16-pattern arrangement.
+Keep Pattern 1's supplied note/gate/accent data. The 158 BPM tempo is confirmed. Continue with exact riff/event comparison and create a distinct 6/4 interlude arrangement; do not force the interlude into a 4/4 loop.
 
 ## DA FUNK MS20 — Daft Punk, Da Funk
 
@@ -127,7 +131,7 @@ Comparison:
 - Owner tempo 124 BPM differs materially from the 109 BPM listing.
 - The tab's main riff is centred on a different pitch set from the supplied E2/G2/A2/B2 pattern. The source tab is not artist-authored, so use it as a lead for checking the recording, not as sole authority.
 - The original mix uses sample-derived material; the arrangement must distinguish the repeated main riff, higher transposition and slow ending passage.
-- Hold the supplied tempo and notes as intake values pending direct recording verification.
+- The candidate tempo is corrected to 109 BPM based on the original-mix listing and independent audio analyses; the owner-supplied 124 BPM remains in provenance. Pattern 1's notes remain unchanged pending source comparison.
 
 ### CLOSER MOD BASS — Nine Inch Nails, Closer
 
@@ -161,19 +165,19 @@ Comparison:
 Comparison:
 - Owner tempo 92 BPM does not match the 118–119 BPM sources and is not the usual half-time value (approximately 59.5 BPM).
 - The owner-supplied F3/C4/G-sharp3/D-sharp4/G3/D4/A-sharp3/C4 line does not match the bass-tab pitch set. It may be a keyboard/upper-part idea, but that part identity has not yet been established from the original recording.
-- Keep the supplied pattern as intake data; source verification must determine the correct original key, part, register and tempo before any note changes.
+- The candidate tempo is corrected to 119 BPM based on the original recording references; the owner-supplied 92 BPM remains in provenance. Pattern 1's notes remain unchanged pending identification of the original keyboard/synth part and resolution of the tonal-centre discrepancy.
 
 ## Cross-track discrepancy summary
 
 | Patch | Owner BPM | Source evidence | Initial assessment |
 |---|---:|---|---|
-| MOON TAURUS SUB | 73 | 145–146 BPM, D minor, 4/4, swung eighths | Half-time candidate; current rate/swing combination is not timing-equivalent. Pattern notes need comparison. |
-| FIRESTARTER GRT | 140 | 142 BPM, F-sharp minor | Tempo close; supplied notes do not match the simple bass figure; part identity unresolved. |
-| WHIP IT LIB | 158 | Approx. 152 BPM; 4/4 main sections, 6/4 ending | Tempo discrepancy and irregular ending need source check. |
+| MOON TAURUS SUB | 73 | 145–146 BPM, D minor, 4/4, swung eighths | Candidate corrected to 73 BPM / 1/16 / 67% swing; timing-equivalent half-time grid. Pattern notes need comparison. |
+| FIRESTARTER GRT | 140 supplied / 142 candidate | 142 BPM, F-sharp minor | Tempo corrected; supplied notes do not match the simple bass figure; part identity unresolved. |
+| WHIP IT LIB | 158 | 158 BPM; 4/4 main, 6/4 interlude | Tempo confirmed; supplied pitch collection aligns with E-major source context; exact phrase and 6/4 arrangement still required. |
 | DA FUNK MS20 | 111 | Source tab separates main synth, later bass and later synth lines | Tempo not independently confirmed; pattern role needs section comparison. |
-| BLOCK ROCKIN | 124 | 109 BPM, C major | Material tempo discrepancy and pitch-set discrepancy. |
+| BLOCK ROCKIN | 124 supplied / 109 candidate | 109 BPM; key listings conflict (C major/C minor) | Tempo corrected; supplied pitch set differs from available riff tab. |
 | CLOSER MOD BASS | 90 | 90 BPM | Tempo agrees; full part/section structure not represented by one pattern. |
-| GLORY BOX PAD | 60 | 120 BPM, E-flat minor; 60.5 BPM half-time listing | Half-time candidate; 1/8 rate is not timing-equivalent; supplied note sequence is incomplete relative to bass figure. |
-| MAD WORLD SIX | 92 | 118–119 BPM; F-sharp minor listing | Tempo and likely pitch/part-role discrepancy. |
+| GLORY BOX PAD | 60 | 120 BPM, E-flat minor; 60.5 BPM half-time listing | Candidate corrected to 60 BPM / 1/16, timing-equivalent half-time grid; note sequence remains incomplete. |
+| MAD WORLD SIX | 92 supplied / 119 candidate | 118–119 BPM; F-sharp minor source evidence | Tempo corrected; supplied note set and part identity remain unresolved. |
 
 The source references above are mixed in authority: label/distributor catalogues, licensing catalogues, published educational scores and community tabs. Where they disagree, the original recording and a reliable score/official part take precedence. No source-tab transcription is treated as definitive solely because it exists online.
