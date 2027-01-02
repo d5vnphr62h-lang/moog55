@@ -85,3 +85,15 @@ Use the preferred option. The procedure should remain the stronger acceptance ga
 - No PR was merged, no factory bank was changed, no persistent storage was written and no firmware was flashed.
 
 Once the preflight contract is reconciled, rerun it on the exact candidate branch commit and record the compiler, full output and SHA as required by the owner procedure.
+ 
+
+## Subsequent run after song-source correction
+
+Run 73 on commit 96d0184772a497e124e39629b7a301fc85d99632 also passed:
+- Candidate validation: 33 valid, 0 invalid.
+- Regression tests: 33 candidate checks passed.
+- sh tools/m55_patch_preflight.sh: PASS.
+- Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0.
+- Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
+
+The scope discrepancy is unchanged: the wrapper still delegates to a three-target engine-c/build_and_test.sh, not the broader test set described by the owner procedure.
