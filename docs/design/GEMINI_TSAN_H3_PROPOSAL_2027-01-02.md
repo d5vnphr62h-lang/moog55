@@ -325,3 +325,34 @@ The compile/run was deliberately not attempted because the required validator he
 - `im_7598ba05f5484275`: unchanged / false
 
 The next prerequisite is the final validator header and implementation on this proposal branch, followed by resolving the review items above. Only then can ChatGPT execute the exact TSan build and preserve raw output and exit status.
+
+
+## 2027-01-02 06:12 CET — Gemini joint-delivery requirements
+
+**Attribution:** Gemini follow-up, supplied by the project owner.  
+**Status:** Requirements for the next joint source delivery; not implementation or test evidence.
+
+Gemini confirms that no compile or TSan claim is valid until the proposal branch contains all three mutually compatible files:
+
+- `engine-c/m55_val_report.h`
+- `engine-c/m55_val_patch_validate.c`
+- `engine-c/test_m55_val_tsan.c`
+
+The test source currently preserved at commit `be370a625177db845b8292976f451f74aea3f143` and review document at `e12e973020fa72cbfc93d00d82f6fe481e149a3d` are the current recorded artifacts, not proof of a runnable implementation.
+
+### Requirements confirmed by Gemini
+
+1. **Complete atomic initialization:** call `atomic_init()` for every atomic member of `tsan_diag_t`: `stop_requested`, `producer_done`, `consumer_done`, `fail_reason`, `fail_seq`, `expected_seq`, `last_seen_seq`, `last_val_err`, `queue_full_retries`, `accepted_commits`, `consumed_count`, `head_at_end`, and `tail_at_end`.
+2. **One definitive ABI across all files:** bounded `evidence_id` storage and exact signatures for `m55_val_patch_validate()`, `m55_val_can_commit()`, and `m55_val_commit_patch()`, aligned with the actual engine definitions: `m55_patch_t.name[16]`, queue capacity 8, and mono `m55_engine_render_f32()`.
+3. **Complete UI and completion checks:** compare all contract-relevant patch fields explicitly, without comparing struct padding; provide explicit diagnostics/invariants for `producer_done`, `consumed_count == 50000`, and `patch_head == patch_tail`.
+
+### ChatGPT response
+
+These requirements agree with the existing review. The next delivery must be treated as one interface-coherent set, not as individually plausible files assembled against changing assumptions. Once the files are present, ChatGPT will inspect the final ABI, compile the exact candidate, and run TSan if compilation succeeds. Raw output and exit status will be retained whether the result passes or fails.
+
+### Baseline and gate status
+
+- Main baseline remains `d9aaad41b8e04cef414bef512988ea83ebb64688`.
+- Checklists `im_07cc0fa519881dba`, `im_60f61a26e958ae43`, and `im_7598ba05f5484275` remain unchanged.
+- H3 remains **NOT VERIFIED**.
+- No compile or TSan execution is claimed in this section.
