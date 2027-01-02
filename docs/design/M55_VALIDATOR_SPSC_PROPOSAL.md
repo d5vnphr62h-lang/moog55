@@ -615,3 +615,77 @@ inspection.
 The three main-gates against baseline
 `d9aaad41b8e04cef414bef512988ea83ebb64688` remain independent prerequisites.
 No main-branch change, firmware operation or integration approval is implied.
+
+
+## 12. Release evidence review criteria — 2027-01-02 05:46 CET
+
+The owner confirmed that no complete terminal output has yet been supplied for
+either host executable:
+
+- `/tmp/test_m55_val` — ASan/UBSan build.
+- `/tmp/test_m55_val_opt` — optimized `-O2` build.
+
+Accordingly, neither run can be marked successful. Release checklist
+`im_7598ba05f5484275` remains unchanged: items 4 and 5, and all other
+unverified items, remain `false`. This document does not override that
+checklist.
+
+### 12.1 Required evidence for both host runs
+
+For each build, retain the complete compiler output, complete runtime output
+and process exit code. Acceptance requires:
+
+- Exit code `0`.
+- C11 compilation with `-Wall -Wextra -Werror`.
+- No AddressSanitizer or UndefinedBehaviorSanitizer diagnostics in the
+  sanitizer run, including memory leaks, alignment errors, out-of-bounds
+  accesses or undefined behaviour.
+- Equivalent functional test results between ASan/UBSan and `-O2`.
+- No omitted or edited output between execution and evidence capture.
+
+The command lines alone are not evidence of execution or success.
+
+### 12.2 Validator strict-feedback / test-15 acceptance
+
+The strict-mode feedback case must demonstrate all of the following in the
+actual test:
+
+- `m55_val_patch_validate()` returns `false`.
+- `rep.error == M55_VAL_ERR_FEEDBACK_DENIED`.
+- `rep.error` is never left as `M55_VAL_OK` for this rejected case.
+- `m55_val_can_commit()` returns `false`.
+
+The test must assert the error code as well as the boolean result. A test that
+only observes rejection does not establish the diagnostic-report contract.
+
+### 12.3 Status-line acceptance
+
+The host test must assert:
+
+- `OK` with budget `0/4` and `2/4`.
+- `ERR_EXTRA_BUDGET` while displaying the supplied
+  `extra_remaining` unchanged.
+- `ERR_DISABLED_CABLE` with `cln=1`.
+- Null report rendered as `ERR_NULL`.
+- `buf == NULL` and `cap == 0` each return `-1`.
+- `cap == 1` leaves `buf[0] == '\\0'` and returns the full required
+  length.
+- A small buffer remains null-terminated and returns the full required length.
+- An unknown error enum is rendered using the `ERR_UNKNOWN` fallback.
+
+### 12.4 Current evidence state
+
+| Evidence item | State |
+|---|---|
+| ASan/UBSan compiler and runtime output | NOT SUPPLIED |
+| ASan/UBSan exit code | NOT VERIFIED |
+| Optimized `-O2` compiler and runtime output | NOT SUPPLIED |
+| Optimized `-O2` exit code | NOT VERIFIED |
+| Strict feedback rejection and exact report error | NOT VERIFIED |
+| `m55_val_can_commit()` rejection assertion | NOT VERIFIED |
+| Status-line contract test execution | NOT VERIFIED |
+| Cross-build behavioural equivalence | NOT VERIFIED |
+| Release checklist `im_7598ba05f5484275`, items 4 and 5 | `false` |
+
+No host test is claimed as passed. TSan and FM-1 lock-free verification remain
+separate prerequisites, as do the main-baseline gates recorded above.
