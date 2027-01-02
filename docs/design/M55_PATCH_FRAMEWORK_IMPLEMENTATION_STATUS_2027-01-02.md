@@ -137,3 +137,61 @@ All supplied 16-step note/gate/accent tuples are stored as Pattern 1. The test s
 The mapping document is `docs/patches/ADDITIONAL_PATCH_CANDIDATES_SUPPLIED_BATCH_2027-01-02.md`. Conversion boundaries remain unchanged: macros are provenance-only under schema v1; square maps to PUL; envelope milliseconds are converted to seconds; reverb decay is provisional at 1.2 seconds; candidate indices do not allocate bank slots; firmware remains `NEEDS_REVIEW`.
 
 Source discrepancy preserved: CHAMELEON BASS supplies macro Drive=0.40 but engine drive=0.36. Both values are retained in their respective fields; engine drive remains 0.36.
+
+
+## Expanded song candidate set and corrected Tier P baseline — 2027-01-02
+
+The candidate set now contains 33 shared candidate records. Fifteen owner-supplied song-patch specifications have been serialized as separate candidate JSON files with descriptive filenames and no numeric prefixes:
+
+- MOON TAURUS SUB
+- FIRESTARTER GRT
+- WHIP IT LIB
+- DAFT MOTHER 32
+- CLOSER MOD BASS
+- DA FUNK MS20
+- BLOCK ROCKIN
+- GLORY BOX PAD
+- MAD WORLD SIX
+- DONT GO RIFF
+- BABA ORILEY SEQ
+- TAKE ON ME ARP
+- SWEET DREAMS BS
+- MIDNIGHT HOOK
+- BLADE SWELL
+
+For each new record, Pattern 1 preserves the supplied 16 note/gate/accent tuples and the supplied synth values. Patterns 2–16 remain silent placeholders. The new records are INSPIRED provenance status because the supplied data has not yet been independently verified against the original recordings; they are catalogued under SONGS because each has a named recording reference.
+
+### Contract corrections
+
+The Tier P run on commit 3c1230256ac94145d13d67f8953818bb6b36d0d3 exposed three LCD-name failures:
+- ANOTHER ONE BASS exceeded the 15-character display limit.
+- SUPERSTITION CLAV exceeded the 15-character display limit.
+- FRIENDS ELECTRIC exceeded the 15-character display limit.
+
+The candidate display names were shortened to ANOTHER BASS, SUPERST CLAV and FRIENDS ELEC respectively. Stable IDs and the original supplied names remain in provenance. No musical step or synth parameter was changed for these name corrections.
+
+The regression test also contained an undefined steps variable in the first supplied-candidate assertion loop. It now compares the actual note array against the declared notes fixture. The test suite was extended to assert the exact owner-supplied Pattern 1 tuples and mapped synth values for all 15 newly serialized records.
+
+### Latest Tier P CI evidence
+
+GitHub Actions workflow M55 Patch Framework Tier P completed successfully:
+
+- Run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53248240594
+- Run number: 50
+- Head commit: f981b7c8ea81b882dde0926a00a6816c6bb70ab8
+- Candidate count: 33
+- Valid: 33
+- Invalid: 0
+- node tests/m55-patch-framework.test.js: passed; output: M55 patch framework Tier P tests: thirty-three candidate checks passed.
+
+This confirms JSON record shape and current WebPlayer model validation only. The report still marks firmware compatibility NEEDS_REVIEW and candidate bank slots NOT_ASSIGNED. No Tier I renderer-effect evidence, firmware target build, physical FM-1 acceptance, persistent bank write or factory promotion is claimed.
+
+### Provisional values that remain open
+
+- The new owner-supplied candidate records currently use seq.rate=1/8, inherited from the current M55 candidate convention. The owner supplied BPM and 16 step events but did not specify subdivision. Verify each recording's actual pulse/grid before finalizing rate.
+- Reverb decay is set provisionally to 1.2 seconds where the owner did not supply a decay value. It is not source-derived.
+- Macro labels and normalized positions are retained in provenance. Schema v1 only stores four parameter IDs; the source macro labels/positions are not executable controls.
+- MAD WORLD SIX's ChorusDet source macro is not represented as a chorus effect. Its third macro parameter ID is vco2.fine, exposing oscillator detune only; the engine has no verified chorus DSP.
+- Patterns 2–16 are not yet arrangements. Full song reconstruction requires source-led analysis of form, timing, note content, articulation and part role before those slots are populated.
+
+No firmware was flashed, no persistent bank slot was assigned, no candidate was promoted to factory and no PR was merged.
