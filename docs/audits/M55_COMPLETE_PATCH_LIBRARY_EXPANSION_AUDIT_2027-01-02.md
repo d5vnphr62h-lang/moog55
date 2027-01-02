@@ -161,3 +161,17 @@ SWEET DREAMS BS Pattern 1 now follows the published right-hand riff pitch-class 
 Tier P and native preflight passed again on commit 96d0184772a497e124e39629b7a301fc85d99632 (GitHub Actions run 73): 33 valid candidates, 0 invalid, 33 regression checks passed, and sh tools/m55_patch_preflight.sh passed. Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
 
 The native preflight coverage gap remains open: the wrapper's delegated engine-c/build_and_test.sh currently runs three targets, not the full set of categories described in the owner procedure.
+
+
+## Latest 960/962 renderer and transport evidence — run 80
+
+The current C engine now has positive renderer-effect evidence for two exact external-CV pitch routes:
+- EXT1 CV -> VCO2 1V/oct: baseline 442.0 Hz; CV 0.5 -> 624.0 Hz; removal -> 442.0 Hz.
+- EXT2 CV -> VCO3 1V/oct: baseline 442.0 Hz; CV 0.5 -> 624.0 Hz; removal -> 442.0 Hz.
+- Both routes together rendered simultaneous 523.3 Hz and 622.3 Hz components, peak 0.332, without clipping.
+
+The WebPlayer transport suite passed 9 tests, including 960 row-1 pitch, row-2/row-3 external CV, SKIP/STOP, row-3 timing and 962 24-stage chain. Full audit: docs/audits/M55_960_962_CAPABILITY_AND_RENDERER_AUDIT_2027-01-02.md.
+
+GitHub Actions run 80 on commit 2e34027c75a639bb4e1eb99a61e87605540c38c3 passed: 33 candidate records valid, 0 invalid, 33 regression checks passed, WebPlayer transport 9/9, and native host preflight passed. Complete preflight output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_80_2027-01-02.txt.
+
+The preflight wrapper now runs four engine-c targets, including the 960 CV renderer test. It still does not run the full typed cable matrix, patch editor bounds, sanitizers, filter stability and voice-steal set described in the owner procedure. That scope discrepancy remains open.
