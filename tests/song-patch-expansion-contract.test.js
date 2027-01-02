@@ -88,6 +88,8 @@ assert.strictEqual(cars.params.decay, 0.22);
 assert.strictEqual(cars.params.sustain, 0.60);
 assert.strictEqual(cars.params.release, 0.14);
 assert.strictEqual(cars.fx.rev.mix, 0.24);
+assert.strictEqual(cars.macros[2], 'vcf.res');
+assert(cars.origin.reconstructed.some(s => s.includes('VCF resonance as a clearly limited placeholder')));
 assert.strictEqual(cars.cables[0].amount, 0.42);
 assert(cars.origin.reconstructed.some(s => s.includes('Chorus mix 0.30') && s.includes('not emulated')));
 assert(cars.origin.reconstructed.some(s => s.includes('Brightness .68, Detune .40, Chorus .30, Release .30')));
