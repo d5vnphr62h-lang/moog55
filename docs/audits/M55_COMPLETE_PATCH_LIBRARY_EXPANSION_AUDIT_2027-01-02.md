@@ -95,3 +95,69 @@ The patch's record should state:
 The patch library is structurally prepared for multi-pattern arrangements, but almost all existing records are musically underfilled. The next work should not be a blind bulk fill of silent patterns. It should be a source-led arrangement expansion, beginning with song-linked factory patches and then the 17 one-pattern song candidates. Generic instrument presets should be treated according to their actual purpose.
 
 No patch data was changed by this audit. No PR was merged and no firmware or persistent bank was changed.
+
+
+## Follow-up after the initial baseline — 2027-01-02
+
+The baseline above remains a snapshot of the 35 factory / 18 candidate state at commit 3c1230256ac94145d13d67f8953818bb6b36d0d3. Subsequent work added fifteen owner-supplied song candidates without changing the factory directory:
+
+- MOON TAURUS SUB
+- FIRESTARTER GRT
+- WHIP IT LIB
+- DAFT MOTHER 32
+- CLOSER MOD BASS
+- DA FUNK MS20
+- BLOCK ROCKIN
+- GLORY BOX PAD
+- MAD WORLD SIX
+- DONT GO RIFF
+- BABA ORILEY SEQ
+- TAKE ON ME ARP
+- SWEET DREAMS BS
+- MIDNIGHT HOOK
+- BLADE SWELL
+
+The candidate directory now contains 33 records. Tier P validation and regression tests passed on commit f981b7c8ea81b882dde0926a00a6816c6bb70ab8 (GitHub Actions run 53248240594): 33 valid, 0 invalid; all 33 candidate regression checks passed.
+
+Three earlier candidate display names were shortened to satisfy the 15-character FM-1 LCD limit: ANOTHER ONE BASS → ANOTHER BASS, SUPERSTITION CLAV → SUPERST CLAV, and FRIENDS ELECTRIC → FRIENDS ELEC. Stable IDs and original source names remain preserved in provenance. The first supplied-candidate test loop was also corrected to compare its declared note fixture instead of an undefined variable.
+
+The fifteen new candidate records preserve their supplied Pattern 1 data and synth parameters. Their Patterns 2–16 remain silent placeholders, their 1/8 subdivision is provisional, and unspecified reverb decay remains provisional at 1.2 seconds. They have not yet been checked against the original recordings. They are candidate records, not completed song arrangements.
+
+The Tier P result remains limited to record shape and current WebPlayer model validation. Firmware compatibility remains NEEDS_REVIEW; no renderer-effect evidence, firmware target build, physical FM-1 acceptance, bank allocation, factory promotion or PR merge is claimed. The next phase is source-led musical reconstruction, not bulk filling of the silent patterns.
+
+
+## Source-led song pass and latest candidate validation — 2027-01-02
+
+The source audit now covers all fifteen owner-supplied song-patch records and is maintained in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. It distinguishes verified tempo/key/section evidence from unresolved note, part-role and arrangement questions.
+
+Applied executable timing/identity corrections include:
+- MOON TAURUS SUB: 73 BPM half-time, 1/16 grid, 67% swing, equivalent to the published 145–146 BPM swung-eighth grid.
+- FIRESTARTER GRT: 142 BPM.
+- BLOCK ROCKIN: 109 BPM.
+- GLORY BOX PAD: 60 BPM half-time, 1/16 grid, equivalent to 120 BPM at 1/8.
+- MAD WORLD SIX: 119 BPM.
+- DONT GO RIFF: 126 BPM.
+- DAFT MOTHER 32 is specifically associated with Instant Crush; Doin' It Right is a separate 178 BPM / F-sharp-major track.
+- WHIP IT LIB remains 158 BPM; its 6/4 interlude is a separate arrangement requirement.
+
+Pattern 1 note/gate/accent tuples remain unchanged where source-note or part-role certainty is insufficient. SWEET DREAMS BS, TAKE ON ME ARP, BABA ORILEY SEQ and WHIP IT LIB have useful source alignment, but their complete section arrangements still need to be built. Other tracks have documented note/pitch/part discrepancies and must not be bulk-filled by invented variations.
+
+Latest Tier P workflow run 68 on commit 035ca5511c59eb11c7bb94147a45cc752fe06b56 passed: 33 candidates, 33 valid, 0 invalid, and all 33 regression checks passed. This is still structural and WebPlayer model validation only. No renderer-effect, firmware-target, physical FM-1, persistent-bank or factory-acceptance claim is made.
+
+
+## Native preflight evidence and scope caveat — 2027-01-02
+
+The candidate branch now includes the executable tools/m55_patch_preflight.sh wrapper and runs it in the Tier P workflow. Run 70 on commit dcbb9b6fe8d81de373941ddeaa30dce201a76d4d passed with compiler cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0.
+
+The actual delegated engine-c/build_and_test.sh currently runs only three targets (DSP regression, 902/984 module test and 911 contour test). It does not cover all categories listed in the owner procedure (typed cable matrix, patch editor bounds, sanitizers, filter stability and voice stealing). The broader tests/run_all.sh includes additional tests but is not called by the wrapper. This mismatch is documented in docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md and remains open.
+
+Therefore the exact preflight command passed, but the complete preflight scope described by the owner procedure is not yet demonstrated.
+ 
+
+## Latest source correction and preflight update — 2027-01-02
+
+SWEET DREAMS BS Pattern 1 now follows the published right-hand riff pitch-class sequence; steps 12 and 16 were corrected to C4. The separate left-hand riff remains unimplemented. Current branch limitations: no VCO PWM destination in the eight-destination native enum, and the C renderer outputs mono. The 960/962 CV2/CV3-to-oscillator-pitch concept remains a hypothesis until exact renderer-effect tests pass.
+
+Tier P and native preflight passed again on commit 96d0184772a497e124e39629b7a301fc85d99632 (GitHub Actions run 73): 33 valid candidates, 0 invalid, 33 regression checks passed, and sh tools/m55_patch_preflight.sh passed. Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
+
+The native preflight coverage gap remains open: the wrapper's delegated engine-c/build_and_test.sh currently runs three targets, not the full set of categories described in the owner procedure.
