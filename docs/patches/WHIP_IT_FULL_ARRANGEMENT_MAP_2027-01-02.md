@@ -16,6 +16,7 @@ The owner-supplied candidate already has 158 BPM and one 16-step pattern. Indepe
 - Guitar Alliance / Power Tab score as recorded by Devo identifies the opening E5–D5–A5 guitar figure and the later 6/4 E5 interlude riff. URL: https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf
 - Drumeo's transcription lists 158 BPM and a 4/4 intro. URL: https://d1923uyy6spedc.cloudfront.net/291296-resource-1613588094.pdf
 - AllMusic describes the main riff as shared/echoed by synth, guitar and bass; it also notes that the chorus synth alternates between two notes a semitone apart, and that the interlude compresses the main riff into 6/4. URL: https://www.allmusic.com/song/whip-it-mt0008523888
+- The full seven-page Guitar Alliance / Power Tab transcription provides measure-level bass-string tablature for the verse and bridge, including the E5 figure `0-0-5-7-5`, the D5/A5 response `(4)-4-2-0-0-0-3-2`, the bridge chord progression E5–G5–C5 | E5–G5–D5, and the explicit 6/4 interlude pitch sequence `0-0-5-7-5-0-0-3-2`. URL: https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf (PDF pages 2–6; measures 13–60).
 
 ## Section map for the modern M55 song layer
 
@@ -32,6 +33,37 @@ Times are source-reported approximate section boundaries, not exact barline posi
 | 7 | 1:40 | Verse III | Return of verse material | Reuse with source-led variation |
 | 8 | 2:05 | Chorus II | Chorus semitone synth figure | Reuse/variation decision pending |
 | 9 | 2:32 | Outro | Final riff and ending | Exact ending/cut-off pending |
+
+## New note-level evidence extracted — rhythm mapping still open
+
+The score now gives a verified source pitch/fret sequence for several guitar parts. In standard tuning, the low-E-string figures map as follows before any M55 octave transposition:
+
+- E5 riff: open E, open E, fret 5 (A), fret 7 (B), fret 5 (A).
+- D5/A5 response: parenthesized fret 4, fret 4, fret 2, open E, open E, open E, fret 3 (G), fret 2 (F#).
+- 6/4 interlude: open E, open E, fret 5 (A), fret 7 (B), fret 5 (A), open E, open E, fret 3 (G), fret 2 (F#).
+
+The printed score establishes the pitch order and the 6/4 meter. The text extraction does not establish a reliable 12-slot eighth-note onset map for all nine interlude notes, including the durations/rests. Therefore this pass records the exact pitch order but does **not** write it into candidate Pattern 2 or claim a completed 6/4 sequencer pattern. The source guitar line is also a guitar-derived M55 adaptation, not proof of the owner candidate's original synth/bass role.
+
+## Pattern 2 — 6/4 interlude guitar-riff adaptation
+
+The page-5 score image shows the 6/4 E5 riff with the following 12 eighth-note slot interpretation. The note order follows the printed low-E-string tab; the onset positions are read from the notation image, not inferred from the text-only tab string.
+
+| Step | Source tab | Concert pitch | M55 MIDI mapping | Status |
+|---:|---:|---|---:|---|
+| 1 | E-string open | E2 | E4 / 64 | active |
+| 2 | E-string open | E2 | E4 / 64 | active |
+| 3 | fret 5 | A2 | A4 / 69 | active |
+| 4 | fret 7 | B2 | B4 / 71 | active |
+| 5 | fret 5 | A2 | A4 / 69 | active |
+| 6 | rest | — | — | rest |
+| 7 | rest | — | — | rest |
+| 8 | E-string open | E2 | E4 / 64 | active |
+| 9 | rest | — | — | rest |
+| 10 | E-string open | E2 | E4 / 64 | active |
+| 11 | fret 3 | G2 | G4 / 67 | active |
+| 12 | fret 2 | F#2 | F#4 / 66 | active |
+
+The M55 MIDI line is transposed up two octaves from the guitar's low-E-string register to fit the current sequencer's accepted note range. This is a deliberate instrument-range adaptation, not the original guitar octave. The score marks the figure in 6/4 and repeats it through the interlude (including a 6x repeat marking). Candidate Pattern 2 therefore has `len: 12`, a 1/8 grid and nine active notes across one 6/4 bar. Uniform gate/accent values are implementation defaults because the source articulation has not yet been translated into per-step gate/velocity values. The pattern is a monophonic guitar-riff adaptation; it does not recreate the separate sustained Gtr III chord part.
 
 ## Critical musical verification before filling patterns
 
