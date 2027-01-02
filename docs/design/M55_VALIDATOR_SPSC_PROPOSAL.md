@@ -1230,3 +1230,95 @@ De build wordt vanuit de repository-root uitgevoerd met `-Iengine-c`; test- en i
 ### 16.5 Status
 
 Deze audit verifieert de genoemde baseline-structvelden en de compatibiliteitsoracle op broncode. Er zijn geen bestanden toegevoegd of gewijzigd door deze sectie, geen compiler- of runtimecommando's uitgevoerd en geen checkliststatussen aangepast. H1/H2 blijven NOT VERIFIED; G1–G3, H3 en T1 blijven eveneens NOT VERIFIED.
+
+
+## 17. Eigenaarbeslissing — route-mask en contractvolgorde
+
+**Beslissing ontvangen:** 2027-01-02 06:04 CET  
+**Status:** CONTRACTBESLISSING VASTGELEGD / IMPLEMENTATIE EN TESTS NOG NIET UITGEVOERD
+
+### 17.1 Betekenis van route_mask
+
+De eigenaar heeft bevestigd dat `route_mask` uitsluitend een samenvatting van drie beleidsklassen is:
+
+| Bit | Betekenis |
+|---|---|
+| `M55_VAL_ROUTE_EXPERIMENTAL` | Minstens één beoordeelde route valt onder experimental policy |
+| `M55_VAL_ROUTE_FEEDBACK` | Minstens één beoordeelde route draagt feedback/cycle-risk |
+| `M55_VAL_ROUTE_GATE_TRIGGER` | Minstens één beoordeelde route draagt GATE/TRIGGER-semantiek |
+
+De exacte bitposities en namen moeten in de header éénmalig worden gedefinieerd; er mogen geen vierde beleidsbitten of kabel-/destination-bitmapbetekenissen worden toegevoegd. De toegestane maskerset is exact de OR van deze drie bits. Elk onbekend bit maakt het report inconsistent en blokkeert commitgeschiktheid.
+
+EXT1/EXT2-afwijking tussen de renderer in `dsp-c` en `engine-c` staat buiten `route_mask`. Deze afwijking hoort in een afzonderlijk diagnostisch/metadata-veld (bijvoorbeeld renderer-difference flags), zodat informatieve cross-renderer metadata geen beleidsbit of routeklasse wordt. De precieze veldnaam en codering worden in het headercontract vastgelegd; het veld mag niet meetellen in `M55_VAL_ROUTE_MASK_ALLOWED`.
+
+### 17.2 Report- en formatterinvarianten
+
+- `m55_val_report_consistent()` toetst uitsluitend de formele reportinvarianten, waaronder bekende errorwaarden, bekende route-maskbits, geldige booleans en budget-/countrelaties.
+- De formatter drukt de aangeleverde velden af en herberekent `extra_remaining` niet.
+- Een bewust inconsistente fixture, waaronder `extra_remaining = 9`, is uitsluitend een formattertest. Zij mag niet als consistente reportfixture of commitbewijs worden gebruikt.
+- Formattertests en consistentietests blijven afzonderlijke testgroepen. Een formatter moet inconsistente data veilig kunnen tonen zonder deze te repareren of stilzwijgend te normaliseren.
+
+### 17.3 Registry- en evidencecontract
+
+De registry gebruikt één vaste callback-signature die in de header wordt gedeclareerd en in implementatie en tests ongewijzigd wordt gebruikt. De callback is read-only, levert route-info via een expliciete outputparameter en gebruikt een expliciete contextpointer. De exacte typedef/parameterlijst wordt vóór het toevoegen van de drie C-bestanden als één canonieke API vastgelegd.
+
+De evidence-ID is begrensd en levensduur-stabiel: geen pointer naar tijdelijke of geleende opslag. Gebruik een vaste char-array in de route-info, met verplichte NUL-terminatie en bounded validation. Een lege, te lange of niet-beëindigde ID is ongeldig waar renderer-verificatie vereist is.
+
+Fail-closed geldt voor:
+- ontbrekende callback;
+- callback failure;
+- onbekende registry-state;
+- onbekende routeflags;
+- ontbrekende/ongeldige evidence bij een route die renderer-verified moet zijn.
+
+### 17.4 Deterministische foutprioriteit
+
+De validator hanteert deze prioriteit, zodat gecombineerde fouten altijd dezelfde foutcode opleveren:
+
+1. Structurele fouten: pointers, cable counts, base-prefix, disabled cables, enumranges, finite/bounded amounts en budget/capacity.
+2. Registry/lookup: callback ontbreekt of faalt.
+3. Ongeldige registry-state of routeflags.
+4. `BLOCKED`.
+5. Strict feedback-policy.
+6. Strict GATE/TRIGGER-policy.
+7. Experimental opt-in.
+8. Evidence/verificatie-eis.
+
+Als een route tegelijk feedback- en GATE/TRIGGER-risico draagt, geeft strict mode dus `M55_VAL_ERR_FEEDBACK_DENIED` terug. Een afwijzing retourneert nooit `false` met `M55_VAL_OK`; iedere false-return krijgt een specifieke niet-OK-foutcode.
+
+### 17.5 Commitgrens
+
+Commitgeschiktheid is uitsluitend waar wanneer:
+- het report consistent is;
+- `report.error == M55_VAL_OK`;
+- de kandidaat via de bestaande `m55_engine_try_set_patch()` wordt aangeboden.
+
+Er komt geen tweede SPSC-queue. Deze validator/commit-wrapper voert geen SAVE, flash of persistent-bank-write uit. Een succesvolle validatie is geen bewijs van queue-publicatie; queue-full blijft een afzonderlijke wrapper-uitkomst.
+
+### 17.6 Statusregel en byte-exacte tests
+
+De compacte statusregel blijft formatter-only en wordt byte-exact getest, inclusief:
+- `cap == 0`;
+- `cap == 1`;
+- kleine/truncerende buffers;
+- null report en null buffer;
+- exact aantal geschreven/vereiste bytes en NUL-terminatie.
+
+`m55_val_err_name()` krijgt precies één definitie in de C-implementatie en een veilige fallback voor onbekende enumwaarden. De statusregel gebruikt de vastgelegde formatterconventie en mag reportvelden niet herberekenen.
+
+### 17.7 Bewijspoort en ongewijzigde onderdelen
+
+De eigenaar heeft expliciet bepaald dat de drie checklists
+`im_07cc0fa519881dba`, `im_60f61a26e958ae43` en
+`im_7598ba05f5484275`, evenals `main` op
+`d9aaad41b8e04cef414bef512988ea83ebb64688`, ongewijzigd blijven totdat
+de ruwe ASan/UBSan- en afzonderlijke `-O2`-build/runlogs beschikbaar zijn.
+
+Daarom geldt op dit moment:
+- geen validator-C-bestanden toevoegen;
+- geen checkliststatus aanpassen;
+- geen wijziging aan `main`;
+- geen gate als geslaagd markeren;
+- ruwe stdout/stderr en exitcodes van beide build/runvarianten bewaren als bewijs.
+
+De exacte callback-typedef, bitposities, renderer-difference-veldnaam/-codering en de definitieve report-layout moeten vóór de drie C-bestanden als één consistent headercontract worden bevroren. Deze resterende API-details zijn geen reden om de hierboven bevestigde beleidssemantiek opnieuw open te stellen.
