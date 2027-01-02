@@ -51,7 +51,7 @@ No patch JSON, patch schema, generated patch bank, MIDI decoder, audio engine, t
 
 ## 2. Commit ancestry
 
-The 15 commits on PR #240, in ancestry order after the PR base:
+The 16 commits on PR #240 through the code/test audit snapshot `c56239e…`, in ancestry order after the PR base:
 
 | Commit | Subject |
 |---|---|
