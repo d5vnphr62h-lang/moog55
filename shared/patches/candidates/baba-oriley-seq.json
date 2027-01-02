@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied BABA ORILEY SEQ patch specification",
         "note": "Reference: The Who — \"Baba O’Riley\" (1971). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Beatport — The Who, Baba O'Riley Remastered 2022",
+        "note": "Lists 117 BPM and F major. https://www.beatport.com/track/baba-oriley/21454374"
+      },
+      {
+        "title": "Tunebat — The Who, Baba O'Riley",
+        "note": "Lists 117 BPM and F major. https://tunebat.com/Info/Baba-O-Riley-The-Who/2KmEgiY8fQs0G6WNxtzQKr"
+      },
+      {
+        "title": "Mixonline — Classic Tracks: The Who's Baba O'Riley",
+        "note": "Explains that the famous opening repeating figure was played on a Lowrey organ, not a conventional synthesizer. https://www.mixonline.com/recording/classic-tracks/the-whos-baba-oriley-classic-tracks"
       }
     ],
     "stated": [
@@ -29,7 +41,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit confirms 117 BPM and F major. The original opening repeating figure is a Lowrey-organ part; the M55 should emulate its notes and articulation, not claim the original instrument was a Moog synthesizer. The supplied pitch collection is consistent with F major; exact rhythmic and section coverage remains to be checked."
     ]
   },
   "play": "117 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
