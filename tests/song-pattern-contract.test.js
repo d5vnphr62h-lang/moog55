@@ -438,7 +438,7 @@ const expected = [
       0,
       0
     ]
-  }
+  },
   {
     "file": "34-shine-on-you-crazy-diamond.json",
     "id": "shine-on-you-crazy-diamond",
