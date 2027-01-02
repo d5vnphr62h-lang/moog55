@@ -250,9 +250,12 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 });
 
 
-t('seven additional song-linked patterns match owner-supplied 16-step notes, gates and accents', () => {
+t('ten additional song-linked patterns match owner-supplied 16-step notes, gates and accents', () => {
   const expected = [
     ['jarre-alien-drone',104,[52,52,55,55,59,59,57,57,52,52,55,55,59,59,62,62],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.8,0,.65,0,.75,0,.65,0,.8,0,.65,0,.75,0,.7,0]],
+    ['rainglass-gtr',91,[54,61,58,54,52,59,63,59,54,61,58,54,52,59,63,59],[1,0,1,1,0,0,1,0,1,0,1,1,0,0,1,0],[.9,0,0,0,0,0,0,0,.9,0,0,0,0,0,0,0]],
+    ['factory-32',126,[41,41,44,41,48,44,41,39,41,41,44,41,48,44,41,39],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.9,0,0,0,.9,0,0,0,.9,0,0,0,.9,0,0,0]],
+    ['factory-33',120,[64,59,64,68,66,64,59,64,69,68,66,64,59,61,64,66],Array(16).fill(1),[.9,0,0,0,0,0,0,0,.9,0,0,0,0,0,0,0]],
     ['jarre-mono-glide',118,[67,67,69,69,71,71,74,74,72,72,71,71,69,69,67,67],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.9,0,.75,0,.85,0,.8,0,.9,0,.7,0,.8,0,.75,0]],
     ['m55-disco-pulse-var',130,[41,41,41,53,41,41,41,53,36,36,48,36,38,38,50,38],Array(16).fill(1),[.9,.6,.75,.7,.85,.6,.75,.7,.9,.6,.75,.65,.85,.6,.8,.65]],
     ['jarre-engine-g',111,[43,43,43,46,46,48,43,43,43,43,41,41,43,46,46,43],[1,0,1,1,0,1,1,0,1,0,1,0,1,1,0,1],[.95,0,.7,.85,0,.8,.75,0,.9,0,.8,0,.85,.75,0,.7]],
@@ -273,5 +276,16 @@ t('seven additional song-linked patterns match owner-supplied 16-step notes, gat
   assert.strictEqual(sourcePatches.find(x=>x.id==='shine-on-you-crazy-diamond').index,34);
   assert.strictEqual(sourcePatches.find(x=>x.id==='autobahn').index,35);
   assert.strictEqual(sourcePatches.find(x=>x.id==='cars').index,36);
+  const timing = [
+    ['rainglass-gtr','1/8',.68,54],
+    ['factory-32','1/16',.72,50],
+    ['factory-33','1/8',.86,50]
+  ];
+  for (const [id,rate,gate,swing] of timing) {
+    const p=sourcePatches.find(x=>x.id===id);
+    assert.strictEqual(p.seq.rate,rate,id+' rate');
+    assert.strictEqual(p.seq.gate,gate,id+' gate');
+    assert.strictEqual(p.seq.swing,swing,id+' swing');
+  }
 });
 console.log(`\n${pass} tests passed`);
