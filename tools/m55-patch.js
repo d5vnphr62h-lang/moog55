@@ -63,12 +63,47 @@ function shapeErrors(p) {
   return errors;
 }
 
+function semanticDiagnostics(p) {
+  const diagnostics = [];
+  const add = (severity, code, message, path) => diagnostics.push({ severity, code, path, message });
+  if (!p || !p.seq || !p.s960) return diagnostics;
+
+  const mode = p.seq.kind;
+  const modules = new Set(Array.isArray(p.modules) ? p.modules : []);
+  const rows = Array.isArray(p.s960.rows) ? p.s960.rows : [];
+  const cables = Array.isArray(p.cables) ? p.cables : [];
+  const has960Cable = row => cables.some(c => c.from === 'S960.CV' + row && c.amount !== 0);
+  const nonzero = row => Array.isArray(rows[row - 1]) && rows[row - 1].some(v => Number(v) !== 0);
+
+  if (mode === '960' && !modules.has('S960'))
+    add('WARNING', 'M55-960-MODULE-IMPLICIT', 'seq.kind is 960 but S960 is absent from modules; WebPlayer activeModules currently inserts it implicitly.', '/modules');
+  if (mode === 'FM1' && modules.has('S960'))
+    add('WARNING', 'M55-960-MODULE-INACTIVE', 'S960 is listed while seq.kind selects the FM1 pattern sequencer; confirm whether the module is intentionally inactive.', '/modules');
+
+  if (mode === '960') {
+    for (const row of [2, 3]) {
+      if (nonzero(row) && !has960Cable(row) && !(row === 3 && p.s960.r3t))
+        add('WARNING', 'M55-960-ROW-UNROUTED', 'S960 row ' + row + ' contains non-zero values but has no enabled non-zero CV' + row + ' patch cable' + (row === 3 ? ' and is not configured as the row-3 timing source.' : '.'), '/s960/rows/' + (row - 1));
+    }
+    const activePattern = p.seq.patterns && p.seq.patterns[p.seq.pat || 0];
+    if (activePattern && activePattern.steps && activePattern.steps.some(s => s.g > 0))
+      add('INFO', 'M55-LEGACY-PATTERN-DATA', 'Pattern-sequencer note data is populated while the 960 is selected. Retain as legacy data; do not assume it is active in 960 mode.', '/seq/patterns');
+  }
+  if (mode === 'FM1' && modules.has('SEQ') === false) {
+    const activePattern = p.seq.patterns && p.seq.patterns[p.seq.pat || 0];
+    if (activePattern && activePattern.steps && activePattern.steps.some(s => s.g > 0))
+      add('WARNING', 'M55-PATTERN-WITHOUT-SEQ', 'Active pattern data exists but SEQ is not listed in modules; verify whether this is an intentional dormant pattern or a missing module declaration.', '/modules');
+  }
+  return diagnostics;
+}
+
 function validateRecord(p) {
   const errors = shapeErrors(p);
   if (!errors.length) {
     try { errors.push(...M.validate(p)); }
     catch (err) { errors.push('WebPlayer model validation threw: ' + err.message); }
   }
+  const diagnostics = semanticDiagnostics(p);
   return {
     id: p && p.id || null,
     name: p && p.name || null,
@@ -77,32 +112,58 @@ function validateRecord(p) {
     checks: {
       jsonRecordShape: errors.length === 0,
       webplayerModel: errors.length === 0,
+      semanticErrors: 0,
+      semanticWarnings: diagnostics.filter(x => x.severity === 'WARNING').length,
+      semanticInfo: diagnostics.filter(x => x.severity === 'INFO').length,
       firmware: 'NEEDS_REVIEW — no normative FM-1 capability manifest or firmware harness is connected yet',
       bankSlot: null
     },
-    errors
+    errors,
+    diagnostics
   };
 }
 
-function collectCandidates() {
-  if (!fs.existsSync(CANDIDATE_DIR)) return [];
-  return fs.readdirSync(CANDIDATE_DIR).filter(f => f.endsWith('.json')).sort().map(file => {
-    const full = path.join(CANDIDATE_DIR, file);
+function collectDirectory(directory) {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory).filter(f => f.endsWith('.json')).sort().map(file => {
+    const full = path.join(directory, file);
     return { file, patch: JSON.parse(fs.readFileSync(full, 'utf8')) };
   });
+}
+function collectCandidates() { return collectDirectory(CANDIDATE_DIR); }
+function collectFactoryPatches() { return collectDirectory(path.join(ROOT, 'patches')); }
+
+function validateCollection(records, source) {
+  const idCounts = new Map();
+  for (const x of records) idCounts.set(x.patch.id, (idCounts.get(x.patch.id) || 0) + 1);
+  const results = records.map(({file,patch}) => {
+    const result = validateRecord(patch);
+    result.file = file;
+    if (idCounts.get(patch.id) > 1) {
+      result.errors.push('duplicate stable ID in ' + source + ' directory');
+      result.status = 'INVALID';
+    }
+    result.checks.bankSlot = source === 'candidate'
+      ? 'NOT_ASSIGNED — candidate index is not a persistent bank slot'
+      : 'EXISTING_SOURCE_RECORD — validation does not allocate or alter a bank slot';
+    return result;
+  });
+  return results;
 }
 
 function main(argv) {
   const command = argv[2];
   const selector = argv[3];
-  if (command !== 'validate' || !['--all','--id'].includes(selector)) {
-    console.error('Usage: node tools/m55-patch.js validate --all | --id <stable-id>');
+  if (command !== 'validate' || !['--all','--id','--factory','--all-sources'].includes(selector)) {
+    console.error('Usage: node tools/m55-patch.js validate --all | --id <stable-id> | --factory | --all-sources');
     process.exitCode = 2; return;
   }
-  let candidates;
-  try { candidates = collectCandidates(); }
-  catch (err) {
-    console.error('Candidate JSON parse/read failure: ' + err.message);
+  let candidates, factory;
+  try {
+    candidates = selector === '--factory' ? [] : collectCandidates();
+    factory = selector === '--all' || selector === '--id' ? [] : collectFactoryPatches();
+  } catch (err) {
+    console.error('Patch JSON parse/read failure: ' + err.message);
     process.exitCode = 1; return;
   }
   if (selector === '--id') {
@@ -110,32 +171,27 @@ function main(argv) {
     if (!id) { console.error('--id requires a stable patch ID'); process.exitCode = 2; return; }
     candidates = candidates.filter(x => x.patch.id === id);
   }
-  const idCounts = new Map();
-  for (const x of candidates) idCounts.set(x.patch.id, (idCounts.get(x.patch.id) || 0) + 1);
-  const results = candidates.map(({file,patch}) => {
-    const result = validateRecord(patch);
-    result.file = file;
-    if (idCounts.get(patch.id) > 1) {
-      result.errors.push('duplicate stable ID in candidate directory');
-      result.status = 'INVALID';
-    }
-    // Candidate index is legacy interchange metadata only, never a bank-slot allocation.
-    result.checks.bankSlot = 'NOT_ASSIGNED — candidate index is not a persistent bank slot';
-    return result;
-  });
+  const candidateResults = validateCollection(candidates, 'candidate');
+  const factoryResults = validateCollection(factory, 'factory');
+  const results = [...candidateResults.map(x => ({...x, source:'candidate'})), ...factoryResults.map(x => ({...x, source:'factory'}))];
   const report = {
     framework: 'M55 Patch Authoring & Integration Framework',
     tier: 'P',
-    scope: 'shared/patches/candidates/*.json',
-    candidateCount: results.length,
+    scope: selector === '--factory' ? 'patches/*.json' : selector === '--all-sources' ? 'shared/patches/candidates/*.json + patches/*.json' : 'shared/patches/candidates/*.json',
+    candidateCount: candidateResults.length,
+    factoryCount: factoryResults.length,
     validCount: results.filter(x => x.status !== 'INVALID').length,
     invalidCount: results.filter(x => x.status === 'INVALID').length,
+    warningCount: results.reduce((n,x) => n + x.diagnostics.filter(d => d.severity === 'WARNING').length, 0),
+    infoCount: results.reduce((n,x) => n + x.diagnostics.filter(d => d.severity === 'INFO').length, 0),
     firmwareStatus: 'NEEDS_REVIEW',
     results
   };
-  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+  process.stdout.write(JSON.stringify(report, null, 2) + '\\n');
   if (!results.length || results.some(x => x.status === 'INVALID')) process.exitCode = 1;
 }
 
+if (require.main === module) main(process.argv);
+module.exports = { shapeErrors, semanticDiagnostics, validateRecord, collectCandidates, collectFactoryPatches, validateCollection };
 if (require.main === module) main(process.argv);
 module.exports = { shapeErrors, validateRecord, collectCandidates };
