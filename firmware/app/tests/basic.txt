@@ -58,6 +58,29 @@ tap HOME
 wait 20
 expect home_view 1
 expect vco1_hz 441
+
+# A preset with a stored cable exercises the populated Matrix row and NEW row.
+turn PRESET 1
+wait 30
+expect preset 1
+tap HOME
+wait 20
+tap EDIT
+wait 20
+expect edit_page 13
+expect matrix_row_count 1
+expect matrix_cursor 0
+shot m55-patch-matrix-populated.png
+turn SELECT 1
+wait 20
+expect matrix_at_new 1
+shot m55-patch-matrix-new.png
+tap HOME
+wait 20
+turn PRESET -1
+wait 30
+expect preset 0
+
 # The sequencer can be left with HOME, returning to the module overview.
 tap SEQ
 wait 20
