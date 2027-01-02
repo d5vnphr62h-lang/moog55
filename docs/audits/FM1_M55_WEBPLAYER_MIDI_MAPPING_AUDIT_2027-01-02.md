@@ -121,3 +121,17 @@ Correction:
 - Fix commit: `8b77da11913744fe26706fe8517117ad472e2527`.
 
 This was a genuine compatibility regression found by CI, not a physical-device finding. A fresh exact-head WebPlayer validation is required; earlier failed/in-progress runs are not evidence for the corrected head.
+
+
+## Step 6 — exact-head validation checkpoint
+
+- Current PR #213 HEAD: `1d85c343f8f0af75e775244975a0c9eda78974a0`.
+- Exact-head WebPlayer standalone validation run: [`53227041381`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227041381).
+- At the last poll the run was **IN_PROGRESS** in `Run independent WebPlayer validation`; setup, Node/Python and Chromium dependency installation had succeeded.
+- Earlier failed runs are understood:
+  - `53226816593`: RemoteFM1 invalid-key behavior regression, fixed by restoring the strict boundary.
+  - `53227002199`: same boundary regression on the intermediate head before the fix was pushed.
+  - `53226958712`: stale static UI assertion after the help text was clarified; corrected in `bbf0372b16ae8809c3d639d9c40675939ac012b4`.
+- Do not use any of those intermediate failures as the status of the latest head. Do not mark the latest head green until run `53227041381` completes.
+
+No hardware acceptance, flash, merge, deployment or release has occurred.
