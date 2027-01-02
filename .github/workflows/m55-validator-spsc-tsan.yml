@@ -47,6 +47,34 @@ jobs:
           run_rc=$?
           echo "RUN_EXIT=$run_rc" >> baseline-summary.log
           exit "$run_rc"
+      - name: Package exact offline GCC source set
+        if: always()
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p offline-gcc-source/engine-c/modules
+          cp engine-c/m55_val_report.h offline-gcc-source/engine-c/
+          cp engine-c/m55_val_patch_validate.c offline-gcc-source/engine-c/
+          cp engine-c/test_m55_val_tsan.c offline-gcc-source/engine-c/
+          cp engine-c/test_m55_val_policy.c offline-gcc-source/engine-c/
+          cp engine-c/m55_dsp.h offline-gcc-source/engine-c/
+          cp engine-c/m55_dsp.c offline-gcc-source/engine-c/
+          cp engine-c/modules/m55_902.c offline-gcc-source/engine-c/modules/
+          cp engine-c/modules/m55_984.c offline-gcc-source/engine-c/modules/
+          cp engine-c/test_spsc_threads.c offline-gcc-source/engine-c/
+          {
+            echo "SOURCE_COMMIT=$(git rev-parse HEAD)"
+            echo "BRANCH=\${GITHUB_REF_NAME}"
+            echo "Compiler:"
+            cc --version | head -n 1
+            echo "Git blob SHA and SHA-256 per source file:"
+            for f in engine-c/m55_val_report.h engine-c/m55_val_patch_validate.c engine-c/test_m55_val_tsan.c engine-c/test_m55_val_policy.c engine-c/m55_dsp.h engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c engine-c/test_spsc_threads.c; do
+              printf "%s  " "$(git hash-object "$f")"
+              sha256sum "$f"
+            done
+          } > offline-gcc-source/SOURCE_MANIFEST.txt
+          tar -czf m55-offline-gcc-source.tar.gz -C offline-gcc-source .
+          sha256sum m55-offline-gcc-source.tar.gz > m55-offline-gcc-source.tar.gz.sha256
       - name: Upload raw TSan evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,4 +90,7 @@ jobs:
             baseline-summary.log
             validator-spsc-tsan
             baseline-spsc-tsan
+            m55-offline-gcc-source.tar.gz
+            m55-offline-gcc-source.tar.gz.sha256
+            offline-gcc-source/SOURCE_MANIFEST.txt
           if-no-files-found: warn
