@@ -105,6 +105,26 @@ with sync_playwright() as p:
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 40]))"); before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
+    # Exercise the complete M55 panel protocol path: physical ENV -> K1 -> SEL.
+    pg.evaluate("localStorage.setItem('m55.fm1link', JSON.stringify({profile:'m55', mode:'rel64', encoders:['select','algorithm','presets','k1','k2','k3','k4']}))")
+    pg.reload(); pg.wait_for_load_state('load'); pg.wait_for_timeout(500)
+    res['hw_bpm_focus'] = pg.evaluate("""(() => {
+      M55APP.loadPatch(3);
+      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL');
+      M55APP.pressFn('PLAY');
+      const before = M55APP.S.patch.seq.bpm;
+      M55LINK.handle(new Uint8Array([0x9e, 4, 127])); // M55 panel ENV, channel 15
+      const focus = M55APP.S.seqBpmFocus;
+      const focusKey = M55APP.layout().keys[0];
+      M55LINK.handle(new Uint8Array([0xbe, 19, 65])); // M55 K1, CC19, relative +1
+      const after = M55APP.S.patch.seq.bpm;
+      const running = M55APP.S.ctl.SEQ;
+      M55LINK.handle(new Uint8Array([0x9e, 3, 127])); // M55 panel SEL
+      const exited = !M55APP.S.seqBpmFocus;
+      const editorKey = M55APP.layout().keys[0];
+      M55APP.pressFn('PLAY');
+      return {before, after, focus, focusKey, running, exited, editorKey};
+    })()""")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
     # every preset: load, commit, screenshot HOME
