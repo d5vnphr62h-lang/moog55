@@ -64,7 +64,7 @@ static uint8_t home_selected_module;
 static uint8_t home_cursor_module;
 static uint8_t home_cursor_stop;
 static uint8_t cable_cursor;
-static uint8_t matrix_return_page = PAGE_VCO1;
+static uint8_t matrix_return_page;
 static uint8_t matrix_operation;
 typedef struct {
     uint8_t valid;
@@ -3072,7 +3072,7 @@ static void draw_matrix(void)
     cv_text(64, 211, &FONT_XS, operations[matrix_operation], C_HI);
     if (cable_cursor < view.row_count) {
         const m55_cable_t *selected = &view.rows[cable_cursor].cable;
-        cv_text(4, 225, &FONT_XS, "SEL ROW  K1 SRC K2 DST K3 AMT K4 TYPE", C_GRAY);
+        cv_text(4, 225, &FONT_XS, "SEL ROW  SOURCE > DEST  AMT / TYPE", C_GRAY);
         (void)selected;
     } else {
         cv_text(4, 225, &FONT_XS, "SEL NEW  PREVIEW ONLY  EDIT MODULE", C_GRAY);
