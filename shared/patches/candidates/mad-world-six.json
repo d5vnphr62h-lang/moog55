@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied MAD WORLD SIX patch specification",
         "note": "Reference: Tears for Fears — \"Mad World\" (1982). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Tency Music — Mad World, Tears for Fears",
+        "note": "Lists 119 BPM and F-sharp minor for the original song. https://www.tencymusic.com/music-licensing/tears-for-fears/mad-world.html"
+      },
+      {
+        "title": "University of Waterloo audio analysis — Mad World",
+        "note": "Measures approximately 118.9 BPM; its key classification differs from the licensing catalogue, so the original recording/score must settle tonal centre. https://cs.uwaterloo.ca/~dtompkin/music/track/TEAR4FRS_GH1/TEAR4FRS_GH1-06.html"
+      },
+      {
+        "title": "BassTabz — Tears for Fears, Mad World bass tab",
+        "note": "Identifies Curt Smith's bass part and gives verse/chorus/interlude figures centred on F-sharp, A, E and B pitch classes. https://www.basstabz.com/mad-world/"
       }
     ],
     "stated": [
@@ -30,10 +42,11 @@
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
       "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
-      "The supplied ChorusDet macro is not a chorus effect. No chorus DSP exists in this M55 model; vco2.fine is exposed as an oscillator-detune control only and is not equivalent to chorus."
+      "The supplied ChorusDet macro is not a chorus effect. No chorus DSP exists in this M55 model; vco2.fine is exposed as an oscillator-detune control only and is not equivalent to chorus.",
+      "Source-based tempo correction: references and audio analysis place the original around 119 BPM; owner supplied 92 BPM. The owner-supplied upper-register Pattern 1 is not the bass part in the available tab and its pitch set differs from the F-sharp-minor source evidence. Do not claim source accuracy until the intended keyboard/synth part is identified."
     ]
   },
-  "play": "92 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "119 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data; source key and part identity remain under review.",
   "modules": [
     "SEQ",
     "KBD",
@@ -117,7 +130,7 @@
     "fx.rev.mix"
   ],
   "seq": {
-    "bpm": 92,
+    "bpm": 119,
     "rate": "1/8",
     "gate": 0.6,
     "swing": 50,
@@ -1493,7 +1506,7 @@
     "rate": "1/16",
     "gate": 0.6,
     "swing": 50,
-    "bpm": 92,
+    "bpm": 119,
     "latch": false
   },
   "s960": {
