@@ -95,3 +95,32 @@ The patch's record should state:
 The patch library is structurally prepared for multi-pattern arrangements, but almost all existing records are musically underfilled. The next work should not be a blind bulk fill of silent patterns. It should be a source-led arrangement expansion, beginning with song-linked factory patches and then the 17 one-pattern song candidates. Generic instrument presets should be treated according to their actual purpose.
 
 No patch data was changed by this audit. No PR was merged and no firmware or persistent bank was changed.
+
+
+## Follow-up after the initial baseline — 2027-01-02
+
+The baseline above remains a snapshot of the 35 factory / 18 candidate state at commit 3c1230256ac94145d13d67f8953818bb6b36d0d3. Subsequent work added fifteen owner-supplied song candidates without changing the factory directory:
+
+- MOON TAURUS SUB
+- FIRESTARTER GRT
+- WHIP IT LIB
+- DAFT MOTHER 32
+- CLOSER MOD BASS
+- DA FUNK MS20
+- BLOCK ROCKIN
+- GLORY BOX PAD
+- MAD WORLD SIX
+- DONT GO RIFF
+- BABA ORILEY SEQ
+- TAKE ON ME ARP
+- SWEET DREAMS BS
+- MIDNIGHT HOOK
+- BLADE SWELL
+
+The candidate directory now contains 33 records. Tier P validation and regression tests passed on commit f981b7c8ea81b882dde0926a00a6816c6bb70ab8 (GitHub Actions run 53248240594): 33 valid, 0 invalid; all 33 candidate regression checks passed.
+
+Three earlier candidate display names were shortened to satisfy the 15-character FM-1 LCD limit: ANOTHER ONE BASS → ANOTHER BASS, SUPERSTITION CLAV → SUPERST CLAV, and FRIENDS ELECTRIC → FRIENDS ELEC. Stable IDs and original source names remain preserved in provenance. The first supplied-candidate test loop was also corrected to compare its declared note fixture instead of an undefined variable.
+
+The fifteen new candidate records preserve their supplied Pattern 1 data and synth parameters. Their Patterns 2–16 remain silent placeholders, their 1/8 subdivision is provisional, and unspecified reverb decay remains provisional at 1.2 seconds. They have not yet been checked against the original recordings. They are candidate records, not completed song arrangements.
+
+The Tier P result remains limited to record shape and current WebPlayer model validation. Firmware compatibility remains NEEDS_REVIEW; no renderer-effect evidence, firmware target build, physical FM-1 acceptance, bank allocation, factory promotion or PR merge is claimed. The next phase is source-led musical reconstruction, not bulk filling of the silent patterns.
