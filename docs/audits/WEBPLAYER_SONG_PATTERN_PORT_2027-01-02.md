@@ -1,36 +1,57 @@
-# WebPlayer song-pattern port — 2027-01-02
+# WebPlayer song patterns and factory bank v3 — 2027-01-02
 
 ## Integration baseline
 - Base WebPlayer candidate: PR #215 head `0ec0b1e1329d58eb2e8a6ac28e6706186587e47e`.
-- Integration branch: `webplayer/song-patterns-2027-01-02`.
-- Source pattern updates: PR #221 (`fix/song-patterns-2027-01-02`) and PR #222 (`feat/m55-song-patches-2027-01-02`).
+- Integration branch: `webplayer/song-patterns-2027-01-02` (Draft PR #224).
+- Pattern source and new patch records: PR #222 branch `feat/m55-song-patches-2027-01-02`.
+- The WebPlayer and firmware remain independent consumers of the shared patch data.
 
-## Scope ported
-Only the `seq` object was copied for each of the seven existing factory records:
-- ALIEN DRONE — 104 BPM, 1/16.
-- MONO GLIDE — 118 BPM, 1/16.
-- ENGINE IN G — 111 BPM, 1/8.
-- PULSE VAR — 130 BPM, 1/16.
-- RAINGLASS GTR — 91 BPM, 1/8.
-- DISCO CIRCUIT — 126 BPM, 1/16.
-- CHARIOTS FIRE — 120 BPM, 1/8.
+## Song patterns and new factory records
+Seven existing records retain their original sound design and receive only the specified sequencer tempo and active pattern:
+- ALIEN DRONE — Riders on the Storm, 104 BPM.
+- MONO GLIDE — Oxygène Part IV, 118 BPM.
+- ENGINE IN G — Da Funk, 111 BPM.
+- PULSE VAR — Blue Monday, 130 BPM.
+- RAINGLASS GTR — The Wind Cries Mary, 91 BPM.
+- DISCO CIRCUIT — I Feel Love, 126 BPM.
+- CHARIOTS FIRE — Chariots of Fire, 120 BPM.
 
-For each record, the source and WebPlayer candidate were compared after removing `seq`; the remaining JSON was byte-structure-equivalent after parsing. Patch identity, factory index, modules, sound parameters, FX, macros, cables, ARP and Moog 960 settings were preserved. All seven retain their 16-pattern bank and use pattern 0 as the active pattern.
+Three new shared factory records are included:
+- Index 34 — SHINE ON (Shine On You Crazy Diamond), 68 BPM.
+- Index 35 — AUTOBAHN, 160 BPM.
+- Index 36 — CARS, 129 BPM.
 
-The two source audit reports are carried forward unchanged:
-- `SONG_PATTERN_CORRECTIONS_2027-01-02.md` (PR #221): three song-inspired patterns, explicitly arrangement cues rather than note-for-note transcriptions; unidentified Doors patch remains out of scope.
-- `SONG_PATCH_EXPANSION_2027-01-02.md` (PR #222): four sequencer updates and a separate factory expansion gate.
+For the seven existing patches, sound parameters, FX, macros, cables, ARP, S960, identity and factory index are preserved. The change is confined to the sequencer BPM and pattern 0.
 
-## WebPlayer-specific regression
-Added `tests/song-pattern-contract.test.js`, asserting exact identity, tempo, rate, gate, swing, active pattern, 16-pattern bank, all 16 notes/gates/accents and value bounds for all seven records. Wired it into `webplayer-test.sh`, not firmware's `tests/run_all.sh`, preserving the independent product test boundary.
+## Bank v3 and persistence migration
+- Shared factory records: 35, at indices 1–12 and 14–36.
+- Index 13 remains the separate RAM-only INIT working patch; it is not a persistent factory record.
+- WebPlayer preset bank schema is now v3: 35 factory patches + INIT + 8 browser-local user slots = 44 selectable entries.
+- `tools/build_patches.js` validates 35 shared factory records and accepts factory indices through 36.
+- `web/patches.js` contains 36 built-in entries: 35 factory records plus INIT.
+- `docs/PATCH_LIBRARY.md` documents the 35 factory records and INIT.
+- Saved preset migration is sequential and explicit:
+  - v1: 14 factory + INIT at 14 + four user slots at 15–18.
+  - v2: 32 factory + INIT at 32 + eight user slots at 33–40.
+  - v3: 35 factory + INIT at 35 + eight user slots at 36–43.
+  - v1 INIT/user indices are first migrated to v2, then to v3; v2 INIT/user indices shift by three. Factory indices below the previous INIT remain unchanged.
 
-## CI failure diagnosis for run 53238371882
-The workflow checked out the `fix/song-patterns-2027-01-02` contract branch and invoked `sh webplayer-test.sh`; that branch did not contain the WebPlayer-only runner, so the shell failed with:
-`sh: 0: cannot open webplayer-test.sh: No such file`.
-The WebPlayer test suite did not start. This is a workflow/base-branch mismatch, not a failing song-pattern assertion and not a green validation result.
+## Parameter representation limits
+- Autobahn's square oscillator is represented by a 50% pulse waveform because the current engine has no separate square enum.
+- Shine On and Cars request chorus, but the current patch format/runtime has no native chorus processor. Chorus is explicitly not emulated.
+- The Cars third macro slot points to VCF resonance as a limited placeholder, not a chorus effect. Shine On also uses resonance as the nearest supported target for its chorus-intent slot.
+- The current `macros` field stores parameter IDs only, not macro labels or per-macro default values. The supplied macro labels/values remain documented in each patch's reconstruction metadata; they are not functioning macro default positions.
+- Autobahn's Delay macro targets `fx.dly.time`; delay wet mix remains a separate effect parameter.
 
-## Explicitly not ported
-The three proposed new factory patches (Shine On You Crazy Diamond, Autobahn, Cars) remain blocked. The source report identifies a factory-index/schema capacity ceiling at 33, bank/runtime capacity work, unsupported chorus/tremolo semantics, and macro-default representation gaps. They must not be added as schema-invalid JSON or silently approximated. Treat them as a separate cross-runtime capacity/design task.
+## Tests and validation
+- `tests/song-pattern-contract.test.js` now checks all ten song patterns: the seven existing patterns and the three new factory patterns, including exact BPM, rate, gate, swing, all 16 notes/gates/accents and valid ranges.
+- `tests/shared_contract.test.js` checks the 35-record bank, indices, schema ceiling, module/port compatibility, and v1/v2-to-v3 preset migration.
+- `tests/patches.test.js` checks the 36 built-in entries, patch validity, audio render behaviour, cable effects and documentation headings.
+- `tests/ui_smoke.py` iterates through all 35 factory patches plus INIT and exercises all eight user slots.
+- The generated bundle was updated to 36 built-in entries. CI must still pass on the final branch head before this candidate is treated as validated.
+
+## Separate firmware gate
+This WebPlayer PR updates the shared data consumer and browser-local preset index migration only. It does not update the FM-1 firmware branch, native C factory tables, firmware settings migration, device storage or physical MIDI/BLE behaviour. Those are being handled in the separate firmware bank expansion branch/PR. No firmware readiness is inferred from this WebPlayer work.
 
 ## Release boundary
-This is a Draft WebPlayer follow-up stacked on #215. It does not change firmware, shared schema capacity, MIDI mapping, DSP implementation or storage format. No merge, Pages deployment, release or firmware flash is included. CI must pass on this exact branch head before the seven pattern updates are treated as validated.
+Draft PR #224 remains unmerged. No Pages deployment, release or firmware flash has been performed.
