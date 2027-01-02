@@ -66,3 +66,17 @@ A separate `m55` profile has now been added; the existing `stock` and `remotefm1
 - Confirm the numeric `EN_SELECT`, `EN_ALGO`, `EN_PRESET`, `EN_K1..EN_K4` role order against the pinned fm1-base `plat.h` dependency before asserting the CC16..22 labels are physically correct.
 - Physical USB-C raw MIDI capture on Android Chrome remains required; BLE must be tested separately.
 - No firmware change, flash, merge to main, Pages deployment or license change.
+
+
+## Step 3 — encoder role order verified against pinned platform interface
+
+The platform header was fetched directly from `tidelands/fm1-base/include/plat.h`, current pinned source blob `4108af69869921d9e9138e7c2dea6e13af97d570`. Its enum at line 58 is:
+
+```c
+enum { EN_SELECT, EN_ALGO, EN_PRESET, EN_K1, EN_K2, EN_K3, EN_K4, NE };
+```
+
+This confirms that the firmware's `CC(16 + role)` sequence corresponds to the WebPlayer's default order:
+`select, algorithm, presets, k1, k2, k3, k4`.
+
+This closes the source-level role-order question. It does **not** replace a physical USB/BLE capture: the actual transmitted CC number and relative direction still need to be recorded from the device. The M55 profile's current default order is therefore source-confirmed, hardware-pending.
