@@ -57,6 +57,8 @@ with sync_playwright() as p:
       M55APP.pressFn('SEL');
       M55APP.pressFn('ENV');
       const focusFromSettings = M55APP.S.seqBpmFocus;
+      // ENV is a mode button outside Pattern editor page 0; re-enter SEQ explicitly.
+      M55APP.pressFn('SEQ');
       M55APP.pressFn('SEL');
       M55APP.pressFn('ENV');
       const focus = M55APP.S.seqBpmFocus;
