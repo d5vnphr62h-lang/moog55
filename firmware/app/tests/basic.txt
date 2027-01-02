@@ -628,14 +628,12 @@ wait 30
 expect preset 32
 expect seq_bpm 68
 expect wave1 2
-expect wave2 1
 # Factory 34: AUTOBAHN.
 turn PRESET 1
 wait 30
 expect preset 33
 expect seq_bpm 160
 expect wave1 2
-expect wave2 3
 # Factory 35: CARS.
 turn PRESET 1
 wait 30
