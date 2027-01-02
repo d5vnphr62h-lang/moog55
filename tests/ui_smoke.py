@@ -49,10 +49,12 @@ with sync_playwright() as p:
     # return K1 to note editing on SEL, and leave the running transport untouched.
     res['seq_bpm_focus'] = pg.evaluate("""(() => {
       const before = M55APP.S.patch.seq.bpm;
-      M55APP.pressFn('SEL'); // Pattern Settings page: ENV must not activate BPM quick focus here.
+      M55APP.S.page = 1; // Pattern Settings page.
       M55APP.pressFn('ENV');
       const focusFromSettings = M55APP.S.seqBpmFocus;
-      M55APP.pressFn('SEL'); // Return to Pattern editor.
+      // ENV leaves SEQ for its own editor when BPM focus is not available.
+      M55APP.pressFn('SEQ');
+      M55APP.pressFn('SEL'); // Re-enter Pattern editor from the sequencer selector.
       M55APP.pressFn('ENV');
       const focus = M55APP.S.seqBpmFocus;
       const focusKey = M55APP.layout().keys[0];
