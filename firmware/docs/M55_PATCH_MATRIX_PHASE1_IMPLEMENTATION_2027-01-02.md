@@ -39,6 +39,7 @@ The FM-1 host-simulator acceptance script `firmware/app/tests/basic.txt` now che
 - ALGO operation cycling;
 - SELECT clamping at the NEW row;
 - K1–K4 no-op behavior and unchanged patch-modified state;
+- empty and populated Matrix display, including a factory preset with one stored cable and its NEW row;
 - Matrix → module detail → Matrix navigation;
 - continued module-page parameter editing;
 - Matrix exit through HOME;
