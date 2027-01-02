@@ -3531,6 +3531,8 @@ int app_expect(const char *what, int *got)
         *got = (int)(engine.ext[0] * 1000.0f + 0.5f);
     else if (!strcmp(what, "s960_cv2"))
         *got = (int)(engine.ext[1] * 1000.0f + 0.5f);
+    else if (!strcmp(what, "seq_bpm_focus"))
+        *got = seq_bpm_focus;
     else if (!strcmp(what, "seq_bpm"))
         *got = ui_aux.seq.bpm;
     else if (!strcmp(what, "seq_cursor"))
