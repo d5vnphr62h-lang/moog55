@@ -16,6 +16,7 @@ The owner-supplied candidate already has 158 BPM and one 16-step pattern. Indepe
 - Guitar Alliance / Power Tab score as recorded by Devo identifies the opening E5–D5–A5 guitar figure and the later 6/4 E5 interlude riff. URL: https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf
 - Drumeo's transcription lists 158 BPM and a 4/4 intro. URL: https://d1923uyy6spedc.cloudfront.net/291296-resource-1613588094.pdf
 - AllMusic describes the main riff as shared/echoed by synth, guitar and bass; it also notes that the chorus synth alternates between two notes a semitone apart, and that the interlude compresses the main riff into 6/4. URL: https://www.allmusic.com/song/whip-it-mt0008523888
+- The full seven-page Guitar Alliance / Power Tab transcription provides measure-level bass-string tablature for the verse and bridge, including the E5 figure `0-0-5-7-5`, the D5/A5 response `(4)-4-2-0-0-0-3-2`, the bridge chord progression E5–G5–C5 | E5–G5–D5, and the explicit 6/4 interlude pitch sequence `0-0-5-7-5-0-0-3-2`. URL: https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf (PDF pages 2–6; measures 13–60).
 
 ## Section map for the modern M55 song layer
 
@@ -32,6 +33,16 @@ Times are source-reported approximate section boundaries, not exact barline posi
 | 7 | 1:40 | Verse III | Return of verse material | Reuse with source-led variation |
 | 8 | 2:05 | Chorus II | Chorus semitone synth figure | Reuse/variation decision pending |
 | 9 | 2:32 | Outro | Final riff and ending | Exact ending/cut-off pending |
+
+## New note-level evidence extracted — rhythm mapping still open
+
+The score now gives a verified source pitch/fret sequence for several guitar parts. In standard tuning, the low-E-string figures map as follows before any M55 octave transposition:
+
+- E5 riff: open E, open E, fret 5 (A), fret 7 (B), fret 5 (A).
+- D5/A5 response: parenthesized fret 4, fret 4, fret 2, open E, open E, open E, fret 3 (G), fret 2 (F#).
+- 6/4 interlude: open E, open E, fret 5 (A), fret 7 (B), fret 5 (A), open E, open E, fret 3 (G), fret 2 (F#).
+
+The printed score establishes the pitch order and the 6/4 meter. The text extraction does not establish a reliable 12-slot eighth-note onset map for all nine interlude notes, including the durations/rests. Therefore this pass records the exact pitch order but does **not** write it into candidate Pattern 2 or claim a completed 6/4 sequencer pattern. The source guitar line is also a guitar-derived M55 adaptation, not proof of the owner candidate's original synth/bass role.
 
 ## Critical musical verification before filling patterns
 
