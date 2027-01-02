@@ -10,6 +10,14 @@
       {
         "title": "Owner-supplied FIRESTARTER GRT patch specification",
         "note": "Reference: The Prodigy — \"Firestarter\" (1996). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Beatport — The Prodigy, Firestarter Original Mix",
+        "note": "Lists the original mix at 142 BPM in F-sharp minor. https://www.beatport.com/track/firestarter/8734447"
+      },
+      {
+        "title": "GuitarTabs.cc — The Prodigy, Firestarter tab",
+        "note": "Separates the guitar/sample riff from the bass part; bass verse is a repeated F-sharp figure and chorus changes to G-sharp/F-sharp. Community transcription, not official score. https://www.guitartabs.cc/tabs/p/prodigy/firestarter_tab_ver_5.html"
       }
     ],
     "stated": [
@@ -29,10 +37,11 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source-based tempo correction: 142 BPM is listed for the original mix; owner supplied 140 BPM. Pattern 1's pitch content does not yet match the bass figure in the available tab; determine whether the intended M55 part is the sampled/guitar lead or bass before changing notes."
     ]
   },
-  "play": "140 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "142 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data; source part identity and note accuracy remain under review.",
   "modules": [
     "SEQ",
     "KBD",
@@ -116,7 +125,7 @@
     "fx.rev.mix"
   ],
   "seq": {
-    "bpm": 140,
+    "bpm": 142,
     "rate": "1/8",
     "gate": 0.6,
     "swing": 50,
@@ -1492,7 +1501,7 @@
     "rate": "1/16",
     "gate": 0.6,
     "swing": 50,
-    "bpm": 140,
+    "bpm": 142,
     "latch": false
   },
   "s960": {
