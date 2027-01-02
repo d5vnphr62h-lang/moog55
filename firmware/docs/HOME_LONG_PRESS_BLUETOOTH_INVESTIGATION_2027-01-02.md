@@ -30,7 +30,7 @@ At the exact pinned fm1-base commit above, `include/plat.h` distinguishes two se
 
 The current `firmware/app/fm1.toml` does not enable `ble_central`. Therefore the previous branch's scan-and-select BLE menu is not directly portable to this integration: it used the central APIs and would target the opposite connection direction.
 
-The primary platform API exposes BLE state and a manual start function, but the inspected public `plat.h` excerpt does not expose a normal user-facing advertising on/off or pairing-window API. The stack is documented as starting automatically. Do not invent a `plat_ble_enable()` call in app code based only on prose comments; locate its actual declaration/implementation and semantics in the pinned platform sources before use.
+The full pinned `include/plat.h` also declares `plat_ble_enable(int on)`: off ends every link and stops advertising/scanning; on starts Bluetooth or advertises again. `APP_BLE_AT_BOOT` controls whether the stack starts at power-on and defaults to 1. This is the correct peripheral-side API for a user-requested re-enable; it is not the central scan API.
 
 ### Current M55 application
 
@@ -43,11 +43,11 @@ The older branch `audit/m55-ble-central-test` contains an 800 ms HOME gesture, a
 ## Correct implementation direction
 
 1. Keep the FM-1's existing BLE MIDI peripheral role as the normal phone/computer connection path.
-2. Implement HOME long-press as an explicit **Bluetooth connection screen / connection-ready affordance**, not a BLE central scan menu.
-3. At entry, inspect `plat_ble_state()`, `plat_ble_radio()`, `plat_ble_linked()` and `plat_ble_connected()`. If the stack is already running and not connected, indicate that the FM-1 is ready to be found in the phone/computer's Bluetooth MIDI settings. If it is starting, show a starting state. If connected, show connected. If failed after a crash, use only the documented `plat_ble_start()` restart path and rate-limit attempts.
-4. Verify whether the BLE peripheral automatically advertises while not linked in the pinned `ble_stack = "own"` implementation. If the stack has no app-level pairing-window control, the UI must accurately state that long-press opens the connection guidance/status screen while the radio is already advertising; do not claim that a separate advertising mode was entered.
+2. HOME long-press calls `plat_ble_enable(1)` to ensure the peripheral is enabled and advertising again, then opens a clear connection/status screen. `APP_BLE_AT_BOOT 1` keeps it available on normal boot.
+3. The screen derives OFF / STARTING / FAILED / PAIRING / CONNECTED from platform state; `plat_ble_linked()` distinguishes an established link from an active MIDI subscription.
+4. Do not use the optional central scan APIs for the phone/computer pairing flow.
 5. Preserve HOME short press and ensure no short action fires on release after a long press. Use wrap-safe elapsed-time arithmetic and one-shot long-press dispatch.
-6. Add host tests for 799/800 ms boundary, short release, held/repeated frames, release after long press, stack OFF/STARTING/READY/FAILED, linked/connected status and restart rate limiting.
+6. Add host tests for short press, 800 ms long press and release suppression; extend state-transition coverage for OFF/STARTING/READY/FAILED and linked/connected states.
 7. Add target-build evidence. Physical discovery, pairing and MIDI traffic remain a separate owner hardware acceptance test.
 
 ## WebPlayer integration boundary
@@ -58,7 +58,7 @@ The WebPlayer must preserve USB and BLE port selection as explicit user choices.
 
 ## Acceptance and governance
 
-- No code implementation is claimed by this investigation note.
+- Initial implementation is now present on this branch: HOME long-press calls `plat_ble_enable(1)`, shows a BLE status screen, and keeps HOME short-press behavior on release. Host test expectations were added. Exact-head CI is pending; no passing result is claimed yet.
 - No changes to `fm1.toml` BLE roles or stack configuration.
 - No firmware flash, release or merge to `main`.
 - Candidate package must pass host, target and recovery gates, retain exact SHA-256, and be physically checked for BLE discovery/pairing, MIDI traffic, reconnect and USB MIDI enumeration.
