@@ -1,0 +1,1569 @@
+{
+  "schema": 1,
+  "id": "dont-go-riff",
+  "name": "DONT GO RIFF",
+  "index": 1,
+  "origin": {
+    "status": "INSPIRED",
+    "translation": "Owner-supplied M55 song-patch intake for Yazoo — \"Don’t Go\" (1982); Pattern 1 preserves the supplied 16-step data. This is not yet a source-verified transcription or completed song arrangement.",
+    "sources": [
+      {
+        "title": "Owner-supplied DONT GO RIFF patch specification",
+        "note": "Reference: Yazoo — \"Don’t Go\" (1982). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Tency Music — Yazoo, Don't Go",
+        "note": "Lists the original tempo as 126.2 BPM and the original key as B-flat minor. https://www.tencymusic.com/music-licensing/yazoo/don-t-go.html"
+      },
+      {
+        "title": "University of Waterloo audio analysis — Yazoo, Don't Go",
+        "note": "Measures approximately 125.7 BPM and classifies the key as A-sharp minor. https://cs.uwaterloo.ca/~dtompkin/music/track/ESSENTLS_010/ESSENTLS_010-06.html"
+      },
+      {
+        "title": "Hooktheory — Don't Go",
+        "note": "Identifies B-flat minor and a melody range F3–Bb5. https://www.hooktheory.com/theorytab/view/yazoo/dont-go"
+      },
+      {
+        "title": "Syntorial — Don't Go lead synth recreation",
+        "note": "Identifies the opening brassy/squelchy lead as an ARP 2600 part, with stacked saw layers in the chorus. https://www.syntorial.com/preset-recipe/yazoo-dont-go-lead/"
+      }
+    ],
+    "stated": [
+      "Linked recording reference: Yazoo — \"Don’t Go\" (1982).",
+      "Tempo: 132 BPM.",
+      "Oscillator 1 waveform registry value: 3; oscillator 2 waveform registry value: 2; oscillator 2 detune: 4.5 cents.",
+      "Filter cutoff: 2520 Hz; resonance: 0.34.",
+      "Amplitude envelope attack/decay/sustain/release: 2 ms / 135 ms / 0.14 / 110 ms.",
+      "Drive: 0.3; reverb mix: 0.16.",
+      "Supplied macro labels and normalized positions: SnapCut=0.76, Resonance=0.34, Drive=0.32, DryRoom=0.2.",
+      "The supplied 16-step note/gate/accent pattern is retained as Pattern 1."
+    ],
+    "reconstructed": [
+      "Square-wave requests are mapped to the existing M55 PUL waveform; no new oscillator waveform is introduced.",
+      "Envelope milliseconds are converted to seconds for the M55 parameter model.",
+      "Schema v1 stores four macro parameter IDs, not the supplied labels and normalized positions; those source values remain provenance only.",
+      "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
+      "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
+      "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source-based tempo correction: candidate tempo changed from owner-supplied 132 BPM to 126 BPM, supported by 126.2 BPM and 125.7 BPM analyses. The supplied note set G/Bb/C/F/D is three semitones below the B-flat-minor pitch collection; this may be a transposition discrepancy, but the exact lead phrase must be checked before changing notes."
+    ]
+  },
+  "play": "126 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data; pitch transposition and exact riff articulation remain under source review.",
+  "modules": [
+    "SEQ",
+    "KBD",
+    "VCO1",
+    "VCO2",
+    "MIX",
+    "VCF",
+    "EG",
+    "VCA",
+    "FX",
+    "OUT"
+  ],
+  "params": {
+    "poly": false,
+    "octave": 0,
+    "master": 0.75,
+    "wave": [
+      3,
+      2,
+      0
+    ],
+    "baseHz": [
+      440,
+      440,
+      440
+    ],
+    "fine": [
+      0,
+      4.5,
+      0
+    ],
+    "pw": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "fmIndex": [
+      0,
+      0,
+      0
+    ],
+    "mix": [
+      1,
+      1,
+      0
+    ],
+    "noiseMix": 0,
+    "noise": 0,
+    "lfoHz": 4,
+    "lfoWave": 0,
+    "lfoPitch": 0,
+    "lfoAmp": 0,
+    "attack": 0.002,
+    "decay": 0.135,
+    "sustain": 0.14,
+    "release": 0.11,
+    "cutoff": 2520,
+    "res": 0.34,
+    "vcaExp": false,
+    "vcaGain": 0.78,
+    "glide": 0,
+    "name": "DONT GO RIFF"
+  },
+  "cables": [],
+  "fx": {
+    "rev": {
+      "mix": 0.16,
+      "decay": 1.2
+    },
+    "dly": {
+      "mix": 0,
+      "time": 0.148,
+      "fb": 0
+    },
+    "drive": 0.3
+  },
+  "macros": [
+    "vcf.cutoff",
+    "vcf.res",
+    "fx.drive",
+    "fx.rev.mix"
+  ],
+  "seq": {
+    "bpm": 126,
+    "rate": "1/8",
+    "gate": 0.6,
+    "swing": 50,
+    "pat": 0,
+    "kind": "FM1",
+    "patterns": [
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 67,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 67,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 70,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 70,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 72,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 70,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 67,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 67,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 65,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 67,
+            "g": 1,
+            "a": 0.74
+          },
+          {
+            "n": 70,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 74,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 72,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 72,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 70,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 70,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      }
+    ]
+  },
+  "arp": {
+    "on": false,
+    "mode": "UP",
+    "oct": 1,
+    "rate": "1/16",
+    "gate": 0.6,
+    "swing": 50,
+    "bpm": 126,
+    "latch": false
+  },
+  "s960": {
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "ranges": [
+      2,
+      2,
+      2
+    ],
+    "stage": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "chain": 1,
+    "clock": 1,
+    "gate": 0.5,
+    "root": 45,
+    "r3t": false
+  }
+}

@@ -1,0 +1,39 @@
+# Run candidate validation and the host-only M55 native preflight on this exact branch head.
+name: M55 Patch Framework Tier P
+
+on:
+  push:
+    branches:
+      - feat/m55-patch-framework-tier-p-2027-01-02
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m55-patch-framework-tier-p-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tier-p:
+    name: Candidate structural and WebPlayer model validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate all shared patch candidates
+        run: node tools/m55-patch.js validate --all
+      - name: Run Tier P regression tests
+        run: node tests/m55-patch-framework.test.js
+      - name: Run WebPlayer sequencer transport tests
+        run: node tests/transport.test.js
+      - name: Run native M55 patch preflight
+        run: sh tools/m55_patch_preflight.sh
+
+# Re-run Tier P after the WHIP IT source-led arrangement metadata update.
+
+# Revalidate after adding source-led full-form arrangement maps for three song candidates.

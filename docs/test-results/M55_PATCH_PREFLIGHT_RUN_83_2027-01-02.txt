@@ -1,0 +1,37 @@
+M55 Patch Preflight — Run 83
+Date: 2027-01-02
+Repository commit: 4754d54ba7d46a1690e8d1efde865c8f87cf6045
+GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53251386603
+Workflow job ID: 164909259875
+Command: sh tools/m55_patch_preflight.sh
+Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Target: host only; no device access and no flash writes
+
+Complete preflight output captured from the workflow log:
+
+== M55 patch preflight: host regression ==
+2027-01-02T05:00:43.6384475Z Repository: /home/runner/work/moog55/moog55
+2027-01-02T05:00:43.6384880Z Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+2027-01-02T05:00:43.6385625Z Target: host only; no device access and no flash writes
+2027-01-02T05:00:46.5389843Z PASS: M55 DSP regression tests
+2027-01-02T05:00:46.6826199Z 911 contour tests passed
+2027-01-02T05:00:47.0978489Z PASS: EXT1 CV -> VCO2 1V/oct renderer effect (442.0 Hz -> 624.0 Hz; removal 442.0 Hz)
+2027-01-02T05:00:47.0979409Z PASS: EXT2 CV -> VCO3 1V/oct renderer effect (442.0 Hz -> 624.0 Hz; removal 442.0 Hz)
+2027-01-02T05:00:47.0980132Z PASS: combined EXT1/EXT2 routes render both simultaneous pitches (523.3 Hz, 622.3 Hz; peak 0.332)
+2027-01-02T05:00:47.0980991Z M55 960 external-CV renderer route tests passed.
+2027-01-02T05:00:47.0981304Z
+2027-01-02T05:00:47.0981649Z PASS: canonical engine-c host regression suite completed.
+2027-01-02T05:00:47.0982360Z NEXT: complete the hardware checklist separately before accepting a patch on FM-1.
+2027-01-02T05:00:47.1067822Z
+
+Additional checks in the same workflow:
+- Candidate validation: 33 valid, 0 invalid.
+- M55 patch framework regression tests: 33 candidate checks passed.
+- WebPlayer transport regression: 9 tests passed.
+- Native preflight: passed.
+
+Interpretation:
+- The source/provenance updates for WHIP IT, SWEET DREAMS and TAKE ON ME did not break candidate validation.
+- Both tested 960 external-CV oscillator pitch routes still pass, including combined operation.
+- This remains host validation. It does not prove firmware parity or physical FM-1 acceptance.
+- The full owner-defined preflight scope remains incomplete: cable matrix, patch editor bounds, sanitizers, filter stability and voice-steal tests are not all invoked by the wrapper.
