@@ -1174,3 +1174,59 @@ No commands were run during this audit. No gate status changes:
 
 These findings are source-audit results only. They are not test results and
 do not authorize ABI changes, queue changes, merge, flash or release.
+
+
+## 16. Audit van het aangeleverde C11-header-skelet
+
+**Datum:** 2027-01-02 06:xx CET  
+**Status:** CONTRACTREVIEW / SOURCEVERIFICATIE / GEEN IMPLEMENTATIE OF BUILD
+
+### 16.1 Canonieke engine-include en patchvorm geverifieerd
+
+De exacte baseline `d9aaad41b8e04cef414bef512988ea83ebb64688` is opnieuw rechtstreeks gecontroleerd in `engine-c/m55_dsp.h`.
+
+- `M55_MAX_CABLES` is canoniek gedefinieerd als `12`; er is geen lokale fallback nodig of gewenst.
+- `m55_patch_t` bevat `uint8_t cable_count` en `m55_cable_t cables[M55_MAX_CABLES]`.
+- `m55_cable_t` bevat exact `uint8_t src`, `uint8_t dst`, `m55_sig_type_t sig_type`, `float amount` en `bool enabled`.
+- De bron-, doel- en signaal-enums zijn `m55_src_t`, `m55_dst_t` en `m55_sig_type_t`; hun count-constanten zijn `M55_SRC_COUNT`, `M55_DST_COUNT` en `M55_SIG_COUNT`.
+
+Daarom is `#include "m55_dsp.h"` correct wanneer de drie validatorbestanden in `engine-c/` staan en de build vanuit de repository-root `-Iengine-c` gebruikt. De voorgestelde `const m55_patch_t *approved_base`-vorm is voldoende om de goedgekeurde basisprefix en zijn count aan te leveren: de count komt uit `approved_base->cable_count`. Een tweede onafhankelijke `base_count`-parameter zou redundant zijn en kan inconsistent raken. Bij een lege basis mag `approved_base == NULL`; bij een niet-lege basis niet.
+
+### 16.2 Technische compatibiliteit versus strikte semantiek
+
+De exacte baseline-implementatie van `m55_cable_compatible()` is gecontroleerd in `engine-c/m55_dsp.c`.
+
+De validator moet deze oracle eerst gebruiken om technische incompatibiliteit vast te stellen. Alleen daarna mag registry-/strict-modebeleid een technisch compatibele route semantisch afwijzen. De tests moeten dus afzonderlijk aantonen:
+
+1. **Technisch incompatibel:** `m55_cable_compatible()` retourneert false; validator wijst af als ongeldige/incompatibele route.
+2. **Technisch compatibel, semantisch niet toegestaan:** `m55_cable_compatible()` retourneert true, maar strict policy wijst bijvoorbeeld GATE/TRIGGER af met `M55_VAL_ERR_GATE_TRIGGER_DENIED`.
+
+Een GATE/TRIGGER-fixture uit de tweede categorie mag niet als technische incompatibiliteit worden gelabeld. De baseline accepteert GATE en TRIGGER voor VCF cutoff, VCA gain en LFO rate wanneer de bron tot LFO, EG1 of TRIG1 behoort. Dat technische feit verleent op zichzelf geen rendererbewijs of strict-modegoedkeuring.
+
+### 16.3 Bevindingen op het aangeleverde skelet
+
+Het skelet is een bruikbaar startpunt, maar kan nog niet als bevroren headercontract gelden:
+
+- **Error-enum drift:** de skeletnamen wijken af van de eerder vastgelegde minimumset (`NULL_ARG` tegenover `NULL`, `NON_FINITE` tegenover `INVALID_AMOUNT`, `ROUTE_LOOKUP` tegenover de afzonderlijke registry-fouten). Kies één definitieve enumset en gebruik die identiek in validator, formatter en tests.
+- **Budgetweergave:** de statusregel toont steeds `M55_VAL_MAX_EXTRA_BUDGET`, terwijl `policy.max_extra_budget` een lagere effectieve limiet kan instellen. Leg vast of de statusregel de globale maximumcapaciteit of de effectieve policy-limiet toont. Voor operationele diagnose verdient de effectieve limiet de voorkeur; daarvoor moet de helper de policy ontvangen of moet het report de gebruikte limiet opslaan.
+- **Null-reportweergave:** `ERR_NULL` als formatterliteral is aanvaardbaar, maar moet expliciet als formatterstatus worden gedocumenteerd en hoeft geen alias van een enumlid te zijn. Het gedrag moet exact getest worden.
+- **Route-mask:** `EXT_DSP_DIFF` is in het voorstel als informatief aangeduid, maar de allowed-mask/consistentiesemantiek is nog niet door de eigenaar gekozen. Niet opnemen in de definitieve enum of `KNOWN_MASK` voordat is bepaald of informatieve verschillen überhaupt in `route_mask` thuishoren.
+- **Evidence-ID:** `const char *evidence_id` heeft een onduidelijke levensduur en maakt callbackresultaten afhankelijk van geleende opslag. Voorkeur: vaste, begrensde char-array in de route-info, met verplichte NUL-terminatie en expliciete maximale lengte. Als pointervorm behouden blijft, moeten eigenaarschap en geldigheidsduur contractueel worden vastgelegd.
+- **Report-consistency:** `extra_remaining = 9` blijft uitsluitend een formatterfixture. Consistentie moet de budgetrelatie toetsen tegen de daadwerkelijk gebruikte limiet en de aantallen; commit-eligibility moet inconsistentie of elk niet-OK errorlid blokkeren.
+- **Base-cable equality:** vergelijk uitsluitend de vijf semantische velden; geen `memcmp` over structpadding. Valideer eerst dat beide counts binnen 12 liggen en dat alle bedragen eindig zijn. Daarna numerieke floatgelijkheid; +0.0f en -0.0f gelden als gelijk.
+- **Foutvoorrang:** structurele fouten vóór registrylookup; daarna lookup-/state-/flagfouten; daarna BLOCKED; daarna strict feedback; daarna strict GATE/TRIGGER; daarna experimental opt-in en evidence. Dit maakt de voorgestelde feedback-voor-GATE/TRIGGER-voorrang deterministisch, maar blijft een voorstel totdat de eigenaar deze volgorde bevestigt.
+- **Formatterlinkage:** `static inline` statusregel die `m55_val_err_name()` aanroept is linkbaar als de functie in één C-module wordt gedefinieerd en extern gedeclareerd blijft. Definieer haar precies één keer in `m55_val_patch_validate.c` (of een expliciet gekozen formattermodule); plaats geen niet-`static` definitie in de header. De bestaande uitgebreide formatter mag niet als “ongewijzigd” worden beschouwd voordat zijn exacte baseline-locatie en signature zijn aangetoond.
+
+### 16.4 Aanbevolen canonieke drie-bestandenindeling
+
+Voor de eerstvolgende implementatiestap wordt voorgesteld alle drie bestanden in `engine-c/` te plaatsen:
+
+- `engine-c/m55_val_report.h`
+- `engine-c/m55_val_patch_validate.c`
+- `engine-c/test_m55_val_validate.c`
+
+De build wordt vanuit de repository-root uitgevoerd met `-Iengine-c`; test- en implementatiebron includen `"m55_val_report.h"`, en de header includet `"m55_dsp.h"`. De testlinkregel bevat zowel `test_m55_val_validate.c` als `m55_val_patch_validate.c`. Er wordt geen root-level kopie of alternatieve include-route onderhouden.
+
+### 16.5 Status
+
+Deze audit verifieert de genoemde baseline-structvelden en de compatibiliteitsoracle op broncode. Er zijn geen bestanden toegevoegd of gewijzigd door deze sectie, geen compiler- of runtimecommando's uitgevoerd en geen checkliststatussen aangepast. H1/H2 blijven NOT VERIFIED; G1–G3, H3 en T1 blijven eveneens NOT VERIFIED.
