@@ -17,6 +17,8 @@ Kopieer naar `feedback/results/<apparaat>_<datum>.md` en vul in: ✔ / ✘ / n.v
 | 11 | Schermtekst leesbaar op telefoongrootte? (kabelkleuren, 7–9 px-tekst) | | | | |
 
 ## FM-1 als hardwarepaneel (nieuw in v0.6; nog niet op hardware gedaan)
+Status van de eigenaar: **Bluetooth/BLE-MIDI is niet getest.** De bijbehorende cellen hieronder zijn niet ingevuld; er is geen Bluetooth-testresultaat.
+
 | # | Test | Android Chrome (USB-C) | Android Chrome (BLE-MIDI) | Computer Chrome (USB) | Computer Chrome (BLE) |
 |---|---|---|---|---|---|
 | 12 | Knop "FM-1 / MIDI": verschijnt de FM-1 in de lijst (★)? Poortnaam noteren | | | | |
