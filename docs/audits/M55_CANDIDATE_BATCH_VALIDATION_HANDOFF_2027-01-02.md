@@ -108,3 +108,21 @@ No candidate JSON, source PR branch, factory patch, persistent bank or slot allo
 - Current report-update commit: to be recorded after this file update.
 
 Firmware patch-load parity, DSP/audio parity for candidate patches, source-fidelity review and physical FM-1 audition remain **NOT-RUN / NOT-OBSERVED**. Candidate validation remains separate from factory promotion.
+
+
+## Latest exact-head rerun after regression-test reconciliation
+
+- Workflow run: [53310785219](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53310785219)
+- Exact tested branch HEAD: `0ba6f274edca5d07b2339f9d3148280d445f3391`.
+- Overall workflow: **FAIL**, because the semantic validator correctly continues to reject the two overlength LCD names.
+- Validator summary unchanged: 42 candidate records + 13 factory records; 53 valid, 2 invalid, 12 warnings, 2 INFO. The only invalid IDs remain `redemption-pluck` and `prince-kiss-stabs`.
+- Patch framework regression: **PASS** after adding an exact assertion for the #232 `sweet-dreams-bs` Pattern 2 variation. The earlier run exposed this second stale placeholder assertion after the Whip It assertion was corrected. Both #232 updates now have explicit Pattern 2 coverage; later placeholder patterns remain asserted.
+- WebPlayer sequencer transport: **PASS**, 9 tests.
+- Native M55 patch preflight: host regression completed successfully in the job log: DSP regression PASS, 911 contour tests PASS, EXT1/EXT2 renderer route tests PASS, canonical engine-c host regression PASS. No device access or flash writes.
+- These results are specific to exact tested HEAD `0ba6f274edca5d07b2339f9d3148280d445f3391`. No candidate JSON or factory data changed.
+
+## Control Room history instruction applied
+
+Control Room history comment 8308496776 was reread. Previously completed source/ancestry audits were reused rather than repeated. The separate native validator/SPSC proposal branch `proposal/m55-validator-spsc-2027-01-02` at `ff41d25837ce03ae47335dafab8f15e930280796` remains source-reviewed; no second source audit was performed. Its policy-design gaps and missing functional tests are deferred unless the owner authorizes Matrix Phase 2. H3/compile, offline GCC 14.2.0, G1–G3 and T1 remain NOT-RUN / NOT-VERIFIED.
+
+The candidate-batch track remains **BLOCKED** pending owner disposition of the two LCD display names. No name or patch-data change is proposed by this update. Firmware parity, candidate DSP/audio parity, source-fidelity review and physical FM-1 audition remain NOT-RUN / NOT-OBSERVED.
