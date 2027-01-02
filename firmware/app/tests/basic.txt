@@ -3,7 +3,7 @@ wait 100
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
 # Version is exposed by the app contract and shown on the HOME footer.
-expect firmware_version 105
+expect firmware_version 106
 # HOME is an overview. SELECT moves between modules; FX has a second REVERB stop.
 # K1-K4 always edit the four values shown for the selected module.
 expect home_view 1

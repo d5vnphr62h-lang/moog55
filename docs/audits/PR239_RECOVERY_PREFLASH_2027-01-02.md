@@ -126,8 +126,8 @@ No JSON patch content or generated factory table was modified in this recovery.
 ## 4. Firmware version and package
 
 Source metadata inspected:
-- firmware/app/app.h: APP_NAME "M55 POCKET", APP_VERSION_CODE 105u, APP_VERSION_LABEL "v1.05".
-- Host acceptance contract expects firmware version code 105.
+- firmware/app/app.h: APP_NAME "M55 POCKET", APP_VERSION_CODE 106u, APP_VERSION_LABEL "v1.06" (recovery candidate v1.06; PR #239 baseline remains v1.05).
+- Host acceptance contract expects firmware version code 106.
 - firmware/app/fm1.toml: name = "M55POCKET", USB product "M55 Pocket Synth".
 - Target workflow expects package m55pocket.fwsc and emits firmware.json plus M55-Pocket-SHA256SUMS.txt.
 
@@ -320,3 +320,23 @@ The exact documentation HEAD `2cb58ff...` has **host push validation PASS**. The
 The direct Pattern↔960 transition with BPM focus simultaneously active remains **NOT-RUN / NOT-REACHABLE THROUGH CURRENT UI**. Physical FM-1 acceptance remains **NOT-RUN / NOT-OBSERVED**. No merge, integration, flash, release or deployment is authorized.
 
 This evidence correction does not change the Control Room disposition: PR #243 remains Draft/review-only; PR #239 remains Draft/HOLD and unchanged.
+
+
+## 12. Owner-required version increment — v1.06 recovery build
+
+Control Room decision `CR-DEC-M55-FW-002` (PR #243 comment 8307295231) requires every new firmware build to increment the on-device version. PR #239 remains the v1.05 baseline; the separate recovery candidate PR #243 is now explicitly v1.06.
+
+Version changes on this branch:
+- `firmware/app/app.h`: `APP_VERSION_CODE 106u`, `APP_VERSION_LABEL "v1.06"`.
+- `firmware/app/tests/basic.txt`: `expect firmware_version 106`.
+- No licence, owner metadata, factory patch, persistent bank, MIDI transport or WebPlayer file is changed.
+
+The earlier v1.05 package checksum and workflow records in Sections 9–11 are retained as historical evidence only. They are not the v1.06 package identity and must not be reused.
+
+Required final validation after this version bump:
+- host validation on final exact branch HEAD;
+- user-patch persistence workflow, with actual checked-out SHA disclosed;
+- target package and FM1Kit static package/recovery audit on the final candidate;
+- independently recomputed SHA-256 of the actual final `m55pocket.fwsc` artifact.
+
+Results are pending until the workflows complete and their job logs/artifacts are inspected. Physical FM-1 acceptance remains NOT-RUN / NOT-OBSERVED. Direct Pattern↔960 transition with BPM focus simultaneously active remains NOT-RUN / NOT-REACHABLE THROUGH CURRENT UI. No merge, flash, release or deployment is authorized.

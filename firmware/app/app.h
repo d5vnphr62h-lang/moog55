@@ -4,8 +4,8 @@
 #include "plat.h"
 
 #define APP_NAME "M55 POCKET"
-#define APP_VERSION_CODE 105u
-#define APP_VERSION_LABEL "v1.05"
+#define APP_VERSION_CODE 106u
+#define APP_VERSION_LABEL "v1.06"
 #define APP_SPLASH_RGB RGB(112, 42, 68)
 #define APP_BLOCK 256u
 /* Full 240x240 canvas; fm1-base defaults to 240x144 and cuts the rest. Costs 115200 B of pool. */
