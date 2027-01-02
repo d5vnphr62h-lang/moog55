@@ -1,0 +1,75 @@
+name: M55 validator policy isolated test
+
+on:
+  push:
+    branches:
+      - test/m55-validator-policy-2027-01-02
+
+permissions:
+  contents: read
+
+jobs:
+  validator-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record compiler environment
+        run: |
+          mkdir -p validation-evidence
+          cc --version > validation-evidence/environment.log 2>&1
+          uname -a >> validation-evidence/environment.log 2>&1
+      - name: Build and run strict C11 O2
+        shell: bash
+        run: |
+          set +e
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Iengine-c \
+            engine-c/test_m55_val_policy.c engine-c/m55_val_patch_validate.c \
+            engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c \
+            -lm -pthread -o validation-evidence/m55-validator-policy-o2             > validation-evidence/o2-build.log 2>&1
+          build_rc=$?
+          echo "BUILD_EXIT=$build_rc" >> validation-evidence/o2-build.log
+          if [ "$build_rc" -eq 0 ]; then
+            validation-evidence/m55-validator-policy-o2 \
+              > validation-evidence/o2-run.log 2>&1
+            run_rc=$?
+          else
+            run_rc=125
+          fi
+          echo "RUN_EXIT=$run_rc" >> validation-evidence/o2-run.log
+          printf 'O2_BUILD_EXIT=%s\nO2_RUN_EXIT=%s\n' "$build_rc" "$run_rc" \
+            | tee validation-evidence/o2-summary.log
+          if [ "$build_rc" -ne 0 ] || [ "$run_rc" -ne 0 ]; then exit 1; fi
+      - name: Build and run ASan UBSan
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          cc -std=c11 -O1 -g -Wall -Wextra -Wpedantic -Werror \
+            -fsanitize=address,undefined -fno-omit-frame-pointer -Iengine-c \
+            engine-c/test_m55_val_policy.c engine-c/m55_val_patch_validate.c \
+            engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c \
+            -lm -pthread -o validation-evidence/m55-validator-policy-asan-ubsan \
+            > validation-evidence/asan-ubsan-build.log 2>&1
+          build_rc=$?
+          echo "BUILD_EXIT=$build_rc" >> validation-evidence/asan-ubsan-build.log
+          if [ "$build_rc" -eq 0 ]; then
+            ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+            UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+              validation-evidence/m55-validator-policy-asan-ubsan \
+              > validation-evidence/asan-ubsan-run.log 2>&1
+            run_rc=$?
+          else
+            run_rc=125
+          fi
+          echo "RUN_EXIT=$run_rc" >> validation-evidence/asan-ubsan-run.log
+          printf 'ASAN_UBSAN_BUILD_EXIT=%s\nASAN_UBSAN_RUN_EXIT=%s\n' "$build_rc" "$run_rc" \
+            | tee validation-evidence/asan-ubsan-summary.log
+          if [ "$build_rc" -ne 0 ] || [ "$run_rc" -ne 0 ]; then exit 1; fi
+      - name: Upload raw evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55-validator-policy-evidence
+          path: validation-evidence/
+          if-no-files-found: error
