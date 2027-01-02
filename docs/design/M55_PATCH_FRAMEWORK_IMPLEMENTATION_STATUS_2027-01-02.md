@@ -137,3 +137,104 @@ All supplied 16-step note/gate/accent tuples are stored as Pattern 1. The test s
 The mapping document is `docs/patches/ADDITIONAL_PATCH_CANDIDATES_SUPPLIED_BATCH_2027-01-02.md`. Conversion boundaries remain unchanged: macros are provenance-only under schema v1; square maps to PUL; envelope milliseconds are converted to seconds; reverb decay is provisional at 1.2 seconds; candidate indices do not allocate bank slots; firmware remains `NEEDS_REVIEW`.
 
 Source discrepancy preserved: CHAMELEON BASS supplies macro Drive=0.40 but engine drive=0.36. Both values are retained in their respective fields; engine drive remains 0.36.
+
+
+## Expanded song candidate set and corrected Tier P baseline — 2027-01-02
+
+The candidate set now contains 33 shared candidate records. Fifteen owner-supplied song-patch specifications have been serialized as separate candidate JSON files with descriptive filenames and no numeric prefixes:
+
+- MOON TAURUS SUB
+- FIRESTARTER GRT
+- WHIP IT LIB
+- DAFT MOTHER 32
+- CLOSER MOD BASS
+- DA FUNK MS20
+- BLOCK ROCKIN
+- GLORY BOX PAD
+- MAD WORLD SIX
+- DONT GO RIFF
+- BABA ORILEY SEQ
+- TAKE ON ME ARP
+- SWEET DREAMS BS
+- MIDNIGHT HOOK
+- BLADE SWELL
+
+For each new record, Pattern 1 preserves the supplied 16 note/gate/accent tuples and the supplied synth values. Patterns 2–16 remain silent placeholders. The new records are INSPIRED provenance status because the supplied data has not yet been independently verified against the original recordings; they are catalogued under SONGS because each has a named recording reference.
+
+### Contract corrections
+
+The Tier P run on commit 3c1230256ac94145d13d67f8953818bb6b36d0d3 exposed three LCD-name failures:
+- ANOTHER ONE BASS exceeded the 15-character display limit.
+- SUPERSTITION CLAV exceeded the 15-character display limit.
+- FRIENDS ELECTRIC exceeded the 15-character display limit.
+
+The candidate display names were shortened to ANOTHER BASS, SUPERST CLAV and FRIENDS ELEC respectively. Stable IDs and the original supplied names remain in provenance. No musical step or synth parameter was changed for these name corrections.
+
+The regression test also contained an undefined steps variable in the first supplied-candidate assertion loop. It now compares the actual note array against the declared notes fixture. The test suite was extended to assert the exact owner-supplied Pattern 1 tuples and mapped synth values for all 15 newly serialized records.
+
+### Latest Tier P CI evidence
+
+GitHub Actions workflow M55 Patch Framework Tier P completed successfully:
+
+- Run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53248240594
+- Run number: 50
+- Head commit: f981b7c8ea81b882dde0926a00a6816c6bb70ab8
+- Candidate count: 33
+- Valid: 33
+- Invalid: 0
+- node tests/m55-patch-framework.test.js: passed; output: M55 patch framework Tier P tests: thirty-three candidate checks passed.
+
+This confirms JSON record shape and current WebPlayer model validation only. The report still marks firmware compatibility NEEDS_REVIEW and candidate bank slots NOT_ASSIGNED. No Tier I renderer-effect evidence, firmware target build, physical FM-1 acceptance, persistent bank write or factory promotion is claimed.
+
+### Provisional values that remain open
+
+- Most new owner-supplied candidate records use seq.rate=1/8 as a provisional convention. Two source-based timing mappings are now set to half-time grids: MOON TAURUS SUB uses 73 BPM / 1/16 / 67% swing for the source's approximately 145–146 BPM swung eighths; GLORY BOX PAD uses 60 BPM / 1/16 for the source's 120 BPM straight grid. Verify phrase alignment against the original recordings before declaring timing final.
+- Reverb decay is set provisionally to 1.2 seconds where the owner did not supply a decay value. It is not source-derived.
+- Macro labels and normalized positions are retained in provenance. Schema v1 only stores four parameter IDs; the source macro labels/positions are not executable controls.
+- MAD WORLD SIX's ChorusDet source macro is not represented as a chorus effect. Its third macro parameter ID is vco2.fine, exposing oscillator detune only; the engine has no verified chorus DSP.
+- Patterns 2–16 are not yet arrangements. Full song reconstruction requires source-led analysis of form, timing, note content, articulation and part role before those slots are populated.
+
+No firmware was flashed, no persistent bank slot was assigned, no candidate was promoted to factory and no PR was merged.
+
+
+## Source-led timing corrections — 2027-01-02
+
+A first source audit was recorded in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. Based on published scores, original-mix listings and independent recording analyses, executable candidate timing was corrected while preserving the original owner-supplied values in provenance:
+
+- MOON TAURUS SUB: owner supplied 73 BPM. Candidate uses 73 BPM, 1/16 and 67% swing as the half-time equivalent of the published 145–146 BPM swung-eighth grid.
+- FIRESTARTER GRT: candidate tempo corrected from 140 to 142 BPM; source-part identity and notes remain under review.
+- WHIP IT LIB: 158 BPM confirmed by a score labelled “As recorded by Devo”, Tency Music and independent tempo sources. The arrangement must include its 6/4 interlude.
+- BLOCK ROCKIN: candidate tempo corrected from 124 to 109 BPM; the supplied pitch set still differs from the available riff tab and key references conflict.
+- GLORY BOX PAD: owner supplied 60 BPM half-time. Candidate uses 60 BPM and 1/16, equivalent to the 120 BPM original at 1/8; note sequence remains incomplete against the recurring source bass figure.
+- MAD WORLD SIX: candidate tempo corrected from 92 to 119 BPM; source evidence indicates F-sharp minor, while the supplied upper-register pattern and part identity remain unresolved.
+- CLOSER MOD BASS remains at 90 BPM, consistent with the original recording reference.
+
+No owner-supplied Pattern 1 note/gate/accent tuples were changed during these timing corrections. Source discrepancies and unresolved part roles are documented in the audit. The 33-candidate Tier P workflow passed again on commit 45e94563917cdee481403f6848b25fcbb647d468 (run #57): 33 valid, 0 invalid, and all 33 regression checks passed.
+
+These corrections are still source-led candidate timing, not complete musical verification. Do not mark the arrangements complete until note events, phrase lengths, section order, articulations and the recording's part identity have been checked. No firmware or hardware acceptance is implied.
+
+
+## Expanded source audit and song identity corrections — 2027-01-02
+
+The source audit now covers the fifteen owner-supplied song-patch records. Important outcomes:
+
+- DAFT MOTHER 32 is mapped to Instant Crush (110 BPM, B-flat minor). Doin' It Right is a separate 178 BPM / F-sharp-major recording and is not merged into this arrangement.
+- DONT GO RIFF is corrected from 132 to 126 BPM based on original-tempo sources. Its supplied pitch collection appears three semitones below the B-flat-minor source context; notes remain unchanged pending exact riff verification.
+- BABA ORILEY SEQ's 117 BPM / F-major context is confirmed. The original opening figure is a Lowrey organ part, which the M55 emulates.
+- TAKE ON ME ARP's 169 BPM / A-major context is supported. The full arrangement must include the extended opening before the signature riff.
+- SWEET DREAMS BS's 125 BPM / C-minor context and C/E-flat/A-flat/G riff pitch material are supported by a synth-recreation source. The original pulse-width modulation must be approximated only through supported M55 PWM.
+- MIDNIGHT HOOK's 105 BPM / B-minor context is confirmed. The original has a processed-vocal four-note hook, separate synth layers and a saxophone outro; the supplied D-sharp note requires pitch review.
+- BLADE SWELL's 68 BPM / F-sharp-minor context is supported by a chord-analysis source. Beatport's 146 BPM metadata conflicts; the owner tempo is retained pending direct recording verification. Supplied C/G note content needs source reconstruction.
+
+The source audit is in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. The candidate records retain owner-supplied Pattern 1 data where note accuracy remains unresolved. No unsupported note substitutions were made in this pass.
+
+### Latest Tier P CI evidence
+
+After the source provenance and tempo corrections, GitHub Actions run 66 passed on commit 1586d1b35f69d30063055b1f783586b628373ca1:
+
+- Candidate count: 33
+- Valid: 33
+- Invalid: 0
+- Regression output: M55 patch framework Tier P tests: thirty-three candidate checks passed.
+
+This remains Tier P structural and WebPlayer model validation only. It does not certify source-note accuracy, rendered sound, firmware compatibility or physical FM-1 acceptance.
