@@ -1273,3 +1273,57 @@ expect cv_cuts 0
 
 # HOME and module navigation are covered by the dedicated control harness above.
 # No obsolete box/bar or cable-view navigation is part of this acceptance script.
+
+# Live edits reach the running sequencer, Moog 960 and arpeggiator.
+# (the script reaches this point with the Moog 960 selected)
+tap HOME
+wait 30
+turn PRESET -40
+wait 30
+wait 30
+expect preset 0
+tap SEQ
+wait 30
+expect seq_kind 1
+tap SEL
+wait 30
+tap PLAY
+wait 30
+expect s960_running 1
+turn K1 3
+wait 30
+expect s960_play_synced 1
+tap PLAY
+wait 30
+expect seq_running 0
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+spin ALGO 1
+wait 30
+expect seq_kind 0
+tap SEL
+wait 30
+tap SEL
+wait 30
+tap PLAY
+wait 30
+expect seq_running 1
+turn K1 7
+wait 30
+expect seq_play_synced 1
+tap PLAY
+wait 30
+expect seq_running 0
+tap SEQ
+wait 30
+tap ARP
+wait 30
+tap SEL
+wait 30
+turn K1 5
+wait 30
+expect arp_play_synced 1
+tap PLAY
+wait 30
