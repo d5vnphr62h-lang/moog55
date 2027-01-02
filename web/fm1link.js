@@ -1,11 +1,11 @@
 /* FM1LINK: connects a REAL FM-1 (USB-C or Bluetooth MIDI) to this web player as a MIDI device.
  *
- * Default profile is stock MIDI. The optional RemoteFM1 (Quixotic7/RemoteFM1) as summarised in docs/REFERENCES.md. NOT yet verified on hardware:
- *   keys     channel 16  note-on/off 53+k (k = 0..26, F3..G5)
- *   buttons  channel 15  note-on b = 0 OCT-, 1 OCT+, 2 FX, 3 SEL, 4 ENV, 5 LFO, 6 EDIT, 7 GLO, 8 HOME, 9 SAVE, 10 ARP, 11 SEQ, 12 PLAY, 13 REC
- *   encoders CC 16+e (e = 0..6) on ch 15, RELATIVE: value 64+d (RemoteFM1 proto/rfm1.h + docs/PROTOCOL.md s.4). The order SELECT, ALGORITHM,
- *            PRESETS, KNOB1-4 follows RemoteFM1's role order (docs/BUTTON-LABELS.md); the matrix index itself is unverified on hardware.
- *            Modes: 'rel64' (default), 'abs', 'rel' (two's complement, legacy).
+ * Profiles are deliberately separate: STOCK MIDI (generic/V16 + MIDI Learn), M55 firmware (channel-1 musical keys and channel-15 panel),
+ * and RemoteFM1 custom firmware (channel-16 musical keys and its own panel map). Source-derived M55 mapping is not yet physically verified:
+ *   M55 keys: channel 1, notes 53..79; RemoteFM1 keys: channel 16, notes 53..79 (protocol reference, not M55 firmware).
+ *   buttons: channel 15, note IDs 0..13 = OCT-, OCT+, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC.
+ *   encoders: channel 15, CC16..22, relative-64 (64 + signed detent). Firmware role-to-encoder order still needs source/platform enum and raw hardware-log confirmation.
+ *   MASTER: CC7 (MSB) / CC39 (LSB).
  *   MASTER   CC7 (MSB) / CC39 (LSB)
  * Output (send, noteOn, cc) and MIDI learn exist; LED/screen SysEx (RemoteFM1 LEDS 0x11 / TILES 0x12) is NOT implemented (see docs/FM1_MIDI_TWOWAY_BLE.md).
  * The RemoteFM1 panel map is opt-in only; stock V16 panel events must be learned from observed MIDI.
