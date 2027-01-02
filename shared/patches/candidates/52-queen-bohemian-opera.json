@@ -19,14 +19,16 @@
       "Filter cutoff 2480 Hz; resonance 0.44.",
       "Amplitude envelope (attack, decay, sustain, release): 0.028, 0.26, 0.52, 0.42.",
       "Drive 0.28; reverb mix 0.64.",
-      "The supplied 16-step gate/note/accent sequence is retained exactly."
+      "The supplied 16-step gate/note/accent sequence is retained exactly.",
+      "Supplied macro labels: FormantCut, Resonance, ChorusDetune, Cathedral. Supplied normalized macro positions: 0.74, 0.44, 0.36, 0.78."
     ],
     "reconstructed": [
       "Waveforms map to existing M55 wave indices; no new oscillator or effect type is introduced.",
       "Envelope milliseconds are converted to seconds for M55 parameter representation.",
       "The supplied 16-step sequence is Pattern 1; Patterns 2–16 are silent placeholders because no additional patterns were supplied.",
       "Macro labels and normalized positions are retained in provenance only; schema v1 stores four parameter IDs and cannot encode those labels/positions as executable macro mappings.",
-      "No chorus DSP is available; labels such as ChorusDetune remain source metadata and are not represented as a chorus effect."
+      "No chorus DSP is available; labels such as ChorusDetune remain source metadata and are not represented as a chorus effect.",
+      "The supplied macro labels and normalized positions are retained here as provenance only; they are not executable mappings in schema v1."
     ]
   },
   "play": "132 BPM. Pattern 1 preserves the supplied 16-step note/gate/accent sequence exactly. Patterns 2–16 are silent placeholders awaiting additional arrangements.",
