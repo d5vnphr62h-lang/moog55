@@ -1,0 +1,38 @@
+# M55 Patch Framework — executable Tier P implementation
+
+**Status:** Initial executable slice / draft  
+**Branch:** `feat/m55-patch-framework-tier-p-2027-01-02`  
+**Scope:** Candidate patch records only. No generator, factory bank, firmware, DSP or runtime behavior is changed.
+
+## What is implemented
+
+- `tools/m55-patch.js validate --all` scans `shared/patches/candidates/*.json`.
+- `tools/m55-patch.js validate --id <stable-id>` validates one candidate.
+- JSON record shape checks cover the required v1 record sections, provenance source shape, 16 pattern slots and 16 step records per pattern, MIDI 0–127, gate/accent 0–1, and four legacy macro parameter IDs.
+- The existing `web/model.js` `M55MODEL.validate()` is called for WebPlayer model semantics, including parameter sanitization, known macro IDs, module/cable legality, sequencer constraints and the current WebPlayer note range 24–96.
+- The CLI emits a machine-readable JSON report and exits non-zero on invalid candidates.
+- The first regression test uses the Rasputin candidate and negative fixtures for an overlength LCD name, an unknown macro ID and a short pattern.
+
+## Important boundaries
+
+- This first implementation performs explicit record-shape checks plus the existing WebPlayer model validator. It does **not** yet execute a general JSON Schema 2020-12 validator.
+- The parameter and port registries remain draft WebPlayer-observed proposals, not normative cross-runtime registries.
+- Firmware compatibility remains `NEEDS_REVIEW` until a reviewed FM-1 capability manifest and firmware-side validator/harness exist.
+- Candidate `index` is legacy interchange metadata only. The framework does not assign a persistent factory/user bank slot.
+- No target generation, bank promotion, merge, firmware build/flash or physical hardware acceptance is performed.
+
+## Run
+
+```sh
+node tools/m55-patch.js validate --all
+node tools/m55-patch.js validate --id boney-m-rasputin-bass
+node tests/m55-patch-framework.test.js
+```
+
+## Next implementation gates
+
+1. Run this slice in CI and capture actual output.
+2. Add formal JSON Schema validation with pinned tooling or an audited dependency-free implementation.
+3. Add candidate-wide stable-ID and source/index collision reporting, explicitly separating legacy index from bank slot.
+4. Add machine-readable WebPlayer and FM-1 capability manifests based on runtime source audits.
+5. Add deterministic target adapter checks and Tier I render/harness validation.
