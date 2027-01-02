@@ -52,7 +52,7 @@ for (const [id,bpm,steps] of additionalSuppliedCandidates) {
   assert.equal(r.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', r.errors.join('\\n'));
   assert.equal(found.patch.seq.bpm, bpm);
   assert.equal(found.patch.seq.patterns.length, 16);
-  assert.deepEqual(found.patch.seq.patterns[0].steps.map(s => s.n), notes);
+  assert.deepEqual(found.patch.seq.patterns[0].steps.map(s => [s.n,s.g,s.a]), steps);
   assert.equal(found.patch.seq.patterns[0].steps.length, 16);
 }
 
