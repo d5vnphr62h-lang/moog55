@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "superstition-clav",
-  "name": "SUPERSTITION CLAV",
+  "name": "SUPERST CLAV",
   "index": 17,
   "origin": {
     "status": "INSPIRED",
@@ -26,7 +26,8 @@
       "Oscillator names map to the existing M55 waveform registry: SIN=0, TRI=1, SAW=2, PUL=3; square maps to PUL.",
       "Envelope millisecond values are converted to seconds for M55 engine parameters.",
       "All 16 supplied steps are stored in Pattern 1 with note, gate and accent unchanged.",
-      "Macro labels and normalized positions are retained in provenance only; schema v1 stores four parameter IDs, not these named normalized controls."
+      "Macro labels and normalized positions are retained in provenance only; schema v1 stores four parameter IDs, not these named normalized controls.",
+      "LCD display name shortened from \"SUPERSTITION CLAV\" to \"SUPERST CLAV\" to satisfy the 15-character FM-1 display limit; stable ID and supplied source identity are unchanged."
     ]
   },
   "play": "101 BPM. Pattern 1 preserves all 16 supplied note/gate/accent steps exactly.",
@@ -91,7 +92,7 @@
     "vcaExp": false,
     "vcaGain": 0.78,
     "glide": 0,
-    "name": "SUPERSTITION CLAV"
+    "name": "SUPERST CLAV"
   },
   "cables": [],
   "fx": {
