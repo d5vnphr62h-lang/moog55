@@ -786,6 +786,15 @@ expect seq_toggles 4
 # Pattern editor: ENV opens a contextual BPM focus without stealing K1 note editing.
 tap SEL
 wait 20
+# Normalize the fixture tempo through the existing Settings page before testing the shortcut.
+tap SEL
+wait 10
+turn K1 -1000
+turn K1 70
+wait 20
+expect seq_bpm 100
+tap SEL
+wait 10
 expect seq_bpm_focus 0
 expect seq_bpm 100
 tap ENV
