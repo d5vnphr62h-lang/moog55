@@ -97,3 +97,10 @@ Do not infer route effect from m55_cable_compatible() alone.
 - Mono output limitation for original stereo-separated song parts.
 
 No DSP code, route tuple, firmware or patch data was changed as part of this audit.
+ 
+
+## Additional source-boundary note
+
+The current branch's native destination enum has eight destinations and does not include VCO1_PWM, VCO2_PWM or VCO3_PWM. A route such as LFO CV to VCO PWM found on the separate PR #225 route-coverage branch must not be copied into this branch. Fixed PUL/square output is available; dynamic PWM modulation is not currently routable in this source baseline.
+
+For multi-part song patches, the compatible EXT1/EXT2 CV-to-VCO1/2/3_1V_OCT tuples are promising because the 960 emits two synchronized external CV lanes alongside its row-1 pitch/gate. They remain unaccepted until exact renderer-effect, cable-removal and combined-route stability tests are recorded.
