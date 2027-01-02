@@ -836,3 +836,34 @@ then add the header, implementation and test module together on this proposal
 branch. Run the two documented host builds only after their canonical paths
 and all declarations are present. This audit does not authorize a main-branch
 change, PR merge, firmware flash or release.
+
+### 13.7 Route-policy divergence with PR #225
+
+A further comparison against PR #225 confirms that its newer route audit
+must not be treated as the route oracle for this proposal's older exact-main
+baseline:
+
+- PR #225 head is
+  `ea8fe1ad0325e2690a7ee3e1fc3b0bb347de6d1b`, based on
+  `feature/m55-patch-matrix-phase1-2027-01-02`, not on this proposal branch.
+- PR #225 reports 120 legal typed tuples: 99 AUDIO/CV candidates,
+  3 dedicated VCO-SYNC TRIGGER candidates, and 18 excluded GATE/non-SYNC
+  TRIGGER tuples. It explicitly distinguishes compatibility-oracle results
+  from renderer-effect proof.
+- The proposal baseline's `m55_cable_compatible()` still accepts certain
+  GATE and TRIGGER tuples for VCF cutoff, VCA gain and LFO rate, and its
+  destination enum has no VCO-SYNC destination.
+
+This is a material semantic divergence, not just a changed test count. The
+validator's registry must be generated or reviewed against the exact
+production engine baseline it is intended to validate. Do not copy PR #225's
+120-tuple classification, VCO-SYNC route IDs or renderer evidence into this
+proposal without first reconciling the branch dependency and engine API.
+Likewise, a strict-mode GATE/TRIGGER rejection test must state whether it is
+rejecting a route that the baseline engine accepts as technically compatible
+but whose numeric semantics are not approved, or rejecting an incompatible
+route. Those are different validator outcomes and require distinct test
+fixtures/error codes.
+
+The PR #225 evidence is useful as a later route-policy input, but it does not
+close this proposal's route-registry or renderer-evidence gates.
