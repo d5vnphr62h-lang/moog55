@@ -152,3 +152,12 @@ The candidate branch now includes the executable tools/m55_patch_preflight.sh wr
 The actual delegated engine-c/build_and_test.sh currently runs only three targets (DSP regression, 902/984 module test and 911 contour test). It does not cover all categories listed in the owner procedure (typed cable matrix, patch editor bounds, sanitizers, filter stability and voice stealing). The broader tests/run_all.sh includes additional tests but is not called by the wrapper. This mismatch is documented in docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md and remains open.
 
 Therefore the exact preflight command passed, but the complete preflight scope described by the owner procedure is not yet demonstrated.
+ 
+
+## Latest source correction and preflight update — 2027-01-02
+
+SWEET DREAMS BS Pattern 1 now follows the published right-hand riff pitch-class sequence; steps 12 and 16 were corrected to C4. The separate left-hand riff remains unimplemented. Current branch limitations: no VCO PWM destination in the eight-destination native enum, and the C renderer outputs mono. The 960/962 CV2/CV3-to-oscillator-pitch concept remains a hypothesis until exact renderer-effect tests pass.
+
+Tier P and native preflight passed again on commit 96d0184772a497e124e39629b7a301fc85d99632 (GitHub Actions run 73): 33 valid candidates, 0 invalid, 33 regression checks passed, and sh tools/m55_patch_preflight.sh passed. Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
+
+The native preflight coverage gap remains open: the wrapper's delegated engine-c/build_and_test.sh currently runs three targets, not the full set of categories described in the owner procedure.
