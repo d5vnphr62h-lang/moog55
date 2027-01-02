@@ -307,7 +307,7 @@
       if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; S.seqBpmFocus = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.seqBpmFocus = false; S.page = 0; S.list = false; S.rec = false; } return; }
       if (fn === 'ENV' && S.mode === 'SEQ' && !S.seqSelect && S.seqKind === 'pattern' && S.page === 0) { S.seqBpmFocus = !S.seqBpmFocus; S.acc[0] = {}; flash(S.seqBpmFocus ? 'BPM ADJUST · K1 TEMPO' : 'STEP EDIT · K1 NOTE'); return; }
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
-      else { S.mode = fn; S.page = 0; S.list = false; S.seqSelect = false; }
+      else { if (fn === 'HOME' && S.mode === 'SEQ') { S.seqBpmFocus = false; S.acc[0] = {}; } S.mode = fn; S.page = 0; S.list = false; S.seqSelect = false; }
       return;
     }
     switch (fn) {
