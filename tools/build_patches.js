@@ -10,11 +10,11 @@ const files = fs.readdirSync(factoryDir).filter(f => f.endsWith('.json')).sort()
 const factoryEntries = files.map(file => ({ file, patch: JSON.parse(fs.readFileSync(path.join(factoryDir, file), 'utf8')) }))
   .sort((a, b) => a.patch.index - b.patch.index);
 const initEntry = { file: '13-init.json', patch: JSON.parse(fs.readFileSync(initPath, 'utf8')) };
-if (factoryEntries.length !== 32 || initEntry.patch.id !== 'init' || initEntry.patch.index !== 13)
-  throw new Error('expected 32 shared factory patches plus RAM-only INIT at index 13');
+if (factoryEntries.length !== 35 || initEntry.patch.id !== 'init' || initEntry.patch.index !== 13)
+  throw new Error('expected 35 shared factory patches plus RAM-only INIT at index 13');
 const indexes = factoryEntries.map(entry => entry.patch.index);
-if (new Set(indexes).size !== 32 || indexes.includes(13) || indexes.some(i => !Number.isInteger(i) || i < 1 || i > 33))
-  throw new Error('factory patch indices must be unique and cover the 32 non-INIT bank positions');
+if (new Set(indexes).size !== 35 || indexes.includes(13) || indexes.some(i => !Number.isInteger(i) || i < 1 || i > 36))
+  throw new Error('factory patch indices must be unique and cover the 35 non-INIT bank positions');
 const patches = [...factoryEntries.map(entry => entry.patch), initEntry.patch];
 patches.forEach(p => { if (p.seq && p.seq.kind === 'pattern' && p.s960) p.seq.kind = 'FM1'; });
 const aliasRegistry = JSON.parse(fs.readFileSync(path.join(root, 'shared', 'contracts', 'preset-aliases.json'), 'utf8'));

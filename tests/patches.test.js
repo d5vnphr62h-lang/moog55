@@ -31,18 +31,18 @@ const diff = (a, b) => { let s = 0, r = 0; for (let i = 0; i < a.length; i++) { 
 const peak = (a) => { let m = 0; for (const x of a) m = Math.max(m, Math.abs(x)); return m; };
 const rms = (a) => { let s = 0; for (const x of a) s += x * x; return Math.sqrt(s / a.length); };
 
-t('WebPlayer bundle mirrors 32 shared factory presets followed by RAM-only INIT', () => {
+t('WebPlayer bundle mirrors 35 shared factory presets followed by RAM-only INIT', () => {
   global.window = {};
   require('../web/patches.js');
   const web = global.window.M55_PATCHES;
-  assert.strictEqual(web.length, 33);
+  assert.strictEqual(web.length, 36);
   assert.deepStrictEqual(web.map(p => p.id), patches.map(p => p.id));
   assert.deepStrictEqual(web, bundleExpected, 'generated browser bundle must match shared patch records plus WebPlayer display aliases');
-  assert.strictEqual(web[32].id, 'init');
-  assert.strictEqual(web[32].name, 'M55 INIT');
+  assert.strictEqual(web[35].id, 'init');
+  assert.strictEqual(web[35].name, 'M55 INIT');
 });
-t('33 patches, unique ids, all validate', () => {
-  assert.strictEqual(patches.length, 33); assert.strictEqual(new Set(patches.map(p => p.id)).size, 33);
+t('36 patches, unique ids, all validate', () => {
+  assert.strictEqual(patches.length, 36); assert.strictEqual(new Set(patches.map(p => p.id)).size, 36);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
 });
 t('18 additional factory patches match the approved bank order', () => {
@@ -57,10 +57,10 @@ t('18 additional factory patches match the approved bank order', () => {
   assert.strictEqual(bundleExpected.find(p => p.id === 'factory-33').firmwareNameCandidate, 'CHARIOTS FIRE');
   assert.strictEqual(Mo.toEngine(bundleExpected.find(p => p.id === 'factory-21')).name, 'RAINGLASS GTR');
   assert.strictEqual(Mo.toEngine(bundleExpected.find(p => p.id === 'factory-33')).name, 'CHARIOTS FIRE');
-  assert.strictEqual(Mo.PRESET_BANK.factoryCount, 32);
-  assert.strictEqual(Mo.PRESET_BANK.initIndex, 32);
+  assert.strictEqual(Mo.PRESET_BANK.factoryCount, 35);
+  assert.strictEqual(Mo.PRESET_BANK.initIndex, 35);
   assert.strictEqual(Mo.PRESET_BANK.userSlotCount, 8);
-  assert.strictEqual(Mo.PRESET_BANK.totalCount, 41);
+  assert.strictEqual(Mo.PRESET_BANK.totalCount, 44);
 });
 t('Moog 960 editor exposes all four stage states including REST', () => {
   const d = Mo.PARAMS['s960.stage'];
@@ -71,19 +71,22 @@ t('Moog 960 editor exposes all four stage states including REST', () => {
   p.s960.stage[0] = 3;
   assert.deepStrictEqual(Mo.validate(p), []);
 });
-t('generated patch library documents all 33 records in index order', () => {
+t('generated patch library documents all 36 records in index order', () => {
   const doc = fs.readFileSync(path.join(root, 'docs', 'PATCH_LIBRARY.md'), 'utf8');
   const headings = [...doc.matchAll(/^## (\d{2}) /gm)].map(m => Number(m[1]));
-  assert.strictEqual(headings.length, 33);
-  assert.deepStrictEqual(headings, Array.from({ length: 33 }, (_, i) => i + 1));
+  assert.strictEqual(headings.length, 36);
+  assert.deepStrictEqual(headings, Array.from({ length: 36 }, (_, i) => i + 1));
 });
 t('legacy browser preset indices migrate while preserving factory indices', () => {
   assert.strictEqual(Mo.PRESET_BANK.migrateIndex(0, 1), 0);
   assert.strictEqual(Mo.PRESET_BANK.migrateIndex(13, 1), 13);
-  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(14, 1), 32);
-  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(15, 1), 33);
-  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(18, 1), 36);
-  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(40, 2), 40);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(14, 1), 35);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(15, 1), 36);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(18, 1), 39);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(32, 2), 35);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(33, 2), 36);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(40, 2), 43);
+  assert.strictEqual(Mo.PRESET_BANK.migrateIndex(43, 3), 43);
 });
 t('six song-linked factory patterns match all 16 owner-supplied steps', () => {
   const expected = {

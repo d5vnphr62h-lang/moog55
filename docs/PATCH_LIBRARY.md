@@ -742,3 +742,51 @@ Own M55 approximation of an instrument: ORGAN
 |---|---|---|---|
 | EG.OUT | VCF.CV | CV | 5% |
 
+
+## 34 SHINE ON — INSPIRED
+
+Original System 55-style patch and sequencer arrangement inspired by Pink Floyd — Shine On You Crazy Diamond; not a note-for-note transcription.
+
+**Play behaviour:** Play the 16-step pattern at 68 BPM; the sound is an original patch inspired by Pink Floyd — Shine On You Crazy Diamond.
+
+**Source:** —
+
+**Source-stated:** Track reference: Pink Floyd — Shine On You Crazy Diamond; Tempo 68 BPM; Owner-supplied oscillator, filter, envelope, effects and 16-step note/gate/accent brief.
+
+**Reconstruction notes:** osc2DetuneCents 8.5 is stored as VCO2 fine tune +8.5 cents.; Filter envelope amount 0.40 is represented by EG.OUT -> VCF.CV cable amount 0.40.; Chorus mix 0.42 has no native chorus processor in the current patch format/runtime and is not emulated.; Requested macro labels/initial values (FilterSwell .50, Chorus .42, Release .85, Reverb .65) are retained here as design intent; macros currently store parameter IDs only, not per-macro default values.; Reverb decay is set to 5.0 s as a documented approximation because no decay time was specified.
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 40% |
+
+## 35 AUTOBAHN — INSPIRED
+
+Original System 55-style patch and sequencer arrangement inspired by Kraftwerk — Autobahn; not a note-for-note transcription.
+
+**Play behaviour:** Play the 16-step pattern at 160 BPM; the sound is an original patch inspired by Kraftwerk — Autobahn.
+
+**Source:** —
+
+**Source-stated:** Track reference: Kraftwerk — Autobahn; Tempo 160 BPM; Owner-supplied oscillator, filter, envelope, effects and 16-step note/gate/accent brief.
+
+**Reconstruction notes:** Square wave is approximated with the engine's pulse waveform at 50% pulse width.; osc2DetuneCents 3.5 is stored as VCO2 fine tune +3.5 cents.; Filter envelope amount 0.58 is represented by EG.OUT -> VCF.CV cable amount 0.58.; Delay time 188 ms is stored as 0.188 s; delay mix .28 and feedback .25 are used from the supplied Delay macro intent and a conservative engine setting.; Requested macro labels/initial values (Cutoff .52, Resonance .34, Decay .32, Delay .28) are retained as design intent; the Delay macro targets fx.dly.time (not wet mix). Macros currently store parameter IDs only, not per-macro default values.
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 58% |
+
+## 36 CARS — INSPIRED
+
+Original System 55-style patch and sequencer arrangement inspired by Gary Numan — Cars; not a note-for-note transcription.
+
+**Play behaviour:** Play the 16-step pattern at 129 BPM; the sound is an original patch inspired by Gary Numan — Cars.
+
+**Source:** —
+
+**Source-stated:** Track reference: Gary Numan — Cars; Tempo 129 BPM; Owner-supplied oscillator, filter, envelope, effects and 16-step note/gate/accent brief.
+
+**Reconstruction notes:** osc2DetuneCents 6.5 is stored as VCO2 fine tune +6.5 cents.; Filter envelope amount 0.42 is represented by EG.OUT -> VCF.CV cable amount 0.42.; Chorus mix 0.30 has no native chorus processor in the current patch format/runtime and is not emulated.; Requested macro labels/initial values (Brightness .68, Detune .40, Chorus .30, Release .30) are retained as design intent; macros currently store parameter IDs only, not per-macro default values. The Chorus slot targets VCF resonance as a limited placeholder, not a chorus effect.
+
+| From | To | Signal | Amount |
+|---|---|---|---|
+| EG.OUT | VCF.CV | CV | 42% |

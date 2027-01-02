@@ -19,15 +19,79 @@ const parameterRegistry = read('shared/contracts/parameter-registry.json');
 const params = parameterRegistry.parameters;
 const aliases = read('shared/contracts/preset-aliases.json').aliases;
 
-assert.equal(factory.length, 32);
-assert.deepEqual(factory.map(p=>p.index), [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33]);
+assert.equal(factory.length, 35);
+assert.deepEqual(factory.map(p=>p.index), [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36]);
 assert.equal(init.id, 'init');
 assert.equal(init.index, 13);
-assert.equal(new Set([...factory,init].map(p=>p.id)).size, 33);
+assert.equal(new Set([...factory,init].map(p=>p.id)).size, 36);
+assert.equal(patchSchema.properties.index.maximum, 36);
+assert.equal(factory.find(p=>p.id==='cars').macros[2], 'vcf.res');
+assert(factory.find(p=>p.id==='cars').origin.reconstructed.some(s=>s.includes('VCF resonance as a clearly limited placeholder')));
+assert.equal(Mo.PRESET_BANK.schema, 3);
+assert.equal(Mo.PRESET_BANK.factoryCount, 35);
+assert.equal(Mo.PRESET_BANK.initIndex, 35);
+assert.equal(Mo.PRESET_BANK.userSlotCount, 8);
+assert.equal(Mo.PRESET_BANK.totalCount, 44);
+assert.equal(Mo.PRESET_BANK.migrateIndex(14, 1), 35); // v1 INIT -> v3 INIT
+assert.equal(Mo.PRESET_BANK.migrateIndex(15, 1), 36); // v1 USER 1 -> v3 USER 1
+assert.equal(Mo.PRESET_BANK.migrateIndex(18, 1), 39); // v1 USER 4 -> v3 USER 4
+assert.equal(Mo.PRESET_BANK.migrateIndex(32, 2), 35); // v2 INIT -> v3 INIT
+assert.equal(Mo.PRESET_BANK.migrateIndex(33, 2), 36); // v2 USER 1 -> v3 USER 1
+assert.equal(Mo.PRESET_BANK.migrateIndex(40, 2), 43); // v2 USER 8 -> v3 USER 8
+assert.equal(Mo.PRESET_BANK.migrateIndex(43, 3), 43); // v3 indices remain stable
 assert.equal(patchSchema.properties.schema.const, 1);
 assert.equal(seqSchema.properties.len.minimum, 1);
 assert.equal(seqSchema.properties.len.maximum, 16);
 assert.equal(s960Schema.properties.rows.minItems, 3);
+
+const shine = factory.find(p=>p.id==='shine-on-you-crazy-diamond');
+assert.equal(shine.index,34);
+assert.deepEqual(shine.params.wave,[2,1,0]);
+assert.equal(shine.params.fine[1],8.5);
+assert.equal(shine.params.cutoff,1450);
+assert.equal(shine.params.res,0.22);
+assert.equal(shine.params.attack,0.18);
+assert.equal(shine.params.decay,0.65);
+assert.equal(shine.params.sustain,0.85);
+assert.equal(shine.params.release,0.9);
+assert.equal(shine.fx.rev.mix,0.65);
+assert.equal(shine.cables.find(c=>c.from==='EG.OUT'&&c.to==='VCF.CV').amount,0.40);
+
+const autobahn = factory.find(p=>p.id==='autobahn');
+assert.equal(autobahn.index,35);
+assert.deepEqual(autobahn.params.wave,[2,3,0]);
+assert.equal(autobahn.params.pw[1],0.5);
+assert.equal(autobahn.params.fine[1],3.5);
+assert.equal(autobahn.params.cutoff,1650);
+assert.equal(autobahn.params.res,0.34);
+assert.equal(autobahn.params.attack,0.003);
+assert.equal(autobahn.params.decay,0.17);
+assert.equal(autobahn.params.sustain,0.30);
+assert.equal(autobahn.params.release,0.095);
+assert.equal(autobahn.fx.drive,0.22);
+assert.equal(autobahn.fx.dly.time,0.188);
+assert.equal(autobahn.fx.dly.mix,0.28);
+assert.equal(autobahn.fx.dly.fb,0.25);
+assert.equal(autobahn.fx.rev.mix,0.20);
+assert.equal(autobahn.macros[3],'fx.dly.time');
+
+const cars = factory.find(p=>p.id==='cars');
+assert.equal(cars.index,36);
+assert.deepEqual(cars.params.wave,[2,3,0]);
+assert.equal(cars.params.pw[1],0.45);
+assert.equal(cars.params.fine[1],6.5);
+assert.equal(cars.params.cutoff,2400);
+assert.equal(cars.params.res,0.25);
+assert.equal(cars.params.attack,0.004);
+assert.equal(cars.params.decay,0.22);
+assert.equal(cars.params.sustain,0.60);
+assert.equal(cars.params.release,0.14);
+assert.equal(cars.fx.rev.mix,0.24);
+assert.equal(cars.cables.find(c=>c.from==='EG.OUT'&&c.to==='VCF.CV').amount,0.42);
+assert.equal(cars.macros[2],'vcf.res');
+assert(shine.origin.reconstructed.some(s=>s.includes('not emulated')));
+assert(cars.origin.reconstructed.some(s=>s.includes('VCF resonance as a clearly limited placeholder')));
+
 
 for (const patch of [...factory, init]) {
   for (const key of patchSchema.required) assert.ok(Object.hasOwn(patch,key), patch.id + ': missing ' + key);
