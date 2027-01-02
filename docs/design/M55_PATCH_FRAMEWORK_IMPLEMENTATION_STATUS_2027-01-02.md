@@ -1,8 +1,8 @@
 # M55 Patch Framework — executable Tier P implementation
 
-**Status:** Initial executable slice / draft  
+**Status:** Draft / 33 candidate records validated; source-led song work and 960/962 host tests in progress  
 **Branch:** `feat/m55-patch-framework-tier-p-2027-01-02`  
-**Scope:** Candidate patch records only. No generator, factory bank, firmware, DSP or runtime behavior is changed.
+**Scope:** Shared candidate records, validators, documentation and host regression tests. No DSP renderer implementation, factory bank, firmware image or persistent storage is changed.
 
 ## What is implemented
 
@@ -11,9 +11,12 @@
 - JSON record shape checks cover the required v1 record sections, provenance source shape, 16 pattern slots and 16 step records per pattern, MIDI 0–127, gate/accent 0–1, and four legacy macro parameter IDs.
 - The existing `web/model.js` `M55MODEL.validate()` is called for WebPlayer model semantics, including parameter sanitization, known macro IDs, module/cable legality, sequencer constraints and the current WebPlayer note range 24–96.
 - The CLI emits a machine-readable JSON report and exits non-zero on invalid candidates.
-- The first regression test uses the Rasputin candidate and negative fixtures for an overlength LCD name, an unknown macro ID and a short pattern.
+- Regression tests now cover all 33 candidates, exact owner-supplied Pattern 1 tuples (with documented source corrections), timing mappings and contract-negative fixtures.
+- `tests/transport.test.js` runs 9 WebPlayer sequencer tests, including 16-pattern selection, 960 row outputs, SKIP/STOP, row-3 timing and 962 24-stage chain behavior.
+- `engine-c/test_m55_960_cv_routes.c` provides exact C renderer-effect tests for EXT1 CV -> VCO2 1V/oct and EXT2 CV -> VCO3 1V/oct, including cable removal, unrelated-oscillator controls and simultaneous operation.
+- `tools/m55_patch_preflight.sh` is executable on the candidate branch and is invoked in CI.
 
-## Important boundaries
+## Current status — latest validated head\n\n- Candidate branch: `feat/m55-patch-framework-tier-p-2027-01-02`\n- Latest tested commit: `2e34027c75a639bb4e1eb99a61e87605540c38c3`\n- GitHub Actions run 80: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53250415811 — success.\n- Candidate validator: 33 valid, 0 invalid; all 33 candidate regression checks passed.\n- WebPlayer transport regression: 9 tests passed, including 960/962 semantics.\n- Native host preflight: passed with `cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0`; four targets now run, including exact 960 CV renderer-effect tests. Complete output: `docs/test-results/M55_PATCH_PREFLIGHT_RUN_80_2027-01-02.txt`.\n- Positive renderer evidence: EXT1 CV -> VCO2 1V/oct and EXT2 CV -> VCO3 1V/oct each shift the target oscillator from approximately 442 Hz to 624 Hz at CV 0.5; cable removal returns to baseline. Both routes together render 523.3 Hz and 622.3 Hz simultaneously without clipping.\n- Source corrections: MOON TAURUS SUB uses 73 BPM / 1/16 / 67% swing; FIRESTARTER GRT 142 BPM; BLOCK ROCKIN 109 BPM; GLORY BOX PAD 60 BPM / 1/16; MAD WORLD SIX 119 BPM; DONT GO RIFF 126 BPM. DAFT MOTHER 32 is mapped to Instant Crush. SWEET DREAMS BS Pattern 1 steps 12 and 16 were corrected to C4 from the published right-hand riff.\n- Full song arrangements remain incomplete. The new intake candidates still have silent Patterns 2–16 except where explicitly stated; no candidate is yet a completed full-song arrangement.\n- The 960 mode is distinct from the 16-pattern sequencer; firmware parity and physical FM-1 acceptance remain unverified. CV2/CV3 are 8-stage lanes, and the renderer is mono.\n- Preflight coverage remains narrower than the owner procedure: typed cable matrix, patch-editor bounds, sanitizers, filter stability and voice-steal tests are not all invoked by the wrapper. See `docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md`.\n- No factory promotion, bank assignment, persistent write, firmware build/flash, physical acceptance or PR merge has occurred.\n\n## Important boundaries
 
 - This first implementation performs explicit record-shape checks plus the existing WebPlayer model validator. It does **not** yet execute a general JSON Schema 2020-12 validator.
 - The parameter and port registries remain draft WebPlayer-observed proposals, not normative cross-runtime registries.
@@ -27,15 +30,18 @@
 node tools/m55-patch.js validate --all
 node tools/m55-patch.js validate --id boney-m-rasputin-bass
 node tests/m55-patch-framework.test.js
+node tests/transport.test.js
+sh tools/m55_patch_preflight.sh
 ```
 
 ## Next implementation gates
 
-1. Run this slice in CI and capture actual output.
+1. Reconcile the preflight wrapper with the full owner-defined native test scope.
 2. Add formal JSON Schema validation with pinned tooling or an audited dependency-free implementation.
 3. Add candidate-wide stable-ID and source/index collision reporting, explicitly separating legacy index from bank slot.
-4. Add machine-readable WebPlayer and FM-1 capability manifests based on runtime source audits.
-5. Add deterministic target adapter checks and Tier I render/harness validation.
+4. Add machine-readable WebPlayer and FM-1 capability manifests based on runtime source audits, including cross-runtime 960 conformance.
+5. Complete source-accurate Patterns 2–16 and define a versioned modern song-order contract without changing the existing 16-pattern contract silently.
+6. Add Tier I renderer tests for any further cable routes and complete firmware/physical acceptance separately.
 
 
 ## First CI evidence — 2027-01-02
