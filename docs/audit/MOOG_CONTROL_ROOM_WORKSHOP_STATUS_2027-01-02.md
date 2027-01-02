@@ -137,3 +137,54 @@ Other patch/song PRs currently active include #221 (pattern corrections), #222 (
 ## Governance
 
 No merge, flash, release, deployment, branch deletion, product-code change or licence change is authorized by this snapshot. All statuses are tied to the exact commit SHA stated above. A workflow not returned for a queried exact HEAD is **NOT-OBSERVED** in this snapshot, not a PASS and not proof that no workflow exists.
+
+
+## 7. Control Room supervision update — 2027-01-02, 06:26 UTC
+
+### M55 Pocket v1.05 integrated candidate — PR #239
+
+- Branch: `firmware/m55-next-2027-01-02`
+- Exact HEAD: `ec4b4410311b6116111e2fe37a8d87a6aa6dcc8d`
+- Base: `feature/m55-patch-matrix-phase1-2027-01-02` at `d486be09f8c4175ca8187901fc26bea29941cacf`
+- PR remains Draft/open; mergeable flag true is not acceptance.
+- Exact-head host validation run `53258819678`: PASS.
+- Exact-head FM-1 host validation run `53258819706`: PASS; log includes `firmware_version == 105`, Pattern BPM focus/exit and 30–300 bounds, HOME gesture tests, 35 factory patch rendering, and `GATE: PASS`.
+- Exact-head user-patch/settings persistence run `53258819658`: PASS.
+- Exact-head target package run `53258819655`: PASS. Both target build and FM1Kit static package/recovery audit jobs completed successfully.
+- Exact-head artifact `18449283683` downloaded and independently verified:
+  - ZIP SHA-256: `c9b10faf34f0722dfc51ca3c4dd753066fef90ae097fda46dc06163cd1594f52`
+  - FWSC: 617,092 bytes
+  - FWSC SHA-256: `54c518a8d0f3759f7ca7fd20954c5ee8d416ca0b36afdf3928332d44987788e6`
+  - Embedded `M55-Pocket-SHA256SUMS.txt` matches the independently calculated FWSC digest.
+- FM1Kit audit artifact `18450326753` has archive SHA-256 `ae48ac828aca7fd9c471c05e2f7698a0b8688fe1399a94010427e7a420f902e5`; report records PASS for FM-1_1200 identity, chip key, both supported flash chips, saved-data layout, install/leave paths and recovery boundary. It reports one informational NOTE, not a failing item.
+- The firmware target log warns that `firmware/app/fm1.toml` lacks author, licence, install, repo and screenshot metadata and says a release build refuses this metadata state. The artifact is therefore a successful development/test package, not yet a release-ready package. Licence metadata must not be invented or changed without owner approval.
+- Physical L4 remains NOT-RUN: no owner-confirmed flash/boot, physical USB/BLE MIDI enumeration and bidirectional traffic, or physical sequencer BPM ergonomics. Retain the user's FM-1 MIDI-device visibility requirement as a required regression gate.
+- No merge, flash or release authorization.
+
+### Sequencer BPM evidence — PR #231 and PR #233
+
+- User-provided research-workshop commit `26355ef2b67a8f3a35705b1614891b7c4de286d5` is in `moog55`, PR #231, branch `firmware/m55-sequencer-bpm-ux-2027-01-02`. It adds exact-head CI evidence to `firmware/docs/SEQUENCER_BPM_UX_AUDIT_2027-01-02.md`.
+- PR #231 exact HEAD host and persistence workflows both PASS. The firmware BPM change is also ported into PR #239; PR #239's own host validation explicitly tests BPM focus, adjustment, clamping and exit. This is a port, not direct ancestry: comparing PR #231 HEAD with PR #239 HEAD shows divergent branches from common ancestor `0999e0b237d13ad830b0a8010e521c76c5210896`.
+- WebPlayer PR #233 exact tested head `8ec52aee40c0067433cb5ddcc54f79961c898411`, run `53258320173`, passed the browser suite and BPM focus interaction. Physical key legends and FM-1 behaviour remain owner acceptance.
+
+### Patch Matrix route coverage — PR #236
+
+- Current HEAD `786f38c95835e58704d8e7e46fd1e593a40fc0f7`.
+- Exact-head host validation run `53257125260`: PASS after correcting a fixture that attached the cable to the baseline object rather than the routed patch object. Test assertions were not weakened.
+- Scope remains 12 EXT1/EXT2 → VCO pitch/PWM route tuples only; this does not certify every Matrix route or physical UI.
+
+### Semantic patch diagnostics — PR #237
+
+- Current HEAD observed: `74abe4b73c58dd622b6430955b4c67f13d79c2ba`.
+- Earlier exact-head workflow passed at `6ca714b8d8a83387afd4f4f80a73a0c46cc2e3e9`; no workflow was returned for the newer HEAD in the queried pull_request event. Current-head evidence is **NOT-OBSERVED**, not PASS.
+- Semantic diagnostics are warnings, not automatic patch repairs. No patch data is changed by the diagnostic layer.
+
+### Factory bank / settings — PR #229
+
+- Current HEAD observed: `e24b5e55c6b057d8528dfe5b5b6d16b139fd7f0e`.
+- Exact-head host validation run `53258883177`, persistence run `53258883152`, FM-1 host run `53258883193`, and target package run `53258883142`: all PASS.
+- PR #239 and PR #229 are not a simple fast-forward relationship; compare reports divergent histories from common ancestor `90f213c2be31434c4c985792b1a4289a3b6e8ce5` (PR #239 ahead 14 / behind 1 relative to PR #229 head). Do not merge either branch mechanically. PR #239's exact-head tests do confirm 35 factory patches and settings persistence on its own integrated tree.
+
+### Current firmware decision
+
+PR #239 is the leading v1.05 **development candidate** with strong exact-head host, persistence, target-build, SHA-256 and FM1Kit static recovery evidence. It is not release-ready until required firmware metadata is resolved, and not hardware-accepted until the owner completes L4 physical tests. Keep PR Draft/HOLD. The detailed exact-head supervision findings and package hash were also posted on PR #239: https://github.com/d5vnphr62h-lang/moog55/pull/239#issuecomment-8300753745.
