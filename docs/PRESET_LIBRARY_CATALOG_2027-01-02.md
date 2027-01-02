@@ -101,9 +101,9 @@ These records remain candidates. Their candidate indices are not device bank ass
 | 052 | PLANTASIA WARM | plantasia-warm | Mort Garson — Plantasia | User-supplied Pattern 1; not independently verified against recording. |
 | 053 | SUN MOOG IIIP | sun-moog-iiip | The Beatles — Here Comes the Sun | User-supplied Pattern 1; not independently verified against recording. |
 
-## SONGS — owner-supplied new intake, awaiting canonical candidate records
+## SONGS — owner-supplied new candidate records
 
-The following 15 records were supplied directly by the owner in this conversation. Their patch names, BPM, sound settings, macro source labels/positions and all 16 Pattern 1 steps are the input baseline. They are not yet serialized as shared candidate JSON at this catalogue commit.
+The following 15 records were supplied directly by the owner and are now serialized as separate shared candidate JSON files without numeric filename prefixes on branch `feat/m55-patch-framework-tier-p-2027-01-02` (commit `34ab53a39cc618d4fa99325b1a53aa8233d4fbbc`). Their original patch names, BPM, sound settings, macro source labels/positions and all 16 Pattern 1 steps are preserved. The Tier P candidate validator and regression tests subsequently passed for all 33 candidates on commit `f981b7c8ea81b882dde0926a00a6816c6bb70ab8` (workflow run #50). These records remain source-unverified song candidates: Patterns 2–16 are silent placeholders, not completed arrangements.
 
 | Library no. | Patch name | Stable ID to use | Recording reference | BPM |
 |---:|---|---|---|---:|
