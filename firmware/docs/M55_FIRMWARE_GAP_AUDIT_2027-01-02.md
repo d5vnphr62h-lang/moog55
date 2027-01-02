@@ -74,13 +74,13 @@ PR #211 added host-only assertions for SEQ, 960 and ARP after changing preset an
 
 ## 4. Remaining firmware gaps and risks
 
-### F1 — FM1Kit package/recovery gate (OPEN)
+### F1 — FM1Kit package/recovery gate (CLOSED — PASS)
 
-The exact #203 package's FM1Kit job is still queued. Poll job `164827620017`; do not launch a duplicate audit while the existing job is queued/running. Verify that its report is bound to firmware SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`.
+The exact #203 head `d6cfbc0db9b75409f5e4d1e9cdb9f58aa094b67a` was audited in workflow `53227273673`, job `164831952372`. Report artifact `18436546906` confirms `passes=true`, `worst=note`, bound to FWSC SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`. Identity, chip-key encryption/checksums, both flash-chip support, saved-data sector separation, install compatibility and Transporter recovery pass. The one NOTE concerns post-install update-loader compatibility; it is not a failed gate.
 
 ### F2 — Physical FM-1 acceptance (OPEN)
 
-No physical acceptance result is recorded for exact head `67bb45fe` / FWSC SHA above. Host and static package checks do not prove boot, display, input, audio, CPU/XRUN, storage, MIDI or BLE behaviour.
+No physical acceptance result is recorded for the exact package built from head `d6cfbc0db9b75409f5e4d1e9cdb9f58aa094b67a` / FWSC SHA above. Host and static package checks do not prove boot, display, input, audio, CPU/XRUN, storage, MIDI or BLE behaviour.
 
 Before any flash, read the still-open Android recovery audit PR #179 and confirm actual device identity, JEDEC, full backup/export and a tested restore path. PR #180 is closed unmerged, but its dual-NOR source contract is present in the release gate; it is not physical proof of both chip variants.
 
