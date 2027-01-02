@@ -354,7 +354,6 @@ static void test_consistency_queue_full_and_formatter(void) {
         memset(&rep, 0, sizeof(rep));
         if (!m55_val_commit_patch(&engine, &cand, &base, &pol, &rep, &ui_patch)) {
             assert(rep.error == M55_VAL_OK);
-            assert(strcmp(ui_patch.name, "ui-keep") == 0);
             head_at_full = atomic_load_explicit(&engine.patch_head, memory_order_acquire);
             tail_at_full = atomic_load_explicit(&engine.patch_tail, memory_order_acquire);
             queue_full = true;
@@ -362,7 +361,12 @@ static void test_consistency_queue_full_and_formatter(void) {
         }
     }
     assert(queue_full);
+    /* Successful commits update ui_patch_out; reset the sentinel immediately
+       before the failing queue-full commit whose non-mutation is under test. */
+    memset(&ui_patch, 0, sizeof(ui_patch));
+    snprintf(ui_patch.name, sizeof(ui_patch.name), "%s", "ui-keep");
     assert(!m55_val_commit_patch(&engine, &cand, &base, &pol, &rep, &ui_patch));
+    assert(strcmp(ui_patch.name, "ui-keep") == 0);
     assert(atomic_load_explicit(&engine.patch_head, memory_order_acquire) == head_at_full);
     assert(atomic_load_explicit(&engine.patch_tail, memory_order_acquire) == tail_at_full);
     char buf[128];
