@@ -2,7 +2,9 @@ name: Deploy M55 Pocket to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - publish/m55-webplayer-candidate-2027-01-02
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -14,26 +16,37 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout live Pages source (main)
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout WebPlayer preview candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/publish/m55-webplayer-candidate-2027-01-02' && github.sha || 'ab514734908217ace7eb041ea3746ac7504c7677' }}
+          path: _webplayer_candidate
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
-      # dist/m55-pocket.html is the standalone release snapshot.
-      # Its source integration remains tracked in the feature PR chain separately.
+      # Preserve the stable root from main. Only /test is sourced from the
+      # exact candidate branch commit when that branch is pushed.
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
           cp dist/m55-pocket.html _site/index.html
+          mkdir -p _site/test
+          python3 _webplayer_candidate/tools/build_standalone.py
+          cp _webplayer_candidate/dist/m55-pocket.html _site/test/index.html
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
@@ -42,7 +55,7 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/publish/m55-webplayer-candidate-2027-01-02')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
