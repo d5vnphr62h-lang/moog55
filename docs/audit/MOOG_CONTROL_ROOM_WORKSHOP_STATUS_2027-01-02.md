@@ -221,3 +221,28 @@ PR #239 is the leading v1.05 **development candidate** with strong exact-head ho
 6. Keep C validator research isolated until crash/abort root causes and regressions are documented; do not weaken assertions.
 
 No code, patch data, factory bank, firmware, or release workflow was changed by this ADR review. No merge, flash, release or licence change is authorized.
+
+
+## Control Room action plan — 2027-01-02
+
+The integrated ownership and remediation decision is recorded in [MOOG_CONTROL_ROOM_ACTION_PLAN_2027-01-02.md](MOOG_CONTROL_ROOM_ACTION_PLAN_2027-01-02.md) on branch `audit/control-room-action-plan-2027-01-02`.
+
+Key dispositions:
+- PR #239 remains Draft/HOLD and NOT APPROVED FOR FLASH; repair and further tests must use separate branches.
+- Firmware owns BPM-focus lifecycle, firmware state transitions and target package.
+- MIDI owns USB/BLE transport, enumeration, source-scoped note ownership and controller acceptance.
+- WebPlayer owns browser runtime and parity evidence only.
+- Patchframework owns schema/semantic validation and full 35-patch validation.
+- Native C11 validator/SPSC remains M55 firmware architecture work; host evidence does not establish FM-1 target lock-free or real-time suitability.
+- RemoteFM1/AUv3 is an M55 core/package integration route, not a standalone DAW build. Keep `.rfm1`, native `.fwsc` and WebPlayer distinct.
+- InterSpecs owns generic contracts and evidence methods only; no M55 runtime dependency or product-specific queue/mapping code is transferred.
+
+Control Room coordination comments were posted to:
+- Moog PR #239: https://github.com/d5vnphr62h-lang/moog55/pull/239#issuecomment-8301218143
+- Moog PR #237: https://github.com/d5vnphr62h-lang/moog55/pull/237#issuecomment-8301218599
+- Moog issue #208: https://github.com/d5vnphr62h-lang/moog55/issues/208#issuecomment-8301219019
+- InterSpecs PR #21: https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/21#issuecomment-8301216657
+- InterSpecs PR #19: https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/19#issuecomment-8301217138
+- InterSpecs PR #18: https://github.com/d5vnphr62h-lang/fm1-interop-specs/pull/18#issuecomment-8301217636
+
+These are coordination decisions and review instructions only. No PR was merged, no firmware flashed, no release performed, and no product code, patch bank, licence or protected checklist changed.
