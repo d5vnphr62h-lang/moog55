@@ -3343,6 +3343,8 @@ int app_expect(const char *what, int *got)
         *got = cable_cursor;
     else if (!strcmp(what, "matrix_row_count"))
         *got = ui_patch.cable_count;
+    else if (!strcmp(what, "matrix_at_new"))
+        *got = cable_cursor == ui_patch.cable_count;
     else if (!strcmp(what, "patch_modified"))
         *got = patch_modified;
     else if (!strcmp(what, "matrix_operation"))
