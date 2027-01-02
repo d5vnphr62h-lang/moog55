@@ -15,6 +15,10 @@ The current webplayer includes an **FM-1-style control panel** (27 piano keys, 2
 - **Connect a physical FM-1:** Use the *FM-1 / MIDI* button (a browser runtime with Web MIDI, such as Chrome on Android or desktop; USB-C or paired Bluetooth MIDI). On iPhone/iPad, availability is determined by `navigator.requestMIDIAccess`; do not rely on the browser name or user-agent alone. See `docs/FM1_VS_M55_MAPPING.md` and `docs/FM1_MIDI_TWOWAY_BLE.md`.
 - **Sequencers:** PATTERN SEQ (FM-1 style, 16 patterns) and Moog 960 mode (SEQ button; page 3 switches the type).
 
+## Patch development and hardware acceptance
+
+The repository includes a repeatable, host-only M55 patch preflight and a separate manual FM-1 acceptance procedure. Start with [M55 Patch Development, Preflight and Hardware Acceptance](docs/M55_PATCH_DEVELOPMENT_AND_ACCEPTANCE.md), run `sh tools/m55_patch_preflight.sh`, and complete the [FM-1 Hardware Acceptance Checklist](docs/M55_PATCH_HARDWARE_ACCEPTANCE_CHECKLIST.md) before claiming hardware acceptance. Host tests do not certify physical device behaviour.
+
 ## Development and validation
 
 - **Tests:** `sh tests/run_all.sh` (C regression, JS↔C parity, all 27 MIDI keys, one-VCO/EG/VCF/VCA slice including CV cable insertion/removal, patch library, transport, headless UI).
