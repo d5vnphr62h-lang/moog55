@@ -44,6 +44,27 @@ The score now gives a verified source pitch/fret sequence for several guitar par
 
 The printed score establishes the pitch order and the 6/4 meter. The text extraction does not establish a reliable 12-slot eighth-note onset map for all nine interlude notes, including the durations/rests. Therefore this pass records the exact pitch order but does **not** write it into candidate Pattern 2 or claim a completed 6/4 sequencer pattern. The source guitar line is also a guitar-derived M55 adaptation, not proof of the owner candidate's original synth/bass role.
 
+## Pattern 2 — 6/4 interlude guitar-riff adaptation
+
+The page-5 score image shows the 6/4 E5 riff with the following 12 eighth-note slot interpretation. The note order follows the printed low-E-string tab; the onset positions are read from the notation image, not inferred from the text-only tab string.
+
+| Step | Source tab | Concert pitch | M55 MIDI mapping | Status |
+|---:|---:|---|---:|---|
+| 1 | E-string open | E2 | E4 / 64 | active |
+| 2 | E-string open | E2 | E4 / 64 | active |
+| 3 | fret 5 | A2 | A4 / 69 | active |
+| 4 | fret 7 | B2 | B4 / 71 | active |
+| 5 | fret 5 | A2 | A4 / 69 | active |
+| 6 | rest | — | — | rest |
+| 7 | rest | — | — | rest |
+| 8 | E-string open | E2 | E4 / 64 | active |
+| 9 | rest | — | — | rest |
+| 10 | E-string open | E2 | E4 / 64 | active |
+| 11 | fret 3 | G2 | G4 / 67 | active |
+| 12 | fret 2 | F#2 | F#4 / 66 | active |
+
+The M55 MIDI line is transposed up two octaves from the guitar's low-E-string register to fit the current sequencer's accepted note range. This is a deliberate instrument-range adaptation, not the original guitar octave. The score marks the figure in 6/4 and repeats it through the interlude (including a 6x repeat marking). Candidate Pattern 2 therefore has `len: 12`, a 1/8 grid and nine active notes across one 6/4 bar. Uniform gate/accent values are implementation defaults because the source articulation has not yet been translated into per-step gate/velocity values. The pattern is a monophonic guitar-riff adaptation; it does not recreate the separate sustained Gtr III chord part.
+
 ## Critical musical verification before filling patterns
 
 ### Owner Pattern 1 is not yet source-identified
