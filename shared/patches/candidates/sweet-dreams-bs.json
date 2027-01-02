@@ -32,7 +32,8 @@
       "Amplitude envelope attack/decay/sustain/release: 2 ms / 155 ms / 0.22 / 120 ms.",
       "Drive: 0.26; reverb mix: 0.16.",
       "Supplied macro labels and normalized positions: BassCut=0.62, Resonance=0.32, Drive=0.28, TightRoom=0.22.",
-      "The supplied 16-step note/gate/accent pattern is retained as Pattern 1."
+      "The supplied 16-step note/gate/accent pattern is retained as Pattern 1.",
+      "Owner-supplied Pattern 1 before source correction: step 12 was G-sharp3 (A-flat3, MIDI 56) and step 16 was G3 (MIDI 55)."
     ],
     "reconstructed": [
       "Square-wave requests are mapped to the existing M55 PUL waveform; no new oscillator waveform is introduced.",
@@ -42,10 +43,12 @@
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
       "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
-      "Source audit confirms 125 BPM and C minor. The supplied note collection C/E-flat/A-flat/G matches the documented synth riff pitch material. The original riff uses pulse-width modulation; M55 can only approximate this through its implemented pulse oscillator and verified PWM modulation path. Full arrangement must include intro, verse, pre-chorus, bridge and instrumental/outro sections."
+      "Source audit confirms 125 BPM and C minor. The supplied note collection C/E-flat/A-flat/G matches the documented synth riff pitch material. The original riff uses pulse-width modulation; M55 can only approximate this through its implemented pulse oscillator and verified PWM modulation path. Full arrangement must include intro, verse, pre-chorus, bridge and instrumental/outro sections.",
+      "Source-based Pattern 1 correction: MusicRadar's published right-hand riff gives the pitch-class sequence C C C C, E-flat E-flat, C C, A-flat A-flat A-flat, C, G G G, C. Corrected step 12 from A-flat to C and step 16 from G to C. C4 was selected at both corrected steps to preserve the owner-supplied alternating octave/register pattern; the source lists pitch classes but not octave, so this octave choice remains a mapping assumption.",
+      "The source identifies a second, separate left-hand riff (C C C C C, A-flat A-flat A-flat, G G, B-flat B-flat), hard-panned opposite the right-hand riff. It is not encoded in this single-lane Pattern 1. A simultaneous M55 realization requires verified 960 CV2/CV3-to-oscillator-pitch routes and cannot reproduce the original stereo separation with the current mono C renderer."
     ]
   },
-  "play": "125 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "125 BPM, C minor. Pattern 1 is source-aligned to the published right-hand riff; steps 12 and 16 are corrected to C4. The separate left-hand riff and full song sections remain to be implemented.",
   "modules": [
     "SEQ",
     "KBD",
@@ -195,7 +198,7 @@
             "a": 0.86
           },
           {
-            "n": 56,
+            "n": 60,
             "g": 1,
             "a": 0.76
           },
@@ -215,7 +218,7 @@
             "a": 0.88
           },
           {
-            "n": 55,
+            "n": 60,
             "g": 1,
             "a": 0.8
           }
