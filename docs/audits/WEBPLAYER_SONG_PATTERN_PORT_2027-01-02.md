@@ -48,7 +48,7 @@ For the seven existing patches, sound parameters, FX, macros, cables, ARP, S960,
 - `tests/shared_contract.test.js` checks the 35-record bank, indices, schema ceiling, module/port compatibility, and v1/v2-to-v3 preset migration.
 - `tests/patches.test.js` checks the 36 built-in entries, patch validity, audio render behaviour, cable effects and documentation headings.
 - `tests/ui_smoke.py` iterates through all 35 factory patches plus INIT and exercises all eight user slots.
-- The generated bundle was updated to 36 built-in entries. CI must still pass on the final branch head before this candidate is treated as validated.
+- The generated bundle contains 36 built-in entries. WebPlayer standalone validation run [#53241948217](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53241948217) passed on exact branch head `57fbf97bbbf180a61d67a4c2b40925a5df6e6922`. The uploaded standalone artifact is `m55-webplayer-57fbf97bbbf180a61d67a4c2b40925a5df6e6922`, artifact ID `18442008687`, SHA-256 digest `cd322b948cb0664221183a715d48675ffc50ab4e855ab4c8f703a71a5b9166e3`.
 
 ## Separate firmware gate
 This WebPlayer PR updates the shared data consumer and browser-local preset index migration only. It does not update the FM-1 firmware branch, native C factory tables, firmware settings migration, device storage or physical MIDI/BLE behaviour. Those are being handled in the separate firmware bank expansion branch/PR. No firmware readiness is inferred from this WebPlayer work.
