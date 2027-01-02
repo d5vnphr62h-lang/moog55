@@ -9,9 +9,6 @@ static bool valid_state(m55_val_route_state_e s) {
     return s == M55_VAL_ROUTE_BLOCKED || s == M55_VAL_ROUTE_EXPERIMENTAL ||
            s == M55_VAL_ROUTE_RENDER_VERIFIED;
 }
-static uint8_t effective_budget(const m55_val_policy_t *p) {
-    return p->max_extra_budget;
-}
 static uint8_t used_extra(size_t base, size_t candidate) {
     size_t n = candidate > base ? candidate - base : 0u;
     return n > UINT8_MAX ? UINT8_MAX : (uint8_t)n;
