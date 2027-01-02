@@ -6,7 +6,6 @@
  *   buttons: channel 15, note IDs 0..13 = OCT-, OCT+, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC.
  *   encoders: channel 15, CC16..22, relative-64 (64 + signed detent). Firmware role-to-encoder order still needs source/platform enum and raw hardware-log confirmation.
  *   MASTER: CC7 (MSB) / CC39 (LSB).
- *   MASTER   CC7 (MSB) / CC39 (LSB)
  * Output (send, noteOn, cc) and MIDI learn exist; LED/screen SysEx (RemoteFM1 LEDS 0x11 / TILES 0x12) is NOT implemented (see docs/FM1_MIDI_TWOWAY_BLE.md).
  * The RemoteFM1 panel map is opt-in only; stock V16 panel events must be learned from observed MIDI.
  * Browser support depends on runtime Web MIDI availability; iOS Safari does not expose Web MIDI. */
