@@ -47,17 +47,11 @@ The Music Dept chart's repeat marks are a useful phrase plan but should not be c
 
 The patch's existing Pattern 1 is the owner-supplied right-hand synth riff. It has already been corrected at two pitch positions against the MusicRadar source. Keep its exact gate/accent contour and its documented octave mapping assumption.
 
-Candidate pattern roles to build next, only after note-level checking:
-- A: right-hand signature riff (existing Pattern 1).
-- B: left-hand riff / second rhythmic phrase.
-- C: bass figure section A.
-- D: bass figure section B.
-- E: interlude A motif.
-- F: interlude B motif.
-- G: bridge/stop phrase.
-- H: synth solo phrase 1.
-- I: synth solo phrase 2.
-- J: ending/fade variation.
+Candidate pattern roles and current note-level status:
+- Pattern 1: owner-supplied line, preserved unchanged; its exact source-part identity remains unverified.
+- Pattern 2: right-hand signature riff, now entered from MusicRadar's published pitch-class contour at 125 BPM on a 1/8 grid. M55 octave mapping uses C4=60, Eb4=63, Ab3=56 and G3=55 as an explicit implementation assumption; the source gives pitch classes, not register. All notes use uniform gate/accent values because the source does not specify per-step articulation. This is a source-derived short riff adaptation, not a complete transcription.
+- Pattern 3 (planned): left-hand riff / second rhythmic phrase; exact note/rhythm extraction still required.
+- Patterns 4–10 (planned): bass figure sections A/B, interlude A/B motifs, bridge/stop phrase, synth solo phrases and ending/fade variation. Do not populate until exact note-level source evidence and the M55 part assignment are verified.
 
 The remaining slots should be used for source-supported variations, not arbitrary fills. The current patch sequencer is monophonic; separate bass/lead lines cannot all sound simultaneously in the same pattern. The 960 can provide synchronized CV modulation to additional oscillators, but its CV rows are eight-stage lanes and share the row-1 gate. It is not a full multitrack arrangement engine. The original stereo panning also cannot be recreated by the current mono C renderer.
 
