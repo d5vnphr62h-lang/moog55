@@ -111,3 +111,15 @@ Run 83 on commit 4754d54ba7d46a1690e8d1efde865c8f87cf6045 passed:
 - Full output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_83_2027-01-02.txt.
 
 The wrapper coverage discrepancy is unchanged: the broader cable matrix, patch editor bounds, sanitizers, filter stability and voice-steal tests remain outside the wrapper.
+
+
+## Run 85 after full arrangement map integration
+
+Run 85 on commit 33f56a3b1a64c19101ee665e1e5a2d912be00862 passed:
+- 33 candidates valid; 0 invalid.
+- 33 candidate regression checks passed.
+- 9 WebPlayer transport tests passed.
+- Native host preflight and 960 CV renderer tests passed.
+- Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_85_2027-01-02.txt.
+
+The owner-defined preflight scope gap remains open.
