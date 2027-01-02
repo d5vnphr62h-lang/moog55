@@ -51,6 +51,23 @@ Candidate pattern roles and current note-level status:
 - Pattern 1: owner-supplied line, preserved unchanged; its exact source-part identity remains unverified.
 - Pattern 2: right-hand signature riff, now entered from MusicRadar's published pitch-class contour at 125 BPM on a 1/8 grid. M55 octave mapping uses C4=60, Eb4=63, Ab3=56 and G3=55 as an explicit implementation assumption; the source gives pitch classes, not register. All notes use uniform gate/accent values because the source does not specify per-step articulation. This is a source-derived short riff adaptation, not a complete transcription.
 - Pattern 3 (planned): left-hand riff / second rhythmic phrase; exact note/rhythm extraction still required.
+
+### Pattern 2 — exact M55 step mapping
+
+MusicRadar publishes the pitch-class contour; the register below is an explicit M55 adaptation assumption, not a source-specified octave.
+
+| Step | MIDI | Pitch | Step | MIDI | Pitch |
+|---:|---:|---|---:|---:|---|
+| 1 | 60 | C4 | 9 | 56 | Ab3 |
+| 2 | 60 | C4 | 10 | 56 | Ab3 |
+| 3 | 60 | C4 | 11 | 56 | Ab3 |
+| 4 | 60 | C4 | 12 | 60 | C4 |
+| 5 | 63 | Eb4 | 13 | 55 | G3 |
+| 6 | 63 | Eb4 | 14 | 55 | G3 |
+| 7 | 60 | C4 | 15 | 55 | G3 |
+| 8 | 60 | C4 | 16 | 60 | C4 |
+
+All 16 gates are active and accent is uniformly 0.85 because the source description does not specify per-step articulation. This is a pitch-contour adaptation, not a complete transcription of the layered original hook. Pattern 1 remains byte-for-byte unchanged.
 - Patterns 4–10 (planned): bass figure sections A/B, interlude A/B motifs, bridge/stop phrase, synth solo phrases and ending/fade variation. Do not populate until exact note-level source evidence and the M55 part assignment are verified.
 
 The remaining slots should be used for source-supported variations, not arbitrary fills. The current patch sequencer is monophonic; separate bass/lead lines cannot all sound simultaneously in the same pattern. The 960 can provide synchronized CV modulation to additional oscillators, but its CV rows are eight-stage lanes and share the row-1 gate. It is not a full multitrack arrangement engine. The original stereo panning also cannot be recreated by the current mono C renderer.
@@ -74,4 +91,4 @@ The remaining slots should be used for source-supported variations, not arbitrar
 - Run candidate validator, exact step regression tests and renderer/transport tests.
 - Do not claim a full transcription or audio fidelity without a listening comparison.
 
-No additional patterns were filled in this pass because the source maps are not yet sufficient to assign every exact note event and octave to the M55's monophonic lane without inventing material.
+Pattern 2 is the only additional note-level pattern entered in this pass. The remaining parts still lack sufficient verified note, rhythm and part-identity evidence for safe population of the monophonic M55 lane.
