@@ -28,7 +28,7 @@
     A.setPatch(Mo.toEngine(S.patch)); A.setFx(S.patch.fx);
   }
   const USER_SLOT_COUNT = Mo.PRESET_BANK.userSlotCount, PRESET_COUNT = PATCHES.length + USER_SLOT_COUNT;
-  if (PATCHES.length !== Mo.PRESET_BANK.factoryCount + 1) throw new Error('M55 preset bank mismatch: expected 32 factory patches plus RAM-only INIT');
+  if (PATCHES.length !== Mo.PRESET_BANK.factoryCount + 1) throw new Error('M55 preset bank mismatch: expected 35 factory patches plus RAM-only INIT');
   const userSlotKey = slot => 'm55.user.slot.' + slot;
   function userSlotState(slot) {
     const raw = lsGet(userSlotKey(slot)); if (!raw) return { state: 'empty', patch: null };
