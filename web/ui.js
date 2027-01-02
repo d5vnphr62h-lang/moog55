@@ -47,7 +47,7 @@
       if (saved.state === 'corrupt') warning = 'USER SLOT CORRUPT';
     }
     S.patch = p; S.s960 = clone(p.s960); const s960Saved = lsGet('m55.s960.override'); if (s960Saved) { try { const q = JSON.parse(s960Saved); if (q && q.presetIndex === i && q.config && Array.isArray(q.config.rows) && q.config.rows.length === 3) S.s960 = q.config; else lsSet('m55.s960.override', ''); } catch (e) { lsSet('m55.s960.override', ''); } } S.idx = i; S.no = i + 1; lsSet('m55.preset', String(i)); S.cursor = 0; S.cableSel = null; S.cableIdx = 0; S.homeFocus = null; S.acc = [{}, {}, {}, {}];
-    S.patch.arp.on = false; S.page = 0; S.modIdx = 0; S.seqSelect = false; S.saveMode = 0;
+    S.patch.arp.on = false; S.page = 0; S.modIdx = 0; S.seqSelect = false; S.seqBpmFocus = false; S.saveMode = 0;
     if (A.ready) { A.panic(); commit(); }
     flash(warning || p.origin.status);
     FM1LINK.state.logEvent('APP', 'PATCH geladen · ' + String(S.no).padStart(3, '0') + ' · ' + p.name);
