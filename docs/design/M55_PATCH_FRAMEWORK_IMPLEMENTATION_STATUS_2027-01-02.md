@@ -85,3 +85,17 @@ The failed run is retained as useful evidence that the validator catches these c
 ### Billie Jean regression-test correction
 
 The next CI run confirmed that both candidates passed the validator (2 valid, 0 invalid), but the regression test itself failed because it expected the `--id` CLI result to contain both candidates. The test invoked the single-ID mode for Rasputin and then asserted a total count of two. Corrected the CLI test to use `validate --all`. This was a test-harness expectation error, not a patch validation failure. The new branch head requires a fresh CI run.
+
+
+### Billie Jean Tier P CI — corrected implementation
+
+GitHub Actions run [53244173173](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53244173173) completed successfully on commit `d4dfcec4bc8efb74248f0191f86d430c47ac92c5`.
+
+- Candidate validator: 2 candidates, 2 valid, 0 invalid.
+- Rasputin Bass: schema-shape and WebPlayer model valid.
+- Billie Jean Bass: schema-shape and WebPlayer model valid.
+- Regression test job: passed, including exact checks for Billie Jean's 16 supplied steps and mapped synth parameters.
+- Firmware compatibility: still `NEEDS_REVIEW`.
+- Persistent bank slot: `NOT_ASSIGNED`.
+
+This is Tier P validation only. It does not claim engine audio-render, firmware conformance or physical FM-1 acceptance.
