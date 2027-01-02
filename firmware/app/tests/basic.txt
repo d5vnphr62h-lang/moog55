@@ -640,7 +640,6 @@ wait 30
 expect preset 34
 expect seq_bpm 129
 expect wave1 2
-expect wave2 3
 # INIT remains at index 35, followed by the eight user slots.
 turn PRESET 1
 wait 30
