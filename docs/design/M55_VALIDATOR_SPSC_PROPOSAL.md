@@ -325,14 +325,13 @@ contract:
 char line[64];
 int n = m55_val_report_status_line(&rep, line, sizeof(line));
 assert(n >= 0 && (size_t)n < sizeof(line));
-assert(line[sizeof(line) - 1u] == '\\0' || strlen(line) < sizeof(line));
-printf("UI: %s\\n", line);
+printf("UI: %s\n", line);
 
 /* Truncation: return the full required length, not cap - 1. */
 char tiny[12];
 int t = m55_val_report_status_line(&rep, tiny, sizeof(tiny));
 assert(t >= (int)sizeof(tiny));
-assert(tiny[sizeof(tiny) - 1u] == '\\0');
+assert(tiny[sizeof(tiny) - 1u] == '\0');
 ```
 
 Additional cases required before acceptance:
