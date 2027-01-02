@@ -366,6 +366,63 @@ static void test_vco1_hard_sync_resets_vco2_phase(void)
     assert(sqrt(diff / 4096.0) > 1.0e-5); /* VCO1 sync must audibly reset VCO2's phase. */
 }
 
+/* Exercise each dedicated VCO hard-sync tuple against an identical no-cable
+ * baseline. The destination oscillator is the only audible VCO; a 2:3
+ * frequency ratio makes natural slave phase differ at master wrap points. */
+static void assert_vco_sync_route_changes_render(uint8_t source, uint8_t destination,
+                                                  unsigned master_index, unsigned slave_index)
+{
+    m55_engine_t base, synced;
+    m55_engine_init(&base, 48000.0f);
+    m55_engine_init(&synced, 48000.0f);
+    m55_patch_t p = base.current_patch;
+    p.poly_mode = false;
+    p.vco_wave[master_index] = M55_WAVE_SINE;
+    p.vco_wave[slave_index] = M55_WAVE_SINE;
+    p.vco_base_hz[master_index] = 110.0f;
+    p.vco_base_hz[slave_index] = 165.0f;
+    p.mix[0] = p.mix[1] = p.mix[2] = 0.0f;
+    p.mix[slave_index] = 1.0f;
+    p.noise_mix = 0.0f;
+    p.env_attack_s = 0.001f;
+    p.env_sustain = 1.0f;
+    p.env_release_s = 0.05f;
+    p.vca_base_gain = 1.0f;
+    p.vca_exponential = false;
+    p.master_gain = 1.0f;
+    p.vcf_cutoff_hz = 18000.0f;
+    p.vcf_resonance = 0.0f;
+    p.cable_count = 0;
+    assert(m55_cable_compatible(source, destination, M55_SIG_TRIGGER));
+    assert(m55_engine_try_set_patch(&base, &p));
+    p.cable_count = 1;
+    p.cables[0] = (m55_cable_t){
+        .src = source, .dst = destination, .sig_type = M55_SIG_TRIGGER,
+        .amount = 1.0f, .enabled = true
+    };
+    assert(m55_engine_try_set_patch(&synced, &p));
+    render(&base, 1);
+    render(&synced, 1);
+    note_on(&base, 60);
+    note_on(&synced, 60);
+    float a[4096], b[4096];
+    m55_engine_render_f32(&base, a, 4096);
+    m55_engine_render_f32(&synced, b, 4096);
+    double diff = 0.0;
+    for (size_t i = 0; i < 4096; ++i) {
+        const double d = (double)a[i] - (double)b[i];
+        diff += d * d;
+    }
+    assert(sqrt(diff / 4096.0) > 1.0e-5);
+}
+
+static void test_all_three_vco_hard_sync_routes(void)
+{
+    assert_vco_sync_route_changes_render(M55_SRC_VCO1_OUT, M55_DST_VCO2_SYNC, 0u, 1u);
+    assert_vco_sync_route_changes_render(M55_SRC_VCO1_OUT, M55_DST_VCO3_SYNC, 0u, 2u);
+    assert_vco_sync_route_changes_render(M55_SRC_VCO2_OUT, M55_DST_VCO3_SYNC, 1u, 2u);
+}
+
 static void test_vertical_slice_note_range_and_cable_removal(void) {
     m55_engine_t keys; m55_patch_t p;
     setup_vertical_slice(&keys, &p);
@@ -745,6 +802,92 @@ static void test_mono_pitch_only_event_preserves_gate_and_envelope(void)
     assert(e.voices[0].trig_samples_rem == 0u);
 }
 
+
+/* Exact-tuple Patch Matrix coverage for both external CV inputs to every VCO.
+ * Each comparison uses an identical no-cable baseline and observes only the
+ * destination oscillator. Non-destination oscillator phase must remain equal.
+ */
+static void assert_external_cv_vco_route(uint8_t source, uint8_t destination,
+                                         unsigned oscillator, bool pwm_route)
+{
+    m55_engine_t baseline, routed;
+    m55_engine_init(&baseline, 48000.0f);
+    m55_engine_init(&routed, 48000.0f);
+    m55_patch_t a = baseline.current_patch;
+    m55_patch_t b = routed.current_patch;
+    a.poly_mode = false;
+    b.poly_mode = false;
+    a.cable_count = 0u;
+    b.cable_count = 1u;
+    for (unsigned i = 0; i < 3u; ++i) {
+        a.mix[i] = b.mix[i] = (i == oscillator) ? 1.0f : 0.0f;
+        a.vco_wave[i] = b.vco_wave[i] = pwm_route ? M55_WAVE_RECT : M55_WAVE_SINE;
+        a.vco_base_hz[i] = b.vco_base_hz[i] = 110.0f;
+        a.vco_pw[i] = b.vco_pw[i] = 0.5f;
+    }
+    a.noise_mix = b.noise_mix = 0.0f;
+    a.vcf_cutoff_hz = b.vcf_cutoff_hz = 18000.0f;
+    a.vcf_resonance = b.vcf_resonance = 0.0f;
+    a.vca_base_gain = b.vca_base_gain = 1.0f;
+    a.vca_exponential = b.vca_exponential = false;
+    a.env_attack_s = b.env_attack_s = 0.0005f;
+    a.env_decay_s = b.env_decay_s = 0.001f;
+    a.env_sustain = b.env_sustain = 1.0f;
+    b.cables[0] = (m55_cable_t){ source, destination, M55_SIG_CV, 1.0f, true };
+    assert(m55_cable_compatible(source, destination, M55_SIG_CV));
+    assert(m55_engine_try_set_patch(&baseline, &a));
+    assert(m55_engine_try_set_patch(&routed, &b));
+    assert(m55_engine_push_event(&baseline, (m55_event_t){
+        .type=M55_EVT_EXT, .param_id=(uint16_t)(source == M55_SRC_EXT1 ? 0u : 1u), .value=0.8f }));
+    assert(m55_engine_push_event(&routed, (m55_event_t){
+        .type=M55_EVT_EXT, .param_id=(uint16_t)(source == M55_SRC_EXT1 ? 0u : 1u), .value=0.8f }));
+    note_on(&baseline, 69u);
+    note_on(&routed, 69u);
+
+    float out_a[1024], out_b[1024];
+    m55_engine_render_f32(&baseline, out_a, 1024u);
+    m55_engine_render_f32(&routed, out_b, 1024u);
+
+    for (unsigned i = 0; i < 3u; ++i) {
+        if (i != oscillator)
+            assert(fabsf(baseline.voices[0].phase[i] - routed.voices[0].phase[i]) < 1.0e-8f);
+    }
+    if (pwm_route) {
+        double diff = 0.0;
+        for (unsigned i = 0; i < 1024u; ++i) {
+            const double d = (double)out_a[i] - (double)out_b[i];
+            diff += d * d;
+        }
+        assert(sqrt(diff / 1024.0) > 1.0e-6);
+    } else {
+        const float phase_difference = fabsf(baseline.voices[0].phase[oscillator] -
+                                             routed.voices[0].phase[oscillator]);
+        if (phase_difference <= 1.0e-4f) {
+            fprintf(stderr, "EXT CV pitch route failed: src=%u dst=%u ext0=%.3f ext1=%.3f base_phase=%.9f routed_phase=%.9f\\n",
+                    (unsigned)source, (unsigned)destination, baseline.ext[0], baseline.ext[1],
+                    baseline.voices[0].phase[oscillator], routed.voices[0].phase[oscillator]);
+        }
+        assert(phase_difference > 1.0e-4f);
+    }
+}
+
+static void test_external_cv_routes_to_all_vco_pitch_and_pwm_destinations(void)
+{
+    const uint8_t sources[2] = { M55_SRC_EXT1, M55_SRC_EXT2 };
+    const uint8_t pitch_destinations[3] = {
+        M55_DST_VCO1_1V_OCT, M55_DST_VCO2_1V_OCT, M55_DST_VCO3_1V_OCT
+    };
+    const uint8_t pwm_destinations[3] = {
+        M55_DST_VCO1_PWM, M55_DST_VCO2_PWM, M55_DST_VCO3_PWM
+    };
+    for (unsigned s = 0; s < 2u; ++s) {
+        for (unsigned osc = 0; osc < 3u; ++osc) {
+            assert_external_cv_vco_route(sources[s], pitch_destinations[osc], osc, false);
+            assert_external_cv_vco_route(sources[s], pwm_destinations[osc], osc, true);
+        }
+    }
+}
+
 int main(void) {
     test_panic_discards_pending_note_ons();
     test_patch_sanitization_preserves_ui_ranges();
@@ -762,6 +905,7 @@ int main(void) {
     test_vcf_and_lin_fm_cable_effects();
     test_vco3_lin_fm_cable_effect();
     test_vco1_hard_sync_resets_vco2_phase();
+    test_all_three_vco_hard_sync_routes();
     test_vertical_slice_note_range_and_cable_removal();
     test_fx_drive_queue_and_waveshaper();
     test_fixed_delay_line();
@@ -771,6 +915,7 @@ int main(void) {
     test_stereo_render_mono_mode_is_centered();
     test_event_queue_overflow();
     test_mono_pitch_only_event_preserves_gate_and_envelope();
+    test_external_cv_routes_to_all_vco_pitch_and_pwm_destinations();
     puts("PASS: M55 DSP regression tests");
     return 0;
 }
