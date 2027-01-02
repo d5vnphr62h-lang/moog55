@@ -67,10 +67,15 @@ with sync_playwright() as p:
       const after = M55APP.S.patch.seq.bpm;
       const runningDuringFocus = M55APP.S.ctl.SEQ;
       M55APP.pressFn('SEL');
+      const exited = !M55APP.S.seqBpmFocus;
+      const editorKey = M55APP.layout().keys[0];
+      M55APP.pressFn('PLAY');
+      M55APP.pressFn('ENV');
+      M55APP.loadPatch(3);
       return {before, after, focusFromSettings, focus, focusKey, runningDuringFocus,
-        exited: !M55APP.S.seqBpmFocus, editorKey: M55APP.layout().keys[0]};
+        exited, editorKey, loadedPatchClearsFocus: !M55APP.S.seqBpmFocus,
+        editorKeyAfterLoad: M55APP.layout().keys[0]};
     })()""")
-    pg.evaluate("M55APP.pressFn('PLAY')")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
     pg.evaluate("M55APP.pressNote('a',60);M55APP.pressNote('b',64);M55APP.pressNote('c',67)")
@@ -161,6 +166,7 @@ assert res['seq_bpm_focus']['focus'] is True and res['seq_bpm_focus']['focusKey'
 assert res['seq_bpm_focus']['after'] == min(300, res['seq_bpm_focus']['before'] + 1), res
 assert res['seq_bpm_focus']['runningDuringFocus'] is True and res['seq_bpm_focus']['exited'] is True, res
 assert res['seq_bpm_focus']['editorKey'] == 'seq.note', res
+assert res['seq_bpm_focus']['loadedPatchClearsFocus'] is True and res['seq_bpm_focus']['editorKeyAfterLoad'] == 'seq.note', res
 assert res['arp_on'] is True and res['arp_steps'] > 0, res
 assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
