@@ -1,0 +1,65 @@
+name: M55 validator SPSC TSan isolated test
+on:
+  push:
+    branches:
+      - test/m55-validator-spsc-tsan-2027-01-02
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tsan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment
+        run: |
+          cc --version > environment.log 2>&1
+          uname -a >> environment.log 2>&1
+          timeout --version | head -n 1 >> environment.log 2>&1
+      - name: Build and run validator SPSC wrapper under TSan
+        shell: bash
+        run: |
+          set -u
+          cc -std=c11 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iengine-c -Iengine-c/modules \
+            engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c \
+            engine-c/m55_val_patch_validate.c engine-c/test_m55_val_tsan.c -lm -pthread \
+            -o validator-spsc-tsan > validator-build.log 2>&1
+          build_rc=$?
+          echo "BUILD_EXIT=$build_rc" >> validator-summary.log
+          if [ "$build_rc" -ne 0 ]; then exit "$build_rc"; fi
+          timeout 120s ./validator-spsc-tsan > validator-run.log 2>&1
+          run_rc=$?
+          echo "RUN_EXIT=$run_rc" >> validator-summary.log
+          exit "$run_rc"
+      - name: Build and run baseline SPSC stress under TSan
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          cc -std=c11 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iengine-c -Iengine-c/modules \
+            engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c \
+            engine-c/test_spsc_threads.c -lm -pthread -o baseline-spsc-tsan > baseline-build.log 2>&1
+          build_rc=$?
+          echo "BUILD_EXIT=$build_rc" >> baseline-summary.log
+          if [ "$build_rc" -ne 0 ]; then exit "$build_rc"; fi
+          timeout 120s ./baseline-spsc-tsan > baseline-run.log 2>&1
+          run_rc=$?
+          echo "RUN_EXIT=$run_rc" >> baseline-summary.log
+          exit "$run_rc"
+      - name: Upload raw TSan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m55-validator-spsc-tsan-evidence
+          path: |
+            environment.log
+            validator-build.log
+            validator-run.log
+            validator-summary.log
+            baseline-build.log
+            baseline-run.log
+            baseline-summary.log
+            validator-spsc-tsan
+            baseline-spsc-tsan
+          if-no-files-found: warn
