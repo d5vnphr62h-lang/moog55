@@ -111,7 +111,44 @@ Before enabling each route family:
 
 Do not infer production coverage from the editor helper's legal-source mask alone. Do not silently normalise unsupported routes into a different audio path.
 
-## 7. Transaction and persistence rules
+## 7. Preliminary source-level route audit
+
+Inspected `engine-c/m55_dsp.c` and the current C regression suites. This is a source audit, not a claim of exhaustive acoustic validation.
+
+### Production render paths found
+
+- `M55_DST_LFO_RATE` is handled in a dedicated global LFO-rate modulation path before the per-voice route loop. The path iterates enabled compatible cables and applies a bounded source × amount contribution to LFO frequency.
+- Other ordinary destinations are handled in the per-voice route loop:
+  - VCO 1V/oct destinations → per-voice pitch CV accumulators;
+  - VCO linear-FM destinations → per-voice FM accumulators;
+  - VCO PWM destinations → per-voice pulse-width modulation;
+  - VCF cutoff → per-voice filter cutoff modulation;
+  - VCA gain → per-voice gain modulation.
+- VCO2/VCO3 sync destinations are handled by a separate trigger/sync branch. The current compatibility rules allow VCO1 → VCO2 sync, and VCO1/VCO2 → VCO3 sync.
+
+### Semantic issue to resolve before UI exposure
+
+For ordinary destinations, the generic renderer computes `source * amount` and applies it to the destination. It does not branch on `M55_SIG_AUDIO`, `M55_SIG_CV`, `M55_SIG_GATE` or `M55_SIG_TRIGGER` in that generic destination switch. The dedicated LFO-rate path likewise applies a scalar modulation contribution for its compatible signal types. Trigger-to-sync has explicit edge/sync semantics; the other gate/trigger-compatible destinations currently share the generic modulation path.
+
+This may be the intended simplified signal model, but the Matrix must not label gate/trigger routes as edge-triggered behavior unless the renderer actually implements that behavior. The user-facing signal names and semantics need to be explicit and tested.
+
+### Existing test coverage found
+
+- `engine-c/test_m55_patch_editor.c` tests legal masks, connected masks, cable-view projection, typed duplicate distinction, invalid cable rejection, amount bounds, enable/disable, removal and capacity/full behavior.
+- `engine-c/test_m55_dsp_regression.c` includes representative render checks for EG1 CV → VCF cutoff, VCO1 audio → VCO3 linear FM, VCO1 trigger → VCO2 sync, and cable removal restoring baseline output. It also checks some compatibility cases and LFO-rate modulation.
+- These tests are valuable but do not constitute an exhaustive production-renderer test for every legal source × destination × signal tuple. Several allowed endpoints and signal-type combinations are only compatibility-checked, not individually rendered and measured.
+
+### Required next audit before enabling add/reroute options
+
+Create a generated route inventory from the canonical `m55_cable_compatible()` function. For each legal tuple, classify it as:
+1. production path identified and covered by an effect-level regression;
+2. production path identified but missing an effect-level regression;
+3. semantic ambiguity (especially GATE/TRIGGER on non-sync destinations);
+4. unsupported or not actually rendered.
+
+Only category 1 routes may be enabled in the first editing UI. Category 2 requires deterministic effect tests. Category 3 requires a documented owner-approved semantic decision and tests. Category 4 must be hidden/rejected until the production DSP is extended. Do not equate editor-helper acceptance with audible route support.
+
+## 8. Transaction and persistence rules
 
 - Every operation starts from a full local `m55_patch_t candidate = ui_patch` copy.
 - Validate the candidate before commit. On any failure, the original `ui_patch`, audio queue and saved user record remain byte-identical.
@@ -121,7 +158,7 @@ Do not infer production coverage from the editor helper's legal-source mask alon
 - Factory presets remain protected; editing a factory preset does not overwrite the factory bank. The existing user-slot save flow remains authoritative.
 - No heap allocation; preserve C11/target memory budget and the fixed-size design.
 
-## 8. Phased implementation and acceptance
+## 9. Phased implementation and acceptance
 
 | Phase | Scope | Required evidence before next phase |
 |---|---|---|
@@ -134,7 +171,7 @@ Do not infer production coverage from the editor helper's legal-source mask alon
 
 Each phase should be a separate small PR or clearly isolated commit series. Exact-head host tests must pass before starting the next phase. Target/package gates are required before any firmware package is offered for hardware testing.
 
-## 9. Existing regressions to preserve
+## 10. Existing regressions to preserve
 
 - HOME overview and boot-to-HOME.
 - SELECT cursor and ALGORITHM group navigation.
@@ -146,7 +183,7 @@ Each phase should be a separate small PR or clearly isolated commit series. Exac
 - Playback snapshot isolation across preset changes.
 - USB/BLE/MIDI and panic/ownership tests.
 
-## 10. Explicitly open items
+## 11. Explicitly open items
 
 - Owner approval of the proposed physical-control mapping.
 - Per-route production renderer coverage audit; legal compatibility is not sufficient.
