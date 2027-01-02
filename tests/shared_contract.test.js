@@ -25,6 +25,8 @@ assert.equal(init.id, 'init');
 assert.equal(init.index, 13);
 assert.equal(new Set([...factory,init].map(p=>p.id)).size, 36);
 assert.equal(patchSchema.properties.index.maximum, 36);
+assert.equal(factory.find(p=>p.id==='cars').macros[2], 'vcf.res');
+assert(factory.find(p=>p.id==='cars').origin.reconstructed.some(s=>s.includes('VCF resonance as a clearly limited placeholder')));
 assert.equal(Mo.PRESET_BANK.schema, 3);
 assert.equal(Mo.PRESET_BANK.factoryCount, 35);
 assert.equal(Mo.PRESET_BANK.initIndex, 35);
