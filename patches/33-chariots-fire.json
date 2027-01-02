@@ -103,8 +103,8 @@
   ],
   "seq": {
     "bpm": 120,
-    "rate": "1/16",
-    "gate": 0.6,
+    "rate": "1/8",
+    "gate": 0.86,
     "swing": 50,
     "pat": 0,
     "patterns": [
