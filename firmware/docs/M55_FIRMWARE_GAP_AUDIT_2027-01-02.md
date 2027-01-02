@@ -1,0 +1,145 @@
+# M55 firmware gap audit — 2027-01-02
+
+**Audit base:** `67bb45fe4e2d85ca822000c5d30805202ed9b603`  
+**Roadmap:** Issue #168  
+**Scope:** Native M55 / FM-1 firmware only. WebPlayer, FM Tune, Interspecs and Roland projects are separate.
+
+## 1. Claude roadmap reconciliation
+
+The final ordered plan superseded earlier GPT-1…GPT-5 handovers:
+
+1. GPT-2 — user-patch accent schema 5: legacy boolean 0/1 migrates to 0/127; schema-5 values 0..127 remain literal.
+2. GPT-8 — expand factory bank from 14 to 32; preserve original 14 order and INIT as RAM-only.
+3. GPT-9 — expand persistent user slots from four to eight, preserving existing object IDs and first four storage addresses.
+4. GPT-3 — settings bank-v2 migration after bank/index changes: legacy INIT 14 → 32 and USER 1–4 indices 15–18 → 33–36; corrupted/short records safely default; preserve 960 override.
+5. Exact-commit host, persistence/storage, target and FM1Kit package/recovery checks; release gate PASS; record firmware-file SHA-256 and screenshots.
+6. GPT-7 — SELECT cursor, module box/bar controls, reversible OFF/ON snapshots and SAVE/reload acceptance.
+7. Only then proceed with the separate WebPlayer work.
+
+GPT-5 was replaced by GPT-6, which required the ordered integration of #186 → #190 → #187 (including #184/#185), retaining the dual-NOR workflow fix. GPT-4 was explicitly revoked by the owner: the six approved song patterns must remain unchanged.
+
+PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current #203 firmware candidate descends from that integration. This is the correct lineage; the earlier manually reconstructed #194 branch was not an acceptable substitute.
+
+## 2. Current code and CI evidence
+
+### Candidate #203
+
+- Branch: `work/m55-controls-redraw-2026-12-31`
+- Base: `claude/m55-integration-2026-12-31`
+- Exact firmware head: `67bb45fe4e2d85ca822000c5d30805202ed9b603`
+- PR #203 remains Draft/open and unmerged.
+- PR #209 live SEQ/960/ARP edits merged into this branch at the above commit.
+- Post-merge host run `53225918637`: SUCCESS; host job `164827385055` passed, including C engine regressions, patch validation/render checks, JS AudioWorklet tests, 911 parity, panic ownership, scheduler, firmware acceptance, USB host routing and release gate.
+
+### Exact-head target package
+
+- Target workflow `53225921570`: target job `164827395273` SUCCESS.
+- FM1Kit static package/recovery job `164827620017`: QUEUED at last poll; therefore the full package gate is still OPEN.
+- Artifact ZIP: 836,646 bytes; SHA-256 `efea9bfdad29e9a7ebd211f8d4cbb9a8dbef4c9a0365b27387f9f789cffcbead`.
+- `m55pocket.fwsc`: 617,092 bytes; SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`.
+- Simulator screenshots exist and were inspected; they are not physical-device evidence.
+
+### Preset-isolation follow-up #211
+
+Draft PR #211 adds explicit host assertions for SEQ, 960 and ARP after changing preset and editing the newly selected patch.
+
+- Head: `2599ae88df116b8d7f53c4fe24a8aaabc9003c0c`.
+- Host run `53226265306`, job `164828521519`: SUCCESS.
+- Log confirms `s960_play_synced`, `s960_play_isolated`, `seq_play_synced`, `seq_play_isolated`, `arp_play_synced`, `arp_play_isolated` all pass.
+- The release gate also reports PASS on this test branch.
+- PR #211 remains Draft and is not yet integrated into #203. This test-only PR does not constitute a target package or hardware test.
+
+## 3. Completed implementation — do not reimplement
+
+- GPT-2 accent schema 5 and legacy boolean migration.
+- GPT-3 settings bank-v2 migration and 960 override preservation.
+- GPT-8 32 factory patches; INIT remains RAM-only.
+- GPT-9 eight persistent user slots.
+- GPT-7 SELECT cursor, ALGORITHM group navigation, module OFF/ON snapshots, parameter-bar editing and save/reload behaviour.
+- #181 control-surface and Cable View data/UI slice.
+- #186 HOME patch view and boot-to-HOME behaviour.
+- #190 six approved patterns and independent Moog 960 sequencer.
+- #184/#185/#187 DUO DSP/ownership/panic test lineage.
+- #209 live edits synchronised into active SEQ/960/ARP playback while the displayed preset remains the playback source; preset change breaks that link.
+- Host acceptance asserts all 32 factory entries are named, retrievable and render non-zero audio. Very low peak levels on some patches still warrant listening/level review; non-zero host output is not proof of good perceived loudness.
+
+## 4. Remaining firmware gaps and risks
+
+### F1 — FM1Kit package/recovery gate (OPEN)
+
+The exact #203 package's FM1Kit job is still queued. Poll job `164827620017`; do not launch a duplicate audit while the existing job is queued/running. Verify that its report is bound to firmware SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`.
+
+### F2 — Physical FM-1 acceptance (OPEN)
+
+No physical acceptance result is recorded for exact head `67bb45fe` / FWSC SHA above. Host and static package checks do not prove boot, display, input, audio, CPU/XRUN, storage, MIDI or BLE behaviour.
+
+Before any flash, read the still-open Android recovery audit PR #179 and confirm actual device identity, JEDEC, full backup/export and a tested restore path. PR #180 is closed unmerged, but its dual-NOR source contract is present in the release gate; it is not physical proof of both chip variants.
+
+Required physical acceptance: boot/version, HOME layout, SELECT versus SEL, K1–K4 on HOME and module pages, SAVE/overwrite/reload, SEQ/960/ARP live edits, preset change, STOP/restart, no stuck notes, sustained audio, CPU/XRUN, USB MIDI, BLE MIDI and reconnect.
+
+### F3 — Known MIDI enumeration regression (OPEN)
+
+The owner previously reported that the FM-1 stopped appearing as an available MIDI device after a later firmware install. This has not been closed by current host tests. Test USB MIDI enumeration/descriptors and BLE MIDI advertising/connection on the exact candidate. Keep enumeration separate from iOS Safari's lack of Web MIDI.
+
+No protocol changes without a current raw USB/BLE MIDI log. The expected M55 panel protocol is channel 15 Note IDs 0–13 and CC16–22 relative-64; musical keys remain channel 1. A controller-only mode is not implemented and must not be implied.
+
+### F4 — Patch Matrix / real cable editing (NOT IMPLEMENTED)
+
+Owner decision in #168 comment `8291576353` requires HOME as active patch overview and EDIT to open the Patch Matrix as the primary DIY patching workspace. Current firmware has HOME patch display and Cable View, but Cable View is read-only. The full physical workflow to select jacks, add/remove/reroute cables, adjust amount and save is not implemented.
+
+The patch-editor transaction layer and compatibility validation are not equivalent to a production audio graph. The production renderer must execute every displayed route. Required phased work: control design approval → read-only Matrix navigation → add/remove cable → amount → persistence, with audio-path tests at each stage.
+
+### F5 — Production PatchGraph completeness (OPEN)
+
+Do not claim unrestricted System 55 patching. The current UI/cable representation has bounded route coverage; the production renderer is not a general freely routable PatchGraph. Confirm every supported module/port route is executed by the production C engine, and expose unsupported/normalled routes accurately. Add deterministic render tests for each route family.
+
+### F6 — VCF bypass (NOT INCLUDED)
+
+GPT-7 deliberately treats VCF as ALWAYS ON. A true VCF bypass requires a separate engine change and tests. Do not simulate bypass by merely dimming the UI or disabling a cable.
+
+### F7 — USB host audio can mute M55 synthesis (SOURCE-CONFIRMED POLICY, HARDWARE EFFECT OPEN)
+
+At the candidate source, `usb_host_audio_active` becomes true when USB audio OUT alternate setting is active, and the M55 synth render gain is set to zero in that state. HOME does not show the `USB AUDIO` / `M55 AUDIO` status line. This may produce silence when a host activates USB OUT but supplies no audible samples. It is not proven to have caused the earlier owner incident.
+
+Clarify the intended audio policy before changing it. Add host tests for OUT-alt inactive, active-with-silence, active-with-audio and transitions while notes are held; expose the current source/mute reason on HOME.
+
+### F8 — Display and input latency (HARDWARE OPEN)
+
+HOME redraws were reduced to avoid audio-driven repaint; host slow-LCD tests exist. However, the pinned fm1-base LCD DMA/synchronisation path can block the main loop, and a full 240×240 frame is expensive on the newer slow panel. Simulator screenshots do not prove physical readability, no pixel noise, acceptable frame latency or responsive controls under load. Measure actual draw duration, input-poll interval, CPU and XRUNs on the device.
+
+### F9 — 952 DUO hardware acceptance (OPEN)
+
+DUO source ownership, voice handoff, panic and disconnect tests pass in host harnesses. This does not prove two simultaneous voices on the physical FM-1. Confirm at least two independently sounding notes, overlap/release ordering, USB/BLE source overlap and no stuck gates on hardware.
+
+### F10 — Production 911 contour scope (SEPARATE / NEEDS OWNER PRIORITY)
+
+PR #204 is a separate Draft against `main`, not part of #203. The current production C engine already uses per-voice dual-911 processing in the dual-envelope path, while the legacy single-envelope path still uses `envelope_step()`. PR #204 proposes routing the normal production envelope through the 911 contour primitive. This is a separate DSP scope decision and must not be silently pulled into the current firmware candidate.
+
+### F11 — Factory patch name documentation mismatch
+
+`firmware/app/app.c` currently labels factory slot 32 `CHARIOTS FIRE`. `firmware/docs/M55_EXTRA_PATCH_BANK_PLAN.md` still lists the proposed display name as `SOLAR BRASS`. Reconcile the approved display name and update the stale plan or code accordingly. Do not rename by assumption. Verify the 15-character display limit and exact source provenance for all eight added patches.
+
+### F12 — Patch loudness/listening review (OPEN)
+
+The host acceptance only requires non-zero render output. At least some new patches have very low measured peak output (for example AFTERGLOW PAD in the recorded host run). This is not automatically a defect, but all 32 patches need a controlled listening/level check on the actual output path before claiming balanced factory-bank usability.
+
+## 5. Sequencer regression test review
+
+PR #211 is green, but its current `*_play_isolated` expectations assert that the playback snapshot differs from the newly edited UI patch. They catch the current whole-struct synchronisation leak, but they do not capture and compare the old playback snapshot before and after the preset change. For stronger proof, add test-only snapshot capture expectations and compare the stored pre-switch snapshot byte-for-byte after editing the new patch. Keep this as a test-only refinement; do not alter playback semantics unless a test demonstrates a defect.
+
+Also test the exact owner-requested live parameters while running: tempo, step note, gate/accent, 960 row/CV/clock, and ARP rate/mode/octaves/swing. Current broad sync assertions do not individually prove every control reaches the scheduler at the intended tick boundary. Physical audio acceptance remains separate.
+
+## 6. Recommended next order
+
+1. Poll the existing exact-head FM1Kit job and bind its report to the exact FWSC SHA.
+2. Strengthen PR #211's preset-boundary test with a byte-identical pre-switch snapshot capture/compare; rerun exact-head host validation.
+3. Reconcile the CHARIOTS FIRE / SOLAR BRASS display-name documentation discrepancy.
+4. Keep #203 Draft until package gate is complete; do not flash or merge to main.
+5. Obtain owner physical acceptance only after the owner has reviewed/approved the exact package identity and recovery preflight.
+6. Based on physical evidence, address MIDI enumeration, audio routing/mute visibility and LCD/input latency.
+7. Start the owner-approved Patch Matrix implementation as a separate, phased firmware PR; include production-renderer route tests.
+8. Keep VCF bypass and PR #204 production-envelope change separate until explicitly prioritised.
+
+## 7. Governance
+
+No merge to `main`, firmware flash, release/deployment, licence change or branch deletion is authorised by this audit. Preserve the six approved sequencer patterns. Record exact commit, test run, package SHA-256 and evidence boundary for every subsequent step.
