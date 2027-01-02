@@ -91,7 +91,7 @@ const FM1LINK = (() => {
     if (cmd === 0x90 || cmd === 0x80) {
       const on = cmd === 0x90 && b > 0;
       const keyChannel = remote ? 16 : 1;
-      if (remote && ch === keyChannel && a >= cfg.keyBase && a <= cfg.keyBase + 26) { const k = a - cfg.keyBase; return { type: 'key', on, note: a, vel: b || 100, k }; }
+      if (remote && ch === keyChannel) { const k = a - cfg.keyBase; return (k >= 0 && k <= 26) ? { type: 'key', on, note: a, vel: b || 100, k } : { type: 'unknown', why: 'key out of 0..26' }; }
       /* M55 firmware applies its saved octave_shift (-2..+2) before MIDI OUT.
        * Decode the full possible physical-key pitch window; the UI must play these notes verbatim. */
       if (m55 && ch === 1 && a >= cfg.keyBase - 24 && a <= cfg.keyBase + 26 + 24) return { type: 'key', on, note: a, vel: b || 100 };
