@@ -2035,6 +2035,9 @@ static void select_preset(int index, int initial)
         return;
     }
     preset_index = (uint8_t)index;
+    /* A patch boundary ends contextual BPM focus; K1 must return to the
+     * selected sequencer's normal step-edit function. */
+    seq_bpm_focus = 0u;
     patch_modified = 0u;
     edit_mode = 1u;
     ui_patch = p;
@@ -2487,6 +2490,7 @@ static void home_short_action(void)
     } else {
         /* HOME always shows the modules; EDIT is the only way into details. */
         seq_ui_mode = 0u;
+        seq_bpm_focus = 0u;
         seq_recording = 0u;
         home_view = 1u;
         home_cursor_from_page(edit_page);
