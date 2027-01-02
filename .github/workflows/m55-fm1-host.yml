@@ -90,9 +90,9 @@ jobs:
 
       - name: Test preset bank v1/v2 to v3 settings migration
         run: |
-          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \\
-            -Ifirmware/app -Iengine-c \\
-            firmware/app/tests/settings_migration_harness.c firmware/app/settings.c \\
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
+            -Ifirmware/app -Iengine-c \
+            firmware/app/tests/settings_migration_harness.c firmware/app/settings.c \
             -o /tmp/m55-settings-migration-harness
           /tmp/m55-settings-migration-harness
 
