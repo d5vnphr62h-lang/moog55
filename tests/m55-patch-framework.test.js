@@ -156,6 +156,12 @@ assert.ok(semanticDiagnostics(karn).some(d => d.code === 'M55-960-ROW-UNROUTED' 
 assert.equal(td.seq.kind, '960');
 assert.ok(!td.modules.includes('S960'), 'TD Schulze currently relies on WebPlayer implicit S960 activation');
 assert.ok(semanticDiagnostics(td).some(d => d.code === 'M55-960-MODULE-IMPLICIT'));
+const legacyPatternWith960 = { ...td, modules: [...td.modules, 'S960'], seq: { ...td.seq, kind: 'pattern' } };
+assert.ok(semanticDiagnostics(legacyPatternWith960).some(d => d.code === 'M55-960-MODULE-INACTIVE'),
+  'legacy pattern alias must normalize to FM1 and report a dormant S960 module');
+const legacyPatternWithoutSeq = { ...td, modules: td.modules.filter(m => m !== 'SEQ'), seq: { ...td.seq, kind: 'pattern' } };
+assert.ok(semanticDiagnostics(legacyPatternWithoutSeq).some(d => d.code === 'M55-PATTERN-WITHOUT-SEQ'),
+  'legacy pattern alias must not bypass the missing SEQ diagnostic');
 assert.ok(semanticDiagnostics(td).filter(d => d.code === 'M55-960-ROW-UNROUTED').length >= 2,
   'TD Schulze non-zero CV2/CV3 rows currently have no explicit cable or row-3 timing role');
 const factoryCli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--factory'], { encoding: 'utf8' });
