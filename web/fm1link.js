@@ -2,7 +2,7 @@
  *
  * Profiles are deliberately separate: STOCK MIDI (generic/V16 + MIDI Learn), M55 firmware (channel-1 musical keys and channel-15 panel),
  * and RemoteFM1 custom firmware (channel-16 musical keys and its own panel map). Source-derived M55 mapping is not yet physically verified:
- *   M55 keys: channel 1, notes 53..79; RemoteFM1 keys: channel 16, notes 53..79 (protocol reference, not M55 firmware).
+ *   M55 keys: channel 1, notes 29..103 (27 keys across firmware octave shifts -2..+2); RemoteFM1 keys: channel 16, notes 53..79 (protocol reference, not M55 firmware).
  *   buttons: channel 15, note IDs 0..13 = OCT-, OCT+, FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC.
  *   encoders: channel 15, CC16..22, relative-64 (64 + signed detent). Firmware role-to-encoder order still needs source/platform enum and raw hardware-log confirmation.
  *   MASTER: CC7 (MSB) / CC39 (LSB).
