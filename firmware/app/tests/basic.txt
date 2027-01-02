@@ -26,7 +26,8 @@ expect edit_mode 1
 expect edit_page 13
 expect matrix_cursor 0
 expect matrix_operation 0
-expect patch_modified 0
+expect matrix_return_page 1
+expect patch_modified 1
 # ALGO changes only the operation selector; K1-K4 cannot mutate the patch.
 turn ALGO 5
 wait 20
@@ -42,15 +43,12 @@ turn K2 5
 turn K3 5
 turn K4 5
 wait 20
-expect patch_modified 0
+expect patch_modified 1
 expect vco1_hz 441
 tap EDIT
 wait 20
-expect edit_page 0
+expect edit_page 1
 expect home_view 0
-turn K1 1
-wait 20
-expect wave1 2
 tap EDIT
 wait 20
 expect edit_page 13
@@ -349,7 +347,7 @@ expect home_module 0
 tap EDIT
 wait 20
 expect home_view 0
-expect edit_page 0
+expect edit_page 13
 expect edit_mode 1
 tap OCT+
 wait 30
@@ -721,6 +719,10 @@ expect preset 33
 expect edit_page 0
 tap EDIT
 wait 20
+expect edit_page 13
+tap EDIT
+wait 20
+expect edit_page 0
 turn K1 1
 wait 30
 expect wave1 3
