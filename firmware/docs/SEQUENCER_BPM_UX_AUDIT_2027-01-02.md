@@ -85,4 +85,28 @@ This is a contextual mode rather than a global K1 remap. It provides a direct, d
 - Firmware implementation: `firmware/app/app.c` adds Pattern-only ENV BPM focus. K1 edits BPM while focused; SEL exits focus without leaving the editor; K1 resumes note editing after exit. BPM remains clamped to 30–300. Moog 960 is untouched.
 - Firmware host acceptance fixture: `firmware/app/tests/basic.txt` normalizes tempo, checks focus state, one-unit adjustment, lower/upper clamp and K1 restoration. Exact-head CI is running; an earlier run exposed a fixture assumption (factory BPM was 110 rather than 100). The fixture was corrected to set 100 explicitly before assertions. Do not treat the earlier failing run as final evidence.
 - WebPlayer implementation: Draft PR #233 adds the same ENV/SEL focus interaction and assigns the shared `seq.bpm` model parameter to K1 while focused. The smoke test checks one-unit change, visible assignment, return to `seq.note`, and transport continuity.
-- Final acceptance remains conditional on exact-head CI, browser smoke success and review of the physical control labeling. No firmware flash, merge or release is authorized.
+
+## Exact-head CI evidence (2027-01-02, follow-up)
+
+### Firmware PR #231
+
+- PR: https://github.com/d5vnphr62h-lang/moog55/pull/231 (open, Draft).
+- Branch head at latest review: `f4bede185028cb5d61f7d297c965dd3f131d4e20`.
+- Host validation run `53253444693` completed successfully after the docs-only head update. The BPM implementation code had already passed host tests in run `53253359969` at code commit `23b0fcffc0097b9327ae45c04d479b72a657461b`; the later change was documentation-only.
+- The release gate reported `GATE: PASS` at the tested code commit. The uploaded artifact in the earlier run was a screenshot ZIP, not flashable firmware.
+
+### WebPlayer PR #233
+
+- PR: https://github.com/d5vnphr62h-lang/moog55/pull/233 (open, Draft).
+- Exact tested head: `8ec52aee40c0067433cb5ddcc54f79961c898411`.
+- Exact-head push workflow run `53258320173`, job `164931276352`, completed successfully. Independent WebPlayer validation, exact standalone HTML browser test, artifact identity recording and upload all completed successfully.
+- Test output: 23 patch/model tests; 8 audio graph tests; 9 cabinet tests; 10 transport tests; 27 MIDI-link tests; 10 input-selection tests. FM1LINK integration tests passed. Browser result reported no console errors.
+- BPM focus browser result: BPM `138 -> 139`; `focusFromSettings=false`; Pattern-editor `focus=true`; active key `seq.bpm`; transport remained running; SEL exited focus; editor key returned to `seq.note`.
+- Exact standalone artifact: `m55-webplayer-8ec52aee40c0067433cb5ddcc54f79961c898411.zip`, artifact ID `18450030425`, upload ZIP SHA-256 `0ac148023910f32c53a2592f2625b90b183556a56b974396107a4c31d418e46f`.
+- The uploaded ZIP digest identifies the GitHub Actions artifact archive. The workflow also generated `dist/SHA256SUMS` for the standalone HTML; the HTML digest itself was not exposed in the retrieved log excerpt and is not inferred here.
+
+## Remaining acceptance gates
+
+- Review exact FM-1 physical button legends and confirm ENV is the correct contextual key; this remains a product/UX acceptance decision, not a CI question.
+- Physical-device test K1 BPM increments, return to note editing, PLAY/STOP/REC behavior and Moog 960 isolation.
+- No firmware flash, merge or release is authorized by this audit. Both PRs remain Draft pending physical FM-1 acceptance.
