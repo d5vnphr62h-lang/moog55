@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied CLOSER MOD BASS patch specification",
         "note": "Reference: Nine Inch Nails — \"Closer\" (1994). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "NIN Wiki — Closer",
+        "note": "Lists the original track at 90 BPM. https://www.nin.wiki/Closer"
+      },
+      {
+        "title": "Muzikum — Nine Inch Nails, Closer bass tab",
+        "note": "Provides distinct verse, chorus, post-chorus and later bass figures; the verse uses a wah-treated low-register figure. https://muzikum.eu/en/nine-inch-nails/closer-bass-tab"
+      },
+      {
+        "title": "GuitarTabs.cc — Nine Inch Nails, Closer",
+        "note": "Notes that the recording is heavily synth-based and the tab covers only the main riffs, not the complete arrangement. https://www.guitartabs.cc/tabs/n/nine_inch_nails/closer_tab.html"
       }
     ],
     "stated": [
@@ -29,7 +41,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit confirms 90 BPM. The owner-supplied Pattern 1 is only one part/phrase; the original contains distinct verse, chorus, post-chorus and later material with multiple synth layers. Keep the current notes as intake data until exact part identity and pitch content are verified."
     ]
   },
   "play": "90 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
