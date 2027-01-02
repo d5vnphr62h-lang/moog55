@@ -10,9 +10,31 @@
 #include "app.h"
 
 static void lcd_sync(void) {}
+static uint32_t lcd_last_hash;
+static uint32_t lcd_bottom_hash;
+static uint32_t lcd_octave_hash;
+static unsigned lcd_blit_count;
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *pixels)
 {
-    (void)x; (void)y; (void)w; (void)h; (void)pixels;
+    uint32_t hash = 2166136261u, bottom = 2166136261u, octave = 2166136261u, i;
+    (void)x; (void)y;
+    if (pixels) for (i = 0u; i < w * h; ++i) {
+        hash ^= pixels[i];
+        hash *= 16777619u;
+        if (w && i / w >= 205u) {
+            bottom ^= pixels[i];
+            bottom *= 16777619u;
+        }
+        /* HOME and module views render the octave indicator in the top-right. */
+        if (w && i / w < 24u && i % w >= 190u) {
+            octave ^= pixels[i];
+            octave *= 16777619u;
+        }
+    }
+    lcd_last_hash = hash;
+    lcd_bottom_hash = bottom;
+    lcd_octave_hash = octave;
+    ++lcd_blit_count;
 }
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t color)
 {
@@ -43,6 +65,11 @@ uint32_t plat_lock(void)
 void plat_unlock(uint32_t state)
 {
     (void)state;
+}
+
+uint32_t plat_ms(void)
+{
+    return 0u;
 }
 
 uint32_t touch_keys(void)
@@ -693,6 +720,8 @@ static int test_duo_back_to_back_transport_disconnects(void)
 
 static void reset_home_test_fixture(void)
 {
+    /* The real app initializes the selected LCD palette before its first draw. */
+    palette_set(0u);
     memset(&engine, 0, sizeof engine);
     m55_engine_init(&engine, 48000.0f);
     memcpy(&ui_patch, &engine.current_patch, sizeof ui_patch);
@@ -724,6 +753,7 @@ static void reset_home_test_fixture(void)
     seq_ui_mode = 0u;
     arp_enabled = 0u;
     preset_index = 0u;
+    octave_shift = 0;
     edit_mode = 1u;
     home_view = 1u;
     home_cursor_set(HOME_MOD_VCO1, 0u);
@@ -731,40 +761,36 @@ static void reset_home_test_fixture(void)
 
 static int test_home_cursor_order_and_algorithm_jump(void)
 {
-    static const uint8_t expected_module[25] = {
-        HOME_MOD_VCO1, HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO2,
-        HOME_MOD_VCO3, HOME_MOD_VCO3, HOME_MOD_VCF, HOME_MOD_VCF,
-        HOME_MOD_VCA, HOME_MOD_VCA, HOME_MOD_LFO, HOME_MOD_LFO,
-        HOME_MOD_EG_A, HOME_MOD_EG_A, HOME_MOD_EG_B, HOME_MOD_EG_B,
-        HOME_MOD_NOISE, HOME_MOD_NOISE, HOME_MOD_KBD, HOME_MOD_KBD,
-        HOME_MOD_MIX, HOME_MOD_MIX, HOME_MOD_FX, HOME_MOD_FX, HOME_MOD_FX
+    static const uint8_t expected_module[13] = {
+        HOME_MOD_VCO1, HOME_MOD_VCO2, HOME_MOD_VCO3, HOME_MOD_VCF,
+        HOME_MOD_VCA, HOME_MOD_LFO, HOME_MOD_EG_A, HOME_MOD_EG_B,
+        HOME_MOD_NOISE, HOME_MOD_KBD, HOME_MOD_MIX, HOME_MOD_FX, HOME_MOD_FX
     };
-    static const uint8_t expected_stop[25] = {
-        0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,0u,1u,
-        0u,1u,0u,1u,0u,1u,0u,1u,2u
+    static const uint8_t expected_stop[13] = {
+        0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,0u,1u
     };
     unsigned i;
     reset_home_test_fixture();
-    for (i = 1u; i < 25u; ++i) {
+    for (i = 1u; i < 13u; ++i) {
         navigate_select(1);
         if (home_cursor_module != expected_module[i] || home_cursor_stop != expected_stop[i])
-            return fail("SELECT cursor order did not follow module-box/parameter-bar sequence");
+            return fail("SELECT cursor order did not follow one-stop-per-module sequence");
     }
     navigate_select(1);
     if (home_cursor_module != HOME_MOD_VCO1 || home_cursor_stop != 0u)
-        return fail("SELECT cursor did not wrap after the FX reverb bar");
+        return fail("SELECT cursor did not wrap after the FX REVERB stop");
     navigate_select(-1);
-    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 2u || edit_page != PAGE_REVERB)
-        return fail("reverse SELECT did not wrap to the FX reverb bar");
+    if (home_cursor_module != HOME_MOD_FX || home_cursor_stop != 1u || edit_page != PAGE_REVERB)
+        return fail("reverse SELECT did not wrap to the FX REVERB stop");
     home_cursor_set(HOME_MOD_VCO2, 1u);
     navigate_algorithm(1);
     if (home_cursor_module != HOME_MOD_VCF || home_cursor_stop != 0u || edit_page != PAGE_VCF)
-        return fail("ALGORITHM did not jump to the next module type at its box");
+        return fail("ALGORITHM did not jump to the next module type to the next module type");
     home_cursor_set(HOME_MOD_EG_A, 1u);
     navigate_algorithm(1);
     if (home_cursor_module != HOME_MOD_NOISE || home_cursor_stop != 0u)
-        return fail("ALGORITHM did not jump from envelope to noise box");
-    puts("PASS M55-HOME-CURSOR-01: 25 cursor stops, wrap in both directions, and ALGORITHM type jump.");
+        return fail("ALGORITHM did not jump from envelope to noise");
+    puts("PASS M55-HOME-CURSOR-01: 13 module stops, wrap in both directions, and ALGORITHM type jump.");
     return 0;
 }
 
@@ -778,16 +804,16 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.cables[1] = (m55_cable_t){ M55_SRC_VCO2_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.5f, false };
     ui_patch.mix[0] = 0.75f;
     memcpy(&before, &ui_patch, sizeof before);
-    home_box_k1(HOME_MOD_VCO1, -1);
+    set_home_module_enabled(HOME_MOD_VCO1, 0);
     if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
-        return fail("K1 left did not set VCO1 OFF and disable its outgoing cable");
-    home_box_k1(HOME_MOD_VCO1, -1);
+        return fail("SEL did not set VCO1 OFF and disable its outgoing cable");
+    set_home_module_enabled(HOME_MOD_VCO1, 0);
     if (ui_patch.mix[0] != 0.0f || ui_patch.cables[0].enabled)
-        return fail("repeated K1-left detent changed an already-OFF VCO1");
-    home_box_k1(HOME_MOD_VCO1, 1);
+        return fail("repeated SEL OFF request changed an already-OFF VCO1");
+    set_home_module_enabled(HOME_MOD_VCO1, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
-        return fail("K1 right did not restore byte-identical VCO1 patch data");
-    home_box_k1(HOME_MOD_VCO1, 1);
+        return fail("SEL ON did not restore byte-identical VCO1 patch data");
+    set_home_module_enabled(HOME_MOD_VCO1, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("VCO1 OFF then ON did not restore byte-identical patch data");
 
@@ -796,10 +822,10 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.cables[0] = (m55_cable_t){ M55_SRC_NOISE, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.4f, true };
     ui_patch.noise_mix = 0.63f;
     memcpy(&before, &ui_patch, sizeof before);
-    home_box_k1(HOME_MOD_NOISE, -1);
+    set_home_module_enabled(HOME_MOD_NOISE, 0);
     if (ui_patch.noise_mix != 0.0f || ui_patch.cables[0].enabled)
         return fail("K1 left did not set NOISE OFF and disable its outgoing cable");
-    home_box_k1(HOME_MOD_NOISE, 1);
+    set_home_module_enabled(HOME_MOD_NOISE, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("NOISE OFF then ON did not restore byte-identical patch data");
 
@@ -809,10 +835,10 @@ static int test_home_module_off_on_roundtrip(void)
     ui_patch.lfo_pitch = 0.37f;
     ui_patch.lfo_amp = 0.82f;
     memcpy(&before, &ui_patch, sizeof before);
-    home_box_k1(HOME_MOD_LFO, -1);
+    set_home_module_enabled(HOME_MOD_LFO, 0);
     if (ui_patch.lfo_pitch != 0.0f || ui_patch.lfo_amp != 0.0f || ui_patch.cables[0].enabled)
         return fail("K1 left did not set LFO OFF and disable its outgoing cable");
-    home_box_k1(HOME_MOD_LFO, 1);
+    set_home_module_enabled(HOME_MOD_LFO, 1);
     if (memcmp(&before, &ui_patch, sizeof before) != 0)
         return fail("LFO OFF then ON did not restore byte-identical patch data");
 
@@ -821,10 +847,10 @@ static int test_home_module_off_on_roundtrip(void)
     ui_aux.fx.delay_mix = 0.23f;
     ui_aux.fx.reverb_mix = 0.61f;
     memcpy(&aux_before, &ui_aux, sizeof aux_before);
-    home_box_k1(HOME_MOD_FX, -1);
+    set_home_module_enabled(HOME_MOD_FX, 0);
     if (ui_aux.fx.drive != 0.0f || ui_aux.fx.delay_mix != 0.0f || ui_aux.fx.reverb_mix != 0.0f)
         return fail("K1 left did not set FX OFF and zero its mix levels");
-    home_box_k1(HOME_MOD_FX, 1);
+    set_home_module_enabled(HOME_MOD_FX, 1);
     if (memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
         return fail("FX OFF then ON did not restore byte-identical auxiliary patch data");
     puts("PASS M55-HOME-TOGGLE-01: VCO, NOISE, LFO and FX OFF/ON round trips restore byte-identical patch data.");
@@ -841,20 +867,232 @@ static int test_home_always_on_modules_ignore_k1(void)
     ui_aux.fx.drive = 0.31f;
     memcpy(&before, &ui_patch, sizeof before);
     memcpy(&aux_before, &ui_aux, sizeof aux_before);
-    home_box_k1(HOME_MOD_VCF, 1); home_box_k1(HOME_MOD_VCF, -1);
-    home_box_k1(HOME_MOD_VCA, 1); home_box_k1(HOME_MOD_VCA, -1);
-    home_box_k1(HOME_MOD_EG_A, 1); home_box_k1(HOME_MOD_EG_A, -1);
-    home_box_k1(HOME_MOD_EG_B, 1); home_box_k1(HOME_MOD_EG_B, -1);
-    home_box_k1(HOME_MOD_KBD, 1); home_box_k1(HOME_MOD_KBD, -1);
-    home_box_k1(HOME_MOD_MIX, 1); home_box_k1(HOME_MOD_MIX, -1);
+    set_home_module_enabled(HOME_MOD_VCF, 1); set_home_module_enabled(HOME_MOD_VCF, 0);
+    set_home_module_enabled(HOME_MOD_VCA, 1); set_home_module_enabled(HOME_MOD_VCA, 0);
+    set_home_module_enabled(HOME_MOD_EG_A, 1); set_home_module_enabled(HOME_MOD_EG_A, 0);
+    set_home_module_enabled(HOME_MOD_EG_B, 1); set_home_module_enabled(HOME_MOD_EG_B, 0);
+    set_home_module_enabled(HOME_MOD_KBD, 1); set_home_module_enabled(HOME_MOD_KBD, 0);
+    set_home_module_enabled(HOME_MOD_MIX, 1); set_home_module_enabled(HOME_MOD_MIX, 0);
     if (memcmp(&before, &ui_patch, sizeof before) != 0 ||
         memcmp(&aux_before, &ui_aux, sizeof aux_before) != 0)
-        return fail("ALWAYS ON module K1 changed patch data");
-    puts("PASS M55-HOME-ALWAYS-ON-01: VCF, VCA, EG-A/B, KBD and MIX ignore box K1.");
+        return fail("ALWAYS ON module toggle changed patch data");
+    puts("PASS M55-HOME-ALWAYS-ON-01: VCF, VCA, EG-A/B, KBD and MIX reject SEL toggles.");
     return 0;
 }
 
-static int test_home_parameter_bar_knobs(void)
+static void seed_page_parameters(uint8_t page)
+{
+    ui_patch.vco_wave[0] = ui_patch.vco_wave[1] = ui_patch.vco_wave[2] = M55_WAVE_SINE;
+    ui_patch.vco_base_hz[0] = ui_patch.vco_base_hz[1] = ui_patch.vco_base_hz[2] = 440.0f;
+    ui_patch.vco_pw[0] = ui_patch.vco_pw[1] = ui_patch.vco_pw[2] = 0.5f;
+    ui_patch.vco_fm_index[0] = ui_patch.vco_fm_index[1] = ui_patch.vco_fm_index[2] = 4.0f;
+    ui_patch.noise_mix = 0.7f;
+    ui_patch.noise_mode = M55_NOISE_WHITE;
+    ui_patch.mix[0] = ui_patch.mix[1] = ui_patch.mix[2] = 0.7f;
+    ui_patch.vcf_cutoff_hz = 1000.0f;
+    ui_patch.vcf_resonance = 0.48f;
+    ui_patch.env_model = M55_ENV_MODEL_LEGACY_ADSR;
+    ui_patch.env_attack_s = 0.2f; ui_patch.env_decay_s = 0.4f;
+    ui_patch.env_sustain = 0.5f; ui_patch.env_release_s = 0.6f;
+    ui_patch.eg_a_params.attack_s = ui_patch.eg_b_params.attack_s = 0.2f;
+    ui_patch.eg_a_params.decay_s = ui_patch.eg_b_params.decay_s = 0.4f;
+    ui_patch.eg_a_params.sustain = ui_patch.eg_b_params.sustain = 0.5f;
+    ui_patch.eg_a_params.release_s = ui_patch.eg_b_params.release_s = 0.6f;
+    ui_patch.lfo_wave = 0u; ui_patch.lfo_rate_hz = 1.0f;
+    ui_patch.lfo_pitch = 1.0f; ui_patch.lfo_amp = 1.0f;
+    ui_patch.vca_exponential = false; ui_patch.vca_base_gain = 0.7f;
+    ui_patch.glide_s = 1.5f; ui_patch.master_gain = 0.75f;
+    ui_patch.m55_952_mode = M55_952_OFF;
+    ui_patch.m55_952_priority = M55_952_PRIO_LOW;
+    ui_patch.m55_952_retrig_rule = M55_952_RETRIG_NONE;
+    ui_aux.fx.drive = 0.5f; ui_aux.fx.delay_mix = 0.5f;
+    ui_aux.fx.delay_time = 0.4f; ui_aux.fx.delay_feedback = 0.4f;
+    ui_aux.fx.reverb_mix = 0.5f; ui_aux.fx.reverb_decay = 2.0f;
+    (void)page;
+}
+
+static void draw_parameter_page_for_test(void)
+{
+    uint8_t knob;
+    cv_begin(240u, 240u, C_BLACK);
+    for (knob = 0u; knob < 4u; ++knob) draw_parameter(knob);
+    cv_blit(0u, 0u);
+}
+
+static int test_page_knob_engine_and_screen_feedback(void)
+{
+    const float linear_probe = adjust_web_linear(0.5f, 32, 0.0f, 1.0f);
+    const float log_probe = adjust_web_log(1.0f, 32, 1.0f, 100.0f);
+    static const uint8_t pages[] = {
+        PAGE_VCO1, PAGE_VCO2, PAGE_VCO3, PAGE_MIX, PAGE_VCF, PAGE_EG,
+        PAGE_EG_A, PAGE_EG_B, PAGE_LFO, PAGE_VCA, PAGE_FX, PAGE_REVERB,
+        PAGE_952, PAGE_NOISE
+    };
+    int32_t audio[2] = {0, 0};
+    unsigned pi, knob;
+    if (linear_probe < 0.5499f || linear_probe > 0.5501f)
+        return fail("linear knob scaling differs from web-player relative-64 response");
+    if (log_probe < 1.2585f || log_probe > 1.2594f)
+        return fail("log knob scaling differs from web-player normalized response");
+    for (pi = 0u; pi < sizeof pages / sizeof pages[0]; ++pi) {
+        const uint8_t page = pages[pi];
+        reset_home_test_fixture();
+        home_view = 0u;
+        edit_mode = 0u; /* prove module-page knobs do not depend on an EDIT unlock */
+        edit_page = page;
+        seed_page_parameters(page);
+        commit_ui_patch(&ui_patch);
+        commit_ui_fx();
+        app_render(audio, 1u, 4096u);
+        for (knob = 0u; knob < 4u; ++knob) {
+            char before_label[12] = "", before_value[16] = "";
+            char after_label[12] = "", after_value[16] = "";
+            m55_patch_t patch_before;
+            m55_fx_params_t fx_before;
+            uint32_t before_hash;
+            const int fx_page = page == PAGE_FX || page == PAGE_REVERB;
+            int32_t turns;
+            parameter_label_value(page, (uint8_t)knob, before_label, before_value);
+            draw_parameter_page_for_test();
+            before_hash = lcd_last_hash;
+            memcpy(&patch_before, &engine.current_patch, sizeof patch_before);
+            memcpy(&fx_before, &engine.fx_current, sizeof fx_before);
+            turns = (page == PAGE_VCO1 || page == PAGE_VCO2 || page == PAGE_VCO3) && knob == 0u ? 1 :
+                    page == PAGE_NOISE && knob == 1u ? 1 :
+                    page == PAGE_LFO && knob == 0u ? 1 :
+                    page == PAGE_VCA && knob == 0u ? 1 :
+                    page == PAGE_952 && knob < 3u ? 1 : 32;
+            redraw = 0u;
+            edit_parameter((uint8_t)knob, turns);
+            if (before_label[0] && !redraw)
+                return fail("used knob edit did not request a screen redraw");
+            app_render(audio, 1u, 4096u);
+            draw_parameter_page_for_test();
+            parameter_label_value(page, (uint8_t)knob, after_label, after_value);
+            if (!before_label[0]) {
+                if (after_label[0] || after_value[0] || lcd_last_hash != before_hash)
+                    return fail("unused knob was not blank and inert on a module page");
+                if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) != 0 ||
+                    memcmp(&fx_before, &engine.fx_current, sizeof fx_before) != 0)
+                    return fail("unused knob changed an engine value");
+                continue;
+            }
+            if (strcmp(before_value, after_value) == 0)
+                return fail("used K1-K4 did not change the displayed parameter text");
+            if (lcd_last_hash == before_hash)
+                return fail("used K1-K4 did not change the rendered LCD frame");
+            if (fx_page) {
+                if (memcmp(&fx_before, &engine.fx_current, sizeof fx_before) == 0)
+                    return fail("FX/Reverb knob changed text but not the engine FX value");
+            } else if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) == 0) {
+                return fail("module knob changed text but not the engine patch value");
+            }
+        }
+    }
+    puts("PASS M55-PAGE-KNOB-FEEDBACK-01: every used page knob changes engine state and LCD text; unused knobs remain blank and inert.");
+    return 0;
+}
+
+static int test_home_knobs_edit_shown_values(void)
+{
+    int32_t audio[2] = {0, 0};
+    uint8_t knob;
+    reset_home_test_fixture();
+    home_view = 1u;
+    edit_mode = 0u;
+    home_cursor_set(HOME_MOD_VCO1, 0u);
+    seed_page_parameters(PAGE_VCO1);
+    commit_ui_patch(&ui_patch);
+    app_render(audio, 1u, 4096u);
+    for (knob = 0u; knob < 4u; ++knob) {
+        char before_label[12] = "", before_value[16] = "";
+        char after_label[12] = "", after_value[16] = "";
+        m55_patch_t patch_before;
+        uint32_t before_hash, before_bottom_hash;
+        parameter_label_value(PAGE_VCO1, knob, before_label, before_value);
+        draw_home();
+        before_hash = lcd_last_hash;
+        before_bottom_hash = lcd_bottom_hash;
+        memcpy(&patch_before, &engine.current_patch, sizeof patch_before);
+        edit_parameter(knob, knob == 0u ? 1 : 32);
+        app_render(audio, 1u, 4096u);
+        draw_home();
+        parameter_label_value(PAGE_VCO1, knob, after_label, after_value);
+        if (!before_label[0] || strcmp(before_value, after_value) == 0)
+            return fail("HOME K1-K4 did not change the shown parameter text");
+        if (lcd_last_hash == before_hash || lcd_bottom_hash == before_bottom_hash) {
+            printf("HOME LCD debug K%u page=%u cursor=%u selected=%u value=%s -> %s hash=%lu bottom=%lu/%lu\n",
+                   (unsigned)(knob + 1u), (unsigned)edit_page, (unsigned)home_cursor_module,
+                   (unsigned)home_selected_module, before_value, after_value,
+                   (unsigned long)lcd_last_hash, (unsigned long)before_bottom_hash,
+                   (unsigned long)lcd_bottom_hash);
+            return fail("HOME K1-K4 did not change the rendered overview");
+        }
+        if (memcmp(&patch_before, &engine.current_patch, sizeof patch_before) == 0)
+            return fail("HOME K1-K4 changed the screen but not the engine patch");
+    }
+    puts("PASS M55-HOME-KNOB-FEEDBACK-01: K1-K4 edit the four values shown on HOME.");
+    return 0;
+}
+
+static int test_home_octave_indicator_visible(void)
+{
+    uint32_t zero_hash, up_hash;
+    reset_home_test_fixture();
+    home_view = 1u;
+    draw_home();
+    zero_hash = lcd_octave_hash;
+    change_octave(1);
+    draw_home();
+    up_hash = lcd_octave_hash;
+    if (octave_shift != 1)
+        return fail("octave-up did not change the octave state");
+    if (up_hash == zero_hash)
+        return fail("HOME octave indicator pixels did not change after octave-up");
+    change_octave(-1);
+    draw_home();
+    if (octave_shift != 0 || lcd_octave_hash != zero_hash)
+        return fail("HOME octave indicator did not return to its zero-octave rendering");
+    puts("PASS M55-HOME-OCTAVE-01: octave indicator is rendered and tracks octave up/down.");
+    return 0;
+}
+
+static int test_home_save_prompt_visible(void)
+{
+    uint32_t before_hash;
+    reset_home_test_fixture();
+    home_view = 1u;
+    preset_index = 0u;
+    save_mode = 0u;
+    text_copy(status_line, sizeof status_line, "READY");
+    draw_home();
+    before_hash = lcd_last_hash;
+    save_current();
+    if (!save_mode || strcmp(status_line, "SAVE TO USER SLOT?") != 0)
+        return fail("first SAVE press did not set the HOME prompt");
+    draw_home();
+    if (lcd_last_hash == before_hash)
+        return fail("first SAVE prompt did not change the HOME framebuffer");
+
+    test_user_slot_valid[0] = 1u;
+    preset_index = M55_USER_PRESET_FIRST;
+    save_mode = 0u;
+    save_current();
+    if (save_mode != 2u || strcmp(status_line, "OVERWRITE USER 1?") != 0)
+        return fail("first SAVE did not ask to overwrite USER 1");
+    draw_home();
+    before_hash = lcd_last_hash;
+    save_current();
+    if (save_mode != 0u || strcmp(status_line, "USER PATCH SAVED") != 0)
+        return fail("second SAVE did not commit the selected overwrite");
+    draw_home();
+    if (lcd_last_hash == before_hash)
+        return fail("overwrite completion did not change the HOME framebuffer");
+    puts("PASS M55-HOME-SAVE-PROMPT-01: initial SAVE and overwrite confirmation are visible on HOME.");
+    return 0;
+}
+
+static int test_home_module_knobs(void)
 {
     reset_home_test_fixture();
     ui_patch.vco_wave[0] = M55_WAVE_SINE;
@@ -866,39 +1104,40 @@ static int test_home_parameter_bar_knobs(void)
     edit_parameter(2u, 1); edit_parameter(3u, 1);
     if (ui_patch.vco_wave[0] == M55_WAVE_SINE || ui_patch.vco_base_hz[0] <= 100.0f ||
         ui_patch.vco_pw[0] <= 0.5f || ui_patch.vco_fm_index[0] <= 0.2f)
-        return fail("K1-K4 on a module parameter bar did not edit all four VCO values");
+        return fail("VCO module K1-K4 did not edit all four values");
 
     home_cursor_set(HOME_MOD_NOISE, 1u);
     ui_patch.noise_mix = 0.2f;
     ui_patch.noise_mode = M55_NOISE_WHITE;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
     if (ui_patch.noise_mix <= 0.2f || ui_patch.noise_mode == M55_NOISE_WHITE)
-        return fail("NOISE parameter bar did not edit level and mode");
+        return fail("NOISE K1/K2 did not edit level and mode");
 
     home_cursor_set(HOME_MOD_LFO, 1u);
     ui_patch.lfo_wave = 0u; ui_patch.lfo_rate_hz = 1.0f;
     ui_patch.lfo_pitch = 0.1f; ui_patch.lfo_amp = 0.1f;
-    edit_parameter(0u, 1); edit_parameter(1u, 1);
-    edit_parameter(2u, 1); edit_parameter(3u, 1);
-    if (ui_patch.lfo_wave == 0u || ui_patch.lfo_rate_hz <= 1.0f ||
-        ui_patch.lfo_pitch <= 0.1f || ui_patch.lfo_amp <= 0.1f)
-        return fail("LFO parameter bar did not edit K1-K4");
+    edit_parameter(0u, 1); edit_parameter(1u, 32);
+    edit_parameter(2u, 32); edit_parameter(3u, 32);
+    if (ui_patch.lfo_wave == 0u) return fail("LFO K1 did not change wave");
+    if (ui_patch.lfo_rate_hz <= 1.0f) return fail("LFO K2 did not change rate");
+    if (ui_patch.lfo_pitch <= 0.1f) return fail("LFO K3 did not change PMD");
+    if (ui_patch.lfo_amp <= 0.1f) return fail("LFO K4 did not change AMD");
 
-    home_cursor_set(HOME_MOD_FX, 1u);
+    home_cursor_set(HOME_MOD_FX, 0u);
     ui_aux.fx.drive = 0.2f; ui_aux.fx.delay_mix = 0.2f;
     ui_aux.fx.delay_time = 0.2f; ui_aux.fx.delay_feedback = 0.2f;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
     edit_parameter(2u, 1); edit_parameter(3u, 1);
     if (ui_aux.fx.drive <= 0.2f || ui_aux.fx.delay_mix <= 0.2f ||
         ui_aux.fx.delay_time <= 0.2f || ui_aux.fx.delay_feedback <= 0.2f)
-        return fail("FX parameter bar did not edit K1-K4");
+        return fail("FX K1-K4 did not edit all four values");
 
-    home_cursor_set(HOME_MOD_FX, 2u);
+    home_cursor_set(HOME_MOD_FX, 1u);
     ui_aux.fx.reverb_mix = 0.2f; ui_aux.fx.reverb_decay = 1.0f;
     edit_parameter(0u, 1); edit_parameter(1u, 1);
     if (ui_aux.fx.reverb_mix <= 0.2f || ui_aux.fx.reverb_decay <= 1.0f)
-        return fail("FX reverb bar did not edit mix and decay");
-    puts("PASS M55-HOME-BAR-01: K1-K4 edit the selected module bar; FX exposes its separate reverb bar.");
+        return fail("REVERB K1/K2 did not edit mix and decay");
+    puts("PASS M55-HOME-KNOBS-01: K1-K4 edit the selected module values; FX has a REVERB stop.");
     return 0;
 }
 
@@ -914,7 +1153,7 @@ static int test_home_preset_change_restores_factory(void)
     test_factory_aux[0] = ui_aux;
     test_factory_aux[1] = ui_aux;
     select_preset(0, 0);
-    home_box_k1(HOME_MOD_VCO1, -1);
+    set_home_module_enabled(HOME_MOD_VCO1, 0);
     if (ui_patch.mix[0] != 0.0f) return fail("K1 left did not set factory VCO1 OFF");
     select_preset(1, 0);
     if (ui_patch.mix[0] != 0.4f) return fail("changing preset did not load the new factory module value");
@@ -933,7 +1172,7 @@ static int test_home_save_off_then_reload(void)
     ui_patch.cables[0] = (m55_cable_t){ M55_SRC_VCO1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.35f, true };
     preset_index = M55_USER_PRESET_FIRST;
     save_target_slot = 0u;
-    home_box_k1(HOME_MOD_VCO1, -1);
+    set_home_module_enabled(HOME_MOD_VCO1, 0);
     if (!home_module_is_off(HOME_MOD_VCO1)) return fail("K1 left did not set VCO1 OFF before user save");
     save_commit_target();
     if (!test_user_slot_valid[0] || test_user_slots[0].dsp.mix[0] != 0.0f ||
@@ -942,10 +1181,163 @@ static int test_home_save_off_then_reload(void)
     select_preset(M55_USER_PRESET_FIRST, 0);
     if (!home_module_is_off(HOME_MOD_VCO1) || home_module_snapshots[HOME_MOD_VCO1].valid)
         return fail("loading the saved OFF patch did not discard the volatile restore snapshot");
-    home_box_k1(HOME_MOD_VCO1, 1);
+    set_home_module_enabled(HOME_MOD_VCO1, 1);
     if (ui_patch.mix[0] != 1.0f || !ui_patch.cables[0].enabled)
         return fail("ON after SAVE/reload did not use 1.0 fallback and restore the saved cable route");
     puts("PASS M55-HOME-SAVE-01: OFF state persists through user save/load; ON after reload uses the documented fallback.");
+    return 0;
+}
+
+static int test_e7_modified_marker_lifecycle(void)
+{
+    m55_patch_t edited;
+    uint32_t clean_hash, dirty_hash;
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_aux[0] = ui_aux;
+    select_preset(0, 0);
+    home_view = 1u;
+    draw_home();
+    clean_hash = lcd_last_hash;
+    if (patch_modified)
+        return fail("E7 preset selection did not clear the modified marker");
+    edited = ui_patch;
+    edited.master_gain += 0.125f;
+    commit_ui_patch(&edited);
+    if (!patch_modified)
+        return fail("E7 committed patch edit did not set the modified marker");
+    draw_home();
+    dirty_hash = lcd_last_hash;
+    if (dirty_hash == clean_hash)
+        return fail("E7 dirty marker did not change the rendered HOME framebuffer");
+    select_preset(0, 0);
+    draw_home();
+    if (patch_modified || lcd_last_hash != clean_hash)
+        return fail("E7 HOME marker did not clear visually after reloading the preset");
+    puts("PASS M55-E7-MODIFIED-MARKER-01: clean/dirty/clean HOME framebuffer lifecycle verified.");
+    return 0;
+}
+
+static int test_e7_noop_edits_do_not_dirty_patch(void)
+{
+    reset_home_test_fixture();
+    patch_modified = 0u;
+    home_view = 0u;
+    edit_page = PAGE_VCO1;
+    ui_patch.vco_base_hz[0] = 2000.0f;
+    edit_parameter(1u, 1);
+    if (patch_modified) return fail("E7 upper-clamped VCO frequency no-op dirtied patch");
+    ui_patch.vco_base_hz[0] = 20.0f;
+    edit_parameter(1u, -1);
+    if (patch_modified) return fail("E7 lower-clamped VCO frequency no-op dirtied patch");
+    ui_patch.vca_exponential = 1u;
+    edit_page = PAGE_VCA;
+    edit_parameter(0u, 1);
+    if (patch_modified) return fail("E7 repeated VCA curve selection dirtied patch");
+    ui_aux.fx.drive = 1.0f;
+    edit_page = PAGE_FX;
+    edit_parameter(0u, 1);
+    if (patch_modified) return fail("E7 upper-clamped FX drive no-op dirtied patch");
+    ui_aux.fx.reverb_decay = 6.0f;
+    edit_page = PAGE_REVERB;
+    edit_parameter(1u, 1);
+    if (patch_modified) return fail("E7 upper-clamped reverb decay no-op dirtied patch");
+    puts("PASS M55-E7-NOOP-EDIT-01: clamped and idempotent edits do not set the dirty marker.");
+    return 0;
+}
+
+static int test_e5_empty_pattern_releases_owned_gate(void)
+{
+    reset_home_test_fixture();
+    seq_kind = M55_SEQ_PATTERN;
+    ui_aux.seq.pattern = 0u;
+    ui_aux.seq.patterns[0].length = 0u;
+    seq_gate_note = 60u;
+    seq_gate_active = 1u;
+    if (!owner_change(60u, OWNER_SEQ_SOURCE, 1, 100u))
+        return fail("E5 fixture could not establish sequencer note ownership");
+    send_owned_key_midi(60u, OWNER_SEQ_SOURCE, 100u, 1);
+    midi_note_off_seen[60u] = 0u;
+    seq_start();
+    if (seq_playing || seq_gate_active || owner_any(60u) || !midi_note_off_seen[60u])
+        return fail("E5 empty-pattern PLAY failed to release sequencer owner and outbound MIDI Note Off");
+    puts("PASS M55-E5-EMPTY-PATTERN-RELEASE-01: empty-pattern PLAY releases gate, owner and MIDI Note Off.");
+    return 0;
+}
+
+static int test_e5_live_playback_isolated_from_selected_patch(void)
+{
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_patches[1] = engine.current_patch;
+    test_factory_aux[0] = ui_aux;
+    test_factory_aux[0].seq.bpm = 111u;
+    test_factory_aux[0].seq.patterns[0].length = 1u;
+    test_factory_aux[0].seq.patterns[0].steps[0].note = 48u;
+    test_factory_aux[1] = ui_aux;
+    test_factory_aux[1].seq.bpm = 222u;
+    test_factory_aux[1].seq.patterns[0].length = 1u;
+    test_factory_aux[1].seq.patterns[0].steps[0].note = 72u;
+
+    seq_kind = M55_SEQ_PATTERN;
+    seq_ui_mode = 1u;
+    select_preset(0, 0);
+    seq_start();
+    if (!seq_playing || playback_aux.seq.bpm != 111u ||
+        playback_aux.seq.patterns[0].steps[0].note != 48u)
+        return fail("E5 sequencer did not snapshot patch X at start");
+
+    select_preset(1, 0);
+    if (!seq_playing || preset_index != 1u || ui_aux.seq.bpm != 222u ||
+        ui_aux.seq.patterns[0].steps[0].note != 72u)
+        return fail("E5 preset Y selection stopped playback or failed to load Y");
+    if (playback_aux.seq.bpm != 111u ||
+        playback_aux.seq.patterns[0].steps[0].note != 48u)
+        return fail("E5 running sequence was replaced by patch Y data");
+
+    save_target_slot = 0u;
+    save_commit_target();
+    if (!test_user_slot_valid[0] || test_user_slots[0].aux.seq.bpm != 222u ||
+        test_user_slots[0].aux.seq.patterns[0].steps[0].note != 72u)
+        return fail("E5 SAVE while playing did not store selected patch Y sequence");
+
+    seq_stop();
+    if (seq_playing) return fail("E5 STOP did not stop the running sequence");
+    seq_start();
+    if (playback_aux.seq.bpm != 222u ||
+        playback_aux.seq.patterns[0].steps[0].note != 72u)
+        return fail("E5 restart after STOP did not use selected patch Y sequence");
+    seq_stop();
+
+    /* Selecting a patch with no pattern must not start stale or zero-length
+     * playback after STOP/restart. */
+    test_factory_aux[1].seq.patterns[0].length = 0u;
+    select_preset(1, 0);
+    seq_start();
+    if (seq_playing || strcmp(status_line, "PATTERN EMPTY") != 0)
+        return fail("E5 restart on selected patch with no pattern started playback");
+
+    reset_home_test_fixture();
+    test_factory_patches[0] = engine.current_patch;
+    test_factory_patches[1] = engine.current_patch;
+    test_factory_aux[0] = ui_aux;
+    test_factory_aux[0].arp.bpm = 101u;
+    test_factory_aux[1] = ui_aux;
+    test_factory_aux[1].arp.bpm = 203u;
+    select_preset(0, 0);
+    arp_start();
+    if (!arp_enabled || playback_aux.arp.bpm != 101u)
+        return fail("E5 arpeggiator did not snapshot patch X at start");
+    select_preset(1, 0);
+    if (!arp_enabled || ui_aux.arp.bpm != 203u || playback_aux.arp.bpm != 101u)
+        return fail("E5 preset Y selection stopped ARP or replaced its runtime settings");
+    save_target_slot = 0u;
+    save_commit_target();
+    if (!test_user_slot_valid[0] || test_user_slots[0].aux.arp.bpm != 203u)
+        return fail("E5 SAVE while ARP plays did not store selected patch Y settings");
+    arp_stop();
+    if (arp_enabled) return fail("E5 STOP did not stop the running arpeggiator");
+    puts("PASS M55-E5-PLAYBACK-ISOLATION-01: SEQ/ARP keep patch X runtime data across patch Y selection; SAVE stores Y; restart uses Y.");
     return 0;
 }
 
@@ -954,9 +1346,17 @@ int main(void)
     if (test_home_cursor_order_and_algorithm_jump() != 0) return 1;
     if (test_home_module_off_on_roundtrip() != 0) return 1;
     if (test_home_always_on_modules_ignore_k1() != 0) return 1;
-    if (test_home_parameter_bar_knobs() != 0) return 1;
+    if (test_home_module_knobs() != 0) return 1;
+    if (test_home_save_prompt_visible() != 0) return 1;
+    if (test_home_octave_indicator_visible() != 0) return 1;
+    if (test_page_knob_engine_and_screen_feedback() != 0) return 1;
+    if (test_home_knobs_edit_shown_values() != 0) return 1;
     if (test_home_preset_change_restores_factory() != 0) return 1;
     if (test_home_save_off_then_reload() != 0) return 1;
+    if (test_e7_modified_marker_lifecycle() != 0) return 1;
+    if (test_e7_noop_edits_do_not_dirty_patch() != 0) return 1;
+    if (test_e5_empty_pattern_releases_owned_gate() != 0) return 1;
+    if (test_e5_live_playback_isolated_from_selected_patch() != 0) return 1;
     if (test_duo_extreme_reselection_and_release_orders() != 0) return 1;
     if (test_duo_cross_source_owner_overlap() != 0) return 1;
     if (test_duo_queue_exhaustion_panic_recovery() != 0) return 1;

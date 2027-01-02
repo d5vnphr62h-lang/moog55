@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - claude/m55-fw-candidate-2026-12-27
+      - claude/m55-integration-2026-12-31
       - claude/m55-base-2026-12-28
       - integration/m55-pr163-169-reconciliation-2026-12-28
       - integration/m55-first-flash-2026-12-29
@@ -18,11 +19,14 @@ on:
       - "firmware/sync_engine.py"
       - "firmware/generate_factory_patches.py"
       - "patches/**"
+      - "tests/patches.test.js"
       - "firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md"
       - ".github/workflows/m55-fm1-target-build.yml"
   push:
     branches:
       - claude/m55-integration-2026-12-31
+      - claude/m55-input-starvation-fix-2026-12-31
+      - claude/m55-home-remove-scope-2026-12-31
       - integration/m55-first-flash-2026-12-29
       - fix/m55-dual-nor-compat-2026-12-29
       - firmware/first-flashable-mvp-plan-2026-12-18

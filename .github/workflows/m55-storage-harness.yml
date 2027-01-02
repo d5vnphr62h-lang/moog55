@@ -18,6 +18,7 @@ on:
       - ".github/workflows/m55-storage-harness.yml"
       - "engine-c/m55_dsp.h"
       - "engine-c/modules/m55_911.h"
+      - "tests/patches.test.js"
   pull_request:
     paths:
       - "firmware/app/user_patches.c"

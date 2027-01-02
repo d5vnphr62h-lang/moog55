@@ -136,8 +136,6 @@ typedef struct {
     uint32_t dropped_fx;
     m55_event_t evt_ring[M55_EVENT_QUEUE_CAP]; m55_atomic_uint evt_head, evt_tail; uint32_t dropped_events, dropped_patches;
     m55_voice_t voices[M55_MAX_VOICES]; uint32_t voice_clock;
-    /* Seven fixed 128-sample diagnostic traces: VCO1-3, MIX, VCF, VCA, OUT. */
-    int16_t scope_taps[7][512]; uint32_t scope_tap_pos;
     float bend, ext[2]; float lfo_phase, lfo_prev_sample; uint32_t rng_state; float pink_b[7]; float last_mono_sample;
 } m55_engine_t;
 

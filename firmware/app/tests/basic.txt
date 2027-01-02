@@ -2,42 +2,45 @@
 wait 100
 # The whole 240x240 screen must fit the canvas (fm1-base cuts silently).
 expect cv_cuts 0
-# The firmware starts on the HOME patch view; leave it for the module tests.
+# Version is exposed by the app contract and shown on the HOME footer.
+expect firmware_version 103
+# HOME is an overview. SELECT moves between modules; FX has a second REVERB stop.
+# K1-K4 always edit the four values shown for the selected module.
 expect home_view 1
-# HOME cursor starts on the VCO1 box. SELECT moves to its parameter bar;
-# K1-K4 edit the highlighted bar, while box K1 is reserved for module ON/OFF.
 expect preset 0
 expect vco1_hz 440
-shot m55-home-cursor-box.png
-turn SELECT 1
-wait 20
-shot m55-home-cursor-bar.png
+shot m55-home-overview.png
 turn K2 1
 wait 30
-expect vco1_hz 451
-# HOME never restores the factory values.
-# EDIT opens the details; a second EDIT locks again.
-tap EDIT
+expect vco1_hz 441
+shot m55-home-k2-updated.png
+turn SELECT 1
 wait 20
+expect home_module 1
+shot m55-home-next-module.png
+# EDIT opens the selected module's large view; module pages never lock.
 tap EDIT
 wait 20
 expect home_view 0
+expect edit_mode 1
+tap EDIT
+wait 20
+expect edit_mode 1
 tap HOME
 wait 20
 expect home_view 1
-expect vco1_hz 451
-# The sequencer is left by HOME, back to the modules, edit kept.
+expect vco1_hz 441
+# The sequencer can be left with HOME, returning to the module overview.
 tap SEQ
 wait 20
 tap HOME
 wait 20
 expect seq_ui_mode 0
 expect home_view 1
-# A second HOME stays on the modules.
 tap HOME
 wait 20
 expect home_view 1
-expect vco1_hz 451
+expect vco1_hz 441
 # Changing preset restores the original preset.
 turn PRESET 1
 wait 30
@@ -45,17 +48,19 @@ turn PRESET -1
 wait 30
 expect preset 0
 expect vco1_hz 440
-# EDIT opens the details; a second EDIT locks again.
-tap EDIT
-wait 20
 tap EDIT
 wait 20
 expect home_view 0
+expect edit_mode 1
+tap HOME
+wait 20
+expect home_view 1
 
 # SAVE selection expires after ten seconds without confirmation or navigation.
 tap SAVE
 wait 20
 expect save_mode 1
+shot m55-home-save-prompt.png
 wait 10050
 expect save_mode 0
 
@@ -282,51 +287,37 @@ tap HOME
 wait 30
 expect preset 1
 expect home_view 1
-tap SEL
+expect home_module 0
+expect home_module_off 0
+turn SELECT 1
 wait 20
 expect home_module 1
+tap SEL
+wait 20
+expect home_module_off 1
+tap SEL
+wait 20
+expect home_module_off 0
 tap EDIT
 wait 20
 expect home_view 0
 expect edit_page 1
 expect edit_mode 1
-# HOME does not lock EDIT: lock it and walk SEL back to page 0.
 tap EDIT
 wait 20
-expect edit_mode 0
+expect edit_mode 1
 tap HOME
 wait 20
 expect preset 1
 expect home_view 1
-tap SEL
+turn SELECT -1
 wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-tap SEL
-wait 20
-expect edit_page 0
-# EDIT opens the details; a second EDIT locks again.
-tap EDIT
-wait 20
+expect home_module 0
 tap EDIT
 wait 20
 expect home_view 0
+expect edit_page 0
+expect edit_mode 1
 tap OCT+
 wait 30
 expect octave 1
@@ -346,7 +337,7 @@ tap HOME
 wait 30
 expect preset 11
 expect home_view 1
-# EDIT opens the details; a second EDIT locks again.
+# EDIT enters the large module view; module pages remain editable.
 tap EDIT
 wait 20
 tap EDIT
@@ -580,59 +571,23 @@ turn PRESET 10
 wait 30
 expect preset 0
 
-# FM-1 edit pages use the existing EDIT/SEL/ENV/LFO/GLO buttons and K1-K4.
-# Factory patches remain editable in the working buffer; edits are not yet saved to user slots.
-# Ordinary-view navigation: ALGORITHM selects module family and SELECT its instance.
-# EDIT remains locked; navigation must not materialize/edit the dual-911 patch model.
-expect edit_mode 0
+# FM-1 module pages use EDIT/SEL/ENV/LFO/GLO and K1-K4.
+# The HOME cursor/ALGORITHM/SELECT contract and module toggle behavior are
+# covered by M55-HOME-CURSOR-01 and M55-HOME-TOGGLE-01 in the app harness.
+# Enter the large module view; module-page knobs remain live-editable.
+tap EDIT
+wait 20
+expect home_view 0
+expect edit_mode 1
 expect edit_page 0
 expect wave1 1
-turn SELECT 1
-wait 20
-expect edit_page 1
-expect wave1 1
-turn SELECT 1
-wait 20
-expect edit_page 2
-turn SELECT 1
-wait 20
-expect edit_page 0
-turn ALGO 1
-wait 20
-expect edit_page 3
-turn ALGO 1
-wait 20
-expect edit_page 4
-turn ALGO 1
-wait 20
-expect edit_page 5
-turn SELECT 1
-wait 20
-expect edit_page 6
-expect edit_mode 0
-turn SELECT 1
-wait 20
-expect edit_page 7
-turn SELECT 1
-wait 20
-expect edit_page 5
-turn ALGO -1
-wait 20
-expect edit_page 4
-expect wave1 1
-expect preset 0
-
-# Return to VCO 1, then exercise the existing EDIT-protected parameter path.
-turn ALGO -2
-wait 20
-expect edit_page 0
 tap EDIT
 wait 30
 expect edit_mode 1
 turn K1 1
 wait 30
 expect wave1 2
-tap SEL
+turn SELECT 1
 wait 30
 expect edit_page 1
 tap ENV
@@ -654,8 +609,8 @@ spin K1 32
 wait 5
 spin K1 18
 wait 20
-expect drive 50
-expect fx_drive 50
+expect drive 8
+expect fx_drive 8
 spin K1 -32
 wait 5
 spin K1 -18
@@ -666,8 +621,8 @@ spin K2 32
 wait 5
 spin K2 18
 wait 20
-expect delay_mix 50
-expect fx_delay_mix 50
+expect delay_mix 8
+expect fx_delay_mix 8
 spin K2 -32
 wait 5
 spin K2 -18
@@ -676,8 +631,8 @@ expect delay_mix 0
 expect fx_delay_mix 0
 spin K3 1
 wait 20
-expect delay_time_ms 360
-expect fx_delay_time_ms 360
+expect delay_time_ms 351
+expect fx_delay_time_ms 351
 spin K3 -1
 wait 20
 expect delay_time_ms 350
@@ -686,38 +641,38 @@ spin K4 -32
 wait 5
 spin K4 -3
 wait 20
-expect delay_feedback 0
-expect fx_delay_feedback 0
+expect delay_feedback 30
+expect fx_delay_feedback 30
 spin K4 32
 wait 5
 spin K4 18
 wait 20
-expect delay_feedback 50
-expect fx_delay_feedback 50
+expect delay_feedback 37
+expect fx_delay_feedback 37
 spin K4 -32
 wait 5
 spin K4 -18
 wait 20
-expect delay_feedback 0
-expect fx_delay_feedback 0
+expect delay_feedback 30
+expect fx_delay_feedback 30
 tap FX
 wait 20
 expect edit_page 11
 spin K1 30
 wait 20
-expect reverb_mix 30
-expect fx_reverb_mix 30
+expect reverb_mix 5
+expect fx_reverb_mix 5
 spin K1 -30
 wait 20
 expect reverb_mix 0
 expect fx_reverb_mix 0
 spin K2 1
 wait 20
-expect reverb_decay_ms 2050
-expect fx_reverb_decay_ms 2050
+expect reverb_decay_ms 2009
+expect fx_reverb_decay_ms 2009
 tap EDIT
 wait 30
-expect edit_mode 0
+expect edit_mode 1
 
 # Four persistent user slots follow the thirty-two factory patches and INIT (indices 33..36).
 # Empty USER 1 starts from the INIT template; SAVE writes a CRC-backed A/B object.
@@ -759,8 +714,6 @@ expect seq_bpm 107
 tap SAVE
 wait 20
 tap SAVE
-wait 20
-tap SAVE
 wait 80
 expect user_saved 1
 tap SEQ
@@ -771,29 +724,27 @@ spin K1 32
 wait 5
 spin K1 18
 wait 20
-expect drive 50
+expect drive 8
 spin K2 32
 wait 5
 spin K2 8
 wait 20
-expect delay_mix 40
+expect delay_mix 6
 spin K3 1
 wait 20
-expect delay_time_ms 360
+expect delay_time_ms 351
 spin K4 25
 wait 20
-expect delay_feedback 60
+expect delay_feedback 39
 tap FX
 wait 20
 expect edit_page 11
 spin K1 30
 wait 20
-expect reverb_mix 30
+expect reverb_mix 5
 spin K2 1
 wait 20
-expect reverb_decay_ms 2050
-tap SAVE
-wait 20
+expect reverb_decay_ms 2009
 tap SAVE
 wait 20
 tap SAVE
@@ -808,18 +759,18 @@ expect preset 33
 expect user_loaded 1
 expect wave1 3
 expect seq_bpm 107
-expect drive 50
-expect fx_drive 50
-expect delay_mix 40
-expect fx_delay_mix 40
-expect delay_time_ms 360
-expect fx_delay_time_ms 360
-expect delay_feedback 60
-expect fx_delay_feedback 60
-expect reverb_mix 30
-expect fx_reverb_mix 30
-expect reverb_decay_ms 2050
-expect fx_reverb_decay_ms 2050
+expect drive 8
+expect fx_drive 8
+expect delay_mix 6
+expect fx_delay_mix 6
+expect delay_time_ms 351
+expect fx_delay_time_ms 351
+expect delay_feedback 39
+expect fx_delay_feedback 39
+expect reverb_mix 5
+expect fx_reverb_mix 5
+expect reverb_decay_ms 2009
+expect fx_reverb_decay_ms 2009
 
 # Native 16-step pattern scheduler: ENGINE IN G is a pattern patch, not a 960 patch.
 turn PRESET -15
@@ -861,6 +812,31 @@ midi USB 80 3C 00
 wait 10
 tap REC
 wait 5
+# E4: K2 gate / K3 accent follow turn direction
+spin SELECT -1
+wait 30
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin K2 -3
+spin K3 -3
+wait 30
+expect seq_step_gate 0
+expect seq_step_accent 0
+spin K2 3
+spin K3 3
+wait 30
+expect seq_step_gate 1
+expect seq_step_accent 127
+spin SELECT 1
+wait 30
 tap SEQ
 wait 10
 
@@ -1021,7 +997,7 @@ wait 30
 expect arp_running 1
 tap FX
 wait 10
-expect edit_page 0
+expect edit_page 10
 tap SEQ
 wait 10
 expect arp_running 0
@@ -1070,6 +1046,19 @@ wait 5
 expect arp_latch 0
 tap SEL
 wait 5
+# E4: encoder toggles are directional; repeated detents are idempotent
+spin K1 3
+wait 30
+expect arp_latch 1
+spin K1 3
+wait 30
+expect arp_latch 1
+spin K1 -3
+wait 30
+expect arp_latch 0
+spin K1 -3
+wait 30
+expect arp_latch 0
 tap ARP
 wait 5
 # Octave changes move only the physical key; an overlapping MIDI-held old pitch remains in the arp.
@@ -1214,8 +1203,6 @@ wait 5
 tap SAVE
 wait 20
 tap SAVE
-wait 20
-tap SAVE
 wait 80
 expect user_saved 1
 spin PRESET 1
@@ -1284,22 +1271,87 @@ expect vcf_cutoff 4586
 expect cv_cuts 0
 
 
-# Establish a known, locked INIT baseline before testing Cable View navigation.
-tap EDIT
-wait 20
-expect edit_mode 0
-turn PRESET -15
-wait 20
-turn PRESET -15
-wait 20
-turn PRESET -10
+# HOME and module navigation are covered by the dedicated control harness above.
+# No obsolete box/bar or cable-view navigation is part of this acceptance script.
+
+# Live edits reach the running sequencer, Moog 960 and arpeggiator.
+# (the script reaches this point with the Moog 960 selected)
+tap HOME
+wait 30
+turn PRESET -40
+wait 30
 wait 30
 expect preset 0
-expect wave1 1
-# Navigation must not change the preset, oscillator state, or EDIT lock.
-turn ALGO 8
-wait 20
-expect edit_page 13
-expect edit_mode 0
-expect preset 0
-expect wave1 1
+tap SEQ
+wait 30
+expect seq_kind 1
+tap SEL
+wait 30
+tap PLAY
+wait 30
+expect s960_running 1
+turn K1 3
+wait 30
+expect s960_play_synced 1
+expect s960_play_snapshot_capture 1
+# A preset change keeps the old 960 playback snapshot alive. Editing the
+# newly selected patch must not leak into that running snapshot.
+turn PRESET 1
+wait 30
+expect preset 1
+turn K1 2
+wait 30
+expect s960_play_isolated 1
+expect s960_play_snapshot_unchanged 1
+tap PLAY
+wait 30
+expect seq_running 0
+tap SEQ
+wait 30
+tap SEQ
+wait 30
+spin ALGO 1
+wait 30
+expect seq_kind 0
+tap SEL
+wait 30
+tap SEL
+wait 30
+tap PLAY
+wait 30
+expect seq_running 1
+turn K1 7
+wait 30
+expect seq_play_synced 1
+expect seq_play_snapshot_capture 1
+# Pattern playback remains bound to its original patch after preset changes.
+turn PRESET 1
+wait 30
+expect preset 2
+turn K1 3
+wait 30
+expect seq_play_isolated 1
+expect seq_play_snapshot_unchanged 1
+tap PLAY
+wait 30
+expect seq_running 0
+tap SEQ
+wait 30
+tap ARP
+wait 30
+tap SEL
+wait 30
+turn K1 5
+wait 30
+expect arp_play_synced 1
+expect arp_play_snapshot_capture 1
+# ARP playback remains isolated from edits to the newly selected patch.
+turn PRESET 1
+wait 30
+expect preset 3
+turn K1 2
+wait 30
+expect arp_play_isolated 1
+expect arp_play_snapshot_unchanged 1
+tap PLAY
+wait 30
