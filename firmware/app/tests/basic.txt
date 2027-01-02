@@ -927,6 +927,36 @@ tap HOME
 wait 20
 expect seq_ui_mode 0
 expect seq_bpm_focus 0
+# After HOME, K1 returns to the selected HOME module parameter, not BPM.
+expect vco1_hz 440
+turn K1 1
+wait 20
+expect vco1_hz 441
+# SEQ exit also clears focus; re-entering Pattern must start without stale BPM focus.
+tap SEQ
+wait 20
+expect seq_bpm_focus 0
+tap SEL
+wait 10
+tap ENV
+wait 10
+expect seq_bpm_focus 1
+tap SEQ
+wait 20
+expect seq_ui_mode 0
+expect seq_bpm_focus 0
+# Re-enter chooser, select Moog 960, and verify 960 mode remains active.
+tap SEQ
+wait 20
+expect seq_ui_mode 1
+spin ALGO 1
+wait 20
+expect seq_kind 1
+expect seq_bpm_focus 0
+tap SEL
+wait 10
+# Existing 960 runtime/editor remains selected; K1 is not BPM focus.
+expect seq_kind 1
 tap PLAY
 wait 90
 expect seq_running 1
