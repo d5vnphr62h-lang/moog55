@@ -833,7 +833,7 @@ static void assert_external_cv_vco_route(uint8_t source, uint8_t destination,
     a.env_attack_s = b.env_attack_s = 0.0005f;
     a.env_decay_s = b.env_decay_s = 0.001f;
     a.env_sustain = b.env_sustain = 1.0f;
-    a.cables[0] = (m55_cable_t){ source, destination, M55_SIG_CV, 1.0f, true };
+    b.cables[0] = (m55_cable_t){ source, destination, M55_SIG_CV, 1.0f, true };
     assert(m55_cable_compatible(source, destination, M55_SIG_CV));
     assert(m55_engine_try_set_patch(&baseline, &a));
     assert(m55_engine_try_set_patch(&routed, &b));
