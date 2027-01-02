@@ -3,7 +3,7 @@
 **Date:** 2027-01-02  
 **Base:** `firmware/home-ble-pairing-2027-01-02`  
 **Scope:** Pattern sequencer UI and matching WebPlayer controller behavior.  
-**Status:** Audit and design proposal; no control remapping implemented in this commit.
+**Status:** Initial implementation committed on the audit branch; Draft PR #231. WebPlayer counterpart is in Draft PR #233.
 
 ## Owner observation
 
@@ -80,6 +80,9 @@ This is a contextual mode rather than a global K1 remap. It provides a direct, d
 - Verify persistence and reloading use the same M55 patch sequencer BPM value.
 - Verify no duplicate or stuck MIDI notes after focus changes while transport is active.
 
-## Implementation boundary
+## Implementation status (2027-01-02)
 
-This document records the audit and proposed interaction only. No firmware or WebPlayer control behavior is changed here. The implementation should be a separate reviewed change with matching host/browser tests and exact-head CI evidence. No firmware flash, merge, or release is authorized by this work.
+- Firmware implementation: `firmware/app/app.c` adds Pattern-only ENV BPM focus. K1 edits BPM while focused; SEL exits focus without leaving the editor; K1 resumes note editing after exit. BPM remains clamped to 30–300. Moog 960 is untouched.
+- Firmware host acceptance fixture: `firmware/app/tests/basic.txt` normalizes tempo, checks focus state, one-unit adjustment, lower/upper clamp and K1 restoration. Exact-head CI is running; an earlier run exposed a fixture assumption (factory BPM was 110 rather than 100). The fixture was corrected to set 100 explicitly before assertions. Do not treat the earlier failing run as final evidence.
+- WebPlayer implementation: Draft PR #233 adds the same ENV/SEL focus interaction and assigns the shared `seq.bpm` model parameter to K1 while focused. The smoke test checks one-unit change, visible assignment, return to `seq.note`, and transport continuity.
+- Final acceptance remains conditional on exact-head CI, browser smoke success and review of the physical control labeling. No firmware flash, merge or release is authorized.
