@@ -45,9 +45,9 @@ function windowRms(samples, start, end) {
 }
 const dbfs = (x) => 20 * Math.log10(Math.max(x, 1e-12));
 
-t('32 factory patches plus RAM-only INIT; all 33 source JSON files validate', () => {
-  assert.strictEqual(patches.length, 33);
-  assert.strictEqual(sourcePatches.filter(p => p.id !== 'init').length, 32);
+t('35 factory patches plus RAM-only INIT; all 36 source JSON files validate', () => {
+  assert.strictEqual(patches.length, 36);
+  assert.strictEqual(sourcePatches.filter(p => p.id !== 'init').length, 35);
   assert(sourcePatches.some(p => p.id === 'init'), 'RAM-only INIT source patch missing');
   assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
@@ -250,18 +250,28 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 });
 
 
-t('DISCO CIRCUIT metadata matches the documented 8-step 126 BPM rest template', () => {
-  const p = sourcePatches.find(x => x.id === 'factory-32');
-  assert(p, 'DISCO CIRCUIT missing');
-  assert.strictEqual(p.seq.bpm, 126);
-  assert.strictEqual(p.seq.rate, '1/16');
-  assert.strictEqual(p.seq.patterns[0].len, 8);
-  assert(p.seq.patterns[0].steps.slice(0, 8).every(s => s.g === 0 && s.a === 0));
-});
-t('CHARIOTS FIRE remains live-played; stored pattern has no active gates', () => {
-  const p = sourcePatches.find(x => x.id === 'factory-33');
-  assert(p, 'CHARIOTS FIRE missing');
-  assert(p.seq.patterns.every(pattern => pattern.steps.every(s => s.g === 0)),
-         'live-play patch must not contain active sequencer gates');
+t('seven additional song-linked patterns match owner-supplied 16-step notes, gates and accents', () => {
+  const expected = [
+    ['jarre-alien-drone',104,[52,52,55,55,59,59,57,57,52,52,55,55,59,59,62,62],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.8,0,.65,0,.75,0,.65,0,.8,0,.65,0,.75,0,.7,0]],
+    ['jarre-mono-glide',118,[67,67,69,69,71,71,74,74,72,72,71,71,69,69,67,67],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.9,0,.75,0,.85,0,.8,0,.9,0,.7,0,.8,0,.75,0]],
+    ['m55-disco-pulse-var',130,[41,41,41,53,41,41,41,53,36,36,48,36,38,38,50,38],Array(16).fill(1),[.9,.6,.75,.7,.85,.6,.75,.7,.9,.6,.75,.65,.85,.6,.8,.65]],
+    ['jarre-engine-g',111,[43,43,43,46,46,48,43,43,43,43,41,41,43,46,46,43],[1,0,1,1,0,1,1,0,1,0,1,0,1,1,0,1],[.95,0,.7,.85,0,.8,.75,0,.9,0,.8,0,.85,.75,0,.7]],
+    ['shine-on-you-crazy-diamond',68,[55,55,55,55,55,55,55,55,62,55,55,55,55,55,55,55],[1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[.85,0,0,0,0,0,0,0,.8,0,0,0,0,0,0,0]],
+    ['autobahn',160,[48,48,48,48,55,55,52,52,48,48,48,48,50,50,43,43],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.85,0,.7,0,.8,0,.75,0,.85,0,.7,0,.8,0,.75,0]],
+    ['cars',129,[62,62,62,62,64,64,67,67,69,69,67,67,64,64,62,62],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.9,0,.75,0,.85,0,.9,0,.95,0,.8,0,.85,0,.8,0]]
+  ];
+  for (const [id,bpm,notes,gates,accents] of expected) {
+    const p = sourcePatches.find(x => x.id === id);
+    assert(p, id + ' missing');
+    assert.strictEqual(p.seq.bpm,bpm,id + ' BPM');
+    assert.strictEqual(p.seq.patterns[0].len,16,id + ' length');
+    assert.strictEqual(p.seq.patterns[0].steps.length,16,id + ' step count');
+    assert.deepStrictEqual(p.seq.patterns[0].steps.map(s=>s.n),notes,id + ' notes');
+    assert.deepStrictEqual(p.seq.patterns[0].steps.map(s=>s.g),gates,id + ' gates');
+    assert.deepStrictEqual(p.seq.patterns[0].steps.map(s=>s.a),accents,id + ' accents');
+  }
+  assert.strictEqual(sourcePatches.find(x=>x.id==='shine-on-you-crazy-diamond').index,34);
+  assert.strictEqual(sourcePatches.find(x=>x.id==='autobahn').index,35);
+  assert.strictEqual(sourcePatches.find(x=>x.id==='cars').index,36);
 });
 console.log(`\n${pass} tests passed`);
