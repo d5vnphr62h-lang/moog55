@@ -179,7 +179,7 @@ The later commits d72519d8ee4c4cc4a9cd701a52a3ef0804f7d05b and 495df2983c6f0b8b2
 |---|---:|---|---|---|
 | M55 FM-1 host validation (push) | 2298 / 53262670908 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS | host, job 164945011821 |
 | M55 user-patch persistence harness | 395 / 53262674576 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS | persistence, job 164945023225; fm1-base-storage, job 164945022697 |
-| M55 FM-1 target package | 628 / 53262674557 | 2f18b684180061acfd9c7623ddfb460297a7f650 | target build PASS; FM1Kit audit IN-PROGRESS at report update | target, job 164945022705; package audit, job 164945199893 |
+| M55 FM-1 target package | 628 / 53262674557 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS (target build + FM1Kit static package/recovery audit) | target, job 164945022705; package audit, job 164945199893 |
 | M55 FM-1 host validation (PR integration) | 2299 / 53262674556 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS | host, job 164945022587 |
 
 Host run 2298 log evidence:
@@ -200,13 +200,13 @@ Target run 628 produced the package artifact for the tested source HEAD:
 - Artifact: M55-Pocket-FM1-dev-package, artifact ID 18450803868
 - Artifact ZIP SHA-256: fd1ed683a8affaada29e34657a8784f838c8485f78cf4e6e1a681c462a252ef3
 
-The package SHA-256 was read from the workflow's M55-Pocket-SHA256SUMS.txt and independently recomputed from the extracted m55pocket.fwsc; the values matched.
+The package SHA-256 was read from the workflow's M55-Pocket-SHA256SUMS.txt and independently recomputed from the extracted m55pocket.fwsc; the values matched.\n\nFM1Kit audit artifact 18451118338 (M55-Pocket-FM1-package-audit) reports passes=true and worst=note. Identity, chip-key encryption/checksums, dual flash-chip support, saved-data layout, install paths and recovery boundary all report pass. The sole note concerns installing other firmwares with Felucca's fixed update check; it is not a failed package check.
 
 The generated firmware.json identifies id m55pocket and name M55 Pocket but contains no explicit version field. No missing version metadata was invented or added. The app version remains evidenced by app.h and the host version assertion.
 
 ### Status interpretation
 
-Host and persistence workflows are PASS on the exact firmware/test HEAD. The PI32v2 target build and package creation are PASS on that HEAD. The FM1Kit static package/recovery audit was still running when this report update was prepared; it must not be represented as PASS until the workflow reports completion. Physical FM-1 validation remains NOT-RUN.
+Host and persistence workflows are PASS on the exact firmware/test HEAD. The PI32v2 target build, package creation and FM1Kit static package/recovery audit are PASS on that HEAD. The FM1Kit audit JSON reports passes=true; its only non-pass item is an informational note in the “leaving” topic, not a blocking finding. Physical FM-1 validation remains NOT-RUN.
 
 ### Report revision identity
 
