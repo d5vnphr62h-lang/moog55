@@ -54,8 +54,10 @@ The native factory-bank harness checks all ten patterns for BPM, 16-step length,
 - `firmware/build.sh` runs `firmware/generate_factory_patches.py` before compiling the native tables; generated C data is derived from the JSON bank.
 - `factory_bank_harness.c` checks all 35 factory patches are named, retrievable and audible, and checks all ten song patterns.
 - `settings_migration_harness.c` covers v1 -> v3, v2 -> v3, v3 validation, legacy 8-byte records and invalid indices/flags.
-- GitHub Actions must pass on the final branch head, including host and target build checks, before the bank is treated as validated.
-- No local compiler result is claimed here; the branch still requires its CI run.
+- Host validation run [#53242987592](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53242987592) passed on exact branch head `1f350f29a009401f3a3238c7a973be6459298215`. It includes the full native firmware acceptance script, all 35 factory patch render checks, all ten pattern checks, settings v1/v2-to-v3 migration, C engine regressions, dual-911 parity, and 960 scheduler tests.
+- User-patch persistence harness run [#53242987546](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53242987546) passed on the same head.
+- Target package run [#53242987552](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53242987552) has successfully built the FM-1 target, passed the loader dual-JEDEC gate, verified package output, written the SHA-256 manifest and uploaded the package. The separate FM1Kit static package/recovery audit is still in progress.
+- Uploaded artifact: `M55-Pocket-FM1-dev-package`, artifact ID `18443695932`, size 841,723 bytes; GitHub artifact archive SHA-256 digest `fed3e0a3a631179c2e2a4dffd83b8a116d1003cadb4a36ee40f3f30879c05632`. This digest is the archive digest, not a separately verified hash of an extracted .fwsc file.
 
 ## Release boundary
 - No merge, firmware flash, deployment or release was performed.
