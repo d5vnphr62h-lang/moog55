@@ -11,6 +11,26 @@ const rasputin = candidates.find(x => x.patch.id === 'boney-m-rasputin-bass');
 assert.ok(rasputin, 'Rasputin candidate must be present in shared candidate directory');
 const billie = candidates.find(x => x.patch.id === 'billie-jean-bass');
 assert.ok(billie, 'Billie Jean candidate must be present in shared candidate directory');
+
+const suppliedCandidates = [
+  ['david-bowie-ashes-riff',120,[60,60,67,67,65,65,63,63,60,60,60,58,55,55,55,55]],
+  ['david-bowie-heroes-drone',114,[62,62,62,62,62,62,62,62,69,69,69,69,69,69,69,69]],
+  ['queen-another-one-bass',110,[40,40,40,40,40,43,43,45,40,40,40,40,40,47,45,45]],
+  ['queen-bohemian-riff',144,[47,47,47,54,59,59,57,55,54,54,52,50,49,49,47,47]],
+  ['queen-bohemian-opera',132,[69,69,76,76,74,72,72,71,76,76,79,79,77,76,74,74]]
+];
+for (const [id,bpm,notes] of suppliedCandidates) {
+  const found = candidates.find(x => x.patch.id === id);
+  assert.ok(found, id + ' candidate must be present');
+  const r = validateRecord(found.patch);
+  assert.equal(r.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', r.errors.join('\\n'));
+  assert.equal(found.patch.seq.bpm, bpm);
+  assert.equal(found.patch.seq.patterns.length, 16);
+  assert.deepEqual(found.patch.seq.patterns[0].steps.map(s => s.n), notes);
+  assert.equal(found.patch.seq.patterns[0].steps.length, 16);
+  assert.ok(found.patch.seq.patterns.slice(1).every(p => p.steps.every(s => s.g === 0)), id + ' remaining patterns must be silent placeholders');
+}
+
 const result = validateRecord(rasputin.patch);
 assert.equal(result.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', result.errors.join('\n'));
 assert.equal(rasputin.patch.seq.patterns.length, 16);
@@ -55,7 +75,7 @@ assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must
 const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--all'], { encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr || cli.stdout);
 const report = JSON.parse(cli.stdout);
-assert.equal(report.candidateCount, 2);
-assert.equal(report.validCount, 2);
+assert.equal(report.candidateCount, 7);
+assert.equal(report.validCount, 7);
 assert.equal(report.results[0].status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID');
-console.log('M55 patch framework Tier P tests: Rasputin + Billie Jean candidate checks passed');
+console.log('M55 patch framework Tier P tests: seven candidate checks passed');
