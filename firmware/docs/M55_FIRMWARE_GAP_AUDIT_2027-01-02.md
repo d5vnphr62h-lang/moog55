@@ -1,7 +1,7 @@
 # M55 firmware gap audit — 2027-01-02
 
 **Audit origin:** `67bb45fe4e2d85ca822000c5d30805202ed9b603`  
-**Latest firmware candidate head after test-only integration:** `c0496b217494c29dd50c8201c44390ddb7578234`  
+**Latest integration head after validated PR #203 merge:** `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`  
 **Roadmap:** Issue #168  
 **Scope:** Native M55 / FM-1 firmware only. WebPlayer, FM Tune, Interspecs and Roland projects are separate.
 
@@ -28,7 +28,8 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 - Branch: `work/m55-controls-redraw-2026-12-31`
 - Base: `claude/m55-integration-2026-12-31`
 - Original exact firmware head: `67bb45fe4e2d85ca822000c5d30805202ed9b603`.  
-- Latest PR #203 head after merging the host-only playback regression tests from #211: `c0496b217494c29dd50c8201c44390ddb7578234`.
+- Latest PR #203 candidate head after playback regression tests and audit integration: `d6cfbc0db9b75409f5e4d1e9cdb9f58aa094b67a`.  
+- PR #203 merged into `claude/m55-integration-2026-12-31` at `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`.
 - PR #203 remains Draft/open and unmerged.
 - PR #209 live SEQ/960/ARP edits merged into this branch at the above commit.
 - Post-merge host run `53225918637`: SUCCESS; host job `164827385055` passed, including C engine regressions, patch validation/render checks, JS AudioWorklet tests, 911 parity, panic ownership, scheduler, firmware acceptance, USB host routing and release gate.
@@ -36,7 +37,7 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 ### Exact-head target package
 
 - Target workflow `53225921570`: target job `164827395273` SUCCESS.
-- FM1Kit static package/recovery job `164827620017` for the *previous* head `67bb45fe`: still QUEUED at last poll; therefore that old package gate remains OPEN. It does not validate the new head `c0496b21`.
+- Exact-head package/recovery workflow `53227273673`: target job `164831765218` SUCCESS; FM1Kit static package/recovery job `164831952372` SUCCESS. Report artifact `18436546906` states `passes=true`, `worst=note`; identity FM-1_1200, chip-key encryption/checksums, both flash-chip support, saved-data sector separation, install/leave compatibility and Transporter recovery all PASS. The single NOTE concerns post-install update-loader compatibility; it is not a failed gate.
 - Artifact ZIP: 836,646 bytes; SHA-256 `efea9bfdad29e9a7ebd211f8d4cbb9a8dbef4c9a0365b27387f9f789cffcbead`.
 - `m55pocket.fwsc`: 617,092 bytes; SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`.
 - Simulator screenshots exist and were inspected; they are not physical-device evidence.
@@ -119,9 +120,11 @@ DUO source ownership, voice handoff, panic and disconnect tests pass in host har
 
 PR #204 is a separate Draft against `main`, not part of #203. The current production C engine already uses per-voice dual-911 processing in the dual-envelope path, while the legacy single-envelope path still uses `envelope_step()`. PR #204 proposes routing the normal production envelope through the 911 contour primitive. This is a separate DSP scope decision and must not be silently pulled into the current firmware candidate.
 
-### F11 — Factory patch name documentation mismatch
+### F11 — Factory patch name / index audit (CLOSED — source cross-check)
 
-`firmware/app/app.c` currently labels factory slot 32 `CHARIOTS FIRE`. `firmware/docs/M55_EXTRA_PATCH_BANK_PLAN.md` still lists the proposed display name as `SOLAR BRASS`. Reconcile the approved display name and update the stale plan or code accordingly. Do not rename by assumption. Verify the 15-character display limit and exact source provenance for all eight added patches.
+The stale-document warning was not a live firmware mismatch. The cited `firmware/docs/M55_EXTRA_PATCH_BANK_PLAN.md` is absent from the current integration branch. The current native generated factory table `firmware/app/factory_patches.c`, `PRESET_NAMES` in `firmware/app/app.c`, and canonical JSON records agree on all 32 factory display names and their index order. Slot 31 (factory-32 / UI preset 31) is `DISCO CIRCUIT`; slot 32 (factory-33 / UI preset 32) is `CHARIOTS FIRE`. The existing slot 14 label `SOLAR BRASS VAR` is a separate legacy factory entry, not an alias for `CHARIOTS FIRE`. `SOLAR BRASS` is documented as a WebPlayer display-only alias; it is not the native factory payload name.
+
+All 32 native factory labels and the additional `M55 INIT` / `USER 1`–`USER 8` UI labels are within the 15-character display limit. The eight added factory sources remain `REACTOR PULSE`, `REACTOR BASS`, `CHROME PLUCK`, `AFTERGLOW PAD`, `LONG ARC BASS`, `RAINGLASS GTR`, `DISCO CIRCUIT`, and `CHARIOTS FIRE`, with canonical JSON IDs `factory-16` through `factory-21`, `factory-32`, and `factory-33` respectively. No rename is required or authorised.
 
 ### F12 — Patch loudness/listening review (OPEN)
 
