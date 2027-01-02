@@ -10,6 +10,22 @@
       {
         "title": "Owner-supplied WHIP IT LIB patch specification",
         "note": "Reference: Devo — \"Whip It\" (1980). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Guitar Alliance / Power Tab — Devo, Whip It, score as recorded by Devo",
+        "note": "Specifies 158 BPM, 4/4, one-sharp key signature, the opening E5–D5–A5 guitar figure and a later 6/4 interlude. https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf"
+      },
+      {
+        "title": "Tency Music — Devo, Whip It",
+        "note": "Lists a variable tempo around 158 BPM and key E. https://www.tencymusic.com/music-licensing/devo/whip-it.html"
+      },
+      {
+        "title": "SongBPM — Devo, Whip It",
+        "note": "Reports 158 BPM. https://songbpm.com/%40devo/whip-it"
+      },
+      {
+        "title": "Quick Guide Songs — Devo, Whip It",
+        "note": "Alternative teaching arrangement reports approximately 152 BPM and a 6/4 ending; timing conflicts with the 158 BPM score and other references. Retained as conflicting evidence only. https://static1.squarespace.com/static/5d354739752cf40001dccc1d/t/5e965a23faeb9808758a9584/1586911779580/Whip%2BIt%2B-%2BDevo.pdf"
       }
     ],
     "stated": [
@@ -29,7 +45,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit confirms 158 BPM from a score labelled as recorded by Devo and independent tempo references. The source arrangement includes a later 6/4 interlude, which must be represented separately from the 4/4 main riff. The supplied Pattern 1 pitch collection is consistent with the E-major source context; exact step order/articulation remains to be verified."
     ]
   },
   "play": "158 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
