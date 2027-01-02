@@ -340,3 +340,10 @@ Required final validation after this version bump:
 - independently recomputed SHA-256 of the actual final `m55pocket.fwsc` artifact.
 
 Results are pending until the workflows complete and their job logs/artifacts are inspected. Physical FM-1 acceptance remains NOT-RUN / NOT-OBSERVED. Direct Pattern↔960 transition with BPM focus simultaneously active remains NOT-RUN / NOT-REACHABLE THROUGH CURRENT UI. No merge, flash, release or deployment is authorized.
+
+
+### Exact-branch workflow trigger coverage
+
+To satisfy the exact-candidate-HEAD evidence requirement without relying on synthetic PR merge checkouts, the existing target and persistence workflows now include this recovery branch in their push branch filters. The persistence workflow also includes the version contract header and this audit report in its push/PR path filters. The target workflow includes the audit report in its push path filter. These are trigger-only changes; build commands, compiler flags, package contents and persistence test logic are unchanged.
+
+The version-bump commit `228d0edb1c49a2e354241eb8aceafb75addbfcc5` is an intermediate v1.06 code commit. The final validation target is the next commit containing the workflow-trigger adjustments and this report update. Actual run results must be tied to that final commit and verified from checkout logs.

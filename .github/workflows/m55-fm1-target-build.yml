@@ -46,6 +46,7 @@ on:
       - claude/m55-fw-candidate-2026-12-27
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
       - feat/m55-factory-bank-35-2027-01-02
+      - fix/pr239-bpm-focus-lifecycle-2027-01-02
     paths:
       - "engine-c/**"
       - "firmware/app/**"
@@ -54,6 +55,7 @@ on:
       - "firmware/generate_factory_patches.py"
       - "patches/**"
       - "firmware/docs/BLE_DIAGNOSTIC_BUFFER_BOUNDS_2026-12-28.md"
+      - "docs/audits/PR239_RECOVERY_PREFLASH_2027-01-02.md"
       - ".github/workflows/m55-fm1-target-build.yml"
 
 permissions:
