@@ -22,6 +22,22 @@
       {
         "title": "Take On Me — recording metadata",
         "note": "The original recording is widely listed at 169 BPM in A major. https://en.wikipedia.org/wiki/Take_On_Me"
+      },
+      {
+        "title": "MuseScore — How a-ha wrote Take On Me around Morten Harket's vocal range",
+        "note": "Documents A major, 169 BPM, 4/4, verse/chorus/bridge harmony and vocal architecture. https://musescore.com/news/features/how-a-ha-wrote-take-on-me-around-morten-harkets-impressive-vocal-range/"
+      },
+      {
+        "title": "Hooktheory — a-ha, Take On Me chords and melody",
+        "note": "Documents intro, verse/pre-chorus, chorus and bridge harmony in A major, 4/4 and 169 BPM. https://api.hooktheory.com/theorytab/view/a-ha/take-on-me"
+      },
+      {
+        "title": "Sheet Music Boss — Take On Me piano tutorial",
+        "note": "Approximate landmarks: intro/verse 1 at 0:03, chorus 0:38, verse 2 1:01, chorus 1:19, instrumental 1:42, verse 3 2:20 and chorus/outro 2:38. These are video/player landmarks, not exact barlines. https://www.youtube.com/watch?v=lKqmO2Edku0"
+      },
+      {
+        "title": "Chris Phillips — Take On Me bass transcription",
+        "note": "Confirms 169 BPM and an eight-bar drum-only opening before the bass enters at bar 9. https://chrisphillipsbass.co.uk/wp-content/uploads/transcriptions/Take%20On%20Me.pdf"
       }
     ],
     "stated": [
@@ -42,10 +58,13 @@
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
       "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
-      "Source audit supports the owner-supplied 169 BPM and A-major context. The song has an extended opening before the signature riff; a full arrangement must represent the intro/harmony build before the riff rather than start the complete song at Pattern 1. The supplied pitch collection is consistent with A major."
+      "Source audit supports the owner-supplied 169 BPM and A-major context. The song has an extended opening before the signature riff; a full arrangement must represent the intro/harmony build before the riff rather than start the complete song at Pattern 1. The supplied pitch collection is consistent with A major.",
+      "Full form is documented in docs/patches/TAKE_ON_ME_FULL_ARRANGEMENT_MAP_2027-01-02.md. MuseScore's score article identifies four bars of drums only followed by sustained intro harmony; the signature riff does not enter until bar 13 (approximately 17 seconds). The bass transcription independently identifies an eight-bar drum-only opening before bass entry at bar 9. Preserve the extended opening; do not start a full-song playback with Pattern 1 immediately.",
+      "The owner-supplied 169 BPM and A-major pitch collection are supported by MuseScore and Hooktheory. The 16-step note collection is consistent with the tonal context, but its exact source keyboard part/role is not yet verified.",
+      "The recording includes multiple keyboard layers as well as vocals, bass and programmed drums. This M55 patch is a single-lane adaptation, not a complete reproduction of all original tracks."
     ]
   },
-  "play": "169 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "169 BPM, A major. Preserve the extended opening before the signature riff: four bars of drums only, followed by intro harmony; the riff enters around bar 13. Pattern 1 remains owner-supplied pending exact keyboard-part identification. Full arrangement map: docs/patches/TAKE_ON_ME_FULL_ARRANGEMENT_MAP_2027-01-02.md.",
   "modules": [
     "SEQ",
     "KBD",
