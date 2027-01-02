@@ -23,6 +23,42 @@ t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
     assert.strictEqual(off.k, key, `Note Off ${note} selected the wrong key`);
   }
 });
+t('M55 firmware profile: all 27 channel-1 keys decode at every firmware octave shift (-2..+2)', () => {
+  const c = Object.assign({}, cfg(), { profile: 'm55' });
+  for (let octave = -2; octave <= 2; octave++) {
+    for (let key = 0; key < 27; key++) {
+      const note = 53 + key + 12 * octave;
+      assert.deepStrictEqual(L.decode([0x90, note, 100], c, {}), { type: 'key', on: true, note, vel: 100 });
+      const off = L.decode([0x80, note, 0], c, {});
+      assert.deepStrictEqual([off.type, off.on, off.note], ['key', false, note]);
+      const zero = L.decode([0x90, note, 0], c, {});
+      assert.deepStrictEqual([zero.type, zero.on, zero.note], ['key', false, note]);
+    }
+  }
+});
+t('M55 firmware profile: channel-1 notes outside the 27-key range remain ordinary MIDI notes', () => {
+  const c = Object.assign({}, cfg(), { profile: 'm55' });
+  assert.deepStrictEqual(L.decode([0x90, 28, 90], c, {}), { type: 'note', on: true, note: 28, vel: 90, ch: 1 });
+  assert.deepStrictEqual(L.decode([0x90, 104, 90], c, {}), { type: 'note', on: true, note: 104, vel: 90, ch: 1 });
+  assert.deepStrictEqual(L.decode([0x9f, 60, 90], c, {}), { type: 'note', on: true, note: 60, vel: 90, ch: 16 });
+});
+t('M55 firmware profile: panel buttons and relative-64 encoders use channel 15', () => {
+  const c = Object.assign({}, cfg(), { profile: 'm55', mode: 'rel64' });
+  assert.deepStrictEqual(L.decode([0x9e, 0, 127], c, {}), { type: 'btn', name: 'OCT-', on: true });
+  assert.deepStrictEqual(L.decode([0x8e, 0, 0], c, {}), { type: 'btn', name: 'OCT-', on: false });
+  const right = L.decode([0xbe, 19, 65], c, {});
+  const left = L.decode([0xbe, 19, 63], c, {});
+  assert.deepStrictEqual([right.type, right.name, right.delta, right.mode], ['enc', 'k1', 1, 'rel64']);
+  assert.deepStrictEqual([left.type, left.name, left.delta, left.mode], ['enc', 'k1', -1, 'rel64']);
+});
+t('M55 firmware and RemoteFM1 key channels remain separate profiles', () => {
+  const m55 = Object.assign({}, cfg(), { profile: 'm55' });
+  const remote = Object.assign({}, cfg(), { profile: 'remotefm1' });
+  assert.strictEqual(L.decode([0x90, 60, 100], m55, {}).type, 'key');
+  assert.strictEqual(L.decode([0x9f, 60, 100], m55, {}).type, 'note');
+  assert.strictEqual(L.decode([0x90, 60, 100], remote, {}).type, 'note');
+  assert.strictEqual(L.decode([0x9f, 60, 100], remote, {}).type, 'key');
+});
 t('buttons: channel 15, all 14 ids', () => { L.BUTTONS.forEach((n, i) => assert.strictEqual(L.decode([0x9e, i, 127], cfg(), {}).name, n)); assert.strictEqual(L.decode([0x9e, 14, 127], cfg(), {}).type, 'unknown'); });
 t('encoders absolute: first value = no delta, then differences; relative: two\'s complement', () => {
   const st = {}; assert.strictEqual(L.decode([0xbf, 19, 60], cfg(), st).delta, 0); assert.strictEqual(L.decode([0xbf, 19, 63], cfg(), st).delta, 3);
@@ -173,6 +209,21 @@ t('visible connection HUD separates audio from MIDI and exposes MIDI traffic cou
 });
 
 
+t('M55 hardware keys bypass the WebPlayer octave transposer because firmware already shifts notes', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('function pressNote(id, phys, vel, routeMidi, exactPitch)'), 'pressNote supports verbatim external MIDI pitch');
+  assert(ui.includes("FM1LINK.state.cfg.profile === 'm55'"), 'only the M55 hardware profile opts into exact-pitch input');
+  assert(ui.includes('const note = exactPitch ? phys : phys + 12 * S.oct'), 'M55 key events are not transposed a second time');
+});
+t('WebPlayer exposes distinct STOCK, M55 firmware and RemoteFM1 protocol profiles', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('<option value="stock"'), 'generic STOCK MIDI profile remains available');
+  assert(ui.includes('<option value="m55"') && ui.includes('>M55 FIRMWARE</option>'), 'native M55 firmware profile is explicit');
+  assert(ui.includes('<option value="remotefm1"') && ui.includes('>REMOTE FM1</option>'), 'RemoteFM1 remains a separate profile');
+  assert(ui.includes("e.target.value === 'm55' ? 'm55'"), 'profile selection persists the M55 profile');
+  assert(ui.includes('channel-1 keys + channel-15 panel map'), 'the UI explains the M55 channel map');
+  assert(ui.includes('separate channel-16 key map'), 'the UI distinguishes RemoteFM1 key channel');
+});
 t('event log stores timestamped categories and enforces a bounded buffer', () => {
   L.state.clearEventLog(); L.state.logEvent('IN', '90 3c 64');
   assert.strictEqual(L.state.events.length, 1); assert.strictEqual(L.state.events[0].category, 'IN');
@@ -186,8 +237,11 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8'); const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(html.includes('id="event-console"') && html.includes('id="event-lines"'));
   assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
-  assert(css.includes('.event-console.collapsed'));
-  assert(css.includes('top: max(64px') && css.includes('bottom: auto'), 'event console is kept above the keyboard and respects the iOS safe area'); assert(ui.includes('navigator.clipboard.writeText(payload)'));
+  assert(html.includes('id="event-console"') && html.includes('id="btn-eventlog"'));
+  assert(html.includes('id="event-console" class="event-console" aria-label="Eventconsole" hidden'), 'event log is fully hidden by default');
+  assert(css.includes('.event-console[hidden]') && css.includes('bottom:max(10px'), 'event log opens as a safe-area-aware bottom drawer');
+  assert(ui.includes('function setEventConsoleOpen(open)') && ui.includes("eventButton.setAttribute('aria-expanded'"), 'event log has one explicit accessible open/close control');
+  assert(ui.includes('navigator.clipboard.writeText(payload)'));
   assert(ui.includes('event-copy-fallback') && ui.includes('SELECTEER LOG'), 'iOS fallback leaves a selectable textarea when programmatic copy is unavailable');
   assert(ui.includes('M55 Pocket WebPlayer session log') && ui.includes('selectedInput=') && ui.includes('audio='), 'copied session log includes browser, MIDI-port and audio context metadata');
   assert(ui.includes("header + '\\n' +") && ui.includes("].join('\\n')"), 'diagnostic export header and event rows are newline-delimited');
@@ -195,7 +249,7 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(ui.includes(".join('\\n')"), 'event display and copied log use actual newline separators');
   assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
   assert(ui.includes('function logEvent(category, detail)') && ui.includes('drawEventConsole(); }'), 'application events refresh the visible console immediately');
-  assert(ui.includes("if (eventConsole.classList.contains('collapsed')) return;"), 'collapsed console avoids rebuilding its event rows on every input');
+  assert(ui.includes("$('#event-button-count').textContent = String(events.length)"), 'event count stays current while the panel is hidden');
   assert(ui.includes('AudioContext status') && ui.includes('processorerror'), 'audio lifecycle and worklet failures are recorded');
   assert(ui.includes("logEvent('APP', 'PATCH geladen") && ui.includes("logEvent('APP', 'TRANSPORT "), 'patch and transport actions are logged');
   assert(ui.includes(".join('\\n')"), 'event rows use real newline characters');
@@ -206,7 +260,7 @@ t('stock profile warns once when RemoteFM1-compatible panel traffic appears on c
   L.state.cfg.profile = 'stock'; L.state.panelProfileHinted = false; L.state.clearEventLog();
   L.handle([0x9E, 2, 127], 'M55 test');
   L.handle([0xBE, 16, 65], 'M55 test');
-  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Mogelijke M55/RemoteFM1-paneldata'));
+  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Panel-MIDI'));
   assert.strictEqual(hints.length, 1, 'profile hint is emitted only once per session');
   assert(L.state.events.some(e => e.category === 'IN' && e.detail.includes('9e 02 7f')), 'raw panel input remains visible');
   L.state.cfg.profile = 'stock';

@@ -148,9 +148,9 @@
   });
   [25, 43.75, 68.75, 87.5].forEach(p => { const d = document.createElement('div'); d.className = 'key-dot'; d.style.left = p + '%'; $('#black-keys').appendChild(d); });
 
-  function pressNote(id, phys, vel, routeMidi) {
+  function pressNote(id, phys, vel, routeMidi, exactPitch) {
     if (keyDown.has(id)) return;
-    const note = phys + 12 * S.oct; if (note < 0 || note > 127) return;
+    const note = exactPitch ? phys : phys + 12 * S.oct; if (note < 0 || note > 127) return;
     const linkCfg = FM1LINK.state.cfg;
     const outputId = routeMidi && S.midiOut && !S.patch.arp.on ? selectedOutputId() : null;
     const e = { phys, note, direct: false, virtualKey: !!routeMidi, midiOut: false, midiOutChannel: linkCfg.noteChannel, midiOutPortId: outputId };
@@ -329,12 +329,21 @@
     const events = FM1LINK.state.events || [];
     const shown = eventFilter === 'ALL' ? events : events.filter(e => e.category === eventFilter || (eventFilter === 'APP' && e.category === 'AUDIO'));
     $('#event-count').textContent = String(events.length);
+    $('#event-button-count').textContent = String(events.length);
     $('#event-lines').textContent = shown.length ? shown.slice(-180).map(e => '[' + new Date(e.at).toLocaleTimeString() + '] [' + e.category + '] ' + e.detail).join('\n') : 'Geen events voor deze filter.';
     $('#event-note').textContent = (FM1LINK.state.droppedEvents ? FM1LINK.state.droppedEvents + ' oudere regels verwijderd · ' : '') + 'Maximaal 500 regels · kopiëren neemt alle categorieën mee.';
-    if (eventConsole.classList.contains('collapsed')) return;
   }
   function logEvent(category, detail) { FM1LINK.state.logEvent(category, detail); drawEventConsole(); }
-  $('#event-toggle').addEventListener('click', () => { const open = eventConsole.classList.toggle('collapsed') === false; $('#event-console-body').hidden = !open; $('#event-toggle').textContent = open ? 'MIN' : 'OPEN'; $('#event-toggle').setAttribute('aria-expanded', String(open)); if (open) drawEventConsole(); });
+  const eventButton = $('#btn-eventlog');
+  function setEventConsoleOpen(open) {
+    eventConsole.hidden = !open;
+    eventButton.setAttribute('aria-expanded', String(!!open));
+    $('#event-toggle').textContent = 'SLUIT';
+    $('#event-toggle').setAttribute('aria-expanded', String(!!open));
+    if (open) drawEventConsole();
+  }
+  eventButton.addEventListener('click', () => setEventConsoleOpen(eventConsole.hidden));
+  $('#event-toggle').addEventListener('click', () => setEventConsoleOpen(false));
   $('#event-filter').addEventListener('change', e => { eventFilter = e.target.value; drawEventConsole(); });
   $('#event-clear').addEventListener('click', () => { FM1LINK.state.clearEventLog(); drawEventConsole(); });
   $('#event-copy').addEventListener('click', async () => {
@@ -411,7 +420,7 @@
     const selectedOutput = !!selectedOutputId();
     const selectedFm1 = !!selectedFm1OutputId();
     const stockLedTarget = c.profile === 'stock' && selectedFm1;
-    const modeKey = c.profile === 'remotefm1' ? 'mode' : 'learnMode';
+    const modeKey = c.profile !== 'stock' ? 'mode' : 'learnMode';
     const modeValue = c[modeKey];
     const cap = L.capability || FM1LINK.midiEnvironment(navigator, window.isSecureContext === true, document.permissionsPolicy || document.featurePolicy);
     const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
@@ -422,9 +431,9 @@
       '<label>IN: <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
       '<label>OUT: <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
       '<label>NOTE CH <select id="mon-note-ch">' + noteChannelOptions + '</select></label><br>' +
-      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
+      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="m55"' + (c.profile === 'm55' ? ' selected' : '') + '>M55 FIRMWARE</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
       '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
-      '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
+      '<small>STOCK MIDI = generic MIDI / stock V16 (use MIDI Learn). M55 FIRMWARE = channel-1 keys + channel-15 panel map; key pitch includes firmware octave shift. REMOTE FM1 = separate channel-16 key map. Custom profiles require matching firmware. LED mirroring is stock-profile only; USB/BLE labels are name hints.</small>' +
       '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
       '<br>devices: ' + ((L.ports.length + (L.outs || []).length) ? (L.ports.length + ' IN / ' + (L.outs || []).length + ' OUT') : 'geen MIDI-apparaten') +
       '<br>traffic: RX ' + L.rxCount + ' / TX ' + L.txCount + ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
@@ -461,8 +470,8 @@
       c.noteChannel = next; FM1LINK.save(); drawMon();
     };
     $('#mon-profile').onchange = (e) => {
-      const next = e.target.value === 'remotefm1' ? 'remotefm1' : 'stock';
-      if (next === 'remotefm1' && c.keyLedMirror) {
+      const next = e.target.value === 'm55' ? 'm55' : e.target.value === 'remotefm1' ? 'remotefm1' : 'stock';
+      if (next !== 'stock' && c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
         c.keyLedMirror = false;
         refreshHeldKeyLeds(null, c.keyLedChannel, false);
@@ -530,7 +539,7 @@
   };
   FM1LINK.state.onEvent = (ev) => {
     if (!ev) return;
-    if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel); else releaseNote('hw' + ev.note); return; }
+    if (ev.type === 'key') { if (ev.on) pressNote('hw' + ev.note, ev.note, ev.vel, false, FM1LINK.state.cfg.profile === 'm55'); else releaseNote('hw' + ev.note); return; }
     if (ev.type === 'btn') { if (!ev.on) return; if (ev.name === 'OCT-') setOct(-1); else if (ev.name === 'OCT+') setOct(1); else if (BTN_FN[ev.name]) pressFn(BTN_FN[ev.name]); return; }
     if (ev.type === 'enc') {
       if (!ev.delta) return; const ki = ['k1', 'k2', 'k3', 'k4'].indexOf(ev.name);
@@ -600,7 +609,7 @@
   const fullButton = $('#btn-full');
   function setImmersive(on) {
     document.body.classList.toggle('immersive', !!on);
-    fullButton.textContent = on ? 'Schermvullend: UIT' : 'Schermvullend';
+    fullButton.textContent = on ? (document.fullscreenElement ? 'Volledig scherm: UIT' : 'Focusmodus: UIT') : 'Schermvullend';
     fullButton.setAttribute('aria-pressed', String(!!on));
     if (on) { hud.classList.add('collapsed'); hudToggle.textContent = '•••'; hudToggle.setAttribute('aria-label', 'Open verbindingsmenu'); hudToggle.setAttribute('aria-expanded', 'false'); }
     fit();
