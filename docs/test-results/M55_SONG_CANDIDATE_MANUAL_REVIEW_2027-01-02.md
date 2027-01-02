@@ -59,3 +59,23 @@ File: `shared/patches/candidates/take-on-me-arp.json`
 ## Boundary
 
 Draft candidate work only. No schema/runtime implementation, factory-bank promotion, persistent bank write, firmware build/flash, physical FM-1 acceptance, merge or release.
+
+## Follow-up manual checks — Whip It Pattern 2
+
+File: `shared/patches/candidates/whip-it-lib.json`
+
+- Added Pattern 2 as one 12-step 6/4 bar at 1/8, with nine active notes at steps 1–5, 8 and 10–12.
+- MIDI sequence: E4, E4, A4, B4, A4, rest, rest, E4, rest, E4, G4, F#4.
+- The line is transposed +24 semitones from the low-E guitar tab to fit the M55 model's 24–96 note range.
+- Gate/accent values are uniform implementation defaults, not source-transcribed articulation.
+- Manual checks: 16 slots; 16 step objects per slot; lengths 1–16; all note values 24–96; gate/accent 0–1; Pattern 1 byte-for-byte unchanged.
+- The only patch-data changes relative to the patch-framework base candidate are Pattern 2 and its associated source/play provenance; all other existing patch fields and Pattern 1 remain unchanged.
+
+## Current branch-level manual result
+
+- Whip It: 2 active patterns (10-note owner Pattern 1 + 9-note 6/4 Pattern 2).
+- Sweet Dreams: 2 active patterns (16-note owner Pattern 1 + 16-note source-derived Pattern 2).
+- Take On Me: candidate note data unchanged; arrangement documentation only.
+- No manual shape/model-range errors were found in the two changed candidate records.
+
+This remains a selected manual check, not an execution of the official validator, candidate regression suite, WebPlayer tests or renderer tests.
