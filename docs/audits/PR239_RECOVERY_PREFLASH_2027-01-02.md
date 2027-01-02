@@ -160,3 +160,50 @@ No MIDI routing, source ownership, BLE transport, USB enumeration, or controller
 This branch is a recovery proposal, not a flash-ready approval. The BPM-focus source correction is implemented and regression coverage has been expanded. Factory bank content and indices remain unchanged. The firmware may be presented for a new flash assessment only after the final exact-HEAD host, persistence, target-package and FM1Kit audit results are all PASS and the Control Room accepts the remaining physical-hardware evidence plan.
 
 Final decision: NOT APPROVED FOR FLASH.
+
+## 9. Exact-head validation results and package evidence
+
+### Firmware source/test HEAD
+
+The firmware and host-test changes were validated at:
+
+- Source/test HEAD: 2f18b684180061acfd9c7623ddfb460297a7f650
+- PR base / audit baseline: ec4b4410311b6116111e2fe37a8d87a6aa6dcc8d
+- Host release-gate log reported the exact checked-out HEAD as 2f18b684180061acfd9c7623ddfb460297a7f650 and ended with GATE: PASS.
+
+The later commits d72519d8ee4c4cc4a9cd701a52a3ef0804f7d05b and 495df2983c6f0b8b25f92c1e0e48528f058ce962 update only workflow path/branch triggers. Commit 3fa391a6d81f5758563498f7d4c9541ccec33660 adds this report. No firmware source or host test content changed after 2f18b684180061acfd9c7623ddfb460297a7f650. The report-only final commit was not itself a firmware rebuild.
+
+### Workflow evidence
+
+| Workflow | Run number / run ID | Tested HEAD | Result | Relevant job |
+|---|---:|---|---|---|
+| M55 FM-1 host validation (push) | 2298 / 53262670908 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS | host, job 164945011821 |
+| M55 user-patch persistence harness | 395 / 53262674576 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS | persistence, job 164945023225; fm1-base-storage, job 164945022697 |
+| M55 FM-1 target package | 628 / 53262674557 | 2f18b684180061acfd9c7623ddfb460297a7f650 | target build PASS; FM1Kit audit IN-PROGRESS at report update | target, job 164945022705; package audit, job 164945199893 |
+| M55 FM-1 host validation (PR integration) | 2299 / 53262674556 | 2f18b684180061acfd9c7623ddfb460297a7f650 | PASS | host, job 164945022587 |
+
+Host run 2298 log evidence:
+- factory generator: “generated 35 factory patches” and “generated 36 factory aux states”;
+- factory harness: all 35 factory patches named, retrievable and rendered non-zero audio; INIT auxiliary record separate;
+- settings migration harness: PASS for v1→v3 and v2→v3 including INIT and user slots;
+- firmware acceptance script completed with no failed expectations;
+- release gate ended with GATE: PASS.
+
+The persistence workflow passed both the persistence job and the pinned fm1-base storage job.
+
+### Package identity and checksum
+
+Target run 628 produced the package artifact for the tested source HEAD:
+- Package: m55pocket.fwsc
+- Firmware app version contract: APP_VERSION_CODE 105 / APP_VERSION_LABEL v1.05
+- SHA-256: 3068cfd2d63de62634aded61eb11dff85e891450895cbeb9f2d7d55fe816c5df
+- Artifact: M55-Pocket-FM1-dev-package, artifact ID 18450803868
+- Artifact ZIP SHA-256: fd1ed683a8affaada29e34657a8784f838c8485f78cf4e6e1a681c462a252ef3
+
+The package SHA-256 was read from the workflow's M55-Pocket-SHA256SUMS.txt and independently recomputed from the extracted m55pocket.fwsc; the values matched.
+
+The generated firmware.json identifies id m55pocket and name M55 Pocket but contains no explicit version field. No missing version metadata was invented or added. The app version remains evidenced by app.h and the host version assertion.
+
+### Status interpretation
+
+Host and persistence workflows are PASS on the exact firmware/test HEAD. The PI32v2 target build and package creation are PASS on that HEAD. The FM1Kit static package/recovery audit was still running when this report update was prepared; it must not be represented as PASS until the workflow reports completion. Physical FM-1 validation remains NOT-RUN.
