@@ -250,3 +250,18 @@ Source references were also attached directly to DA FUNK MS20 and CLOSER MOD BAS
 - All 33 candidate regression checks passed.
 
 This remains Tier P only. No patch was promoted, no factory bank or persistent storage was changed, and no firmware or physical FM-1 acceptance is claimed.
+
+
+## Native patch preflight — candidate-branch run 70
+
+The exact tools/m55_patch_preflight.sh wrapper was added to the candidate branch as an executable file and invoked by the Tier P workflow.
+
+- Candidate branch commit: dcbb9b6fe8d81de373941ddeaa30dce201a76d4d
+- GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53249556043
+- Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+- Command: sh tools/m55_patch_preflight.sh
+- Result: PASS. The log reports M55 DSP regression tests and 911 contour tests passed; the 902/984 module test also ran without a separate pass line.
+
+Coverage caveat: engine-c/build_and_test.sh currently invokes only three test targets. It does not invoke the typed cable compatibility matrix, patch editor bounds, sanitizers, filter stability sweep or voice-steal tests described by the owner procedure. tests/run_all.sh contains broader tests, but the wrapper does not call it. The discrepancy and preferred resolution are documented in docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md.
+
+The preflight command passed, but the broader documented acceptance scope remains unresolved. Do not equate this run with the full native regression gate described in the procedure.
