@@ -329,12 +329,21 @@
     const events = FM1LINK.state.events || [];
     const shown = eventFilter === 'ALL' ? events : events.filter(e => e.category === eventFilter || (eventFilter === 'APP' && e.category === 'AUDIO'));
     $('#event-count').textContent = String(events.length);
+    $('#event-button-count').textContent = String(events.length);
     $('#event-lines').textContent = shown.length ? shown.slice(-180).map(e => '[' + new Date(e.at).toLocaleTimeString() + '] [' + e.category + '] ' + e.detail).join('\n') : 'Geen events voor deze filter.';
     $('#event-note').textContent = (FM1LINK.state.droppedEvents ? FM1LINK.state.droppedEvents + ' oudere regels verwijderd · ' : '') + 'Maximaal 500 regels · kopiëren neemt alle categorieën mee.';
-    if (eventConsole.classList.contains('collapsed')) return;
   }
   function logEvent(category, detail) { FM1LINK.state.logEvent(category, detail); drawEventConsole(); }
-  $('#event-toggle').addEventListener('click', () => { const open = eventConsole.classList.toggle('collapsed') === false; $('#event-console-body').hidden = !open; $('#event-toggle').textContent = open ? 'MIN' : 'OPEN'; $('#event-toggle').setAttribute('aria-expanded', String(open)); if (open) drawEventConsole(); });
+  const eventButton = $('#btn-eventlog');
+  function setEventConsoleOpen(open) {
+    eventConsole.hidden = !open;
+    eventButton.setAttribute('aria-expanded', String(!!open));
+    $('#event-toggle').textContent = 'SLUIT';
+    $('#event-toggle').setAttribute('aria-expanded', String(!!open));
+    if (open) drawEventConsole();
+  }
+  eventButton.addEventListener('click', () => setEventConsoleOpen(eventConsole.hidden));
+  $('#event-toggle').addEventListener('click', () => setEventConsoleOpen(false));
   $('#event-filter').addEventListener('change', e => { eventFilter = e.target.value; drawEventConsole(); });
   $('#event-clear').addEventListener('click', () => { FM1LINK.state.clearEventLog(); drawEventConsole(); });
   $('#event-copy').addEventListener('click', async () => {
@@ -600,7 +609,7 @@
   const fullButton = $('#btn-full');
   function setImmersive(on) {
     document.body.classList.toggle('immersive', !!on);
-    fullButton.textContent = on ? 'Schermvullend: UIT' : 'Schermvullend';
+    fullButton.textContent = on ? (document.fullscreenElement ? 'Volledig scherm: UIT' : 'Focusmodus: UIT') : 'Schermvullend';
     fullButton.setAttribute('aria-pressed', String(!!on));
     if (on) { hud.classList.add('collapsed'); hudToggle.textContent = '•••'; hudToggle.setAttribute('aria-label', 'Open verbindingsmenu'); hudToggle.setAttribute('aria-expanded', 'false'); }
     fit();
