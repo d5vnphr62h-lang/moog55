@@ -227,7 +227,7 @@ static void test_combined_ext1_ext2_routes(void) {
     assert(vco2_component > 0.05f);
     assert(vco3_component > 0.05f);
     assert(peak < 1.0f);
-    printf("PASS: combined EXT1/EXT2 routes render both simultaneous pitches (%.1f Hz, %.1f Hz; peak %.3f)\\n",
+    printf("PASS: combined EXT1/EXT2 routes render both simultaneous pitches (%.1f Hz, %.1f Hz; peak %.3f)\n",
            vco2_hz, vco3_hz, peak);
 }
 
