@@ -200,7 +200,9 @@ Target run 628 produced the package artifact for the tested source HEAD:
 - Artifact: M55-Pocket-FM1-dev-package, artifact ID 18450803868
 - Artifact ZIP SHA-256: fd1ed683a8affaada29e34657a8784f838c8485f78cf4e6e1a681c462a252ef3
 
-The package SHA-256 was read from the workflow's M55-Pocket-SHA256SUMS.txt and independently recomputed from the extracted m55pocket.fwsc; the values matched.\n\nFM1Kit audit artifact 18451118338 (M55-Pocket-FM1-package-audit) reports passes=true and worst=note. Identity, chip-key encryption/checksums, dual flash-chip support, saved-data layout, install paths and recovery boundary all report pass. The sole note concerns installing other firmwares with Felucca's fixed update check; it is not a failed package check.
+The package SHA-256 was read from the workflow's M55-Pocket-SHA256SUMS.txt and independently recomputed from the extracted m55pocket.fwsc; the values matched.
+
+FM1Kit audit artifact 18451118338 (M55-Pocket-FM1-package-audit) reports passes=true and worst=note. Identity, chip-key encryption/checksums, dual flash-chip support, saved-data layout, install paths and recovery boundary all report pass. The sole note concerns installing other firmwares with Felucca's fixed update check; it is not a failed package check.
 
 The generated firmware.json identifies id m55pocket and name M55 Pocket but contains no explicit version field. No missing version metadata was invented or added. The app version remains evidenced by app.h and the host version assertion.
 
