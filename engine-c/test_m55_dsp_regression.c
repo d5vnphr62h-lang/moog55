@@ -860,8 +860,14 @@ static void assert_external_cv_vco_route(uint8_t source, uint8_t destination,
         }
         assert(sqrt(diff / 1024.0) > 1.0e-6);
     } else {
-        assert(fabsf(baseline.voices[0].phase[oscillator] -
-                     routed.voices[0].phase[oscillator]) > 1.0e-4f);
+        const float phase_difference = fabsf(baseline.voices[0].phase[oscillator] -
+                                             routed.voices[0].phase[oscillator]);
+        if (phase_difference <= 1.0e-4f) {
+            fprintf(stderr, "EXT CV pitch route failed: src=%u dst=%u ext0=%.3f ext1=%.3f base_phase=%.9f routed_phase=%.9f\\n",
+                    (unsigned)source, (unsigned)destination, baseline.ext[0], baseline.ext[1],
+                    baseline.voices[0].phase[oscillator], routed.voices[0].phase[oscillator]);
+        }
+        assert(phase_difference > 1.0e-4f);
     }
 }
 
