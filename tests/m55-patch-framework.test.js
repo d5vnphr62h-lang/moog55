@@ -88,7 +88,19 @@ for (const [id,name,bpm,expected,encoded] of ownerSuppliedSongCandidates) {
   const expectedSteps = encoded.split(';').map(row => row.split(',').map(Number));
   assert.deepEqual(p.seq.patterns[0].steps.map(s => [s.n,s.g,s.a]), expectedSteps, id + ' Pattern 1 must preserve owner-supplied steps');
   assert.equal(p.seq.patterns[0].len, 16);
-  assert.ok(p.seq.patterns.slice(1).every(pt => pt.steps.every(s => s.g === 0)), id + ' Patterns 2–16 must remain placeholders');
+  if (id === 'whip-it-lib') {
+    const interlude = p.seq.patterns[1];
+    assert.equal(interlude.len, 12, 'whip-it-lib Pattern 2 must represent the 12-slot 6/4 interlude');
+    assert.deepEqual(interlude.steps.map(s => [s.n,s.g,s.a]), [
+      [64,1,.85],[64,1,.85],[69,1,.85],[71,1,.85],[69,1,.85],
+      [60,0,0],[60,0,0],[64,1,.85],[60,0,0],[64,1,.85],[67,1,.85],[66,1,.85],
+      [60,0,0],[60,0,0],[60,0,0],[60,0,0]
+    ], 'whip-it-lib Pattern 2 must preserve the supplied source-derived interlude adaptation');
+    assert.ok(p.seq.patterns.slice(2).every(pt => pt.steps.every(s => s.g === 0)),
+      'whip-it-lib Patterns 3–16 must remain placeholders');
+  } else {
+    assert.ok(p.seq.patterns.slice(1).every(pt => pt.steps.every(s => s.g === 0)), id + ' Patterns 2–16 must remain placeholders');
+  }
   assert.deepEqual([p.params.wave[0],p.params.wave[1],p.params.fine[1],p.params.cutoff,p.params.res,p.params.attack,p.params.decay,p.params.sustain,p.params.release,p.fx.drive,p.fx.rev.mix], expected, id + ' source parameter mapping');
 }
 assert.equal(candidates.length, 33, 'all 33 shared song candidates must be discovered');
