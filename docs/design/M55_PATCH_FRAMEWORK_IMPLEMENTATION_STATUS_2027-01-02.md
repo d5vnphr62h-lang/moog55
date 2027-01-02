@@ -80,3 +80,8 @@ Both issues were corrected:
 - `origin.status`: `INSPIRED`, with the conversion details in `origin.translation`.
 
 The failed run is retained as useful evidence that the validator catches these contract violations. A new CI run on the corrected branch head is required before marking Billie Jean Tier P-valid.
+
+
+### Billie Jean regression-test correction
+
+The next CI run confirmed that both candidates passed the validator (2 valid, 0 invalid), but the regression test itself failed because it expected the `--id` CLI result to contain both candidates. The test invoked the single-ID mode for Rasputin and then asserted a total count of two. Corrected the CLI test to use `validate --all`. This was a test-harness expectation error, not a patch validation failure. The new branch head requires a fresh CI run.
