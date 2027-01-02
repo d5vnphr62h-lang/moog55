@@ -50,7 +50,34 @@ with sync_playwright() as p:
     res['seq_steps'] = len(st); res['seq_gap_min_max'] = [min(gaps), max(gaps)] if gaps else None
     res['seq_env_max'] = pg.evaluate("Math.max(0,...A.meter.env)")
     pg.screenshot(path=out / '20-seq-playing.png')
-    pg.evaluate("M55APP.pressFn('PLAY')")
+    # Pattern BPM focus: ENV is scoped to the Pattern editor; K1 adjusts tempo,
+    # SEL exits focus and restores step-note editing without stopping transport.
+    res['seq_bpm_focus'] = pg.evaluate("""(() => {
+      const before = M55APP.S.patch.seq.bpm;
+      M55APP.pressFn('SEL');
+      M55APP.pressFn('ENV');
+      const focusFromSettings = M55APP.S.seqBpmFocus;
+      // ENV is a mode button outside Pattern editor page 0; re-enter SEQ explicitly.
+      M55APP.pressFn('SEQ');
+      M55APP.pressFn('SEL');
+      M55APP.pressFn('ENV');
+      const focus = M55APP.S.seqBpmFocus;
+      const focusKey = M55APP.layout().keys[0];
+      M55APP.turnK(0, 1 / 270);
+      const after = M55APP.S.patch.seq.bpm;
+      const runningDuringFocus = M55APP.S.ctl.SEQ;
+      M55APP.pressFn('SEL');
+      const exited = !M55APP.S.seqBpmFocus;
+      const editorKey = M55APP.layout().keys[0];
+      M55APP.pressFn('PLAY');
+      M55APP.pressFn('ENV');
+      M55APP.loadPatch(3);
+      const clearedOnLoad = !M55APP.S.seqBpmFocus;
+      const editorKeyAfterLoad = M55APP.layout().keys[0];
+      return {before, after, focusFromSettings, focus, focusKey, runningDuringFocus,
+        exited, editorKey, loadedPatchClearsFocus: clearedOnLoad,
+        editorKeyAfterLoad};
+    })()""")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
     pg.evaluate("M55APP.pressNote('a',60);M55APP.pressNote('b',64);M55APP.pressNote('c',67)")
@@ -78,6 +105,27 @@ with sync_playwright() as p:
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 19, 40]))"); before = pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
     pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 10]))"); pg.evaluate("M55LINK.handle(new Uint8Array([0xbf, 20, 40]))")
     res['hw_encoder_changed'] = before != pg.evaluate("M55APP.S.patch.params.lfoWave+':'+M55APP.S.patch.params.lfoHz")
+    # Exercise the complete M55 panel protocol path: physical ENV -> K1 -> SEL.
+    pg.evaluate("localStorage.setItem('m55.fm1link', JSON.stringify({profile:'m55', mode:'rel64', encoders:['select','algorithm','presets','k1','k2','k3','k4']}))")
+    pg.reload(); pg.wait_for_load_state('load'); pg.wait_for_timeout(500)
+    pg.evaluate("M55START()"); pg.wait_for_timeout(300)
+    res['hw_bpm_focus'] = pg.evaluate("""(() => {
+      M55APP.loadPatch(3);
+      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL');
+      M55APP.pressFn('PLAY');
+      const before = M55APP.S.patch.seq.bpm;
+      M55LINK.handle(new Uint8Array([0x9e, 4, 127])); // M55 panel ENV, channel 15
+      const focus = M55APP.S.seqBpmFocus;
+      const focusKey = M55APP.layout().keys[0];
+      M55LINK.handle(new Uint8Array([0xbe, 19, 65])); // M55 K1, CC19, relative +1
+      const after = M55APP.S.patch.seq.bpm;
+      const running = M55APP.S.ctl.SEQ;
+      M55LINK.handle(new Uint8Array([0x9e, 3, 127])); // M55 panel SEL
+      const exited = !M55APP.S.seqBpmFocus;
+      const editorKey = M55APP.layout().keys[0];
+      M55APP.pressFn('PLAY');
+      return {before, after, focus, focusKey, running, exited, editorKey};
+    })()""")
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
     # every preset: load, commit, screenshot HOME
@@ -136,9 +184,18 @@ assert res['event_log_closes_on_request'] is True, res
 assert res['keys'] == [16, 11], res
 assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
 assert res['seq_steps'] > 0, res
+assert res['seq_bpm_focus']['focusFromSettings'] is False, res
+assert res['seq_bpm_focus']['focus'] is True and res['seq_bpm_focus']['focusKey'] == 'seq.bpm', res
+assert res['seq_bpm_focus']['after'] == min(300, res['seq_bpm_focus']['before'] + 1), res
+assert res['seq_bpm_focus']['runningDuringFocus'] is True and res['seq_bpm_focus']['exited'] is True, res
+assert res['seq_bpm_focus']['editorKey'] == 'seq.note', res
+assert res['seq_bpm_focus']['loadedPatchClearsFocus'] is True and res['seq_bpm_focus']['editorKeyAfterLoad'] == 'seq.note', res
 assert res['arp_on'] is True and res['arp_steps'] > 0, res
 assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
+assert res['hw_bpm_focus']['focus'] is True and res['hw_bpm_focus']['focusKey'] == 'seq.bpm', res
+assert res['hw_bpm_focus']['after'] == min(300, res['hw_bpm_focus']['before'] + 1), res
+assert res['hw_bpm_focus']['running'] is True and res['hw_bpm_focus']['exited'] is True and res['hw_bpm_focus']['editorKey'] == 'seq.note', res
 assert res['portrait_transform'], res
 assert not errs, errs
 (out / 'ui-smoke-results.json').write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
