@@ -208,6 +208,15 @@ No hardware acceptance, flash, merge, deployment or release has occurred.
 2. Capture BLE independently; do not infer BLE acceptance from USB-C or simulator tests.
 3. Confirm iPhone Safari layout/touch behavior; Web MIDI support remains unavailable in the tested iOS browser route.
 4. The saved firmware octave offset is not announced at connection, so exact virtual-key position/highlighting for non-zero offsets remains intentionally unresolved; pitch and Note Off pairing are handled.
-5. Publish the exact #215 candidate under an isolated Pages preview path while preserving the existing root page from `main`.
+5. **Completed:** published the exact #215 candidate under the isolated Pages `/test/` path while preserving the existing root page from `main`. Pages run [`53229424673`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53229424673) completed successfully; deployment commit `cecfee02a28ccc3a2e69406fb3f4875fa8a393da`.
 
 **Release boundary:** CI-green means the automated and standalone Chromium candidate passed. It is not physical hardware acceptance. No PR merge, firmware flash or stable-root replacement is authorized by this audit.
+
+
+### Step 10 — isolated Pages preview published
+- The default-branch Pages workflow was updated in commit `cecfee02a28ccc3a2e69406fb3f4875fa8a393da`.
+- The build checks out `main` for the stable root and the exact #215 candidate commit `0ec0b1e1329d58eb2e8a6ac28e6706186587e47e` for `/test/index.html`.
+- Pages workflow run [`53229424673`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53229424673): build job succeeded and the deployment log reports **success**.
+- Published preview URL: https://d5vnphr62h-lang.github.io/moog55/test/
+- Stable root remains sourced from `main`; it was not replaced by the feature branch.
+- This is a test preview, not a production release or physical FM-1 acceptance result.
