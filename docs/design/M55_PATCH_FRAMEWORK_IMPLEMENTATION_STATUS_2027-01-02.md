@@ -303,3 +303,18 @@ The Songparts reference identifies an eight-track arrangement and approximate se
 The owner-supplied Pattern 1 remains unchanged. Its pitches (F#3, B3, C#4, G#3, E4) have not yet been matched to a specific original track. Songparts labels E minor as estimated, while other score references are E-centred; the mode/part mapping is unresolved. Patterns 2–16 remain silent until note-level source evidence is sufficient.
 
 The contract proposal recommends a separate companion song-arrangement document referencing the existing patch stable ID, rather than adding unsupported fields to strict patch schema v1. It defines section order, repeat counts, meter, step rate and per-section tempo, while keeping Pattern mode, modern Song mode and historical 960/962 mode distinct. This is a proposal only; no runtime or schema-v1 change was made.
+
+
+## Second and third full-form arrangement maps — 2027-01-02
+
+Added source-led arrangement maps for:
+- WHIP IT: eight-track source arrangement, nine section landmarks, explicit 6/4 interlude and unresolved owner Pattern 1 part identity.
+- SWEET DREAMS: recurring hook/verse structure, two interludes, bridge with stop, synth solo and outro; 125 BPM retained over 126 BPM score variants pending master comparison.
+- TAKE ON ME: 12-bar extended intro before the signature riff, verse/pre-chorus, chorus, bridge, instrumental and outro; 169 BPM / A major supported.
+
+The maps are in:
+- docs/patches/WHIP_IT_FULL_ARRANGEMENT_MAP_2027-01-02.md
+- docs/patches/SWEET_DREAMS_FULL_ARRANGEMENT_MAP_2027-01-02.md
+- docs/patches/TAKE_ON_ME_FULL_ARRANGEMENT_MAP_2027-01-02.md
+
+Each candidate JSON now carries additional source references and explicit uncertainties. No unsupported Pattern 2–16 notes were invented. The modern song-order contract remains a separate proposal because strict patch schema v1 has no song sequence object and rejects additional seq properties. The recommended first implementation is a companion song-arrangement document referencing the patch stable ID.
