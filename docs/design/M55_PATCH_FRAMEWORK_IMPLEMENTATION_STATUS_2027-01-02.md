@@ -67,3 +67,16 @@ Added `shared/patches/candidates/47-billie-jean-bass.json` and `docs/patches/MIC
 - No bank slot was allocated and no firmware compatibility is claimed.
 
 The Tier P regression test was extended to assert the Billie Jean candidate's WebPlayer model validation and exact supplied step sequence. The run triggered by the intermediate candidate commit was cancelled by the subsequent rapid commits; the latest branch head must be tested before this candidate is called CI-validated.
+
+
+### LCD and provenance correction from first CI run
+
+The first CI attempt after adding Billie Jean correctly rejected the candidate:
+- `BILLIE JEAN BASS` exceeded the 15-character FM-1 LCD name limit.
+- `ARRANGED_FROM_USER_SUPPLIED_DATA` was not an allowed `origin.status` enum.
+
+Both issues were corrected:
+- LCD display name and `params.name`: `BILLIE J BASS` (the full song/patch title remains in the mapping documentation and provenance).
+- `origin.status`: `INSPIRED`, with the conversion details in `origin.translation`.
+
+The failed run is retained as useful evidence that the validator catches these contract violations. A new CI run on the corrected branch head is required before marking Billie Jean Tier P-valid.
