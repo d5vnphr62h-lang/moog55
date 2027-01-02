@@ -80,24 +80,29 @@ with sync_playwright() as p:
     })()""")
     # BPM focus lifecycle: HOME, preset changes, SEQ exit/re-entry and reachable Pattern/960 selection.
     res['seq_bpm_lifecycle'] = pg.evaluate("""(() => {
-      M55APP.loadPatch(3);
-      M55APP.S.seqKind = 'pattern';
-      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL'); M55APP.pressFn('ENV');
-      const homeFocused = M55APP.S.seqBpmFocus;
-      M55APP.pressFn('HOME');
-      const home = {wasFocused:homeFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
+      const startPatternEditor = () => {
+        M55APP.loadPatch(3);
+        M55APP.S.mode = 'HOME';
+        M55APP.S.seqKind = 'pattern';
+        M55APP.S.seqSelect = false;
+        M55APP.S.seqBpmFocus = false;
+        M55APP.pressFn('SEQ');
+        M55APP.pressFn('SEL');
+        M55APP.pressFn('ENV');
+      };
 
-      M55APP.loadPatch(3);
-      M55APP.S.seqKind = 'pattern';
-      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL'); M55APP.pressFn('ENV');
+      startPatternEditor();
+      const homeWasFocused = M55APP.S.seqBpmFocus;
+      M55APP.pressFn('HOME');
+      const home = {wasFocused:homeWasFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
+
+      startPatternEditor();
       const presetBefore = M55APP.S.idx;
       M55APP.encStep('presets', 1);
       const preset = {before:presetBefore, after:M55APP.S.idx, mode:M55APP.S.mode,
         focus:M55APP.S.seqBpmFocus, key:M55APP.layout().keys[0]};
 
-      M55APP.loadPatch(3);
-      M55APP.S.seqKind = 'pattern';
-      M55APP.pressFn('SEQ'); M55APP.pressFn('SEL'); M55APP.pressFn('ENV');
+      startPatternEditor();
       const exitWasFocused = M55APP.S.seqBpmFocus;
       M55APP.pressFn('SEQ');
       const exit = {wasFocused:exitWasFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
