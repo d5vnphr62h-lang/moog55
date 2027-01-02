@@ -77,7 +77,8 @@ static void report_eleven_patch_loudness(void)
 }
 
 
-static void assert_song_pattern(unsigned index, uint16_t bpm,
+static void assert_song_pattern(unsigned index, uint16_t bpm, uint8_t rate,
+                                uint8_t gate_percent, uint8_t swing_percent,
                                 const uint8_t notes[M55_SEQ_STEP_COUNT],
                                 const uint8_t gates[M55_SEQ_STEP_COUNT],
                                 const uint8_t accents[M55_SEQ_STEP_COUNT])
@@ -87,6 +88,9 @@ static void assert_song_pattern(unsigned index, uint16_t bpm,
     assert(m55_factory_aux_get(index, &aux));
     assert(aux.seq.kind == M55_SEQ_PATTERN);
     assert(aux.seq.bpm == bpm);
+    assert(aux.seq.rate == rate);
+    assert(aux.seq.gate_percent == gate_percent);
+    assert(aux.seq.swing_percent == swing_percent);
     assert(aux.seq.patterns[0].length == M55_SEQ_STEP_COUNT);
     for (step = 0u; step < M55_SEQ_STEP_COUNT; ++step) {
         const m55_seq_step_t *actual = &aux.seq.patterns[0].steps[step];
@@ -129,16 +133,16 @@ static void test_song_patterns(void)
     static const uint8_t cars_g[16] = {1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0};
     static const uint8_t cars_a[16] = {114,0,95,0,108,0,114,0,121,0,102,0,108,0,102,0};
 
-    assert_song_pattern(4u, 104u, alien_n, alien_g, alien_a);
-    assert_song_pattern(5u, 118u, oxy_n, oxy_g, oxy_a);
-    assert_song_pattern(7u, 111u, daft_n, daft_g, daft_a);
-    assert_song_pattern(12u, 130u, blue_n, blue_g, blue_a);
-    assert_song_pattern(19u, 91u, rain_n, rain_g, rain_a);
-    assert_song_pattern(30u, 126u, disco_n, disco_g, disco_a);
-    assert_song_pattern(31u, 120u, chariot_n, chariot_g, chariot_a);
-    assert_song_pattern(32u, 68u, shine_n, shine_g, shine_a);
-    assert_song_pattern(33u, 160u, auto_n, auto_g, auto_a);
-    assert_song_pattern(34u, 129u, cars_n, cars_g, cars_a);
+    assert_song_pattern(4u, 104u, M55_RATE_1_16, 60u, 50u, alien_n, alien_g, alien_a);
+    assert_song_pattern(5u, 118u, M55_RATE_1_16, 60u, 50u, oxy_n, oxy_g, oxy_a);
+    assert_song_pattern(7u, 111u, M55_RATE_1_8, 90u, 50u, daft_n, daft_g, daft_a);
+    assert_song_pattern(12u, 130u, M55_RATE_1_16, 55u, 50u, blue_n, blue_g, blue_a);
+    assert_song_pattern(19u, 91u, M55_RATE_1_8, 68u, 54u, rain_n, rain_g, rain_a);
+    assert_song_pattern(30u, 126u, M55_RATE_1_16, 72u, 50u, disco_n, disco_g, disco_a);
+    assert_song_pattern(31u, 120u, M55_RATE_1_8, 86u, 50u, chariot_n, chariot_g, chariot_a);
+    assert_song_pattern(32u, 68u, M55_RATE_1_16, 60u, 50u, shine_n, shine_g, shine_a);
+    assert_song_pattern(33u, 160u, M55_RATE_1_16, 60u, 50u, auto_n, auto_g, auto_a);
+    assert_song_pattern(34u, 129u, M55_RATE_1_16, 60u, 50u, cars_n, cars_g, cars_a);
     puts("PASS all 10 song sequencer patterns, BPMs, gates and MIDI accent velocities");
 }
 
