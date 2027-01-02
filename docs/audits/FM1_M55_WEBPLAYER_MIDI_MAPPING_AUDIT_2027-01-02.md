@@ -109,3 +109,15 @@ Source references:
 - Test copy correction: `bbf0372b16ae8809c3d639d9c40675939ac012b4`.
 
 CI must be checked on the new exact head after these commits; previous workflow results do not validate this follow-up.
+
+
+## Step 5 — first CI failure triaged; RemoteFM1 behavior preserved
+
+The first completed WebPlayer workflow (`53226816593`, commit `1acbbecce71b1b3b6150cb54f3a9ffedc45b89bf`) failed in `tests/fm1link.test.js` before reaching the new M55 tests. The failure was a regression in the old RemoteFM1 invalid-key boundary: the new shared branch returned a generic MIDI note for an out-of-range channel-16 key, whereas RemoteFM1 historically returned `type: 'unknown'`.
+
+Correction:
+- Restored the original strict RemoteFM1 channel-16 key-range rejection.
+- Kept the expanded M55 channel-1 octave window isolated to `profile === 'm55'`.
+- Fix commit: `8b77da11913744fe26706fe8517117ad472e2527`.
+
+This was a genuine compatibility regression found by CI, not a physical-device finding. A fresh exact-head WebPlayer validation is required; earlier failed/in-progress runs are not evidence for the corrected head.
