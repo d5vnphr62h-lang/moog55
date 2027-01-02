@@ -1,3 +1,4 @@
+# Run candidate validation and the host-only M55 native preflight on this exact branch head.
 name: M55 Patch Framework Tier P
 
 on:
