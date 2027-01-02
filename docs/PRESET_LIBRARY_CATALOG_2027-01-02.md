@@ -110,20 +110,20 @@ The following 15 records were supplied directly by the owner and are now seriali
 | 054 | MOON TAURUS SUB | moon-taurus-sub | The Police — Walking on the Moon | 73 |
 | 055 | FIRESTARTER GRT | firestarter-grt | The Prodigy — Firestarter | 142 |
 | 056 | WHIP IT LIB | whip-it-lib | Devo — Whip It | 158 |
-| 057 | DAFT MOTHER 32 | daft-mother-32 | Daft Punk — Doin' It Right / Instant Crush | 110 |
+| 057 | DAFT MOTHER 32 | daft-mother-32 | Daft Punk — Instant Crush | 110 |
 | 058 | CLOSER MOD BASS | closer-mod-bass | Nine Inch Nails — Closer | 90 |
 | 059 | DA FUNK MS20 | da-funk-ms20 | Daft Punk — Da Funk | 111 |
 | 060 | BLOCK ROCKIN | block-rockin | The Chemical Brothers — Block Rockin' Beats | 109 |
 | 061 | GLORY BOX PAD | glory-box-pad | Portishead — Glory Box | 60 |
 | 062 | MAD WORLD SIX | mad-world-six | Tears for Fears — Mad World | 119 |
-| 063 | DONT GO RIFF | dont-go-riff | Yazoo — Don't Go | 132 |
+| 063 | DONT GO RIFF | dont-go-riff | Yazoo — Don't Go | 126 |
 | 064 | BABA ORILEY SEQ | baba-oriley-seq | The Who — Baba O'Riley | 117 |
 | 065 | TAKE ON ME ARP | take-on-me-arp | a-ha — Take On Me | 169 |
 | 066 | SWEET DREAMS BS | sweet-dreams-bs | Eurythmics — Sweet Dreams (Are Made of This) | 125 |
 | 067 | MIDNIGHT HOOK | midnight-hook | M83 — Midnight City | 105 |
 | 068 | BLADE SWELL | blade-swell | Vangelis — Blade Runner Blues | 68 |
 
-BPM values in this table are the current executable candidate tempos. Where they differ from the owner's original supplied tempo, the supplied value remains in provenance and the source-based correction is documented in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. Timing subdivision and swing are also part of the source mapping: MOON TAURUS SUB uses 1/16 at 73 BPM with 67% swing; GLORY BOX PAD uses 1/16 at 60 BPM.
+BPM values in this table are the current executable candidate tempos. Where they differ from the owner's original supplied tempo, the supplied value remains in provenance and the source-based correction is documented in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. Timing subdivision and swing are also part of the source mapping: MOON TAURUS SUB uses 1/16 at 73 BPM with 67% swing; GLORY BOX PAD uses 1/16 at 60 BPM. DAFT MOTHER 32 is specifically mapped to Instant Crush; Doin' It Right is a separate song at a different tempo and key.
 
 ## Initial contract and data-quality findings
 
