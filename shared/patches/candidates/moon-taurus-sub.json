@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied MOON TAURUS SUB patch specification",
         "note": "Reference: The Police — \"Walking on the Moon\" (1979). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Musicnotes — The Police, Walking on the Moon, artist-associated bass tab",
+        "note": "Lists D minor and an approximate tempo of 146 BPM. https://www.musicnotes.com/sheetmusic/the-police/walking-on-the-moon/MN0083681"
+      },
+      {
+        "title": "iLoveTabs — The Police, Walking on the Moon, bass score",
+        "note": "Simplified transcription: 145 BPM, 4/4, swung eighths/triplet indication; gives intro, verse, bridge A, bridge B, refrain and ending structure. Explicitly notes it is simplified relative to the original. https://www.ilovetabs.com/files/the-police-walking-on-the-moon-score-fr-bass.pdf"
+      },
+      {
+        "title": "GuitarTabs.cc — Walking on the Moon bass tab",
+        "note": "Independent bass-tab reference for verse and chorus figures; use for comparison, not as sole authoritative transcription. https://www.guitartabs.cc/tabs/p/police/walking_on_the_moon_btab.html"
       }
     ],
     "stated": [
@@ -20,7 +32,8 @@
       "Amplitude envelope attack/decay/sustain/release: 16 ms / 540 ms / 0.82 / 680 ms.",
       "Drive: 0.24; reverb mix: 0.44.",
       "Supplied macro labels and normalized positions: SubCutoff=0.28, Resonance=0.2, WarmDrive=0.24, DubSpace=0.62.",
-      "The supplied 16-step note/gate/accent pattern is retained as Pattern 1."
+      "The supplied 16-step note/gate/accent pattern is retained as Pattern 1.",
+      "Source audit: published bass-tab references place the recording around 145–146 BPM in D minor; the supplied 73 BPM is approximately half-time."
     ],
     "reconstructed": [
       "Square-wave requests are mapped to the existing M55 PUL waveform; no new oscillator waveform is introduced.",
@@ -29,7 +42,9 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit discrepancy: at the current 73 BPM and 1/8 rate, the step duration is not equivalent to 145–146 BPM at 1/8. A half-time representation would require a different subdivision. The source transcription also indicates swung eighths, whereas the current 50% swing is straight. Timing correction remains pending.",
+      "Source audit discrepancy: the supplied Pattern 1 note/event sequence does not yet match the available bass-tab motif closely enough to call it source-accurate. Preserve it as the owner-supplied baseline until checked against the original recording and a stronger score."
     ]
   },
   "play": "73 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
