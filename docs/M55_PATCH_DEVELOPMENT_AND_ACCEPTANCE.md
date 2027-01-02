@@ -53,9 +53,11 @@ For every new or modified patch:
 9. Keep feedback routes disabled until their delay semantics, cycle safety and sustained stability have dedicated implementation and test evidence.
 10. Complete the physical FM-1 checklist before describing the patch as hardware-accepted.
 
-## 4. Current native patch model — verified boundary
+## 4. Audited native patch model — baseline and branch warning
 
-The native patch structure is `m55_patch_t` in `engine-c/m55_dsp.h`. There is no generic `PatchNode` or `SongBlob` graph model in the inspected implementation.
+**Baseline warning (2027-01-02):** the detailed enum and route inventory below was audited against the PR #225 route-coverage branch at commit `ea8fe1ad0325e2690a7ee3e1fc3b0bb347de6d1b`, not against the current `main` branch. A direct check of `main` found a different `engine-c/m55_dsp.h` enum surface (including eight destinations rather than the fourteen listed in the PR #225 audit). Therefore, treat the detailed enum catalogue and six-route evidence below as facts about that audited baseline only. Before implementing or validating a patch on another branch, re-run the inventory against that exact commit and reconcile the differences. Do not copy enum IDs or route assumptions across branches.
+
+The native patch structure in the audited baseline is `m55_patch_t` in `engine-c/m55_dsp.h`. There is no generic `PatchNode` or `SongBlob` graph model in that inspected baseline.
 
 The patch stores oscillator configuration, LFO/noise, envelope settings, VCF/VCA configuration, mixer levels and a bounded cable array. A cable is represented by:
 
@@ -199,6 +201,6 @@ Use the companion [FM-1 Hardware Acceptance Checklist](M55_PATCH_HARDWARE_ACCEPT
 
 ## 10. Source of truth and maintenance
 
-This is a living engineering procedure, not a substitute for source code or tests. When enums, structures, renderer behaviour, storage, threading or target configuration change, update this document and the companion checklist in the same change. Re-verify all source facts against the exact commit being tested.
+This is a living engineering procedure, not a substitute for source code or tests. The PR #225 inventory is a historical, branch-specific audit baseline; it is not automatically the current `main` contract. The exact branch and commit under test are authoritative. Reconcile this document's enum catalogue, route evidence and target details with that source before relying on them. When enums, structures, renderer behaviour, storage, threading or target configuration change, update this document and the companion checklist in the same change. Re-verify all source facts against the exact commit being tested.
 
 Related implementation entry points include `engine-c/m55_dsp.h`, `engine-c/build_and_test.sh`, `engine-c/m55_patch_editor.h`, `firmware/app/patch_state.h`, `firmware/app/app.c` and `firmware/app/app.h`.
