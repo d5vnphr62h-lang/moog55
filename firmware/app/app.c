@@ -3257,9 +3257,8 @@ void app_frame(void)
 #ifdef PLAT_HOST
 /* Test-only snapshots let preset-boundary regressions prove that the running
  * playback data is byte-identical before and after edits to another preset. */
-static m55_seq_config_t test_seq_playback_snapshot;
+static m55_patch_aux_t test_playback_aux_snapshot;
 static m55_s960_config_t test_s960_playback_snapshot;
-static m55_arp_config_t test_arp_playback_snapshot;
 static uint8_t test_seq_snapshot_valid;
 static uint8_t test_s960_snapshot_valid;
 static uint8_t test_arp_snapshot_valid;
@@ -3396,13 +3395,13 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "arp_play_synced"))
         *got = arp_enabled && memcmp(&playback_aux.arp, &ui_aux.arp, sizeof ui_aux.arp) == 0;
     else if (!strcmp(what, "seq_play_snapshot_capture")) {
-        test_seq_playback_snapshot = playback_aux.seq;
+        test_playback_aux_snapshot.seq = playback_aux.seq;
         test_seq_snapshot_valid = 1u;
         *got = seq_playing;
     }
     else if (!strcmp(what, "seq_play_snapshot_unchanged"))
         *got = seq_playing && test_seq_snapshot_valid &&
-               memcmp(&test_seq_playback_snapshot, &playback_aux.seq, sizeof playback_aux.seq) == 0;
+               memcmp(&test_playback_aux_snapshot.seq, &playback_aux.seq, sizeof playback_aux.seq) == 0;
     else if (!strcmp(what, "s960_play_snapshot_capture")) {
         test_s960_playback_snapshot = playback_s960_config;
         test_s960_snapshot_valid = 1u;
@@ -3412,13 +3411,13 @@ int app_expect(const char *what, int *got)
         *got = seq_playing && seq_kind == M55_SEQ_960 && test_s960_snapshot_valid &&
                memcmp(&test_s960_playback_snapshot, &playback_s960_config, sizeof playback_s960_config) == 0;
     else if (!strcmp(what, "arp_play_snapshot_capture")) {
-        test_arp_playback_snapshot = playback_aux.arp;
+        test_playback_aux_snapshot.arp = playback_aux.arp;
         test_arp_snapshot_valid = 1u;
         *got = arp_enabled;
     }
     else if (!strcmp(what, "arp_play_snapshot_unchanged"))
         *got = arp_enabled && test_arp_snapshot_valid &&
-               memcmp(&test_arp_playback_snapshot, &playback_aux.arp, sizeof playback_aux.arp) == 0;
+               memcmp(&test_playback_aux_snapshot.arp, &playback_aux.arp, sizeof playback_aux.arp) == 0;
     else if (!strcmp(what, "seq_play_isolated"))
         *got = seq_playing && !playback_linked &&
                memcmp(&playback_aux.seq, &ui_aux.seq, sizeof ui_aux.seq) != 0;
