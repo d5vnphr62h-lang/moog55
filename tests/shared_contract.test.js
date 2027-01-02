@@ -19,11 +19,24 @@ const parameterRegistry = read('shared/contracts/parameter-registry.json');
 const params = parameterRegistry.parameters;
 const aliases = read('shared/contracts/preset-aliases.json').aliases;
 
-assert.equal(factory.length, 32);
-assert.deepEqual(factory.map(p=>p.index), [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33]);
+assert.equal(factory.length, 35);
+assert.deepEqual(factory.map(p=>p.index), [1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36]);
 assert.equal(init.id, 'init');
 assert.equal(init.index, 13);
-assert.equal(new Set([...factory,init].map(p=>p.id)).size, 33);
+assert.equal(new Set([...factory,init].map(p=>p.id)).size, 36);
+assert.equal(patchSchema.properties.index.maximum, 36);
+assert.equal(Mo.PRESET_BANK.schema, 3);
+assert.equal(Mo.PRESET_BANK.factoryCount, 35);
+assert.equal(Mo.PRESET_BANK.initIndex, 35);
+assert.equal(Mo.PRESET_BANK.userSlotCount, 8);
+assert.equal(Mo.PRESET_BANK.totalCount, 44);
+assert.equal(Mo.PRESET_BANK.migrateIndex(14, 1), 35); // v1 INIT -> v3 INIT
+assert.equal(Mo.PRESET_BANK.migrateIndex(15, 1), 36); // v1 USER 1 -> v3 USER 1
+assert.equal(Mo.PRESET_BANK.migrateIndex(18, 1), 39); // v1 USER 4 -> v3 USER 4
+assert.equal(Mo.PRESET_BANK.migrateIndex(32, 2), 35); // v2 INIT -> v3 INIT
+assert.equal(Mo.PRESET_BANK.migrateIndex(33, 2), 36); // v2 USER 1 -> v3 USER 1
+assert.equal(Mo.PRESET_BANK.migrateIndex(40, 2), 43); // v2 USER 8 -> v3 USER 8
+assert.equal(Mo.PRESET_BANK.migrateIndex(43, 3), 43); // v3 indices remain stable
 assert.equal(patchSchema.properties.schema.const, 1);
 assert.equal(seqSchema.properties.len.minimum, 1);
 assert.equal(seqSchema.properties.len.maximum, 16);
