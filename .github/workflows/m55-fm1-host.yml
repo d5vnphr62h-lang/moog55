@@ -73,7 +73,7 @@ jobs:
       - name: Validate all canonical patch JSON with M55MODEL
         run: node tools/build_patches.js
 
-      - name: Validate all 32 factory patches render audio
+      - name: Validate all 35 factory patches render audio
         run: |
           cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
             -Ifirmware/app -Iengine-c \
@@ -85,6 +85,13 @@ jobs:
             -lm -o /tmp/m55-factory-bank-harness
           /tmp/m55-factory-bank-harness
 
+      - name: Test settings bank v1/v2 to v3 migration
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \\
+            -Ifirmware/app -Iengine-c \\
+            firmware/app/tests/settings_migration_harness.c firmware/app/settings.c \\
+            -o /tmp/m55-settings-migration-harness
+          /tmp/m55-settings-migration-harness
 
       - name: Run JavaScript AudioWorklet engine regressions
         run: node tests/engine.test.js
