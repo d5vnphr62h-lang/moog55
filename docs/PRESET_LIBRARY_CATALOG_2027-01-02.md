@@ -123,6 +123,8 @@ The following 15 records were supplied directly by the owner and are now seriali
 | 067 | MIDNIGHT HOOK | midnight-hook | M83 — Midnight City | 105 |
 | 068 | BLADE SWELL | blade-swell | Vangelis — Blade Runner Blues | 68 |
 
+BPM values in this table are the current executable candidate tempos. Where they differ from the owner's original supplied tempo, the supplied value remains in provenance and the source-based correction is documented in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. Timing subdivision and swing are also part of the source mapping: MOON TAURUS SUB uses 1/16 at 73 BPM with 67% swing; GLORY BOX PAD uses 1/16 at 60 BPM.
+
 ## Initial contract and data-quality findings
 
 These are audit findings, not claims that a patch has been corrected or accepted.
