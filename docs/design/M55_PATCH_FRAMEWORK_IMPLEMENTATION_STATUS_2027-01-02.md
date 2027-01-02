@@ -318,3 +318,18 @@ The maps are in:
 - docs/patches/TAKE_ON_ME_FULL_ARRANGEMENT_MAP_2027-01-02.md
 
 Each candidate JSON now carries additional source references and explicit uncertainties. No unsupported Pattern 2–16 notes were invented. The modern song-order contract remains a separate proposal because strict patch schema v1 has no song sequence object and rejects additional seq properties. The recommended first implementation is a companion song-arrangement document referencing the patch stable ID.
+
+
+## Latest CI after three arrangement-map additions — run 83
+
+The latest PR head including the WHIP IT, SWEET DREAMS and TAKE ON ME arrangement maps and their candidate provenance updates passed GitHub Actions run 83:
+- Commit: 4754d54ba7d46a1690e8d1efde865c8f87cf6045
+- Run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53251386603
+- Candidate validation: 33 valid, 0 invalid.
+- Candidate regression checks: 33 passed.
+- WebPlayer transport: 9 tests passed.
+- Native host preflight: passed with cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0.
+- EXT1/EXT2 960 CV renderer tests and combined-route test passed.
+- Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_83_2027-01-02.txt.
+
+This confirms the new source/provenance metadata preserves candidate contract validity. It does not mean the three song arrangements are complete; their Patterns 2–16 remain unfilled pending exact note/part verification.
