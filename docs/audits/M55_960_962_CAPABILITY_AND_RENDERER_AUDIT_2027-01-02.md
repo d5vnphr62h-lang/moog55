@@ -104,3 +104,35 @@ No DSP code, route tuple, firmware or patch data was changed as part of this aud
 The current branch's native destination enum has eight destinations and does not include VCO1_PWM, VCO2_PWM or VCO3_PWM. A route such as LFO CV to VCO PWM found on the separate PR #225 route-coverage branch must not be copied into this branch. Fixed PUL/square output is available; dynamic PWM modulation is not currently routable in this source baseline.
 
 For multi-part song patches, the compatible EXT1/EXT2 CV-to-VCO1/2/3_1V_OCT tuples are promising because the 960 emits two synchronized external CV lanes alongside its row-1 pitch/gate. They remain unaccepted until exact renderer-effect, cable-removal and combined-route stability tests are recorded.
+
+
+## Renderer-effect and WebPlayer transport evidence — run 80
+
+Exact C renderer-effect tests were added in engine-c/test_m55_960_cv_routes.c and run through tools/m55_patch_preflight.sh:
+
+- EXT1 CV -> VCO2_1V_OCT, amount 1.0, enabled: baseline 442.0 Hz; CV 0.5 produced 624.0 Hz; cable removal returned to 442.0 Hz. A VCO1-only negative control remained at 442.0 Hz.
+- EXT2 CV -> VCO3_1V_OCT, amount 1.0, enabled: baseline 442.0 Hz; CV 0.5 produced 624.0 Hz; cable removal returned to 442.0 Hz. A VCO1-only negative control remained at 442.0 Hz.
+- Combined EXT1 -> VCO2 and EXT2 -> VCO3: with CV 0.25 and 0.5, the mono output contained simultaneous 523.3 Hz and 622.3 Hz components; peak 0.332, no clipping.
+
+The WebPlayer transport regression also passed 9 tests on the same workflow run, including:
+- Row 1 pitch output and row 2/row 3 external CV.
+- SKIP and STOP stage semantics.
+- Row-3 timing control.
+- 962-style 24-stage chain through rows 1, 2 and 3.
+
+Evidence commit: 2e34027c75a639bb4e1eb99a61e87605540c38c3
+GitHub Actions run 80: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53250415811
+Complete native preflight output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_80_2027-01-02.txt
+
+## Updated capability conclusion
+
+The exact EXT1/EXT2-to-oscillator-pitch routes now have positive renderer-effect evidence on this C engine baseline. Combined operation is stable in the host test. The WebPlayer transport separately confirms the 960 row outputs and 962 chain behaviour.
+
+This is not yet a full end-to-end hardware result:
+- The C test drives engine.ext[] directly; the WebPlayer transport test checks the row-to-external-CV mapping separately. A unified WebPlayer/C-engine/firmware trace has not been run.
+- 960 CV2/CV3 are eight-stage lanes indexed by column and repeat every eight stages. The 962 chain extends the pitch lane to 16 or 24 stages; it does not extend CV2/CV3 to independent 16/24-stage note lanes.
+- The current seq.kind selects the 16-pattern sequencer or 960 mode; simultaneous operation has not been demonstrated.
+- The mono renderer cannot reproduce the original hard-panned stereo separation.
+- The Sweet Dreams left-hand riff has twelve source-note events. The current eight-stage CV lane is not sufficient to encode that line as a unique 12-step simultaneous pitch lane without additional design work.
+
+Therefore the two CV routes are now usable, tested modulation paths, but they do not by themselves solve full multi-lane song sequencing. Do not describe the current 960/962 implementation as a three-track MIDI sequencer or DAW.
