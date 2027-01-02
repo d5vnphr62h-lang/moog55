@@ -10,6 +10,22 @@
       {
         "title": "Owner-supplied GLORY BOX PAD patch specification",
         "note": "Reference: Portishead — \"Glory Box\" (1994). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Beatport — Portishead, Glory Box Original Mix",
+        "note": "Lists the original mix at 120 BPM in E-flat minor. https://www.beatport.com/track/glory-box/21131882"
+      },
+      {
+        "title": "Tency Music — Glory Box",
+        "note": "Lists approximately 60.5 BPM as a half-time representation and E-flat minor. https://www.tencymusic.com/music-licensing/portishead/glory-box.html"
+      },
+      {
+        "title": "GuitarTabs.cc — Glory Box bass tab",
+        "note": "Shows a recurring descending one-string bass/sample figure. https://www.guitartabs.cc/tabs/p/portishead/glory_box_btab_ver_4.html"
+      },
+      {
+        "title": "Chris Hopkins Bass — Glory Box source/sample note",
+        "note": "Describes the Isaac Hayes Ike's Rap II sample and semitone detuning into E-flat minor. https://www.youtube.com/watch?v=2dwTx1APjoc"
       }
     ],
     "stated": [
@@ -29,10 +45,11 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source-based timing mapping: owner-supplied 60 BPM is half-time relative to the 120 BPM original-mix listing. A 60 BPM / 1/16 grid is the timing-equivalent candidate to 120 BPM / 1/8. The supplied note sequence retains the E-flat/D-flat/B/B-flat pitch classes but is not yet a complete transcription of the recurring source bass figure."
     ]
   },
-  "play": "60 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "60 BPM half-time, 1/16 grid. Pattern 1 preserves the owner-supplied data; source-note completeness remains under review.",
   "modules": [
     "SEQ",
     "KBD",
@@ -117,7 +134,7 @@
   ],
   "seq": {
     "bpm": 60,
-    "rate": "1/8",
+    "rate": "1/16",
     "gate": 0.6,
     "swing": 50,
     "pat": 0,
