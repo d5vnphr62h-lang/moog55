@@ -45,6 +45,26 @@ with sync_playwright() as p:
     res['seq_steps'] = len(st); res['seq_gap_min_max'] = [min(gaps), max(gaps)] if gaps else None
     res['seq_env_max'] = pg.evaluate("Math.max(0,...A.meter.env)")
     pg.screenshot(path=out / '20-seq-playing.png')
+    # Contextual BPM focus must expose K1=BPM, change the shared patch value by one,
+    # return K1 to note editing on SEL, and leave the running transport untouched.
+    res['seq_bpm_focus'] = pg.evaluate("""(() => {
+      const before = M55APP.S.patch.seq.bpm;
+      M55APP.S.page = 1; // Pattern Settings page.
+      M55APP.pressFn('ENV');
+      const focusFromSettings = M55APP.S.seqBpmFocus;
+      // ENV leaves SEQ for its own editor when BPM focus is not available.
+      M55APP.pressFn('SEQ');
+      M55APP.pressFn('SEL'); // Re-enter Pattern editor from the sequencer selector.
+      M55APP.pressFn('ENV');
+      const focus = M55APP.S.seqBpmFocus;
+      const focusKey = M55APP.layout().keys[0];
+      M55APP.turnK(0, 1 / 270);
+      const after = M55APP.S.patch.seq.bpm;
+      const runningDuringFocus = M55APP.S.ctl.SEQ;
+      M55APP.pressFn('SEL');
+      return {before, after, focusFromSettings, focus, focusKey, runningDuringFocus,
+        exited: !M55APP.S.seqBpmFocus, editorKey: M55APP.layout().keys[0]};
+    })()""")
     pg.evaluate("M55APP.pressFn('PLAY')")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
@@ -128,6 +148,11 @@ assert res['audio_state'] == 'running', res
 assert res['keys'] == [16, 11], res
 assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
 assert res['seq_steps'] > 0, res
+assert res['seq_bpm_focus']['focusFromSettings'] is False, res
+assert res['seq_bpm_focus']['focus'] is True and res['seq_bpm_focus']['focusKey'] == 'seq.bpm', res
+assert res['seq_bpm_focus']['after'] == min(300, res['seq_bpm_focus']['before'] + 1), res
+assert res['seq_bpm_focus']['runningDuringFocus'] is True and res['seq_bpm_focus']['exited'] is True, res
+assert res['seq_bpm_focus']['editorKey'] == 'seq.note', res
 assert res['arp_on'] is True and res['arp_steps'] > 0, res
 assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
