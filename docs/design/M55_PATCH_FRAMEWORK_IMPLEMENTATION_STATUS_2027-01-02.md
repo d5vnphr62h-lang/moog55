@@ -290,3 +290,16 @@ GitHub Actions run 73 passed on candidate commit 96d0184772a497e124e39629b7a301f
 - Complete preflight output is preserved in docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
 
 The same scope caveat remains: the wrapper's engine-c/build_and_test.sh invokes only three targets and does not demonstrate all the broader test categories listed in the owner procedure. See docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md.
+
+
+## Song arrangement work started — WHIP IT — 2027-01-02
+
+The next source-led arrangement target is DEVO — WHIP IT. Added:
+- docs/patches/WHIP_IT_FULL_ARRANGEMENT_MAP_2027-01-02.md
+- docs/proposals/M55_MODERN_SONG_ARRANGEMENT_CONTRACT_2027-01-02.md
+
+The Songparts reference identifies an eight-track arrangement and approximate section landmarks from intro through outro. AllMusic and Sound On Sound independently identify the 6/4 instrumental interlude and the chorus's two-note semitone synth figure. The candidate now carries those source references and the part-identity caveat.
+
+The owner-supplied Pattern 1 remains unchanged. Its pitches (F#3, B3, C#4, G#3, E4) have not yet been matched to a specific original track. Songparts labels E minor as estimated, while other score references are E-centred; the mode/part mapping is unresolved. Patterns 2–16 remain silent until note-level source evidence is sufficient.
+
+The contract proposal recommends a separate companion song-arrangement document referencing the existing patch stable ID, rather than adding unsupported fields to strict patch schema v1. It defines section order, repeat counts, meter, step rate and per-section tempo, while keeping Pattern mode, modern Song mode and historical 960/962 mode distinct. This is a proposal only; no runtime or schema-v1 change was made.
