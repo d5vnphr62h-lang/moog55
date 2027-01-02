@@ -103,7 +103,7 @@ for (const [id,name,bpm,expected,encoded] of ownerSuppliedSongCandidates) {
   }
   assert.deepEqual([p.params.wave[0],p.params.wave[1],p.params.fine[1],p.params.cutoff,p.params.res,p.params.attack,p.params.decay,p.params.sustain,p.params.release,p.fx.drive,p.fx.rev.mix], expected, id + ' source parameter mapping');
 }
-assert.equal(candidates.length, 33, 'all 33 shared song candidates must be discovered');
+assert.equal(candidates.length, 42, 'all 42 reconciled candidate records must be discovered');
 assert.equal(candidates.find(x => x.patch.id === 'mad-world-six').patch.macros[2], 'vco2.fine', 'ChorusDet is not a chorus effect; use the supported oscillator detune parameter only');
 
 const result = validateRecord(rasputin.patch);
@@ -148,10 +148,12 @@ badPattern.seq.patterns[4].steps.pop();
 assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must contain exactly 16 steps')));
 
 const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--all'], { encoding: 'utf8' });
-assert.equal(cli.status, 0, cli.stderr || cli.stdout);
+assert.equal(cli.status, 1, 'candidate CLI must fail while the two LCD-name blockers remain');
 const report = JSON.parse(cli.stdout);
-assert.equal(report.candidateCount, 33);
-assert.equal(report.validCount, 33);
+assert.equal(report.candidateCount, 42);
+assert.equal(report.validCount, 40);
+assert.equal(report.invalidCount, 2);
+assert.deepEqual(report.results.filter(x => x.status === 'INVALID').map(x => x.id).sort(), ['prince-kiss-stabs','redemption-pluck']);
 assert.equal(report.results[0].status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID');
 
 const factory = collectFactoryPatches();
