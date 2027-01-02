@@ -22,6 +22,22 @@
       {
         "title": "SongBPM — Eurythmics, Sweet Dreams Original Mix",
         "note": "Lists 125 BPM and C minor. https://songbpm.com/%40eurythmics/sweet-dreams-are-made-of-this-original-mix"
+      },
+      {
+        "title": "Sound On Sound — Classic Tracks: Eurythmics, Sweet Dreams",
+        "note": "Describes the recording as a roughly three-and-a-half-minute pop track whose verse carries the hook rather than using a conventional chorus; discusses the pulsing analogue synth riff and electro beat. https://www.soundonsound.com/techniques/classic-tracks-eurythmics-sweet-dreams"
+      },
+      {
+        "title": "Songparts — Eurythmics, Sweet Dreams",
+        "note": "Lists a 10-track C-minor arrangement at 126 BPM with intro, interludes, verses, instrumental, bridge, solo, breakdown and outro. Displayed duration 4:50 conflicts with the original ~3:36 recording; use only as a part/section inventory, not as the authoritative recording duration or bar map. https://songparts.com/es/songs/eurythmics/sweet-dreams"
+      },
+      {
+        "title": "Music Dept Rockschool — Eurythmics, Sweet Dreams arrangement",
+        "note": "Score marks 126 BPM and 4/4, gives the Cm–Ab–Gm repeating hook, separate interludes, bridge, solo and ending, plus bass and interlude figures. Owner/MusicRadar tempo 125 BPM retained pending direct master comparison. https://themusicdept.com/wp-content/uploads/2015/12/Jam-The-Eurythmics-Sweet-Dreams.pdf"
+      },
+      {
+        "title": "ABC News — 40 years of Eurythmics' Sweet Dreams",
+        "note": "Reports that the original does not use a conventional chorus and describes the gradual vocal layering through the ending. https://www.abc.net.au/news/2023-01-21/40-years-eurythmics-sweet-dreams/101867890"
       }
     ],
     "stated": [
@@ -46,10 +62,14 @@
       "Source audit confirms 125 BPM and C minor. The supplied note collection C/E-flat/A-flat/G matches the documented synth riff pitch material. The original riff uses pulse-width modulation, but this candidate branch's native m55_dst_t exposes eight destinations and has no VCOx_PWM destination. Fixed PUL/square is available; dynamic PWM modulation is not verified or currently routable on this branch.",
       "Source-based Pattern 1 correction: MusicRadar's published right-hand riff gives the pitch-class sequence C C C C, E-flat E-flat, C C, A-flat A-flat A-flat, C, G G G, C. Corrected step 12 from A-flat to C and step 16 from G to C. C4 was selected at both corrected steps to preserve the owner-supplied alternating octave/register pattern; the source lists pitch classes but not octave, so this octave choice remains a mapping assumption.",
       "The source identifies a second, separate left-hand riff (C C C C C, A-flat A-flat A-flat, G G, B-flat B-flat), hard-panned opposite the right-hand riff. It is not encoded in this single-lane Pattern 1. A simultaneous M55 realization requires verified 960 CV2/CV3-to-oscillator-pitch routes and cannot reproduce the original stereo separation with the current mono C renderer.",
-      "The route LFO CV -> VCO PWM documented on the separate PR #225 route-coverage branch must not be copied here: this candidate branch has a different eight-destination enum surface."
+      "The route LFO CV -> VCO PWM documented on the separate PR #225 route-coverage branch must not be copied here: this candidate branch has a different eight-destination enum surface.",
+      "Full-form arrangement audit is documented in docs/patches/SWEET_DREAMS_FULL_ARRANGEMENT_MAP_2027-01-02.md. The original form is better described as a recurring hook carried by the verse, with two interludes, a bridge, synth solo and outro, rather than a conventional verse/chorus structure.",
+      "The owner/MusicRadar 125 BPM agrees; Music Dept and Songparts report approximately 126 BPM. Keep 125 BPM until direct master comparison resolves the small tempo discrepancy.",
+      "Music Dept score supports 4/4 and the recurring Cm–Ab–Gm hook, with separate interlude, bridge (Cm/F with a stop), solo and outro material. The score is a useful arrangement reference but exact bar-level form must still be aligned to the original recording.",
+      "Songparts reports a 10-track arrangement, but its displayed 4:50 duration conflicts with the original recording's approximately 3:36 duration. Its track/section inventory is retained as supporting evidence only, not as the authority for exact song duration or repeat counts."
     ]
   },
-  "play": "125 BPM, C minor. Pattern 1 is source-aligned to the published right-hand riff; steps 12 and 16 are corrected to C4. The separate left-hand riff and full song sections remain to be implemented.",
+  "play": "125 BPM, C minor. Pattern 1 is source-aligned to the published right-hand riff; steps 12 and 16 are corrected to C4. The full form includes the recurring hook, two interludes, bridge, synth solo and outro. The separate left-hand line and multi-part adaptation remain incomplete; see docs/patches/SWEET_DREAMS_FULL_ARRANGEMENT_MAP_2027-01-02.md.",
   "modules": [
     "SEQ",
     "KBD",
