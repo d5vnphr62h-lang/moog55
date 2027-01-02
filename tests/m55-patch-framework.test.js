@@ -88,7 +88,16 @@ for (const [id,name,bpm,expected,encoded] of ownerSuppliedSongCandidates) {
   const expectedSteps = encoded.split(';').map(row => row.split(',').map(Number));
   assert.deepEqual(p.seq.patterns[0].steps.map(s => [s.n,s.g,s.a]), expectedSteps, id + ' Pattern 1 must preserve owner-supplied steps');
   assert.equal(p.seq.patterns[0].len, 16);
-  if (id === 'whip-it-lib') {
+  if (id === 'sweet-dreams-bs') {
+    assert.deepEqual(p.seq.patterns[1].steps.map(s => [s.n,s.g,s.a]), [
+      [60,1,.85],[60,1,.85],[60,1,.85],[60,1,.85],
+      [63,1,.85],[63,1,.85],[60,1,.85],[60,1,.85],
+      [56,1,.85],[56,1,.85],[56,1,.85],[60,1,.85],
+      [55,1,.85],[55,1,.85],[55,1,.85],[60,1,.85]
+    ], 'sweet-dreams-bs Pattern 2 must preserve the exact #232 supplied variation');
+    assert.ok(p.seq.patterns.slice(2).every(pt => pt.steps.every(s => s.g === 0)),
+      'sweet-dreams-bs Patterns 3–16 must remain placeholders');
+  } else if (id === 'whip-it-lib') {
     const interlude = p.seq.patterns[1];
     assert.equal(interlude.len, 12, 'whip-it-lib Pattern 2 must represent the 12-slot 6/4 interlude');
     assert.deepEqual(interlude.steps.map(s => [s.n,s.g,s.a]), [
