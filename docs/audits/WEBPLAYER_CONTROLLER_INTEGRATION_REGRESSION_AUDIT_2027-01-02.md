@@ -4,7 +4,7 @@
 
 **Audit target:** repository `d5vnphr62h-lang/moog55`, PR #240, branch `webplayer/integrated-bank-controller-bpm-2027-01-02`.
 
-**Current audited HEAD:** `b6a7e846d4276465570dc76d85a48e68ed01d5b8`.
+**Code/test audit snapshot:** `c56239e01a4ef98784084ebcca46a3395833e937` (current PR head at report authoring). The BPM runtime/test commit `b6a7e846d4276465570dc76d85a48e68ed01d5b8` is its parent; the report itself is documentation-only.
 
 **PR base:** `webplayer/song-patterns-2027-01-02` at `7b420a4b109b398c73fa014fd915be2e163e12e7`.
 
@@ -16,7 +16,7 @@
 
 - **PASS** — the BPM feature is carried on the integrated #215 → #224 controller/bank lineage, rather than the isolated #213-only lineage used by PR #233.
 - **PASS** — the M55 decoder-to-UI path works in software tests: ENV, CC19/K1, BPM 138→139, SEL exit and restoration of `seq.note`.
-- **PASS** — exact-current-HEAD CI run #270 completed successfully on `b6a7e846…`; source WebPlayer and generated standalone HTML browser tests both passed with no JavaScript console errors.
+- **PASS** — CI run #270 completed successfully on runtime/test head `b6a7e846…`; CI run #271 then completed successfully on documentation-only report head `c56239e…`. Both ran source and generated standalone Chromium smoke tests with no JavaScript console errors.
 - **PASS** — 35 factory patches, RAM-only INIT, eight user slots, bank migration and patch persistence tests passed.
 - **INCONCLUSIVE** — K2/K3/K4 behaviour while BPM focus is active. The current focus layout exposes only `seq.bpm`; K2–K4 have no assigned parameters during focus. Whether this is intended needs an explicit owner decision.
 - **NOT-RUN** — dedicated lower/upper BPM boundary tests (30 and 300), a full sequencer-parameter immutability snapshot, and a MIDI event-count/duplication test while BPM focus is active.
@@ -32,7 +32,7 @@ PR #240 must remain Draft pending the open items and Control Room review.
 | Repository | `d5vnphr62h-lang/moog55` | PASS |
 | PR | #240 — WebPlayer: integrate Pattern BPM focus with controller and 35-patch bank | PASS |
 | Branch | `webplayer/integrated-bank-controller-bpm-2027-01-02` | PASS |
-| Current HEAD | `b6a7e846d4276465570dc76d85a48e68ed01d5b8` | PASS |
+| Code/test audit snapshot HEAD | `c56239e01a4ef98784084ebcca46a3395833e937` | PASS |
 | Requested historical SHA | `5c113f7862c474e34f24d1279d99944c4da128aa` | PASS — found in ancestry, not current HEAD |
 | PR base branch | `webplayer/song-patterns-2027-01-02` | PASS |
 | PR base SHA | `7b420a4b109b398c73fa014fd915be2e163e12e7` | PASS |
@@ -40,11 +40,12 @@ PR #240 must remain Draft pending the open items and Control Room review.
 | PR merged | No | PASS — not merged |
 | PR draft | Yes | PASS |
 
-The compare from PR base `7b420a4b…` to current HEAD `b6a7e846…` reports 15 commits ahead, 0 behind. The PR diff against its base contains exactly three paths:
+The compare from PR base `7b420a4b…` to the code/test audit snapshot `c56239e…` reports 16 commits ahead, 0 behind. The PR diff against its base contains exactly four paths:
 
 1. `web/ui.js` — BPM focus runtime changes.
 2. `tests/ui_smoke.py` — BPM and controller-path regression coverage.
-3. `docs/audits/WEBPLAYER_INTEGRATION_BRANCH_AUDIT_2027-01-02.md` — integration evidence.
+3. `docs/audits/WEBPLAYER_INTEGRATION_BRANCH_AUDIT_2027-01-02.md` — branch lineage and integration evidence.
+4. `docs/audits/WEBPLAYER_CONTROLLER_INTEGRATION_REGRESSION_AUDIT_2027-01-02.md` — this full controller regression audit.
 
 No patch JSON, patch schema, generated patch bank, MIDI decoder, audio engine, transport implementation, HTML entrypoint or CSS file is changed by PR #240 relative to its base.
 
@@ -69,8 +70,9 @@ The 15 commits on PR #240, in ancestry order after the PR base:
 | `f0bbd7e87198f4ea51abac530c5f15848fcbe2c0` | test(webplayer): assert FM-1 Pattern BPM event routing |
 | `771314de6acebc1b336fab269337768146b1eb04` | docs(webplayer): record FM-1 BPM controller-path audit |
 | `b6a7e846d4276465570dc76d85a48e68ed01d5b8` | test(webplayer): restart audio before hardware BPM transport check |
+| `c56239e01a4ef98784084ebcca46a3395833e937` | docs(audit): add full WebPlayer controller integration audit |
 
-Runtime code commit `48f1f082…` is in the chain. Commits after it primarily add audit/test coverage; the runtime `web/ui.js` changes do not continue past the implementation commit.
+Runtime code commit `48f1f082…` is in the chain. Commits after it primarily add audit/test coverage; the runtime `web/ui.js` changes do not continue past the implementation commit. The current report commit `c56239e…` adds documentation only.
 
 ## 3. Related PR and branch reconciliation
 
@@ -170,7 +172,7 @@ This is a temporary reduction of available controls. It may be intentional for a
 
 ## 5. BPM behaviour reproduction
 
-Exact current HEAD was tested by CI run #270, run ID `53260617504`, job `164938555279`. The workflow executed the same Chromium smoke test against both the source WebPlayer and the generated standalone HTML.
+The runtime/test head `b6a7e846…` was tested by CI run #270, run ID `53260617504`, job `164938555279`. The documentation-only report head `c56239e…` was tested by CI run #271, run ID `53261072974`, job `164939994600`. Both workflows executed the same Chromium smoke test against source WebPlayer and generated standalone HTML.
 
 | Required behaviour | Observed result | Status |
 |---|---|---|
@@ -285,13 +287,13 @@ These are mock Web MIDI API tests, not physical USB/BLE acceptance.
 
 ## 7. Exact CI evidence
 
-### 7.1 Current HEAD
+### 7.1 Current code/test head and report head
 
-- Commit: `b6a7e846d4276465570dc76d85a48e68ed01d5b8`.
+- Runtime/test commit: `b6a7e846d4276465570dc76d85a48e68ed01d5b8`.
+- Report/code audit snapshot: `c56239e01a4ef98784084ebcca46a3395833e937` (documentation-only child of the runtime/test commit).
 - Workflow: WebPlayer standalone validation.
-- Run: #270 / `53260617504`.
-- Job: `164938555279`.
-- Final conclusion: success.
+- Run #270 / `53260617504`, job `164938555279`, tested runtime/test commit `b6a7e846…`: success.
+- Run #271 / `53261072974`, job `164939994600`, tested report head `c56239e…`: success.
 - Environment: Ubuntu 26.04 runner; Node.js 22.24.0; Python 3.12.16; Playwright Chromium installed.
 - Command: `sh webplayer-test.sh`, with `REQUIRE_WEBPLAYER_BROWSER_TESTS=1`.
 - The script generated patch assets, ran the JS DSP/model/bank/contract/audio-graph/cabinet/transport/song-pattern/MIDI tests, built the standalone HTML, then ran Chromium smoke tests against both `web/` and `dist/m55-pocket.html`.
@@ -311,7 +313,7 @@ Observed test summaries in the exact-head logs:
 - Chromium standalone smoke: passed, `console_errors=[]`.
 - Standalone build: passed.
 
-Current-head smoke observations:
+Runtime/test-head smoke observations (also repeated on documentation-only report head by run #271):
 - 36 bundle patches; 35 factory patches.
 - 16 white + 11 black keys.
 - 138→139 BPM on UI path and M55 protocol path.
