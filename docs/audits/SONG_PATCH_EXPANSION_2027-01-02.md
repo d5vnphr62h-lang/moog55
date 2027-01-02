@@ -42,7 +42,7 @@ The shared patch JSON schema maximum index was raised from 33 to 36. This is a s
 
 ## Architecture / release boundary
 
-The M55 repository's `tools/build_patches.js` validates `patches/*.json` and generates `web/patches.js`; it does not read `shared/patches/factory/*.json`. The shared factory directory therefore has its own integration/consumer boundary. This PR changes shared data and its structural contract only; it does not yet make the three new patches appear in the independent WebPlayer or firmware runtime. The firmware implementation is owned by a separate project branch/PR, so no physical bank capacity or enumeration result is inferred here. Do not infer firmware readiness from the shared JSON schema change.
+The generator on this PR's base branch validates the root `patches/*.json` set; the separate WebPlayer candidate branch has its own shared-data generator and is being updated in PR #224. This PR changes the shared data and structural contract. WebPlayer import and preset-index migration are separately covered by PR #224; native firmware tables and settings migration are separately covered by the firmware follow-up based on PR #218. Do not infer physical device readiness or MIDI/BLE enumeration from the shared JSON schema change.
 
 ## Tests added
 
@@ -52,8 +52,8 @@ The M55 repository's `tools/build_patches.js` validates `patches/*.json` and gen
 ## Validation status
 
 - JSON records and schema were updated through GitHub.
-- GitHub Actions run [#205](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53239012325) passed on the earlier branch head `a73b1a3f48596920f922670325012d5b27206e57`.
-- A follow-up commit expands the contract test to assert the supported oscillator, filter, envelope, FX and macro-target mappings; its CI rerun is required before this latest head can be called green.
+- GitHub Actions run [#239](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53241891713) passed on the exact branch head `33920eb4709d2913f2695ee1a878e4bf93c23f1c`.
+- The passing run includes the expanded parameter-mapping contract assertions for supported oscillator, filter, envelope, FX and macro-target values.
 - The four existing patch sound-parameter preservation checks were performed by comparing the feature branch against the PR base; all checked fields matched.
 - Firmware import/enumeration, device storage, BLE/MIDI regression and physical FM-1 testing remain unverified.
 
