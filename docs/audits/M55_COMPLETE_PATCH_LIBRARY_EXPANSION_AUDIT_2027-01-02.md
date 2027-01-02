@@ -1,0 +1,97 @@
+# M55 complete patch-library expansion audit — 2027-01-02
+
+## Owner direction
+
+The owner requests a renewed examination and substantial musical expansion of all relevant M55 patches, following the Rasputin Bass candidate as the reference approach. A 16-step pattern is one phrase/unit, not the maximum length of a song. Where the source and patch role justify it, the 16 pattern slots should form a longer arrangement with distinct sections, variations, transitions and ending material.
+
+The objective is to approach the recognizable musical character as closely as the historical M55 model permits. Do not add modern synthesis capabilities or silently approximate absent modules/effects. Keep WebPlayer and firmware semantics within the actual model and target capabilities.
+
+## Baseline inspected
+
+Branch: `feat/m55-patch-framework-tier-p-2027-01-02`  
+PR: #230 (Draft; not merged)  
+Inspection source: shared patch records at the PR head.
+
+### Shared factory library
+
+- 35 records in `shared/patches/factory/`.
+- Every record has 16 pattern slots.
+- 34 records have exactly one active pattern; one record (`SOLAR BRASS VAR`) has no active sequencer steps.
+- Therefore, the directory currently has only 34 active patterns across 35 records, despite containing 560 pattern slots.
+- The active patterns are mostly short initial ideas (commonly 2–10 active steps), not complete song arrangements.
+- Song-linked and historical records include LUCKY MAN, TOMITA CHOIR, FRANKEN SWOOSH, POP CORN, ALIEN DRONE, MONO GLIDE, MODULAR FX, ENGINE IN G, LEAD SEQ, EPIC BRASS, KARN EVIL 9, TD SCHULZE SEQ, PULSE VAR, RAINGLASS GTR, DISCO CIRCUIT, CHARIOTS FIRE, SHINE ON, AUTOBAHN and CARS.
+- Other records are primarily instrument/timbre presets (for example M55 PIANO, VIOLIN, CELLO, E GUITAR, TRUMPET, SAXOPHONE, FLUTE, CLARINET and ORGAN). These should not receive arbitrary song arrangements simply to fill pattern slots; first establish whether the sequencer is intended as part of their factory use.
+
+### Shared candidate library
+
+- 18 records in `shared/patches/candidates/`.
+- RASPUTIN BASS has 16 active patterns and 170 active steps in total. It is the only candidate with a multi-pattern arrangement at this baseline.
+- The other 17 candidates each have exactly one active pattern; their remaining pattern slots are silent.
+- This includes BILLIE JEAN BASS, five Bowie/Queen candidates and the eleven additional candidates supplied on 2027-01-02.
+
+## What Rasputin establishes
+
+RASPUTIN BASS demonstrates the intended direction:
+- all 16 pattern slots are used as distinct arrangement units;
+- the patterns cover different musical roles (opening, verse, lift, hook, turnaround, breakdown and outro);
+- variations preserve a coherent tonal centre and groove;
+- the patch remains an M55 implementation using existing oscillators, filter, envelope, drive and reverb;
+- the provenance explicitly distinguishes source-derived facts from newly arranged variations;
+- it is not misrepresented as a full note-for-note transcription or as audio-verified.
+
+This is the model for completeness and arrangement structure, not permission to copy Rasputin's note content or to invent unsupported DSP.
+
+## Required expansion method
+
+For every song-linked patch:
+
+1. Re-identify the musical role of the patch (bass, lead, pad, ostinato, stab, drone, arpeggio or other).
+2. Re-check reliable source material for tempo, meter, tonal centre, instrumentation, structure and performance characteristics. Prefer official credits/interviews, licensed scores or user-supplied source material where available. Record what each source actually supports.
+3. Build an arrangement map before editing pattern data. Use up to 16 pattern slots for section/phrase variants. A pattern is 16 sequencer steps under the current contract; a longer performance is represented as an ordered progression of patterns, not by exceeding 16 steps.
+4. Use pattern slots for meaningful musical progression: intro, main theme/verse, response, lift, chorus/hook, bridge/breakdown, transition and outro as appropriate. Do not force irrelevant sections into an instrumental part.
+5. Preserve source-specific groove, rests, accents, note register, phrase contour and articulation as far as the M55's actual sequencer and sound engine allow.
+6. Where exact note content is not user-supplied or available under an appropriate licence, create a clearly labelled arrangement inspired by the documented structure and musical characteristics; do not claim a full transcription.
+7. Keep sound design and sequencer authorship distinct. Do not alter oscillator, filter, envelope, cable or FX settings merely to fill pattern slots. Any sound-design change needs a documented reason tied to the historical M55 architecture.
+8. Mark unsupported features explicitly. In particular, do not claim chorus, sample playback, velocity response, polyphonic behaviour or other features unless the relevant M55 runtime actually implements them.
+9. Add regression tests for all 16 pattern slots, BPM/rate/gate/swing, active-pattern selection and exact note/gate/accent tuples. Also assert that non-sequencer fields remain unchanged when the task is a sequencer-only expansion.
+10. Record the provenance status (HISTORICAL / RECONSTRUCTION / INSPIRED), source limitations, inferred values and unresolved questions.
+
+## Priority order
+
+### Priority A — song-linked factory patches
+Revisit the factory records that already represent a named historical track or musical sequence. Expand them first, retaining existing patch identity, sound parameters and bank index. Initial candidates include the historical/song-linked records in indices 1–12 and 32–36, plus RAINGLASS GTR at index 21. Confirm the full inventory and source basis before changing each record.
+
+### Priority B — existing song candidates
+Expand the 17 one-pattern song candidates after the factory baseline, using the same evidence and provenance rules. Rasputin remains the reference implementation and should not be rewritten without a specific defect.
+
+### Priority C — generic instrument/timbre presets
+Review the remaining factory records for intended use. Keep them as playable timbre presets if a full sequencer arrangement is not part of their purpose. Where a useful demo phrase or performance pattern is appropriate, label it as a demo/illustrative sequence rather than implying it is a song transcription.
+
+## Technical constraints
+
+- The current patch contract requires exactly 16 patterns with exactly 16 steps per pattern.
+- Do not exceed the 16-step pattern limit. Longer musical form is expressed through the sequence of patterns.
+- Preserve existing supported note, gate and accent semantics.
+- Do not change the schema, WebPlayer DSP, firmware DSP, generators or bank layout as part of a data-only patch expansion unless separately justified and reviewed.
+- `shared/patches/factory/` and `shared/patches/candidates/` are separate lifecycle areas. Candidate data must not be silently promoted to the persistent factory bank.
+- Candidate index is not a persistent bank-slot allocation.
+- Do not claim firmware compatibility or physical FM-1 acceptance based solely on shared JSON or WebPlayer validation.
+- No merge, firmware build/flash, bank promotion or release is authorized by this audit.
+
+## Acceptance evidence for each expanded patch
+
+The patch's record should state:
+- sources checked and what each establishes;
+- arrangement map and pattern-role labels;
+- which material is source-derived versus reconstructed;
+- exact BPM/rate/gate/swing and 16-step note/gate/accent content per pattern;
+- sound-design values preserved or changed and why;
+- unsupported or approximated capabilities;
+- automated validation result and exact commit SHA;
+- separate listening/owner acceptance status.
+
+## Current conclusion
+
+The patch library is structurally prepared for multi-pattern arrangements, but almost all existing records are musically underfilled. The next work should not be a blind bulk fill of silent patterns. It should be a source-led arrangement expansion, beginning with song-linked factory patches and then the 17 one-pattern song candidates. Generic instrument presets should be treated according to their actual purpose.
+
+No patch data was changed by this audit. No PR was merged and no firmware or persistent bank was changed.
