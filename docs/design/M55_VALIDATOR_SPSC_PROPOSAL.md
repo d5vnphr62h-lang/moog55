@@ -689,3 +689,150 @@ The host test must assert:
 
 No host test is claimed as passed. TSan and FM-1 lock-free verification remain
 separate prerequisites, as do the main-baseline gates recorded above.
+
+## 13. Follow-up source audit — implementation prerequisites
+
+**Audit date:** 2027-01-02 05:56–06:00 CET  
+**Audited branch head:** `3cb4599634f8ed459b373ccaba9e11de416a1b42`  
+**Status:** SOURCE AUDIT COMPLETE / IMPLEMENTATION NOT STARTED / TESTS NOT RUN
+
+### 13.1 Exact branch inventory
+
+A recursive tree inspection of the audited branch confirms that the following files do not exist anywhere in the tree:
+
+- `m55_val_report.h`
+- `m55_val_patch_validate.c`
+- `test_m55_val_validate.c`
+
+The branch contains `engine-c/m55_dsp.h`, `engine-c/m55_dsp.c`,
+`engine-c/test_m55_dsp_regression.c`, and the existing engine build script,
+but no native validator report types, error enum, route-registry interface,
+report-consistency implementation, commit-eligibility implementation or
+validator test module.
+
+The implementation cannot safely be compiled by copying the documented test
+function alone: the test references types and functions whose declarations and
+semantics are not yet present in the branch.
+
+### 13.2 Existing production engine contract reconfirmed
+
+The current branch's `engine-c/m55_dsp.h` and `engine-c/m55_dsp.c` confirm:
+
+- `M55_MAX_CABLES` is 12 and `M55_PATCH_QUEUE_CAP` is 8.
+- The queue is embedded in `m55_engine_t`, with `m55_atomic_uint`
+  head/tail fields.
+- `m55_engine_try_set_patch()` is the producer path. It checks queue
+  capacity, sanitizes a copy, writes the queue slot and publishes the head
+  with release ordering.
+- `m55_engine_render_f32()` is the consumer path. It acquires the head,
+  copies the queued patch into `current_patch`, then releases the tail.
+- `sanitize_patch()` clamps non-finite/out-of-range fields, truncates
+  excessive cable counts, and drops disabled or incompatible cables.
+
+Therefore the validator must inspect the original candidate before calling
+`m55_engine_try_set_patch()`. It must not rely on the engine sanitizer to
+report authoring errors, and it must not create or substitute a second queue.
+
+### 13.3 Existing editor code is on a different, unmerged branch
+
+PR #225's head (`ea8fe1ad0325e2690a7ee3e1fc3b0bb347de6d1b`) contains
+`engine-c/m55_patch_editor.h/.c` and
+`engine-c/test_m55_patch_editor.c`. That editor provides bounded,
+failure-atomic cable add/update/remove operations and projections based on
+`m55_cable_compatible()`.
+
+Those files are not present in this proposal branch's audited tree. PR #225
+is based on a separate feature branch, not on this proposal's exact main
+baseline. The native validator must not include or assume the editor header
+unless that dependency is deliberately ported or integrated as a separate,
+reviewable change. Its editor validation also does not implement this
+proposal's immutable base-cable, route-evidence, strict-policy or commit
+report contracts.
+
+PR #230's Tier P validator is a JavaScript/shared-record validator. It is
+not an implementation of the native C `m55_patch_t` validator described
+here and cannot satisfy the ASan/UBSan, `-O2`, or native queue tests.
+
+### 13.4 Contract gaps to close before writing the three source files
+
+The proposal specifies required behaviour but does not yet freeze all C-level
+types and semantics. These items must be resolved explicitly in the header
+and tests, rather than guessed during implementation:
+
+1. **Report layout:** exact types and meanings for `extra_used`,
+   `extra_remaining`, `route_mask`, cleanup state, failing cable index,
+   and any diagnostic counters.
+2. **Route-mask semantics:** which route classes set each bit, the allowed
+   bit mask, and how report consistency treats unknown bits. A bit mask
+   must not be inferred from cable count or route order.
+3. **Registry callback contract:** exact callback signature, output
+   initialization requirements, state enum values, known flag mask and
+   evidence-ID lifetime/format. Callback failure and unknown data must fail
+   closed.
+4. **Base-cable equality:** whether semantic equality compares only
+   `src/dst/sig_type/amount/enabled` and whether floating-point amounts
+   require exact bit/value equality. The approved base prefix and ordering
+   must be explicit.
+5. **Strict policy precedence:** precedence when a route is simultaneously
+   experimental, feedback-risk and GATE/TRIGGER-risk, including the
+   deterministic error reported for each case.
+6. **Commit eligibility:** exact relationship between
+   `m55_val_report_consistent()`, `m55_val_can_commit()`, validator
+   return value and the report error. No failed validation may leave
+   `report.error == M55_VAL_OK`.
+7. **Status-line linkage:** the proposed helper is `static inline` but
+   depends on `m55_val_err_name()` and the error enum. Their declaration,
+   definition and unknown-enum behaviour must be settled in the same header
+   contract. The detailed formatter's current implementation must be located
+   before claiming it is preserved.
+8. **File placement and build invocation:** the supplied compile commands
+   name the three files without an `engine-c/` prefix while adding
+   `-Iengine-c`. Choose one canonical location and working directory, then
+   make the documented commands match it. Do not maintain two competing
+   build recipes.
+
+### 13.5 Review of the supplied status-line test
+
+The documented implementation candidate has the correct high-level
+`snprintf()` convention: it returns the full required character count,
+preserves the report's `extra_remaining` field, and ensures a writable
+nonzero-capacity buffer is NUL-terminated.
+
+The supplied test still needs the following improvements before it can be
+considered a complete byte-level contract test:
+
+- Compare the complete expected output for the zero-extra and two-extra
+  success cases, not only a substring.
+- Compare the complete expected output for the disabled-cable and null-report
+  cases.
+- For a short buffer, assert the exact retained prefix as well as the
+  terminator and full required length.
+- Exercise a null error-name result if the final error-name API permits it.
+- Keep the deliberately inconsistent budget fixture (`extra_remaining = 9`)
+  as a formatter-only test. It proves literal formatting; it must not be
+  passed to a report-consistency or commit-eligibility test as if it were a
+  valid report.
+
+The line `buf[cap - 1u] = '\\0'` is safe for nonzero capacity and does not
+change a fitting string, but it does not replace checking the
+`snprintf()` return value. The test must assert the returned full length and
+truncation independently.
+
+### 13.6 Branch and evidence boundary
+
+At the time of this audit:
+
+- Proposal branch head is
+  `3cb4599634f8ed459b373ccaba9e11de416a1b42`.
+- `main` remains at
+  `d9aaad41b8e04cef414bef512988ea83ebb64688`.
+- No validator source or test file has been added by this audit.
+- No compile, runtime, sanitizer, TSan or FM-1 target command has been run.
+- G1–G3, H1–H3 and T1 remain NOT VERIFIED; release checklist
+  `im_7598ba05f5484275` remains entirely false.
+
+**Next implementation step:** freeze the seven C-level contracts above,
+then add the header, implementation and test module together on this proposal
+branch. Run the two documented host builds only after their canonical paths
+and all declarations are present. This audit does not authorize a main-branch
+change, PR merge, firmware flash or release.
