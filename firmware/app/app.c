@@ -2068,7 +2068,7 @@ static void settings_load(void)
     }
     memset(&settings, 0, sizeof settings);
     settings.magic = M55_SETTINGS_MAGIC;
-    settings.flags = M55_SETTINGS_FLAG_BANK_V2;
+    settings.flags = M55_SETTINGS_FLAG_BANK_V3;
     octave_shift = 0;
     preset_index = 0;
     seq_kind = M55_SEQ_PATTERN;
@@ -2077,7 +2077,7 @@ static void settings_load(void)
 static int settings_store(void)
 {
     settings.magic = M55_SETTINGS_MAGIC;
-    settings.flags |= M55_SETTINGS_FLAG_BANK_V2;
+    settings.flags |= M55_SETTINGS_FLAG_BANK_V3;
     settings.octave = octave_shift;
     settings.preset = preset_index;
     settings.seq_kind = seq_kind;
