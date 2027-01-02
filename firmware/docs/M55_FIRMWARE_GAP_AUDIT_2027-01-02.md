@@ -1,6 +1,7 @@
 # M55 firmware gap audit — 2027-01-02
 
-**Audit base:** `67bb45fe4e2d85ca822000c5d30805202ed9b603`  
+**Audit origin:** `67bb45fe4e2d85ca822000c5d30805202ed9b603`  
+**Latest firmware candidate head after test-only integration:** `c0496b217494c29dd50c8201c44390ddb7578234`  
 **Roadmap:** Issue #168  
 **Scope:** Native M55 / FM-1 firmware only. WebPlayer, FM Tune, Interspecs and Roland projects are separate.
 
@@ -26,7 +27,8 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 
 - Branch: `work/m55-controls-redraw-2026-12-31`
 - Base: `claude/m55-integration-2026-12-31`
-- Exact firmware head: `67bb45fe4e2d85ca822000c5d30805202ed9b603`
+- Original exact firmware head: `67bb45fe4e2d85ca822000c5d30805202ed9b603`.  
+- Latest PR #203 head after merging the host-only playback regression tests from #211: `c0496b217494c29dd50c8201c44390ddb7578234`.
 - PR #203 remains Draft/open and unmerged.
 - PR #209 live SEQ/960/ARP edits merged into this branch at the above commit.
 - Post-merge host run `53225918637`: SUCCESS; host job `164827385055` passed, including C engine regressions, patch validation/render checks, JS AudioWorklet tests, 911 parity, panic ownership, scheduler, firmware acceptance, USB host routing and release gate.
@@ -34,21 +36,22 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 ### Exact-head target package
 
 - Target workflow `53225921570`: target job `164827395273` SUCCESS.
-- FM1Kit static package/recovery job `164827620017`: QUEUED at last poll; therefore the full package gate is still OPEN.
+- FM1Kit static package/recovery job `164827620017` for the *previous* head `67bb45fe`: still QUEUED at last poll; therefore that old package gate remains OPEN. It does not validate the new head `c0496b21`.
 - Artifact ZIP: 836,646 bytes; SHA-256 `efea9bfdad29e9a7ebd211f8d4cbb9a8dbef4c9a0365b27387f9f789cffcbead`.
 - `m55pocket.fwsc`: 617,092 bytes; SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`.
 - Simulator screenshots exist and were inspected; they are not physical-device evidence.
 
 ### Preset-isolation follow-up #211
 
-Draft PR #211 adds explicit host assertions for SEQ, 960 and ARP after changing preset and editing the newly selected patch.
+PR #211 added host-only assertions for SEQ, 960 and ARP after changing preset and editing the newly selected patch. The strengthened final head `4f7daa678e0d6a01e3efcb04f2a19e3a8374b081` captures the pre-switch playback snapshots and compares them byte-for-byte after the new-preset edits.
 
-- Head: `2599ae88df116b8d7f53c4fe24a8aaabc9003c0c`.
-- Host run `53226265306`, job `164828521519`: SUCCESS.
-- Log confirms `s960_play_synced`, `s960_play_isolated`, `seq_play_synced`, `seq_play_isolated`, `arp_play_synced`, `arp_play_isolated` all pass.
-- The release gate also reports PASS on this test branch.
-- A further test-only refinement now captures the pre-switch SEQ/960/ARP playback snapshot and compares it byte-for-byte after editing the new preset. Updated PR #211 head: `4f7daa678e0d6a01e3efcb04f2a19e3a8374b081`; exact-head CI for this latest refinement is pending.
-- PR #211 remains Draft and is not yet integrated into #203. This test-only PR does not constitute a target package or hardware test.
+- Exact-head host run `53226773877`: SUCCESS.
+- Exact-head user-patch persistence run `53226773913`: SUCCESS.
+- PR #211 was marked Ready and merged into PR #203 on 2027-01-02.
+- Merge commit: `c0496b217494c29dd50c8201c44390ddb7578234`.
+- Changed files are limited to `firmware/app/app.c` (PLAT_HOST-only test hooks) and `firmware/app/tests/basic.txt`; no production playback semantics were changed.
+- This is host/persistence evidence only. It is not a target package or physical hardware test.
+- The previous package and FWSC hashes remain valid only for the old source head `67bb45fe`; the new head requires a fresh exact-head target build/package/hash and FM1Kit recovery audit.
 
 ## 3. Completed implementation — do not reimplement
 
@@ -126,21 +129,27 @@ The host acceptance only requires non-zero render output. At least some new patc
 
 ## 5. Sequencer regression test review
 
-The first green PR #211 head (`2599ae88`) asserted that the playback snapshot differed from the newly edited UI patch. That caught a whole-struct synchronisation leak but did not prove the old snapshot itself remained byte-identical. A test-only refinement has now been added at head `4f7daa67`: capture each pre-switch SEQ/960/ARP playback snapshot and compare it byte-for-byte after preset change and edits to the new patch. Await exact-head CI before accepting the stronger assertion.
+The first green PR #211 head (`2599ae88`) asserted only that playback differed from the newly edited UI patch. The stronger final test at `4f7daa67` captures the pre-switch SEQ/960/ARP playback snapshots and compares them byte-for-byte after editing the new preset. Exact-head host and persistence runs `53226773877` and `53226773913` passed. This test-only change is now merged into #203 at `c0496b217494c29dd50c8201c44390ddb7578234`.
 
 Also test the exact owner-requested live parameters while running: tempo, step note, gate/accent, 960 row/CV/clock, and ARP rate/mode/octaves/swing. Current broad sync assertions do not individually prove every control reaches the scheduler at the intended tick boundary. Physical audio acceptance remains separate.
 
 ## 6. Recommended next order
 
-1. Poll the existing exact-head FM1Kit job and bind its report to the exact FWSC SHA.
-2. Complete exact-head CI for PR #211 head `4f7daa678e0d6a01e3efcb04f2a19e3a8374b081`, which now includes byte-identical pre-switch snapshot capture/compare.
+1. Poll the existing FM1Kit job `164827620017` to a terminal state for audit closure, but do not treat it as validation of the new head.
+2. Run/verify exact-head host, target package and FM1Kit recovery gates for new #203 head `c0496b217494c29dd50c8201c44390ddb7578234`; generate and independently verify the new FWSC SHA-256.
 3. Reconcile the CHARIOTS FIRE / SOLAR BRASS display-name documentation discrepancy.
-4. Keep #203 Draft until package gate is complete; do not flash or merge to main.
+4. Keep #203 Draft until all exact-head package gates pass; do not flash or merge to main.
 5. Obtain owner physical acceptance only after the owner has reviewed/approved the exact package identity and recovery preflight.
 6. Based on physical evidence, address MIDI enumeration, audio routing/mute visibility and LCD/input latency.
 7. Start the owner-approved Patch Matrix implementation as a separate, phased firmware PR; include production-renderer route tests.
 8. Keep VCF bypass and PR #204 production-envelope change separate until explicitly prioritised.
 
-## 7. Governance
+## 7. WebPlayer cross-project boundary
 
-No merge to `main`, firmware flash, release/deployment, licence change or branch deletion is authorised by this audit. Preserve the six approved sequencer patterns. Record exact commit, test run, package SHA-256 and evidence boundary for every subsequent step.
+The WebPlayer work remains a separate product/workstream and is not a firmware dependency. Its current native M55/FM-1 controller profile is tracked in Draft PR #213, stacked on WebPlayer PR #207. The accompanying source audit records the panel protocol: musical keys on channel 1, panel buttons on channel 15, and CC16–22 relative-64. This is useful as a shared protocol reference only; it is not proof of physical USB/BLE interoperability and does not replace raw hardware MIDI logs.
+
+Portable candidates for alignment are the patch schema, module/port/parameter identifiers, MIDI semantics and deterministic cross-runtime fixtures. Browser-only AudioWorklet, Web Audio, browser storage, iOS HUD and renderer implementations must not be copied into native firmware. The native C engine and physical FM-1 remain the firmware source of truth. No WebPlayer PR or runtime code is merged into the firmware candidate by this audit.
+
+## 8. Governance
+
+No merge to `main`, firmware flash, release/deployment, licence change or branch deletion is authorised by this audit. Internal PR-to-candidate-branch merges are permitted when the change is firmware-scoped, exact-head CI is green and the merge does not bypass target/recovery or physical acceptance gates. Preserve the six approved sequencer patterns. Record exact commit, test run, package SHA-256 and evidence boundary for every subsequent step.
