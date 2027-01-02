@@ -1293,6 +1293,14 @@ expect s960_running 1
 turn K1 3
 wait 30
 expect s960_play_synced 1
+# A preset change keeps the old 960 playback snapshot alive. Editing the
+# newly selected patch must not leak into that running snapshot.
+turn PRESET 1
+wait 30
+expect preset 1
+turn K1 2
+wait 30
+expect s960_play_isolated 1
 tap PLAY
 wait 30
 expect seq_running 0
@@ -1313,6 +1321,13 @@ expect seq_running 1
 turn K1 7
 wait 30
 expect seq_play_synced 1
+# Pattern playback remains bound to its original patch after preset changes.
+turn PRESET 1
+wait 30
+expect preset 2
+turn K1 3
+wait 30
+expect seq_play_isolated 1
 tap PLAY
 wait 30
 expect seq_running 0
@@ -1325,5 +1340,12 @@ wait 30
 turn K1 5
 wait 30
 expect arp_play_synced 1
+# ARP playback remains isolated from edits to the newly selected patch.
+turn PRESET 1
+wait 30
+expect preset 3
+turn K1 2
+wait 30
+expect arp_play_isolated 1
 tap PLAY
 wait 30
