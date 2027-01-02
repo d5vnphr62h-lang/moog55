@@ -99,3 +99,18 @@ GitHub Actions run [53244173173](https://github.com/d5vnphr62h-lang/moog55/actio
 - Persistent bank slot: `NOT_ASSIGNED`.
 
 This is Tier P validation only. It does not claim engine audio-render, firmware conformance or physical FM-1 acceptance.
+
+
+## Bowie and Queen candidate batch — 2027-01-02
+
+Added five user-supplied candidates to the same Tier P candidate directory:
+
+- `david-bowie-ashes-riff` — `ASHES RIFF`, 120 BPM.
+- `david-bowie-heroes-drone` — `HEROES DRONE`, 114 BPM.
+- `queen-another-one-bass` — `ANOTHER ONE BASS`, 110 BPM.
+- `queen-bohemian-riff` — `BOHEMIAN RIFF`, 144 BPM.
+- `queen-bohemian-opera` — `BOHEMIAN OPERA`, 132 BPM.
+
+The supplied Pattern 1 note/gate/accent tuples and synth parameter values are converted into the existing M55 candidate model. Patterns 2–16 are silent placeholders because no additional patterns were supplied. Macro labels and normalized positions are retained in provenance only; they are not executable schema-v1 macro mappings. “ChorusDetune” is not implemented as chorus because the current engine has no chorus DSP. Unspecified reverb decay remains a provisional 1.2-second value.
+
+The regression test now checks all five candidate IDs, BPM values, 16-note sequences, and silent placeholder patterns; the CLI candidate-count expectation is seven (Rasputin, Billie Jean, and these five). The latest head must complete CI before these five candidates are described as Tier P-valid. Firmware compatibility remains `NEEDS_REVIEW`; candidate indices 12–16 are not bank-slot assignments.
