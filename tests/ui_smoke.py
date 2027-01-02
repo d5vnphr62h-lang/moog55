@@ -108,6 +108,7 @@ with sync_playwright() as p:
     # Exercise the complete M55 panel protocol path: physical ENV -> K1 -> SEL.
     pg.evaluate("localStorage.setItem('m55.fm1link', JSON.stringify({profile:'m55', mode:'rel64', encoders:['select','algorithm','presets','k1','k2','k3','k4']}))")
     pg.reload(); pg.wait_for_load_state('load'); pg.wait_for_timeout(500)
+    pg.evaluate("M55START()"); pg.wait_for_timeout(300)
     res['hw_bpm_focus'] = pg.evaluate("""(() => {
       M55APP.loadPatch(3);
       M55APP.pressFn('SEQ'); M55APP.pressFn('SEL');
