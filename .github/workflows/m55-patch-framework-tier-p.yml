@@ -35,3 +35,5 @@ jobs:
         run: sh tools/m55_patch_preflight.sh
 
 # Re-run Tier P after the WHIP IT source-led arrangement metadata update.
+
+# Revalidate after adding source-led full-form arrangement maps for three song candidates.
