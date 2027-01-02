@@ -263,3 +263,16 @@ Comparison and decision:
 - Source-based timing corrections applied: MOON TAURUS SUB (73 half-time with 1/16 and 67% swing), FIRESTARTER GRT (142), BLOCK ROCKIN (109), GLORY BOX PAD (60 half-time with 1/16), MAD WORLD SIX (119), DONT GO RIFF (126).
 - DAFT MOTHER 32 is narrowed to Instant Crush (110 BPM, B-flat minor); Doin' It Right is a separate track and must not be conflated.
 - Pattern note accuracy remains open wherever this audit identifies a pitch, part-role or phrase mismatch. No silent Pattern 2–16 slots are treated as finished song arrangements.
+
+
+### WHIP IT LIB — Devo, Whip It — full-form source audit
+
+Songparts' recommended arrangement is 2:37, 158 BPM, eight tracks and identifies separate guitar, bass 1/2, synth, vocals and drum roles. Approximate section landmarks are: Intro 0:00, Verse I 0:18, Chorus I 0:43, Verse II 1:01, Bridge 1:10, Interlude 1:22, Verse III 1:40, Chorus II 2:05, Outro 2:32. URL: https://songparts.com/songs/devo/whip-it
+
+AllMusic describes the main riff as shared by synth, guitar and bass; the chorus synth alternates between two semitone-adjacent pitches; the interlude shifts the main riff into 6/4. URL: https://www.allmusic.com/song/whip-it-mt0008523888
+
+Sound On Sound independently confirms the 6/4 instrumental break. URL: https://www.soundonsound.com/techniques/classic-tracks-devo-whip-it
+
+The owner-supplied Pattern 1 pitch set (F#3, B3, C#4, G#3, E4) is not yet matched to a source part. It remains unchanged and is not described as the verified main riff. Songparts marks E minor as estimated; other score sources are E-centred but do not settle the same mode unambiguously. The section timestamps are approximate landmarks, not bar-accurate counts.
+
+A section-by-section M55 adaptation map is documented in docs/patches/WHIP_IT_FULL_ARRANGEMENT_MAP_2027-01-02.md. A separate modern song-arrangement contract proposal is in docs/proposals/M55_MODERN_SONG_ARRANGEMENT_CONTRACT_2027-01-02.md.
