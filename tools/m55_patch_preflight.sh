@@ -26,7 +26,7 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 echo "== M55 patch preflight: host regression =="
 echo "Repository: $ROOT"
-echo "Compiler: $(""$CC"" --version | sed -n '1p')"
+echo "Compiler: $("$CC" --version | sed -n '1p')"
 echo "Target: host only; no device access and no flash writes"
 (cd "$ENGINE" && CC="$CC" ./build_and_test.sh)
 echo
