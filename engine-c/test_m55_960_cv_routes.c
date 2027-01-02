@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stddef.h>
 
-#define SAMPLE_RATE 48000.0f
+#define SAMPLE_RATE 48000u
 #define MEASURE_FRAMES 24000u
 
 static void render_frames(m55_engine_t *e, size_t frames) {
