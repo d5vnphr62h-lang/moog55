@@ -70,3 +70,33 @@ The page-context test deliberately follows the real navigation path: ENV is also
 ## Release boundary
 
 Draft/integration work only. No PR was merged, no stable Pages root was replaced, no firmware source was changed, and no physical firmware was flashed.
+
+
+## Controller-path follow-up — 2027-01-02
+
+Current PR head before this follow-up: `f0bbd7e87198f4ea51abac530c5f15848fcbe2c0`.
+
+### Source-path findings
+
+- `web/fm1link.js` decodes panel button note messages and encoder CC messages into normalized events.
+- `web/ui.js` routes button events to `pressFn()` and encoder events to `turnK()`.
+- `layout()` selects `seq.bpm` as K1's parameter while Pattern BPM focus is active; otherwise the Pattern page's first parameter remains `seq.note`.
+- SEL is handled by `pressFn('SEL')`; BPM focus is cleared before the ordinary Pattern page-navigation branch.
+- M55 custom profile currently maps panel buttons and encoders on MIDI channel 15. Stock firmware remains dependent on MIDI Learn; RemoteFM1 uses its separate opt-in map.
+
+### Added regression coverage
+
+Two test commits extend `tests/ui_smoke.py`:
+
+- `2c8adf36fc08180e05d51af605b4d0900f884272`: inject M55-profile panel messages through `M55LINK.handle()` for ENV, K1 CC19 (+1 relative detent), and SEL.
+- `f0bbd7e87198f4ea51abac530c5f15848fcbe2c0`: assert focus activation, K1 assignment to `seq.bpm`, one-BPM increment, transport continuity, SEL exit, and restoration of `seq.note`.
+
+This exercises the complete software MIDI decoder-to-UI path, rather than calling only the UI handlers. It does **not** prove that the physical FM-1 emits these exact messages on the target firmware. The source comment still records the M55 hardware encoder role/order as requiring source/platform-enum and raw-hardware-log confirmation.
+
+### Validation status
+
+- The previous CI pass on runtime commit `48f1f082dee8402011c82494a810f3d7eebc1503` does not cover these new test additions.
+- No CI run has yet been returned for `f0bbd7e87198f4ea51abac530c5f15848fcbe2c0`; the new hardware-message regression is therefore **pending CI**.
+- Physical USB-C and BLE MIDI event capture, K1 detent direction/count, and SEL behaviour remain **hardware-pending**.
+
+No firmware, MIDI protocol implementation, patch-bank content, DSP engine, deployment, or release was changed.
