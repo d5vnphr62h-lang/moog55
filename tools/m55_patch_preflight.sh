@@ -1,6 +1,6 @@
 #!/bin/sh
 # M55 Patch Preflight: repeatable host-side regression gate for patch work.
-# Usage: tools/m55_patch_preflight.sh [--help]
+# Usage: sh tools/m55_patch_preflight.sh [--help]
 # Requires: a POSIX shell and a C11 compiler (CC may override cc).
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -9,10 +9,10 @@ CC=${CC:-cc}
 usage() {
 cat <<'USAGE'
 M55 Patch Preflight
-  tools/m55_patch_preflight.sh
+  sh tools/m55_patch_preflight.sh
 Runs the canonical engine-c host regression suite, including DSP regression,
 exhaustive typed cable compatibility, patch editor bounds and sanitizer tests.
-Environment: CC=clang tools/m55_patch_preflight.sh
+Environment: CC=clang sh tools/m55_patch_preflight.sh
 HOST ONLY: does not build or flash FM-1 firmware and cannot certify physical
  audio, USB/BLE MIDI, screen, timing or persistence. See the hardware checklist.
 USAGE
