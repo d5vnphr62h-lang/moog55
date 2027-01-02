@@ -223,3 +223,77 @@ After the workflow trigger changes, the updated workflows were also run at workf
 - The package artifact from run 629 (artifact 18451332120) independently reports the same m55pocket.fwsc SHA-256: 3068cfd2d63de62634aded61eb11dff85e891450895cbeb9f2d7d55fe816c5df.
 
 This validates the final workflow trigger configuration as well as the firmware source/test HEAD. Report-only commits after workflow-config HEAD do not alter firmware, tests or workflow definitions.
+
+
+## 10. Control Room review response — CR-DEC-M55-FW-001
+
+**Decision checked:** `CR-DEC-M55-FW-001`, posted 2027-01-02 07:27 UTC in PR #243 comment 8301759991 and indexed by issue #245 comment 8301767793.
+
+**Disposition:** PR #243 is accepted only as a separate recovery candidate for review. It is not accepted for integration or flash. PR #239 remains the primary candidate, Draft/HOLD and unchanged at `ec4b4410311b6116111e2fe37a8d87a6aa6dcc8d`.
+
+### 10.1 Branch ancestry and changed-file review
+
+Current recovery HEAD at the time of this review: `c54fa09e62245274eee2015dfc8d89b8dc2e9336`.
+
+GitHub compare of base `ec4b4410311b6116111e2fe37a8d87a6aa6dcc8d` to recovery HEAD reports:
+- `ahead_by = 16`, `behind_by = 0`;
+- merge base is exactly the PR #239 baseline;
+- five changed files only:
+  - `.github/workflows/m55-fm1-host.yml` (+1);
+  - `.github/workflows/m55-fm1-target-build.yml` (+2);
+  - `docs/audits/PR239_RECOVERY_PREFLASH_2027-01-02.md` (+225 at comparison time);
+  - `firmware/app/app.c` (+4);
+  - `firmware/app/tests/basic.txt` (+70).
+- No changed factory JSON, generated factory table, bank-index, settings schema, MIDI routing, source ownership or licence files were reported.
+
+The full PR diff is limited to the two lifecycle reset statements, the host acceptance additions, workflow trigger configuration and this audit report. PR #239's branch/head remains unchanged.
+
+### 10.2 Lifecycle source review
+
+Source review at recovery HEAD confirms:
+- `select_preset()` clears `seq_bpm_focus` only after a successful patch selection and preset-index commit. A rejected patch queue operation returns before the focus/preset state is committed.
+- `home_short_action()` clears `seq_bpm_focus` while leaving the sequencer view and returning HOME.
+- Existing SEQ exit and SEL exit paths clear BPM focus.
+- Existing sequencer-kind transition code clears BPM focus when the Pattern/960 selection changes.
+
+The host acceptance script exercises Pattern BPM focus, K1 BPM range 30–300, SEL exit and K1 return to step-note editing; it exercises preset change and HOME while focus is active; it checks SEQ exit/re-entry; and it selects/runs Moog 960 afterward. The existing 960 tests also retain clock-range and patch-scoped clock assertions.
+
+**Explicit limitation:** the normal UI state machine exposes sequencer-kind selection on the SEQ chooser page and BPM focus on the Pattern page. It does not expose a reachable interaction in which BPM focus is active at the instant of a Pattern↔960 type change. Therefore:
+- reset on type transition: source-reviewed;
+- direct runtime interaction with focus active during type transition: **NOT-RUN / NOT-REACHABLE THROUGH CURRENT UI**.
+No new test seam or production state hook was introduced to simulate an impossible UI state.
+
+### 10.3 Exact-head workflow evidence
+
+The earlier handoff cited tests from source HEAD `2f18b684180061acfd9c7623ddfb460297a7f650`; those older runs are not used to satisfy this decision's exact-current-head requirement.
+
+Newly inspected Actions evidence:
+
+| Workflow | Run | GitHub head SHA | Actual checkout identity | Result |
+|---|---:|---|---|---|
+| M55 FM-1 host validation (push) | 2314 / `53263079260` | `c54fa09e62245274eee2015dfc8d89b8dc2e9336` | Recovery branch HEAD `c54fa09e62245274eee2015dfc8d89b8dc2e9336` | **PASS** |
+| M55 user-patch persistence harness | 403 / `53263082701` | `c54fa09e62245274eee2015dfc8d89b8dc2e9336` | PR merge checkout `52770c481cf834aa940d285dc8add5445313eefa` | **PASS** |
+| M55 FM-1 host validation (PR) | 2315 / `53263082708` | `c54fa09e62245274eee2015dfc8d89b8dc2e9336` | PR merge checkout `52770c481cf834aa940d285dc8add5445313eefa` | **PASS** |
+| M55 FM-1 target package + FM1Kit audit | 636 / `53263082750` | `c54fa09e62245274eee2015dfc8d89b8dc2e9336` | PR merge checkout `52770c481cf834aa940d285dc8add5445313eefa` | **PASS / PASS** |
+
+The exact-head push host run completed the full host job, including the firmware acceptance script and release gate; its log ends `GATE: PASS`. It includes the BPM focus assertions and all 35 factory patch render checks.
+
+The persistence and target workflows are reported by GitHub against PR head SHA `c54fa09...`, but their job logs explicitly show checkout of synthetic PR merge commit `52770c48...`. They are therefore recorded as PR-merge validation, not mislabelled as a direct checkout of the branch commit. The merge commit has PR #239 baseline and recovery head as its parents. This distinction is retained in the table.
+
+Target run 636 produced artifact `18451447059`. The target job completed successfully; FM1Kit static package/recovery audit completed successfully and reported:
+- `passes: true`;
+- `worst: note` (informational note, not a failed audit);
+- FWSC SHA-256 `3068cfd2d63de62634aded61eb11dff85e891450895cbeb9f2d7d55fe816c5df`.
+
+This remains a development/test package identity. It is not release approval or physical-device evidence.
+
+### 10.4 Remaining acceptance boundary
+
+- Host validation at exact recovery branch HEAD `c54fa09...`: **PASS**.
+- Persistence and target/FМ1Kit PR checks: **PASS**, with actual job checkout SHA disclosed above.
+- Direct active-focus-at-type-switch UI test: **NOT-RUN / NOT-REACHABLE THROUGH CURRENT UI**; source reset is present.
+- Physical USB/BLE, enumeration, pairing/timeout/reconnect, endpoint identity, note ownership on hardware, physical panel legend, audio, CPU/XRUN and physical persistence: **NOT-RUN / NOT-OBSERVED**.
+- Physical flash authorization: **NOT GRANTED**.
+- Merge, release and deployment: **NOT AUTHORIZED**.
+
+**Conclusion under CR-DEC-M55-FW-001:** the exact recovery-head host evidence gap is closed for `c54fa09...`; PR #243 remains a review candidate only. The direct type-transition interaction limitation and all physical acceptance gates remain open. No source, patch-bank, MIDI, licence or PR #239 changes were made during this review.
