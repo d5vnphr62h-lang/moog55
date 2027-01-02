@@ -145,3 +145,24 @@ The larger missing piece is not only 960 data. It is a patch/song-level assignme
 ## Boundaries
 
 This is an audit/design record only. No patch data, runtime code, factory bank, firmware, persistent storage or generated bundle was changed. PRs #191, #230 and #232 remain Draft/open/unmerged. No firmware was built or flashed, and no physical FM-1 test is claimed.
+
+
+### Proposed 960 program for SWEET DREAMS BS Pattern 2 (not committed)
+
+The source-derived Pattern 2 note sequence is:
+
+`60, 60, 60, 60, 63, 63, 60, 60 | 56, 56, 56, 60, 55, 55, 55, 60`
+
+A direct chain-2 encoding is feasible:
+
+- `root: 55` (G3).
+- `chain: 2` (16 stages).
+- `ranges: [2, 2, 2]`.
+- `rows[0]`: `[5/12, 5/12, 5/12, 5/12, 8/12, 8/12, 5/12, 5/12]`.
+- `rows[1]`: `[1/12, 1/12, 1/12, 5/12, 0, 0, 0, 5/12]`.
+- `rows[2]`: eight zero values.
+- `stage`: eight NORMAL stages (`0`).
+- `clock: 4.1666667` Hz, derived from 125 BPM on a 1/8 grid.
+- `gate: 0.6`; `r3t: false`.
+
+This is a proposed conversion fixture for a later candidate-data PR, not a change made here. It preserves the 16 note pitches, step order and regular timing. It does not reproduce the ordinary sequencer's fixed accent-to-velocity mapping (accent 0.85 maps to velocity 121, whereas the current 960 transport emits velocity 100). That difference must remain visible in the compatibility report and be reviewed by listening before promotion.
