@@ -146,3 +146,20 @@ No hardware acceptance, flash, merge, deployment or release has occurred.
 - Narrow correction committed: `a5e3c9645f5b333e625b7a54534bc96da5ed3b98` — `test(webplayer): align panel hint assertion with current message`. The assertion now matches the actual emitted diagnostic text. No runtime behavior was changed.
 - A fresh exact-head CI run is required for this correction. Do not treat run `53227192799` as green and do not claim physical hardware acceptance.
 - No merge, firmware flash, deployment or release occurred.
+
+
+## Step 8 — corrected exact-head CI passed
+
+- Corrected exact head: `a5e3c9645f5b333e625b7a54534bc96da5ed3b98`.
+- GitHub Actions: [run `53227491248`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227491248) — **completed / success**.
+- The independent WebPlayer validation step passed, the exact standalone HTML artifact was tested, metadata/checksum files were generated, and the artifact upload completed.
+- The log explicitly reports:
+  - shared patch/runtime contract conformance: PASS;
+  - audio graph tests: 8/8;
+  - cabinet patch tests: 9;
+  - FM1LINK integration tests: PASS;
+  - M55 profile and UI tests: PASS as part of the full validation;
+  - standalone browser artifact: audio state `running`, 27 physical key geometry represented as 16 white + 11 black, 32 factory patches (33 total including INIT), hardware key/button/encoder smoke paths active, no browser console errors.
+- Uploaded artifact: [`m55-webplayer-a5e3c9645f5b333e625b7a54534bc96da5ed3b98`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227491248/artifacts/18435279536), artifact ID `18435279536`, 14-day retention. Uploaded ZIP SHA-256: `5620f17b6112737fb1e00c217eaac4c0c27bbdca3a542338af4081e47701e16`.
+- This validates automated source/browser behavior and the standalone build only. It is not a physical FM-1 USB/BLE hardware acceptance result. The known shifted-key highlighting limitation remains.
+- PR #213 remains Draft/open and unmerged. No firmware flash, deployment or release occurred.
