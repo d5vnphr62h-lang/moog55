@@ -80,3 +80,20 @@ At candidate head `a96408128fcf8ab11deebd68a3d0035c5bb05ccf`:
 ## Governance
 
 PR #239 remains Draft/HOLD. No PR was merged to main, no firmware was flashed, and no release/deployment or licence change was performed. Host and static package checks do not prove physical device behavior.
+
+## Final exact-head evidence and remaining library follow-up
+
+The integrated candidate at head `ee95a43f45050a880f8dacf57659aafcef9a5112` passed all four automated gates:
+- Complete repository host suite [#53258449411](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53258449411): PASS.
+- FM-1 host acceptance [#53258449406](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53258449406): PASS.
+- User-patch persistence [#53258449416](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53258449416): PASS.
+- PI32v2 target package + FM1Kit static package/recovery audit [#53258449402](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53258449402): PASS / PASS.
+
+The target artifact is ID `18448709728`, ZIP SHA-256 `0040320d8846aaa04f3a567882b426c0d0dd0df6d27cd9046d6bb150a77ed7ce`. Extracted `m55pocket.fwsc` is 617,092 bytes; SHA-256 `54c518a8d0f3759f7ca7fd20954c5ee8d416ca0b36afdf3928332d44987788e6`, independently matching the embedded manifest.
+
+### Library documentation / grouping follow-up
+- The source bank audit found 36 unique JSON records, 35 factory + INIT, with unique IDs, names and indices and no numeric prefixes in display names.
+- The tracked `docs/PATCH_LIBRARY.md` still has only 13 generated sections. The generator reports `36 patches OK -> web/patches.js, docs/PATCH_LIBRARY.md`, but its generated output is not committed. Regenerate and commit the complete docs and verify generated WebPlayer data before release.
+- The requested three display groups are not represented in source metadata: Instrument presets → Inspired by → Actual song-based presets. Add explicit `library_group` metadata and deterministic display sorting in a separate patch-library/WebPlayer follow-up. Preserve all existing persistent firmware indices; do not reorder the v1.05 bank in this candidate.
+
+All automated evidence remains host/static only. Physical MIDI enumeration, BLE pairing/reconnect, audio, CPU/XRUN and recovery checks are still hardware-pending. Draft/HOLD; no merge to main, flash, release or deployment.
