@@ -30,7 +30,7 @@ Do not overwrite supplied Pattern 1 merely because a different tab exists. Prese
 Owner-supplied data:
 - BPM: 73
 - Pattern 1 notes include D2, G2, F2 and C2.
-- Candidate conversion currently uses rate 1/8 and swing 50.
+- The first candidate conversion used rate 1/8 and swing 50; the current source-corrected candidate uses rate 1/16 and swing 67.
 
 Findings:
 - 73 BPM is approximately half of the 145–146 BPM published tempo. This can be a deliberate half-time representation, but with rate 1/8 it does not preserve the source's event grid.
@@ -118,7 +118,7 @@ The 33-candidate Tier P pass confirms record shape and current WebPlayer model v
 - A published guitar/bass tab shows the repeated verse bass figure on F-sharp and a chorus bass change between G-sharp and F-sharp; the guitar/sample riff is a separate musical role. URL: https://www.guitartabs.cc/tabs/p/prodigy/firestarter_tab_ver_5.html
 
 Comparison:
-- Owner tempo 140 BPM is close to the 142 BPM listing, but not confirmed against the original audio.
+- Owner supplied 140 BPM; the current candidate is corrected to 142 BPM from the original-mix listing. Confirm against the original audio during the final timing pass.
 - The owner-supplied Pattern 1 note set (G2, A-sharp2, C3, F-sharp2, A2) is not the same as the simple bass figure in the tab. It may be intended to model the sampled/guitar lead rather than the bass. The part identity must be resolved before correcting notes.
 - Keep the 140 BPM and Pattern 1 as supplied intake data; do not call the pattern a transcription.
 
@@ -128,7 +128,7 @@ Comparison:
 - A bass/synth tab describes a main riff, a version transposed two frets higher, and a slower figure near the end. Its contributor explicitly says the part is probably a synthesizer in the recording. URL: https://www.gotabs.com/chemical-brothers/block-rockin-beats-bass
 
 Comparison:
-- Owner tempo 124 BPM differs materially from the 109 BPM listing.
+- Owner supplied 124 BPM; the current candidate is corrected to 109 BPM, supported by multiple original-recording analyses.
 - The tab's main riff is centred on a different pitch set from the supplied E2/G2/A2/B2 pattern. The source tab is not artist-authored, so use it as a lead for checking the recording, not as sole authority.
 - The original mix uses sample-derived material; the arrangement must distinguish the repeated main riff, higher transposition and slow ending passage.
 - The candidate tempo is corrected to 109 BPM based on the original-mix listing and independent audio analyses; the owner-supplied 124 BPM remains in provenance. Pattern 1's notes remain unchanged pending source comparison.
@@ -152,7 +152,7 @@ Comparison:
 - A bass-cover source describes the sample as Isaac Hayes' Ike's Rap II, detuned by a semitone into E-flat minor. URL: https://www.youtube.com/watch?v=2dwTx1APjoc
 
 Comparison:
-- Owner tempo 60 BPM is a valid half-time representation of the 120 BPM listing, but the current 1/8 step rate will not preserve the same event interval as 120 BPM at 1/8. A 60 BPM / 1/16 representation is the timing-equivalent candidate; confirm with the recording and transport swing/gate semantics.
+- Owner tempo 60 BPM is a valid half-time representation of the 120 BPM listing. The current candidate uses 60 BPM / 1/16, which is the timing-equivalent grid to 120 BPM / 1/8; confirm phrase alignment and gate lengths against the recording.
 - The supplied D-sharp3/C-sharp3/B2/A-sharp2 sequence shares the E-flat/D-flat/B/B-flat pitch classes but is not yet a full rendering of the recurring source bass figure. Its register is above the tab's bass-register figure and the supplied pattern omits several source-note events.
 - The M55 patch is a pad/timbre adaptation, but the sequenced notes must still track the source part if it is presented as a song patch.
 
@@ -163,7 +163,7 @@ Comparison:
 - A recording-analysis page independently measures approximately 118.9 BPM and B minor for one catalogued recording entry. URL: https://cs.uwaterloo.ca/~dtompkin/music/track/TEAR4FRS_GH1/TEAR4FRS_GH1-06.html
 
 Comparison:
-- Owner tempo 92 BPM does not match the 118–119 BPM sources and is not the usual half-time value (approximately 59.5 BPM).
+- Owner supplied 92 BPM; the current candidate is corrected to 119 BPM from the original recording references. 92 BPM is neither the source tempo nor its usual half-time representation.
 - The owner-supplied F3/C4/G-sharp3/D-sharp4/G3/D4/A-sharp3/C4 line does not match the bass-tab pitch set. It may be a keyboard/upper-part idea, but that part identity has not yet been established from the original recording.
 - The candidate tempo is corrected to 119 BPM based on the original recording references; the owner-supplied 92 BPM remains in provenance. Pattern 1's notes remain unchanged pending identification of the original keyboard/synth part and resolution of the tonal-centre discrepancy.
 
