@@ -27,7 +27,7 @@ The implementation is ported from PR #233, preserving its intended interaction:
 - ENV toggles Pattern BPM focus only while in the Pattern editor page (page 0), not in Pattern Settings or Moog 960 mode.
 - In BPM focus, K1 is assigned to `seq.bpm`; the normal step-note K1 assignment returns after leaving focus.
 - SEL exits BPM focus before it performs its ordinary page-navigation action.
-- Entering/leaving the SEQ mode clears BPM focus.
+- Entering/leaving the SEQ mode and loading a new patch clear BPM focus, preventing a stale temporary K1 assignment from leaking into the next patch.
 - The existing transport is not stopped or restarted by BPM focus.
 
 This does not change Moog 960 clock-Hz behavior, patch schema, patch-bank contents, patch editor, MIDI protocol, or firmware.
@@ -43,6 +43,7 @@ This does not change Moog 960 clock-Hz behavior, patch schema, patch-bank conten
 6. One K1 increment changes BPM by exactly one within the 30–300 range.
 7. Transport remains running during the adjustment.
 8. SEL exits focus and restores `seq.note` to K1.
+9. Loading another patch while focus is active clears the transient focus and restores normal Pattern K1 editing.
 
 The page-context test deliberately follows the real navigation path: ENV is also a mode button outside the Pattern editor page, so the test explicitly re-enters SEQ before checking the positive focus case.
 
