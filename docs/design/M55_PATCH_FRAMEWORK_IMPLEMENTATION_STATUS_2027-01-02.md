@@ -36,3 +36,19 @@ node tests/m55-patch-framework.test.js
 3. Add candidate-wide stable-ID and source/index collision reporting, explicitly separating legacy index from bank slot.
 4. Add machine-readable WebPlayer and FM-1 capability manifests based on runtime source audits.
 5. Add deterministic target adapter checks and Tier I render/harness validation.
+
+
+## First CI evidence — 2027-01-02
+
+GitHub Actions workflow `M55 Patch Framework Tier P` completed successfully:
+
+- Run: [53243750803](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53243750803)
+- Head commit: `9911dc828ec89ba3f87dc22d0b04abc8b07d0186`
+- Event: push
+- Job: Candidate structural and WebPlayer model validation
+- `node tools/m55-patch.js validate --all`: 1 candidate, 1 valid, 0 invalid.
+- Candidate: `boney-m-rasputin-bass` / `RASPUTIN BASS`.
+- `node tests/m55-patch-framework.test.js`: passed; output reports 8 assertions passed.
+- The report explicitly leaves firmware at `NEEDS_REVIEW` and bank slot at `NOT_ASSIGNED`.
+
+This is actual CI execution of the first Tier P slice. It is not a full JSON Schema 2020-12 validation, Tier I engine render, firmware conformance, audio listening acceptance or physical FM-1 test. The next code change will require another CI run on its new head SHA before its result is described as green.
