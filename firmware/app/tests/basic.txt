@@ -36,7 +36,7 @@ wait 20
 expect matrix_operation 0
 turn SELECT 999
 wait 20
-expect matrix_cursor matrix_row_count
+expect matrix_at_new 1
 turn K1 5
 turn K2 5
 turn K3 5
