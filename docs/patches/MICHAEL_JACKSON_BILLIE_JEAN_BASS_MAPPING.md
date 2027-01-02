@@ -1,7 +1,7 @@
 # Michael Jackson — Billie Jean Bass (M55 candidate)
 
 **Stable ID:** `billie-jean-bass`  
-**Display name:** `BILLIE JEAN BASS`  
+**Display name:** `BILLIE J BASS`  
 **Candidate index:** 11 (interchange metadata only; not a persistent bank-slot assignment)  
 **Tempo:** 117 BPM  
 **Status:** Candidate; pending full Tier P CI, Tier I render and firmware capability review.
