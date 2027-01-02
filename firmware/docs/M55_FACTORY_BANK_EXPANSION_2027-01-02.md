@@ -82,3 +82,29 @@ A direct comparison was made between the ten song-related records in the WebPlay
 - Exact-head host run [#53257121408](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257121408) passed on PR #236 head `786f38c95835e58704d8e7e46fd1e593a40fc0f7`; the log reports no legal route without measurable effect for the tested EXT1/EXT2 → VCO1/2/3 pitch/PWM cases.
 - PR #236 remains a separate test-only draft. Its tests have not yet been ported into the firmware candidate branch.
 
+
+## Exact-head validation and branch ancestry refresh — 2027-01-02 06:10 UTC
+
+### Current PR #229 head
+- PR #229 branch: `feat/m55-factory-bank-35-2027-01-02`.
+- Exact current head: `90f213c2be31434c4c985792b1a4289a3b6e8ce5`.
+- Current base ref: `feature/m55-patch-matrix-phase1-2027-01-02`, base SHA `d486be09f8c4175ca8187901fc26bea29941cacf`.
+- All four exact-head PR workflows completed successfully on this SHA:
+  - M55 host validation: [#53257946182](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257946182) — success.
+  - M55 FM-1 host validation: [#53257946247](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257946247) — success.
+  - User-patch persistence harness: [#53257946159](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257946159) — success.
+  - FM-1 target package and FM1Kit static package/recovery audit: [#53257946184](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257946184) — success for both jobs.
+- The target build log records `m55pocket.fwsc` SHA-256 `db6bd7b5f4a602e5c577649ce71677df318cb356106818d53665afd0704e1a28`. The FM1Kit audit independently reports the same package SHA and `passes=true`; it confirms FM-1_1200 identity, chip-key encryption/checksums, both flash-chip support, saved-data region separation and recovery/install properties. This is static package evidence, not physical hardware acceptance.
+- Artifact `M55-Pocket-FM1-dev-package`, ID `18449228803`, size 841,744 bytes; artifact archive SHA-256 `10c0caad6995507cddb5b97355fd2fc168bae2ae07c011b0e8d179b9be6007b7`. The FWSC itself is 617,092 bytes (as independently reported by the earlier verified package manifest; latest run log confirms its FWSC hash).
+
+### Ancestry comparison: PR #196, #229, #223 and #231
+- PR #196 head: `0999e0b237d13ad830b0a8010e521c76c5210896`; base branch `integration/m55-audit-pr191-2026-12-30`.
+- PR #229 head: `90f213c2be31434c4c985792b1a4289a3b6e8ce5`; its merge-base with PR #196 head is exactly the PR #196 head. GitHub compare reports #229 is 82 commits ahead and 0 behind #196. Therefore #229 already descends from the exact #196 head; it is not an unrelated line despite its different PR base branch.
+- PR #223 head: `a1cec6a5f23fd774b2dc05acdf769a632f12ed42`; base is PR #196 head `0999e0b237d13ad830b0a8010e521c76c5210896`. Comparing #229 head to #223 head reports divergence: merge-base is #196 head; #229 is 82 commits ahead of that base, while #223 is 5 commits ahead. Thus #223's BLE work is not included in #229 and must be selectively integrated/rebased after reviewing conflicts; do not treat a simple fast-forward as possible.
+- PR #231 head: `26355ef2b67a8f3a35705b1614891b7c4de286d5`; base is PR #223 head. It therefore belongs to the #223 BLE branch line, not the #229 bank branch. Any BPM UX implementation from #231 also requires a deliberate selective integration and its own validation.
+- This ancestry evidence resolves the earlier concern: #229 already contains #196's integration history, while #223/#231 remain separate descendants of #196. No merge or rebase was performed as part of this audit.
+
+### Remaining integration and acceptance boundaries
+- Before proposing a unified v1.05 candidate, inspect and selectively integrate #223 BLE pairing work (and decide separately whether #231 BPM UX belongs in this candidate), then rerun all exact-head workflows and regenerate/verify the final package SHA-256.
+- Confirm the firmware version identity in source/package metadata; this branch's build metadata still needs an explicit version-label audit before it can be called v1.05.
+- Preserve the user's physical acceptance gate: MIDI device enumeration, USB/BLE MIDI operation, patch bank display and persistence, audio stability, and device recovery must be tested on the actual FM-1 after explicit flash authorization. No physical flash, merge, deployment or release was performed.
