@@ -2994,8 +2994,8 @@ static void draw_seq(void)
                 cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent >= 64u ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
             }
         }
-        cv_text(8, 207, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
-        cv_text(80, 207, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
+        cv_text(8, 191, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
+        cv_text(80, 191, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
         cv_text(8, 207, &FONT_XS, seq_bpm_focus ? "BPM ADJUST: K1 TEMPO" : "ENV BPM  K1 NOTE  K2 GATE", C_HI);
         cv_text(8, 224, &FONT_XS, seq_bpm_focus ? "SEL EXIT BPM  K1 +/- 1" : "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
     }
