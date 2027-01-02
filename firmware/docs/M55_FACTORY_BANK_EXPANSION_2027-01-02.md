@@ -67,3 +67,18 @@ A direct comparison was made between the ten song-related records in the WebPlay
 ## Release boundary
 - No merge, firmware flash, deployment or release was performed.
 - Physical FM-1 testing, MIDI enumeration, BLE behaviour and real device storage remain separate acceptance checks.
+
+## Follow-up audit from Issue #168 — 2027-01-02
+
+### Patch description and regression-test reconciliation
+- Corrected the `play` descriptions in `patches/11-karn-evil-9.json` and `patches/12-tangerine-schulze.json`. Both records contain a 16-step FM-1 pattern and separate saved Moog 960 row data; the descriptions now state that PLAY follows the selected sequencer mode. No note, gate, accent, pattern or S960 row data was changed.
+- Re-enabled the full `tests/run_all.sh` workflow on the factory-bank branch. The `push` filter now includes `feat/m55-factory-bank-35-2027-01-02`; the `pull_request` base filter includes `feature/m55-patch-matrix-phase1-2027-01-02`.
+- First full-suite run [#53257190536](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257190536) reached `tests/patches.test.js` and exposed a stale count (expected 33 source JSON files, actual 36). The assertion was updated to 35 factory patches + RAM-only INIT (36 source records).
+- The next full-suite run [#53257252739](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257252739) passed the updated count and the six song-pattern checks, then exposed two more stale legacy assertions: DISCO CIRCUIT was still described as an 8-step rest template, and CHARIOTS FIRE as a live-play patch with no active gates. Both source records now contain approved active 16-step patterns. The tests have been updated to assert the exact BPM, rate, gate, swing, all 16 notes, gates and accents from the current JSON. No patch pattern data was changed in this test correction.
+- Exact-head rerun after these corrections is pending; do not mark the complete repository suite green until it passes.
+
+### EXT CV route test diagnosis
+- PR #236's first red host run was a test-fixture error: the cable was assigned to the baseline patch object rather than the routed patch object. The fixture was corrected without weakening the assertions.
+- Exact-head host run [#53257121408](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53257121408) passed on PR #236 head `786f38c95835e58704d8e7e46fd1e593a40fc0f7`; the log reports no legal route without measurable effect for the tested EXT1/EXT2 → VCO1/2/3 pitch/PWM cases.
+- PR #236 remains a separate test-only draft. Its tests have not yet been ported into the firmware candidate branch.
+
