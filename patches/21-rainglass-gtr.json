@@ -112,9 +112,9 @@
   ],
   "seq": {
     "bpm": 91,
-    "rate": "1/16",
-    "gate": 0.6,
-    "swing": 50,
+    "rate": "1/8",
+    "gate": 0.68,
+    "swing": 54,
     "pat": 0,
     "patterns": [
       {
