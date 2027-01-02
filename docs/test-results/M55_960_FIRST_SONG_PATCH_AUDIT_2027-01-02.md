@@ -111,3 +111,62 @@ The first four entries clarify the earlier review queue:
 This also corrects the earlier preliminary queue: the generated library excerpt does not substantiate “Frankenstein”, “Karn Evil 9”, or “Tangerine Schulze” as names of the current factory entries. They may exist in other candidate or branch data, but that must be established from their actual JSON files before they are treated as factory patches. The prior six-item queue is therefore a source-discovery queue, not a verified list of six current factory song patches.
 
 No sequencer classification is upgraded to `960_FIRST` on the basis of the generated library text alone. The next required evidence is the underlying JSON's `seq.kind`, populated `s960` rows/stage data, and actual pattern/gate/accent arrays.
+
+
+## Follow-up: exact factory JSON inspection
+
+The generated-library entries were traced to their underlying JSON records on this audit branch. This is stronger evidence than the generated descriptions alone.
+
+### KARN EVIL 9 SEQ — existing 960 mode
+
+File: `patches/11-karn-evil-9.json`
+
+Verified record fields:
+- `modules` includes `S960`; `seq.kind = "960"`.
+- `s960.chain = 1` (8 stages), `clock = 4.6 Hz`, `gate = 0.5`, `root = 48`, all eight stage modes NORMAL.
+- Row 1 contains the eight-step pitch contour; row 2 contains a separate CV contour; row 3 is constant at 2 V and `r3t = false`.
+- Cable `S960.CV2 -> VCF.CV` at amount 0.6 is present, in addition to the EG-to-filter cable.
+- `seq.patterns[0]` has length 8 and contains an 8-note pattern with all gates on and two accent flags. This legacy pattern array is still present while 960 is selected.
+
+Assessment: `960_FIRST — ALREADY SELECTED`. The basic architecture matches the documented design: row 1 supplies the sequencer pitch lane and row 2 modulates the filter. However, the accent flags in the legacy FM-1 pattern array are not evidence that the 960 renderer reproduces accents. Confirm whether the 960 runtime consumes any accent information; if not, either document that the pattern's accents are intentionally non-operative in 960 mode or provide an equivalent 960 CV accent contour. Do not silently switch to FM1, because the patch explicitly uses the 960 as its defining architecture.
+
+### TD SCHULZE SEQ — existing 960 mode, incomplete route evidence
+
+File: `patches/12-tangerine-schulze.json`
+
+Verified record fields:
+- `modules` includes `S960`; `seq.kind = "960"`.
+- `s960.chain = 2` (16 stages), `clock = 3 Hz`, `gate = 0.7`, `root = 45`, all eight stage modes NORMAL.
+- Rows 1 and 2 contain distinct 8-stage CV contours; row 3 is constant at 2 V and `r3t = false`.
+- The first ordinary pattern has length 16 and contains 16 active note steps; this is legacy pattern data and must not be assumed to drive the 960 while `seq.kind = "960"`.
+- Current patch cables route LFO and EG to VCF, but there is no `S960.CV2` or `S960.CV3` cable in the record.
+
+Assessment: `960_FIRST — EXISTING 960 MODE; ROUTING REVIEW REQUIRED`. The 16-stage chain is plausible, but the stated design says row 2 is a second pitch line. The record does not show a CV2/CV3 cable to an oscillator input. Unless the renderer has a separate implicit second-pitch route (not established by the inspected model mapping), row 2 is currently populated but not demonstrated to reach its intended destination. Resolve this discrepancy before calling the patch complete. Preserve the 960 mode; do not convert it to FM1 as a shortcut.
+
+### POP CORN — FM-1 mode, 960 conversion not yet justified
+
+File: `patches/04-pop-corn.json`
+
+Verified record fields:
+- `seq.kind = "FM1"`; no S960 module in the active module list; all three 960 rows are zero.
+- Pattern 0 is 16 steps at 132 BPM and 1/16 rate. Every step has gate 1; accent flags vary (three accented steps in the first 16-step pattern).
+- The sound description requires staccato pulse notes and a filter blip per note; the patch has an EG-to-VCF cable.
+
+Assessment: `PATTERN_REQUIRED — PROVISIONAL`. This is not a hard incompatibility finding: a 960 CV row might encode a per-stage filter accent contour, but only if the renderer and gate timing reproduce the per-note envelope behaviour. The current record has no such 960 contour or cable. Keep the FM-1 pattern as the reference implementation until an A/B mapping proves note pitch, repeated-note articulation, gate timing, and filter accents are preserved.
+
+### Source-label correction
+
+The generated library entry is `FRANKEN SWOOSH`, not a verified Frankenstein song patch. Its exact source file was not established in this inspection; it remains outside the confirmed song-sequencer inventory. `LUCKY MAN` and `TOMITA CHOIR` are sound-patch reconstructions with placeholder/non-musical sequencer data and should not be counted as song arrangements merely because their records contain a `seq` object.
+
+## Updated verified classifications
+
+| Patch | Verified classification | Next action |
+|---|---|---|
+| KARN EVIL 9 SEQ | `960_FIRST — ALREADY SELECTED` | Verify whether legacy accent flags have any meaning in 960 mode; document or add an equivalent CV accent contour. |
+| TD SCHULZE SEQ | `960_FIRST — EXISTING MODE; ROUTING REVIEW REQUIRED` | Resolve the populated row-2 pitch contour with no explicit CV2/CV3 oscillator cable. |
+| POP CORN | `PATTERN_REQUIRED — PROVISIONAL` | Preserve FM1 reference; test a 960 filter-accent mapping before any conversion. |
+| LUCKY MAN | Not a confirmed song arrangement | Leave outside song-patch sequencer inventory. |
+| TOMITA CHOIR | Not a confirmed song arrangement | Leave outside song-patch sequencer inventory. |
+| FRANKEN SWOOSH | One-shot sound reconstruction, not confirmed Frankenstein song patch | Leave outside song-patch sequencer inventory. |
+
+No patch JSON was modified. These findings are audit-only and do not alter the factory bank or runtime.
