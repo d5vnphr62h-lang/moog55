@@ -282,4 +282,4 @@ The M55 and FM1UNE branches are independent. There is no shared code dependency 
 - PR #197 is documentation only. No M55 AUv3 instrument/effect or GarageBand chain has been demonstrated.
 - No production code changed, no PR merged, no firmware flashed, no deployment performed.
 
-**Report commit:** to be added after this document is committed on the M55 documentation branch.
+**Initial report commit:** `9de13bd50c26baabcde9e0df31d6616d96fcb47e` (documentation branch; no production code changed).
