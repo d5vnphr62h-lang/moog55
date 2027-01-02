@@ -265,3 +265,22 @@ The exact tools/m55_patch_preflight.sh wrapper was added to the candidate branch
 Coverage caveat: engine-c/build_and_test.sh currently invokes only three test targets. It does not invoke the typed cable compatibility matrix, patch editor bounds, sanitizers, filter stability sweep or voice-steal tests described by the owner procedure. tests/run_all.sh contains broader tests, but the wrapper does not call it. The discrepancy and preferred resolution are documented in docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md.
 
 The preflight command passed, but the broader documented acceptance scope remains unresolved. Do not equate this run with the full native regression gate described in the procedure.
+ 
+
+## Sweet Dreams source correction and 960/962 feasibility boundary — 2027-01-02
+
+SWEET DREAMS BS Pattern 1 was corrected against the published MusicRadar right-hand riff pitch-class sequence. Steps 12 and 16 now resolve to C rather than the supplied A-flat and G. C4 was selected to preserve the owner's alternating octave/register pattern; the source lists pitch classes but not octave, so this octave choice is explicitly a mapping assumption. The original owner-supplied values are retained in provenance.
+
+The source also identifies a separate left-hand riff, hard-panned opposite the right-hand riff. It is not yet encoded. The current native branch's eight-destination enum has no VCO PWM destination: fixed PUL/square is available, but dynamic PWM modulation cannot be claimed. The C renderer is mono, so the original stereo separation cannot be reproduced.
+
+The 960/962 source audit is in docs/audits/M55_960_962_CAPABILITY_AND_RENDERER_AUDIT_2027-01-02.md. The WebPlayer has row-1 pitch plus row-2/row-3 external CV outputs and 962-style 8/16/24-stage row chaining. EXT1/EXT2 CV-to-VCO 1V/oct tuples are compatibility-accepted in the current C model, but exact renderer-effect tests are still required before using them to synthesize simultaneous riff lines. Cross-runtime/firmware parity is not established.
+
+## Latest candidate and native preflight evidence — run 73
+
+GitHub Actions run 73 passed on candidate commit 96d0184772a497e124e39629b7a301fc85d99632:
+- 33 candidates; 33 valid; 0 invalid.
+- All 33 candidate regression checks passed.
+- sh tools/m55_patch_preflight.sh passed with cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0.
+- Complete preflight output is preserved in docs/test-results/M55_PATCH_PREFLIGHT_RUN_73_2027-01-02.txt.
+
+The same scope caveat remains: the wrapper's engine-c/build_and_test.sh invokes only three targets and does not demonstrate all the broader test categories listed in the owner procedure. See docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md.
