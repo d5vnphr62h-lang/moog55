@@ -135,3 +135,79 @@ This was a genuine compatibility regression found by CI, not a physical-device f
 - Do not use any of those intermediate failures as the status of the latest head. Do not mark the latest head green until run `53227041381` completes.
 
 No hardware acceptance, flash, merge, deployment or release has occurred.
+
+
+## Step 7 — latest exact-head CI failure and narrow test correction
+
+- Exact tested head: `88660e74b331e3962a73981b0ab0368ce1f25c16`.
+- Workflow run: [`53227192799`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227192799), completed **FAILURE**.
+- All setup stages passed. The independent WebPlayer validation ran through DSP, patch model/bank, graph, cabinet, transport and the new M55 MIDI profile tests. The M55 27-key octave-window, button, encoder, channel-isolation and RemoteFM1 separation tests passed.
+- The terminal failure was the final stock-profile panel-warning assertion in `tests/fm1link.test.js`: it searched for the obsolete text `Mogelijke M55/RemoteFM1-paneldata`, while `web/fm1link.js` correctly emits `Panel-MIDI op kanaal 15 gedetecteerd`. The test observed zero matches; the failure was a stale assertion, not a decoder failure.
+- Narrow correction committed: `a5e3c9645f5b333e625b7a54534bc96da5ed3b98` — `test(webplayer): align panel hint assertion with current message`. The assertion now matches the actual emitted diagnostic text. No runtime behavior was changed.
+- A fresh exact-head CI run is required for this correction. Do not treat run `53227192799` as green and do not claim physical hardware acceptance.
+- No merge, firmware flash, deployment or release occurred.
+
+
+## Step 8 — corrected exact-head CI passed
+
+- Corrected exact head: `a5e3c9645f5b333e625b7a54534bc96da5ed3b98`.
+- GitHub Actions: [run `53227491248`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227491248) — **completed / success**.
+- The independent WebPlayer validation step passed, the exact standalone HTML artifact was tested, metadata/checksum files were generated, and the artifact upload completed.
+- The log explicitly reports:
+  - shared patch/runtime contract conformance: PASS;
+  - audio graph tests: 8/8;
+  - cabinet patch tests: 9;
+  - FM1LINK integration tests: PASS;
+  - M55 profile and UI tests: PASS as part of the full validation;
+  - standalone browser artifact: audio state `running`, 27 physical key geometry represented as 16 white + 11 black, 32 factory patches (33 total including INIT), hardware key/button/encoder smoke paths active, no browser console errors.
+- Uploaded artifact: [`m55-webplayer-a5e3c9645f5b333e625b7a54534bc96da5ed3b98`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227491248/artifacts/18435279536), artifact ID `18435279536`, 14-day retention. Uploaded ZIP SHA-256: `5620f17b6112737fb1e00c217eaac4c0c27bbdca3a542338af4081e47701e16`.
+- This validates automated source/browser behavior and the standalone build only. It is not a physical FM-1 USB/BLE hardware acceptance result. The known shifted-key highlighting limitation remains.
+- PR #213 remains Draft/open and unmerged. No firmware flash, deployment or release occurred.
+
+## Step 9 — cross-PR reconciliation (#213 + #214 → #215) and publication candidate
+
+**Reconciliation baseline**
+- #213 head reviewed: `e5cee4611dd1d17fcbd98bc3bfa7af4a8aeac80` — native M55 controller profile.
+- #214 head reviewed: `2f908c364036f686f722c91715590bd3d9bf4c29` — connection controls and event-log UX.
+- Integrated candidate #215 head: `0ec0b1e1329d58eb2e8a6ac28e6706186587e47e`.
+- #215 is the preferred integration candidate: it contains both feature sets on the common #207 base and reconciles their overlapping edits. The two source PRs remain open Drafts; neither should be merged independently in sequence.
+
+### Audit-point disposition
+
+| Audit / PR item | Applies to current WebPlayer? | Implemented / merge status | Remaining evidence or action |
+|---|---|---|---|
+| M55 keys on channel 1, notes 29–103 across octave shifts | Yes; native M55 firmware profile | Implemented in #213 and carried into #215; separate from RemoteFM1 channel 16 | Physical USB-C capture still required |
+| M55 panel buttons on channel 15, IDs 0–13 | Yes | Implemented in #213 and carried into #215 | Confirm each physical button event on device |
+| M55 encoders CC16–22 relative-64 | Yes | Implemented in #213 and carried into #215; role order source-confirmed against pinned `plat.h` | Physical CC/direction capture still required |
+| Avoid double octave transposition | Yes | Implemented: M55 hardware pitch is passed verbatim; STOCK/RemoteFM1 paths retain existing behavior | Physical pitch verification still required |
+| Preserve RemoteFM1 channel-16 mapping and strict invalid-key rejection | Yes; compatibility requirement | Preserved and regression-tested | No further code action identified |
+| Keep STOCK MIDI and MIDI Learn generic | Yes; compatibility requirement | Preserved | No further code action identified |
+| Event log hidden on initial load; accessible from connection drawer | Yes; UX improvement | Implemented in #214 and carried into #215 | iPhone Safari touch/layout check remains |
+| Event count, filters, copy and clear | Yes | Preserved in the new event-log drawer | Device usability check remains |
+| Distinguish native Fullscreen API from in-page Focus mode | Yes; avoids a false browser capability claim | Implemented in #214 and carried into #215 | Verify on target iOS Safari |
+| Shared edits to `web/ui.js` and `tests/fm1link.test.js` | Yes; merge-critical | #213 and #214 independently touch both files; #215 reconciles them on one branch and updates stale assertions | Do not merge #213 and #214 independently; use #215 integration |
+| DSP, patch bank, storage schema, Cabinet/Matrix and sequencer | Not changed by these PRs | Explicitly out of scope; no implementation was silently pulled in | Keep separate roadmap work |
+| Microphone/audio-file ingress and firmware changes | Not part of this WebPlayer controller/UI integration | Excluded from #215 | Separate workstreams; no firmware flash |
+
+### Integration assessment
+- **Complementary:** #213 supplies protocol correctness; #214 supplies diagnostic/UI usability. Neither supersedes the other.
+- **Mergeable as a combined candidate:** yes, in #215. Both source PRs have overlapping files, so merging them separately into the common base creates avoidable conflict/order risk.
+- **Recommended merge unit:** #215 only, after publication and physical acceptance gates are resolved. Keep #213/#214 as source/audit branches; do not merge them separately.
+- **No new controller implementation gap identified by comparing these two PRs.** The open items are hardware acceptance and platform publication, not a missing protocol decoder change.
+
+### Exact-head CI evidence for integrated candidate #215
+- PR #215 head: `0ec0b1e1329d58eb2e8a6ac28e6706186587e47e`.
+- GitHub Actions run [`53227579820`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227579820): completed successfully on that exact head.
+- All eight workflow steps succeeded, including independent validation, standalone artifact identity recording and upload.
+- Logged test groups: 23, 25 (including D5/D6), 23, 9 Cabinet patch, 27 FM1LINK integration, and 10 tests; a further 10-test platform/input group also passed.
+- Standalone output: `dist/m55-pocket.html`, 488.0 KiB. Chromium smoke checks passed on source and standalone build: event log hidden/open/close, audio running, 16 white + 11 black keys, 32 factory patches, sequencer/ARP/960 smoke path, simulated hardware key/button/encoder paths, user-slot persistence and zero console errors.
+- Uploaded artifact [`m55-webplayer-0ec0b1e1329d58eb2e8a6ac28e6706186587e47e`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227579820/artifacts/18436093845), artifact ID `18436093845`, ZIP SHA-256 `8798345328bcfe08a3b7511409721ba43ee08ae53dfd8b02ee9dee8792e3351a`.
+
+### Remaining release gates
+1. Capture and inspect real FM-1 USB-C MIDI input/output on Android Chrome.
+2. Capture BLE independently; do not infer BLE acceptance from USB-C or simulator tests.
+3. Confirm iPhone Safari layout/touch behavior; Web MIDI support remains unavailable in the tested iOS browser route.
+4. The saved firmware octave offset is not announced at connection, so exact virtual-key position/highlighting for non-zero offsets remains intentionally unresolved; pitch and Note Off pairing are handled.
+5. Publish the exact #215 candidate under an isolated Pages preview path while preserving the existing root page from `main`.
+
+**Release boundary:** CI-green means the automated and standalone Chromium candidate passed. It is not physical hardware acceptance. No PR merge, firmware flash or stable-root replacement is authorized by this audit.
