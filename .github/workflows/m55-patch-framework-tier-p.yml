@@ -28,3 +28,5 @@ jobs:
         run: node tools/m55-patch.js validate --all
       - name: Run Tier P regression tests
         run: node tests/m55-patch-framework.test.js
+      - name: Run native M55 patch preflight
+        run: sh tools/m55_patch_preflight.sh
