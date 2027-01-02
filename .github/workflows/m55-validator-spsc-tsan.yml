@@ -64,7 +64,7 @@ jobs:
           cp engine-c/test_spsc_threads.c offline-gcc-source/engine-c/
           {
             echo "SOURCE_COMMIT=$(git rev-parse HEAD)"
-            echo "BRANCH=\${GITHUB_REF_NAME}"
+            echo "BRANCH=${GITHUB_REF_NAME}"
             echo "Compiler:"
             cc --version | head -n 1
             echo "Git blob SHA and SHA-256 per source file:"
