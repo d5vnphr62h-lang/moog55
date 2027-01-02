@@ -333,3 +333,18 @@ The latest PR head including the WHIP IT, SWEET DREAMS and TAKE ON ME arrangemen
 - Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_83_2027-01-02.txt.
 
 This confirms the new source/provenance metadata preserves candidate contract validity. It does not mean the three song arrangements are complete; their Patterns 2–16 remain unfilled pending exact note/part verification.
+
+
+## Latest full arrangement map validation — run 85
+
+After integrating the three arrangement maps and their candidate provenance:
+- GitHub Actions run 85: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53251536866
+- Tested commit: 33f56a3b1a64c19101ee665e1e5a2d912be00862
+- Candidate validation: 33 valid, 0 invalid.
+- Candidate regression checks: 33 passed.
+- WebPlayer transport: 9 tests passed.
+- Native host preflight: passed with cc 15.2.0.
+- 960 EXT1/EXT2 individual and combined renderer-effect tests passed.
+- Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_85_2027-01-02.txt.
+
+The three song maps remain source/structure work, not complete note-level arrangements. No Patterns 2–16 were populated speculatively.
