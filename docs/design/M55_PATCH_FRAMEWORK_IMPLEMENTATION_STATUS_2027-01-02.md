@@ -114,3 +114,26 @@ Added five user-supplied candidates to the same Tier P candidate directory:
 The supplied Pattern 1 note/gate/accent tuples and synth parameter values are converted into the existing M55 candidate model. Patterns 2–16 are silent placeholders because no additional patterns were supplied. Macro labels and normalized positions are retained in provenance only; they are not executable schema-v1 macro mappings. “ChorusDetune” is not implemented as chorus because the current engine has no chorus DSP. Unspecified reverb decay remains a provisional 1.2-second value.
 
 The regression test now checks all five candidate IDs, BPM values, 16-note sequences, and silent placeholder patterns; the CLI candidate-count expectation is seven (Rasputin, Billie Jean, and these five). The latest head must complete CI before these five candidates are described as Tier P-valid. Firmware compatibility remains `NEEDS_REVIEW`; candidate indices 12–16 are not bank-slot assignments.
+
+
+## Additional user-supplied patch batch — 2027-01-02
+
+Added eleven more named candidates, bringing the Tier P candidate set to eighteen:
+
+- SUPERSTITION CLAV
+- FAST CAR PLUCK
+- WONDERWALL PAD
+- FLASHLIGHT BASS
+- FLASHLIGHT STAB
+- CHAMELEON BASS
+- FRIENDS ELECTRIC
+- BLINDED LEAD
+- ROUNDABOUT LEAD
+- PLANTASIA WARM
+- SUN MOOG IIIP
+
+All supplied 16-step note/gate/accent tuples are stored as Pattern 1. The test suite now compares all three values at every step for these eleven candidates, in addition to checking BPM, candidate presence and 16-step shape. Candidate-count expectations are eighteen.
+
+The mapping document is `docs/patches/ADDITIONAL_PATCH_CANDIDATES_SUPPLIED_BATCH_2027-01-02.md`. Conversion boundaries remain unchanged: macros are provenance-only under schema v1; square maps to PUL; envelope milliseconds are converted to seconds; reverb decay is provisional at 1.2 seconds; candidate indices do not allocate bank slots; firmware remains `NEEDS_REVIEW`.
+
+Source discrepancy preserved: CHAMELEON BASS supplies macro Drive=0.40 but engine drive=0.36. Both values are retained in their respective fields; engine drive remains 0.36.
