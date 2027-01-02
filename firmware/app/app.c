@@ -2641,7 +2641,7 @@ void app_input_only(void)
         }
     } else if (seq_ui_mode) {
         seq_input();
-    } else if (arp_enabled && !home_view) {
+    } else if (arp_enabled && !home_view && edit_page != PAGE_CABLES) {
         arp_input();
     } else {
         /* ALGORITHM selects the module family; SELECT chooses an instance
@@ -3228,8 +3228,8 @@ static void draw(void)
     char octave_text[12] = "OCT ";
     if (seq_ui_mode) { draw_seq(); return; }
     if (home_view) { draw_home(); return; }
-    if (arp_enabled) { draw_arp(); return; }
     if (edit_page == PAGE_CABLES) { draw_matrix(); return; }
+    if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
