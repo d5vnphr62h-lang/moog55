@@ -81,36 +81,36 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('btn-midi').click()"); pg.wait_for_timeout(400); res['midi_overlay'] = pg.evaluate("document.getElementById('mon').style.display")
     pg.screenshot(path=out / '23-midi-overlay.png')
     # every preset: load, commit, screenshot HOME
-    for i in range(33):
+    for i in range(36):
         pg.evaluate(f"M55APP.loadPatch({i});M55APP.S.mode='HOME';M55APP.S.page=0;M55APP.pressFn('HOME')"); pg.wait_for_timeout(120)
-        if i in (0, 1, 2, 6, 11, 13, 14, 30, 31, 32): pg.screenshot(path=out / f'30-patch-{i+1:02d}.png')
+        if i in (0, 1, 2, 6, 11, 13, 14, 30, 31, 32, 33, 34, 35): pg.screenshot(path=out / f'30-patch-{i+1:02d}.png')
     # Browser-local user slots: save a distinct marker to all eight slots, reload each slot and verify persistence.
     res['user_slots'] = pg.evaluate("""(() => {
       const results = [];
       for (let slot = 0; slot < 8; slot++) {
-        M55APP.loadPatch(slot % 32);
+        M55APP.loadPatch(slot % 35);
         const marker = 900 + slot * 137;
         M55APP.S.patch.params.cutoff = marker;
         M55APP.pressFn('SAVE');
         M55APP.pressFn('SAVE');
         const raw = localStorage.getItem('m55.user.slot.' + slot);
         const saved = raw ? JSON.parse(raw) : null;
-        M55APP.loadPatch(33 + slot);
+        M55APP.loadPatch(36 + slot);
         results.push({slot, stored: !!saved, savedCutoff: saved && saved.params.cutoff, loadedCutoff: M55APP.S.patch.params.cutoff});
       }
       return results;
     })()""")
     res['stored_preset_index'] = pg.evaluate("localStorage.getItem('m55.preset')")
-    assert res['factory_patch_count'] == 32, res
+    assert res['factory_patch_count'] == 35, res
     assert len(res['user_slots']) == 8 and all(x['stored'] and x['savedCutoff'] == x['loadedCutoff'] for x in res['user_slots']), res
-    assert res['stored_preset_index'] == '40', res
+    assert res['stored_preset_index'] == '43', res
     # A true document reload must restore the last selected user slot and its saved patch data.
     pg.reload(); pg.wait_for_timeout(500)
     res['reload_persistence'] = pg.evaluate("({idx:M55APP.S.idx, cutoff:M55APP.S.patch.params.cutoff})")
-    assert res['reload_persistence'] == {'idx': 40, 'cutoff': 1859}, res
+    assert res['reload_persistence'] == {'idx': 43, 'cutoff': 1859}, res
     # Simulate quota/private-mode write failure: the UI must not claim that an overwrite succeeded.
     res['storage_failure'] = pg.evaluate("""(() => {
-      M55APP.loadPatch(33);
+      M55APP.loadPatch(36);
       M55APP.S.patch.params.cutoff = 1234;
       const original = Storage.prototype.setItem;
       Storage.prototype.setItem = function(key, value) {
@@ -123,7 +123,7 @@ with sync_playwright() as p:
         return {idx:M55APP.S.idx, savedCutoff:saved.params.cutoff};
       } finally { Storage.prototype.setItem = original; }
     })()""")
-    assert res['storage_failure'] == {'idx': 33, 'savedCutoff': 900}, res
+    assert res['storage_failure'] == {'idx': 36, 'savedCutoff': 900}, res
     # portrait
     pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(400); pg.screenshot(path=out / '40-portrait.png')
     res['portrait_transform'] = pg.evaluate("document.getElementById('stage').style.transform")
