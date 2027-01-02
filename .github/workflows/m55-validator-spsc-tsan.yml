@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -u
-          cc -std=c11 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iengine-c -Iengine-c/modules \
+          cc -std=c11 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Werror -Iengine-c -Iengine-c/modules \
             engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c \
             engine-c/m55_val_patch_validate.c engine-c/test_m55_val_tsan.c -lm -pthread \
             -o validator-spsc-tsan > validator-build.log 2>&1
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set -u
-          cc -std=c11 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iengine-c -Iengine-c/modules \
+          cc -std=c11 -O1 -g -fsanitize=thread -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Werror -Iengine-c -Iengine-c/modules \
             engine-c/m55_dsp.c engine-c/modules/m55_902.c engine-c/modules/m55_984.c \
             engine-c/test_spsc_threads.c -lm -pthread -o baseline-spsc-tsan > baseline-build.log 2>&1
           build_rc=$?
