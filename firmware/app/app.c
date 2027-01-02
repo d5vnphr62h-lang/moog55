@@ -81,6 +81,8 @@ static uint8_t seq_kind = M55_SEQ_PATTERN;
 static m55_s960_config_t s960_config;
 /* Playback owns a snapshot of the selected patch's sequencer/ARP data. */
 static m55_patch_aux_t playback_aux;
+/* 1 while the shown patch is the one playback was started from. */
+static uint8_t playback_linked;
 static m55_s960_config_t playback_s960_config;
 static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
@@ -1326,6 +1328,7 @@ static void seq_start(void)
     if (arp_enabled) arp_stop();
     playback_aux = ui_aux;
     playback_s960_config = ui_aux.s960;
+    playback_linked = 1u;
     if (seq_kind != M55_SEQ_960 &&
         (playback_aux.seq.pattern >=
              (uint8_t)(sizeof playback_aux.seq.patterns / sizeof playback_aux.seq.patterns[0]) ||
@@ -1527,6 +1530,18 @@ static void seq_tick(void)
     redraw = 1u;
 }
 
+/* Live edits must be heard at once. After a preset change the edits belong to
+ * the newly shown patch and must not alter the running pattern. */
+static void sync_playback(void)
+{
+    if (!playback_linked) return;
+    if (seq_playing) {
+        playback_aux.seq = ui_aux.seq;
+        playback_s960_config = s960_config;
+    }
+    if (arp_enabled) playback_aux.arp = ui_aux.arp;
+}
+
 static void seq_record_note(uint8_t note, uint8_t velocity)
 {
     m55_seq_pattern_t *pattern;
@@ -1540,6 +1555,7 @@ static void seq_record_note(uint8_t note, uint8_t velocity)
     step->accent = velocity >= 112u ? 127u : 0u;
     if (pattern->length <= seq_cursor) pattern->length = (uint8_t)(seq_cursor + 1u);
     seq_cursor = (uint8_t)((seq_cursor + 1u) % pattern->length);
+    sync_playback();
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
     redraw = 1u;
 }
@@ -1605,6 +1621,7 @@ static void s960_input(void)
         /* The active patch owns its 960 rows and global controls. Keep the
          * patch mirror in sync so switching pages/types cannot lose edits. */
         ui_aux.s960 = *s;
+        sync_playback();
         if (preset_index == M55_INIT_PATCH_INDEX)
             base_aux.s960 = *s;
         /* Keep the explicit 960 override in its independent flags bit. */
@@ -1672,7 +1689,7 @@ static void seq_input(void)
     if (pattern->length < 1u) pattern->length = 1u;
     if (pattern->length > 16u) pattern->length = 16u;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
-    if (edited) patch_modified = 1u;
+    if (edited) { patch_modified = 1u; sync_playback(); }
 }
 
 static void seq_stop(void);
@@ -1786,6 +1803,7 @@ static void arp_start(void)
     uint32_t k;
     const uint32_t held_now = touch_keys();
     playback_aux = ui_aux;
+    playback_linked = 1u;
     keys_prev = held_now;
     if (seq_playing) seq_stop();
     arp_enabled = 1u;
@@ -1944,7 +1962,7 @@ static void arp_input(void)
     }
     (void)modes;
     if (preset_index == M55_INIT_PATCH_INDEX) base_aux = ui_aux;
-    if (edited) patch_modified = 1u;
+    if (edited) { patch_modified = 1u; sync_playback(); }
 }
 
 static void select_preset(int index, int initial)
@@ -1953,6 +1971,7 @@ static void select_preset(int index, int initial)
     if (!initial) {
         /* Release the current gate at the patch boundary, but keep the
          * sequencer/arp clock and its private playback snapshot alive. */
+        playback_linked = 0u;
         if (seq_playing) seq_release_note();
         if (arp_enabled) arp_release_note();
     }
@@ -3361,6 +3380,12 @@ int app_expect(const char *what, int *got)
         *got = s960_config.stage[s960_cursor];
     else if (!strcmp(what, "s960_chain"))
         *got = s960_config.chain;
+    else if (!strcmp(what, "seq_play_synced"))
+        *got = seq_playing && memcmp(&playback_aux.seq, &ui_aux.seq, sizeof ui_aux.seq) == 0;
+    else if (!strcmp(what, "s960_play_synced"))
+        *got = seq_playing && memcmp(&playback_s960_config, &s960_config, sizeof s960_config) == 0;
+    else if (!strcmp(what, "arp_play_synced"))
+        *got = arp_enabled && memcmp(&playback_aux.arp, &ui_aux.arp, sizeof ui_aux.arp) == 0;
     else if (!strcmp(what, "s960_root"))
         *got = s960_config.root;
     else if (!strcmp(what, "s960_clock_x100"))
