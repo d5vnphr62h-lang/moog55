@@ -13,7 +13,7 @@ static const char *const expected_names[M55_FACTORY_PATCH_COUNT] = {
     "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD",
     "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD",
     "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE",
-    "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE"
+    "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "SHINE ON", "AUTOBAHN", "CARS"
 };
 
 static double dbfs(double value)
@@ -23,11 +23,11 @@ static double dbfs(double value)
 
 static void report_eight_patch_loudness(void)
 {
-    static const unsigned indices[8] = { 14u, 15u, 16u, 17u, 18u, 19u, 30u, 31u };
+    static const unsigned indices[11] = { 14u, 15u, 16u, 17u, 18u, 19u, 30u, 31u, 32u, 33u, 34u };
     unsigned row;
     puts("DRY native C fixed-note loudness: MIDI 60, velocity 100, 48 kHz, 1 s hold + 0.5 s tail");
     puts("name | peak dBFS | first 150 ms RMS dBFS | held 250-1000 ms RMS dBFS | full hold RMS dBFS | release tail RMS dBFS");
-    for (row = 0u; row < 8u; ++row) {
+    for (row = 0u; row < 11u; ++row) {
         const unsigned index = indices[row];
         m55_patch_t patch;
         m55_engine_t engine;
@@ -110,6 +110,6 @@ int main(void)
         assert(m55_factory_aux_get(M55_INIT_PATCH_INDEX, &aux));
         assert(!m55_factory_aux_get(M55_TOTAL_BUILTIN_PATCHES, &aux));
     }
-    puts("PASS all 32 factory patches are named, retrievable and render non-zero audio; INIT aux remains separate.");
+    puts("PASS all 35 factory patches are named, retrievable and render non-zero audio; INIT aux remains separate.");
     return 0;
 }

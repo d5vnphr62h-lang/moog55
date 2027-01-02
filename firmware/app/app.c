@@ -16,8 +16,8 @@
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
 _Static_assert(M55_PRESET_SLOT_COUNT == M55_SETTINGS_NEW_PRESET_COUNT,
                "settings bank migration preset count must match the firmware bank");
-_Static_assert(M55_INIT_PATCH_INDEX == M55_SETTINGS_OLD_INIT_INDEX + M55_SETTINGS_INDEX_SHIFT,
-               "settings bank migration INIT index mapping must remain exact");
+_Static_assert(M55_INIT_PATCH_INDEX == M55_SETTINGS_NEW_INIT_INDEX,
+               "settings bank-v3 INIT index mapping must remain exact");
 #define M55_SAVE_MODE_TIMEOUT_MS 10000u
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
@@ -134,7 +134,7 @@ static uint8_t redraw = 1;
 static char status_line[24] = "READY";
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
-    "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6", "USER 7", "USER 8"
+    "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "SHINE ON", "AUTOBAHN", "CARS", "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6", "USER 7", "USER 8"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
@@ -2068,7 +2068,7 @@ static void settings_load(void)
     }
     memset(&settings, 0, sizeof settings);
     settings.magic = M55_SETTINGS_MAGIC;
-    settings.flags = M55_SETTINGS_FLAG_BANK_V2;
+    settings.flags = M55_SETTINGS_FLAG_BANK_V3;
     octave_shift = 0;
     preset_index = 0;
     seq_kind = M55_SEQ_PATTERN;
@@ -2077,7 +2077,7 @@ static void settings_load(void)
 static int settings_store(void)
 {
     settings.magic = M55_SETTINGS_MAGIC;
-    settings.flags |= M55_SETTINGS_FLAG_BANK_V2;
+    settings.flags |= M55_SETTINGS_FLAG_BANK_V3;
     settings.octave = octave_shift;
     settings.preset = preset_index;
     settings.seq_kind = seq_kind;
