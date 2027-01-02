@@ -52,3 +52,18 @@ GitHub Actions workflow `M55 Patch Framework Tier P` completed successfully:
 - The report explicitly leaves firmware at `NEEDS_REVIEW` and bank slot at `NOT_ASSIGNED`.
 
 This is actual CI execution of the first Tier P slice. It is not a full JSON Schema 2020-12 validation, Tier I engine render, firmware conformance, audio listening acceptance or physical FM-1 test. The next code change will require another CI run on its new head SHA before its result is described as green.
+
+
+## Billie Jean Bass candidate — 2027-01-02
+
+Added `shared/patches/candidates/47-billie-jean-bass.json` and `docs/patches/MICHAEL_JACKSON_BILLIE_JEAN_BASS_MAPPING.md`.
+
+- Stable ID: `billie-jean-bass`; display name: `BILLIE JEAN BASS`.
+- Supplied tempo, oscillator choices, detune, filter, envelope, drive, reverb mix and all 16 step note/gate/accent tuples are retained.
+- Square maps to the existing M55 PUL waveform; triangle maps to TRI.
+- One 16-step pattern was supplied, so it is Pattern 1; Patterns 2–16 are silent placeholders.
+- Reverb decay was not supplied; 1.2 seconds is explicitly provisional.
+- Macro labels/positions are documented as source metadata only; schema v1 cannot express them as executable normalized macro controls.
+- No bank slot was allocated and no firmware compatibility is claimed.
+
+The Tier P regression test was extended to assert the Billie Jean candidate's WebPlayer model validation and exact supplied step sequence. The run triggered by the intermediate candidate commit was cancelled by the subsequent rapid commits; the latest branch head must be tested before this candidate is called CI-validated.
