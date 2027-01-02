@@ -1,6 +1,6 @@
 # M55 patch preflight scope reconciliation proposal — 2027-01-02
 
-Status: proposal only; no preflight implementation changed
+Status: proposal remains open; wrapper copied to candidate branch and executed; coverage discrepancy remains
 Scope: reconcile the owner-approved M55 Patch Development and Hardware Acceptance procedure with the exact repository branches
 
 ## Why this proposal exists
@@ -29,7 +29,7 @@ An exact source inspection found a mismatch between that stated scope and the cu
 
 - Branch: feat/m55-patch-framework-tier-p-2027-01-02
 - Commit: 035ca5511c59eb11c7bb94147a45cc752fe06b56
-- tools/m55_patch_preflight.sh is absent on this branch.
+- tools/m55_patch_preflight.sh was absent at the initial candidate-branch inspection. The exact wrapper from main was added as executable mode 100755 and invoked by the Tier P workflow.
 - engine-c/build_and_test.sh is the same blob 77a12380a4bd437ed67454f75b421618fe27a4a5 as main.
 
 ### Actual delegated suite
@@ -51,7 +51,7 @@ The main branch tests/run_all.sh does contain a wider host validation sequence, 
 
 ## Consequence
 
-The current preflight wrapper does not demonstrably cover all the tests described in the owner-approved procedure. In addition, the wrapper is absent from the candidate branch containing the 33 shared song candidates. Therefore I cannot truthfully record a successful run of the required preflight command against the exact candidate commit.
+The current preflight wrapper does not demonstrably cover all the tests described in the owner-approved procedure. In addition, the wrapper is absent from the candidate branch containing the 33 shared song candidates. The required command has now been run against the exact candidate branch commit and passed, but its actual coverage is narrower than the owner procedure describes. The preflight pass must not be interpreted as evidence for the missing test categories.
 
 The Tier P candidate validation is separate and has passed:
 - Candidate branch commit 035ca5511c59eb11c7bb94147a45cc752fe06b56
@@ -60,7 +60,7 @@ The Tier P candidate validation is separate and has passed:
 
 That Tier P result does not substitute for the native preflight.
 
-## Proposed resolution options
+## Actual candidate-branch preflight run\n\n- Candidate branch commit: dcbb9b6fe8d81de373941ddeaa30dce201a76d4d\n- GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53249556043 (run #70)\n- Command: sh tools/m55_patch_preflight.sh\n- Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\n- Result: command passed; log explicitly reports PASS for M55 DSP regression tests and 911 contour tests. The 902/984 module test also ran from engine-c/build_and_test.sh but produced no separate pass line.\n- The Tier P candidate validator and all 33 regression checks also passed in the same workflow.\n\nThis confirms the wrapper executes successfully on the candidate branch. It does not resolve the coverage mismatch: the delegated script still invokes only three engine-c targets.\n\n## Proposed resolution options
 
 ### Preferred: make the wrapper match the documented gate
 
@@ -78,9 +78,10 @@ Use the preferred option. The procedure should remain the stronger acceptance ga
 
 ## Work deliberately not performed
 
-- No changes were made to tools/m55_patch_preflight.sh or engine-c/build_and_test.sh.
+- The exact tools/m55_patch_preflight.sh wrapper was copied from main to the candidate branch; its implementation was not altered.
+- engine-c/build_and_test.sh was not changed.
 - No enum, ABI, renderer or firmware assumptions were copied from main into the candidate branch.
-- No preflight pass is claimed.
+- A preflight pass is recorded above, with the limited actual test coverage stated explicitly.
 - No PR was merged, no factory bank was changed, no persistent storage was written and no firmware was flashed.
 
 Once the preflight contract is reconciled, rerun it on the exact candidate branch commit and record the compiler, full output and SHA as required by the owner procedure.
