@@ -351,16 +351,20 @@ const M55MODEL = (() => {
   }
 
   const PRESET_BANK = Object.freeze({
-    schema: 2,
-    factoryCount: 32,
-    initIndex: 32,
+    schema: 3,
+    factoryCount: 35,
+    initIndex: 35,
     userSlotCount: 8,
-    totalCount: 41,
+    totalCount: 44,
     migrateIndex(index, schema = 1) {
       if (!Number.isInteger(index) || index < 0) return 0;
-      /* Old WebPlayer: 14 factory patches, INIT at 14, USER 1..4 at 15..18.
-       * New bank inserts 18 factory patches before INIT; existing user data keys stay unchanged. */
-      return schema < 2 && index >= 14 ? index + 18 : index;
+      /* v1: 14 factory + INIT 14 + USER 1..4 at 15..18.
+       * v2: 32 factory + INIT 32 + USER 1..8 at 33..40.
+       * v3: 35 factory + INIT 35 + USER 1..8 at 36..43. */
+      let migrated = index;
+      if (schema < 2 && migrated >= 14) migrated += 18;
+      if (schema < 3 && migrated >= 32) migrated += 3;
+      return migrated;
     }
   });
 
