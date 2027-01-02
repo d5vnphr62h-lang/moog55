@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied BLADE SWELL patch specification",
         "note": "Reference: Vangelis — \"Blade Runner Blues\" (1982). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Chordify — Vangelis, Blade Runner Blues",
+        "note": "Lists approximately 68 BPM and F-sharp minor, with a chord sequence centred on B minor, F-sharp minor, D and D minor. https://chordify.net/chords/vangelis-songs/blade-runner-blues-chords"
+      },
+      {
+        "title": "Ali Jamieson — Replicating the Blade Runner Soundtrack",
+        "note": "Describes Blade Runner Blues as a CS-80 improvisation over F-sharp minor and D, with a string-synth layer and expressive F-sharp-minor blues-scale lead. https://alijamieson.co.uk/2021/12/14/replicating-blade-runner-soundtrack/"
+      },
+      {
+        "title": "Beatport — Vangelis, Blade Runner Blues Original Mix",
+        "note": "Lists 146 BPM and G-flat minor. This conflicts with 68 BPM analysis and appears to be a double-time/metadata reading; do not use it as the primary pulse without checking the recording. https://www.beatport.com/track/blade-runner-blues/27041668"
       }
     ],
     "stated": [
@@ -29,7 +41,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit supports the owner-supplied 68 BPM and F-sharp-minor tonal centre. Beatport's 146 BPM listing conflicts with the 68 BPM chord analysis and the slow ambient character; retain 68 pending direct audio verification. The supplied C3/G3 notes do not obviously reflect the source's F-sharp-minor/D improvisational material and require source-note reconstruction."
     ]
   },
   "play": "68 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
