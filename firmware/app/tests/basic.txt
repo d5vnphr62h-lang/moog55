@@ -91,7 +91,7 @@ expect home_view 1
 tap HOME
 wait 20
 expect home_view 1
-expect vco1_hz 441
+expect vco1_hz 440
 # Changing preset restores the original preset.
 turn PRESET 1
 wait 30
