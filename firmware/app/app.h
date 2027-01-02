@@ -13,6 +13,8 @@
 #define APP_TOUCH
 #define APP_HOST_EXPECT
 #define APP_USB_STATS
+/* Keep the FM-1 BLE-MIDI peripheral available at every normal boot. */
+#define APP_BLE_AT_BOOT 1
 
 /* Keep existing object IDs stable. Eight independent A/B pairs occupy the
  * checked 0x97000..0xA6FFF user-data window. */

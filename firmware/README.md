@@ -131,3 +131,8 @@ The BLE diagnostic source changes from PR #163 are already present in this basel
 PR #163 exact head cdd111b9448f14f954c3eb6604f304fc12190df9 passed host validation (run https://github.com/d5vnphr62h-lang/moog55/actions/runs/52397390598), PI32v2 target package build and FM1Kit static package/recovery audit (run https://github.com/d5vnphr62h-lang/moog55/actions/runs/52397390599). The audit job completed successfully. Its audit report is artifact 18090959732; the target package artifact is 18093565862, SHA-256 digest e0e9132db82834d36cf5293c4f60ceeddc38d81b1f8aeee1b93e8f850c6eb7b3.
 
 This is evidence for PR #163's exact head, not for the combined integration branch. The integrated candidate must independently pass host, persistence, target-package and FM1Kit checks on its final exact HEAD. Physical installation, boot, BLE stress/reconnect, audio/MIDI runtime and CPU timing remain HARDWARE-PENDING. No flash or merge is authorized by this evidence.
+
+
+## Current factory bank revision — 2027-01-02
+
+The current bank candidate contains **35 persistent factory patches** at indices 1–12 and 14–36. Index 13 remains RAM-only INIT. Firmware array indices are 0–34 for factory patches, 35 for INIT, and 36–43 for the eight persistent user slots. Settings bank schema v3 migrates the previous 14-factory v1 and 32-factory v2 layouts without changing the current settings-record size. See [M55_FACTORY_BANK_EXPANSION_2027-01-02.md](docs/M55_FACTORY_BANK_EXPANSION_2027-01-02.md) for the exact mapping, pattern port and validation boundaries.
