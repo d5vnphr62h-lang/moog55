@@ -276,3 +276,16 @@ Sound On Sound independently confirms the 6/4 instrumental break. URL: https://w
 The owner-supplied Pattern 1 pitch set (F#3, B3, C#4, G#3, E4) is not yet matched to a source part. It remains unchanged and is not described as the verified main riff. Songparts marks E minor as estimated; other score sources are E-centred but do not settle the same mode unambiguously. The section timestamps are approximate landmarks, not bar-accurate counts.
 
 A section-by-section M55 adaptation map is documented in docs/patches/WHIP_IT_FULL_ARRANGEMENT_MAP_2027-01-02.md. A separate modern song-arrangement contract proposal is in docs/proposals/M55_MODERN_SONG_ARRANGEMENT_CONTRACT_2027-01-02.md.
+
+
+### SWEET DREAMS BS — full-form source audit
+
+New source checks provide a better section-level map:
+- Sound On Sound describes the original as a roughly 3½-minute track whose recurring verse carries the hook rather than using a conventional chorus; it also discusses the pulsing analogue synth riff and electro beat. https://www.soundonsound.com/techniques/classic-tracks-eurythmics-sweet-dreams
+- Music Dept Rockschool gives 126 BPM, 4/4, the Cm–Ab–Gm hook, separate interludes, bridge, synth solo and ending, plus bass/interlude figures. https://themusicdept.com/wp-content/uploads/2015/12/Jam-The-Eurythmics-Sweet-Dreams.pdf
+- Songparts lists 10 separate parts and a sequence of intro, interludes, verses, instrumental, bridge, solo, breakdown and outro. Its displayed 4:50 duration conflicts with the original approximately 3:36 recording; do not use its duration/repeat counts as authoritative. https://songparts.com/es/songs/eurythmics/sweet-dreams
+- ABC News confirms the lack of a conventional chorus and the gradual layering of vocals toward the ending. https://www.abc.net.au/news/2023-01-21/40-years-eurythmics-sweet-dreams/101867890
+
+Tempo decision: retain owner/MusicRadar 125 BPM. Music Dept and Songparts report approximately 126 BPM; this small difference remains pending direct comparison with the original master. The current 125 BPM, C-minor candidate is consistent with the owner and MusicRadar source.
+
+The full arrangement map is in docs/patches/SWEET_DREAMS_FULL_ARRANGEMENT_MAP_2027-01-02.md. It identifies hook, interlude A/B, bridge with stop, synth solo and outro roles. Pattern 1 remains the source-aligned right-hand riff. No other patterns were filled because the source map does not yet provide enough exact note/octave/rhythm detail for every part in the current monophonic sequencer without inventing notes.
