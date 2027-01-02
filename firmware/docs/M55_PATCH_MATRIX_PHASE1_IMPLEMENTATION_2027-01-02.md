@@ -66,7 +66,7 @@ Validated candidate head: `831e8412d3283a177b2ce19947a8b95d3f495f0a`.
 - M55 FM-1 host validation run `53230563436`: SUCCESS, including the full app acceptance script, USB host audio routing test and release gate.
 - C / JavaScript host validation run `53230563376`: SUCCESS.
 - Target firmware package run `53230563457`: target build and dual-JEDEC gate SUCCESS. The FM1Kit static package/recovery job is still queued; this is not physical hardware acceptance.
-- User-patch persistence harness on the same head: queued separately; prior exact-head run `53230404197` succeeded.
+- User-patch persistence harness for this head: run `53230563389` was queued at the time of this record; the preceding head's persistence run `53230404197` succeeded.
 - Simulator artifact `18438475874` includes HOME and Matrix screenshots. Inspected at 240×240:
   - empty Matrix: count 0, NEW row;
   - populated Matrix: one stored LFO → VCF CUTOFF CV cable, amount 0.12, ON, plus NEW;
