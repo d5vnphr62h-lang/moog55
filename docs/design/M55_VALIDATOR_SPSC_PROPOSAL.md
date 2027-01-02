@@ -368,3 +368,152 @@ that the SPSC queue accepted a snapshot, or that the audio thread consumed it.
 compiler run has been performed for this helper. The API and test contract
 above remain proposal material. Existing release evidence gates G1–G3, H1–H3
 and T1 are unaffected and remain **NOT VERIFIED**.
+
+
+### 10.5 Candidate implementation and contract test supplied on 2027-01-02
+
+The following implementation candidate was supplied for review. It follows the
+standard `snprintf()` return convention, handles a null report explicitly,
+and falls back to `ERR_UNKNOWN` if the error-name lookup returns null.
+
+```c
+/*
+ * Compacte, vaste statusregel voor host/UI (strikt diagnostisch; nooit commitbewijs).
+ *
+ * Contract (standaard snprintf()-conventie):
+ *   - Retourneert -1 bij ongeldige invoer (buf == NULL of cap == 0) of snprintf-fout.
+ *   - Retourneert het volledige aantal benodigde tekens (exclusief '\\0').
+ *   - Bij (size_t)ret >= cap is de uitvoer in buf afgekapt (altijd '\\0'-beëindigd).
+ *
+ * Waarborgen & grenzen:
+ *   - Presentatie en diagnostiek: vervangt m55_val_report_consistent() of
+ *     m55_val_can_commit() niet, en is nooit bewijs dat een patch commitbaar is.
+ *   - extra_remaining wordt letterlijk uit report gelezen; geen herberekening.
+ *   - m55_val_err_name() levert altijd een geldige, nulbeëindigde string (ook bij
+ *     onbekende foutcodes via de default-tak).
+ */
+static inline int m55_val_report_status_line(const m55_val_report_t *report,
+                                             char *buf,
+                                             size_t cap) {
+    if (!buf || cap == 0u) return -1;
+    buf[0] = '\\0';
+
+    int n = 0;
+    if (!report) {
+        n = snprintf(buf, cap, "ERR_NULL | bud=0/%u rem=0 | rmask=0x00 | cln=0",
+                     (unsigned)M55_VAL_MAX_EXTRA_BUDGET);
+    } else {
+        const char *err_name = m55_val_err_name(report->error);
+        if (!err_name) err_name = "ERR_UNKNOWN";
+
+        n = snprintf(
+            buf, cap,
+            "%s | bud=%u/%u rem=%u | rmask=0x%02x | cln=%u",
+            err_name,
+            (unsigned)report->extra_used,
+            (unsigned)M55_VAL_MAX_EXTRA_BUDGET,
+            (unsigned)report->extra_remaining,
+            (unsigned)report->route_mask,
+            report->cleanup_required ? 1u : 0u
+        );
+    }
+
+    if (n < 0) {
+        buf[0] = '\\0';
+        return -1;
+    }
+    buf[cap - 1u] = '\\0';
+    return n;
+}
+```
+
+The supplied host test exercises representative report states, null arguments,
+capacity-one truncation, a short buffer and an unknown enum value:
+
+```c
+static void test_status_line_contract(void) {
+    char buf[128];
+    m55_val_report_t rep;
+    memset(&rep, 0, sizeof(rep));
+
+    /* 1. Geldig rapport, 0 extra kabels */
+    rep.error = M55_VAL_OK;
+    rep.extra_used = 0u;
+    rep.extra_remaining = 4u;
+    rep.route_mask = 0x03u;
+    int n = m55_val_report_status_line(&rep, buf, sizeof(buf));
+    assert(n > 0 && (size_t)n < sizeof(buf));
+    assert(strstr(buf, "OK | bud=0/4 rem=4 | rmask=0x03 | cln=0") == buf);
+
+    /* 2. Geldig rapport, 2 extra kabels */
+    rep.extra_used = 2u;
+    rep.extra_remaining = 2u;
+    n = m55_val_report_status_line(&rep, buf, sizeof(buf));
+    assert(n > 0 && strstr(buf, "bud=2/4 rem=2") != NULL);
+
+    /* 3. Budgetoverschrijding (extra_remaining ongewijzigd door formatter) */
+    rep.error = M55_VAL_ERR_EXTRA_BUDGET;
+    rep.extra_used = 5u;
+    rep.extra_remaining = 9u; /* Moet letterlijk zichtbaar blijven */
+    n = m55_val_report_status_line(&rep, buf, sizeof(buf));
+    assert(n > 0 && strstr(buf, "ERR_EXTRA_BUDGET | bud=5/4 rem=9") == buf);
+
+    /* 4. Disabled cable */
+    rep.error = M55_VAL_ERR_DISABLED_CABLE;
+    rep.extra_used = 1u;
+    rep.extra_remaining = 3u;
+    rep.cleanup_required = true;
+    n = m55_val_report_status_line(&rep, buf, sizeof(buf));
+    assert(n > 0 && strstr(buf, "ERR_DISABLED_CABLE | bud=1/4 rem=3") == buf);
+    assert(strstr(buf, "cln=1") != NULL);
+
+    /* 5. Null-report */
+    n = m55_val_report_status_line(NULL, buf, sizeof(buf));
+    assert(n > 0 && strstr(buf, "ERR_NULL | bud=0/4 rem=0") == buf);
+
+    /* 6. Null-buffer & cap == 0 */
+    assert(m55_val_report_status_line(&rep, NULL, sizeof(buf)) == -1);
+    assert(m55_val_report_status_line(&rep, buf, 0u) == -1);
+
+    /* 7. cap == 1 (expliciete truncatie, onderscheidbaar via returnwaarde >= cap) */
+    char one[1] = { 'X' };
+    int full_len = m55_val_report_status_line(&rep, buf, sizeof(buf));
+    int n1 = m55_val_report_status_line(&rep, one, sizeof(one));
+    assert(n1 == full_len && one[0] == '\\0');
+
+    /* 8. Kleine buffer */
+    char small[12];
+    int ns = m55_val_report_status_line(&rep, small, sizeof(small));
+    assert(ns == full_len && small[sizeof(small) - 1u] == '\\0');
+
+    /* 9. Onbekende foutcode */
+    rep.error = (m55_val_err_t)999;
+    rep.cleanup_required = false;
+    int nu = m55_val_report_status_line(&rep, buf, sizeof(buf));
+    assert(nu > 0 && strstr(buf, "ERR_UNKNOWN") == buf);
+}
+```
+
+Review notes before implementation acceptance:
+
+- The test translation unit needs the declarations for `memset()`,
+  `strstr()` and `assert()` (normally `<string.h>` and `<assert.h>`),
+  plus the project-appropriate boolean declaration for `true` if not already
+  supplied by the validator header.
+- The unknown-enum test proves the fallback only if
+  `m55_val_err_name()` has a default branch returning a valid string or null;
+  inspect the actual implementation before relying on that premise.
+- The helper's final `buf[cap - 1u] = '\\0'` is safe for nonzero capacity and
+  enforces termination after `snprintf()`. When the formatted string fits,
+  the earlier terminator written by `snprintf()` remains in place.
+- The short-buffer test currently checks termination and return length, not
+  the exact prefix. Add an exact prefix assertion if byte-for-byte truncation
+  behaviour is part of the public host/UI contract.
+- The test uses `M55_VAL_ERR_EXTRA_BUDGET` and
+  `M55_VAL_ERR_DISABLED_CABLE`; verify these names against the actual enum in
+  the target branch before compiling.
+
+**Updated evidence status:** candidate implementation and host-test source are
+now documented, but they have not been added to the repository header or test
+suite, compiled, or executed. No test result is claimed. Release evidence
+gates G1–G3, H1–H3 and T1 remain **NOT VERIFIED**.
