@@ -9,6 +9,8 @@ const { validateRecord, collectCandidates } = require('../tools/m55-patch.js');
 const candidates = collectCandidates();
 const rasputin = candidates.find(x => x.patch.id === 'boney-m-rasputin-bass');
 assert.ok(rasputin, 'Rasputin candidate must be present in shared candidate directory');
+const billie = candidates.find(x => x.patch.id === 'billie-jean-bass');
+assert.ok(billie, 'Billie Jean candidate must be present in shared candidate directory');
 const result = validateRecord(rasputin.patch);
 assert.equal(result.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', result.errors.join('\n'));
 assert.equal(rasputin.patch.seq.patterns.length, 16);
@@ -20,6 +22,21 @@ for (const [i, pattern] of rasputin.patch.seq.patterns.entries()) {
     assert.ok(step.a >= 0 && step.a <= 1);
   }
 }
+const billieResult = validateRecord(billie.patch);
+assert.equal(billieResult.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', billieResult.errors.join('\\n'));
+assert.equal(billie.patch.seq.bpm, 117);
+assert.equal(billie.patch.seq.patterns.length, 16);
+assert.deepEqual(billie.patch.seq.patterns[0].steps.map(s => [s.n,s.g,s.a]), [[42,1,0.95],[42,0,0],[49,1,0.78],[49,0,0],[54,1,0.86],[54,0,0],[52,1,0.82],[52,0,0],[49,1,0.9],[49,0,0],[47,1,0.76],[47,0,0],[45,1,0.84],[45,0,0],[44,1,0.78],[44,0,0]]);
+assert.equal(billie.patch.params.wave[0], 3);
+assert.equal(billie.patch.params.wave[1], 1);
+assert.equal(billie.patch.params.cutoff, 1180);
+assert.equal(billie.patch.params.res, .26);
+assert.equal(billie.patch.params.attack, .002);
+assert.equal(billie.patch.params.decay, .175);
+assert.equal(billie.patch.params.sustain, .22);
+assert.equal(billie.patch.params.release, .12);
+assert.equal(billie.patch.fx.drive, .34);
+assert.equal(billie.patch.fx.rev.mix, .12);
 assert.equal(result.checks.bankSlot, null, 'validation itself must not allocate a bank slot');
 assert.match(result.checks.firmware, /^NEEDS_REVIEW/);
 
@@ -38,7 +55,7 @@ assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must
 const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--id', 'boney-m-rasputin-bass'], { encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr || cli.stdout);
 const report = JSON.parse(cli.stdout);
-assert.equal(report.candidateCount, 1);
-assert.equal(report.validCount, 1);
+assert.equal(report.candidateCount, 2);
+assert.equal(report.validCount, 2);
 assert.equal(report.results[0].status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID');
-console.log('M55 patch framework Tier P tests: 8 assertions passed');
+console.log('M55 patch framework Tier P tests: Rasputin + Billie Jean candidate checks passed');
