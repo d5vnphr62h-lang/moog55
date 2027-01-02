@@ -3386,6 +3386,15 @@ int app_expect(const char *what, int *got)
         *got = seq_playing && memcmp(&playback_s960_config, &s960_config, sizeof s960_config) == 0;
     else if (!strcmp(what, "arp_play_synced"))
         *got = arp_enabled && memcmp(&playback_aux.arp, &ui_aux.arp, sizeof ui_aux.arp) == 0;
+    else if (!strcmp(what, "seq_play_isolated"))
+        *got = seq_playing && !playback_linked &&
+               memcmp(&playback_aux.seq, &ui_aux.seq, sizeof ui_aux.seq) != 0;
+    else if (!strcmp(what, "s960_play_isolated"))
+        *got = seq_playing && !playback_linked &&
+               memcmp(&playback_s960_config, &s960_config, sizeof s960_config) != 0;
+    else if (!strcmp(what, "arp_play_isolated"))
+        *got = arp_enabled && !playback_linked &&
+               memcmp(&playback_aux.arp, &ui_aux.arp, sizeof ui_aux.arp) != 0;
     else if (!strcmp(what, "s960_root"))
         *got = s960_config.root;
     else if (!strcmp(what, "s960_clock_x100"))
