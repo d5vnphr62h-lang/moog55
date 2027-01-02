@@ -297,3 +297,26 @@ This remains a development/test package identity. It is not release approval or 
 - Merge, release and deployment: **NOT AUTHORIZED**.
 
 **Conclusion under CR-DEC-M55-FW-001:** the exact recovery-head host evidence gap is closed for `c54fa09...`; PR #243 remains a review candidate only. The direct type-transition interaction limitation and all physical acceptance gates remain open. No source, patch-bank, MIDI, licence or PR #239 changes were made during this review.
+
+
+## 11. Exact documentation-HEAD workflow reconciliation — 2027-01-02
+
+This section supersedes the earlier provisional statement that the report-only HEAD `2cb58ff37c2302cb60b3585a1f16cf64e706349e` had no workflow evidence. The push-triggered host run was found and its raw job log inspected.
+
+### Exact branch-head evidence
+
+- Branch HEAD at time of this check: `2cb58ff37c2302cb60b3585a1f16cf64e706349e`.
+- Host push run 2316 / `53266761205`: **PASS**. GitHub run metadata identifies the exact head SHA. Job `164957887413` checked out the branch commit; the log ends with `HEAD 2cb58ff37c2302cb60b3585a1f16cf64e706349e` and `GATE: PASS`.
+- Host PR run 2317 / `53266764919`: **PASS**, but actual checkout was synthetic merge commit `19f75ab750645839fef71325913be5b66f75da92`; not direct branch-commit evidence.
+- Target run 637 / `53266764875`: target package job **PASS** and FM1Kit static package/recovery audit **PASS**, but both jobs checked out the same synthetic PR merge commit `19f75ab750645839fef71325913be5b66f75da92`.
+- FM1Kit report: `passes=true`, `worst=note`; audited FWSC SHA-256 `3068cfd2d63de62634aded61eb11dff85e891450895cbeb9f2d7d55fe816c5df`.
+- Target artifacts: development package `18453251133`; FM1Kit audit `18453675788`. Development-package ZIP SHA-256 `0f27a7bbbc4a6cb40730b654444b5771686ce9b786aaa087b66a5e3f515cff28`.
+- Persistence workflow at exact branch HEAD `2cb58ff...`: **NOT-RUN**. No persistence PASS is claimed for this SHA.
+
+### Corrected interpretation
+
+The exact documentation HEAD `2cb58ff...` has **host push validation PASS**. The target build and FM1Kit audit are successful on the PR merge checkout only; they must not be described as direct branch-head checkouts. Persistence remains NOT-RUN on this exact SHA.
+
+The direct Pattern↔960 transition with BPM focus simultaneously active remains **NOT-RUN / NOT-REACHABLE THROUGH CURRENT UI**. Physical FM-1 acceptance remains **NOT-RUN / NOT-OBSERVED**. No merge, integration, flash, release or deployment is authorized.
+
+This evidence correction does not change the Control Room disposition: PR #243 remains Draft/review-only; PR #239 remains Draft/HOLD and unchanged.
