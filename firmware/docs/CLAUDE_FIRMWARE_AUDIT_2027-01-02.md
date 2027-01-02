@@ -57,3 +57,12 @@ Do not type melodies of existing songs into factory data as part of this; the re
 - Merging #231 (BLE) into #229 is textually clean, but HOME now acts **on release**. Re-check after merge: HOME cancels SAVE, HOME from Patch Matrix, long press does not also go HOME.
 - #229 changes settings/bank indices. The owner's saved settings and 8 user slots must survive flashing: keep the migration harness green and add "save on old build, flash new, load" to the hardware checklist.
 - 140 PRs are open. After the candidate branch exists: close superseded ones in batches, each with one line naming where the content lives now. Keep branches.
+
+## 5. two different firmware files, do not mix them up (2 Jan, from repo records; file contents not re-hashed by Claude)
+
+| SHA-256 | What | Contains |
+|---|---|---|
+| `db6bd7b5…0e1a28` | 35-patch bank build, code head `47e4550c` (#229 line), per `M55_FACTORY_BANK_EXPANSION_2027-01-02.md` | live-edit fix, Patch Matrix line, 35 patches; **no** Bluetooth gesture |
+| `d9edfdff…fda6b5` | M55 Pocket 1.01 Beta, commit `22378caf` (29 Dec), as reported by the owner's ChatGPT session | **old**: none of A-D, E4, live-edit fix or new patches |
+
+**Owner to confirm which file is on the device.** Test results only count against that build.
