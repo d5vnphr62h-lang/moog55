@@ -253,7 +253,7 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 t('ten additional song-linked patterns match owner-supplied 16-step notes, gates and accents', () => {
   const expected = [
     ['jarre-alien-drone',104,[52,52,55,55,59,59,57,57,52,52,55,55,59,59,62,62],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.8,0,.65,0,.75,0,.65,0,.8,0,.65,0,.75,0,.7,0]],
-    ['rainglass-gtr',91,[54,61,58,54,52,59,63,59,54,61,58,54,52,59,63,59],[1,0,1,1,0,0,1,0,1,0,1,1,0,0,1,0],[.9,0,0,0,0,0,0,0,.9,0,0,0,0,0,0,0]],
+    ['factory-21',91,[54,61,58,54,52,59,63,59,54,61,58,54,52,59,63,59],[1,0,1,1,0,0,1,0,1,0,1,1,0,0,1,0],[.9,0,0,0,0,0,0,0,.9,0,0,0,0,0,0,0]],
     ['factory-32',126,[41,41,44,41,48,44,41,39,41,41,44,41,48,44,41,39],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.9,0,0,0,.9,0,0,0,.9,0,0,0,.9,0,0,0]],
     ['factory-33',120,[64,59,64,68,66,64,59,64,69,68,66,64,59,61,64,66],Array(16).fill(1),[.9,0,0,0,0,0,0,0,.9,0,0,0,0,0,0,0]],
     ['jarre-mono-glide',118,[67,67,69,69,71,71,74,74,72,72,71,71,69,69,67,67],[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],[.9,0,.75,0,.85,0,.8,0,.9,0,.7,0,.8,0,.75,0]],
@@ -277,7 +277,7 @@ t('ten additional song-linked patterns match owner-supplied 16-step notes, gates
   assert.strictEqual(sourcePatches.find(x=>x.id==='autobahn').index,35);
   assert.strictEqual(sourcePatches.find(x=>x.id==='cars').index,36);
   const timing = [
-    ['rainglass-gtr','1/8',.68,54],
+    ['factory-21','1/8',.68,54],
     ['factory-32','1/16',.72,50],
     ['factory-33','1/8',.86,50]
   ];
