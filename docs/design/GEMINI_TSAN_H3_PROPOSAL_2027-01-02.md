@@ -1,0 +1,224 @@
+# Gemini contribution: H3 ThreadSanitizer SPSC host-test proposal
+
+- Date/time supplied with contribution: 2027-01-02 06:08 CET
+- Source: Gemini (independent validator)
+- Repository: `d5vnphr62h-lang/moog55`
+- Target proposal branch: `proposal/m55-validator-spsc-2027-01-02`
+- Status: **REVIEWED PROPOSAL — NOT COMPILED, NOT EXECUTED, NOT ACCEPTED AS A RELEASE GATE**
+- Related gate: H3
+- Related checklist: `im_7598ba05f5484275` (must remain false until raw TSan log and exit code are available)
+
+This file preserves Gemini's revised test proposal as a distinct, attributable contribution. It is not represented as a ChatGPT-authored implementation. The source below is retained verbatim from the supplied contribution.
+
+## Gemini's stated corrections
+
+1. Align with the native API: `char name[16]`, `m55_engine_init(&engine, sample_rate)`, and mono `m55_engine_render_f32(&engine, output, num_frames)`.
+2. Replace the unsynchronised plain `producer_done` flag with `atomic_bool` and release/acquire operations.
+3. Drain one frame at a time so each queued patch can become the active patch and be inspected.
+4. Distinguish queue-full backpressure from validation failure: a failed commit caused by a full queue is expected to leave `rep.error == M55_VAL_OK` and must not mutate the UI patch.
+
+## Gemini's revised source proposal
+
+```c
+#define _POSIX_C_SOURCE 200809L
+#include <assert.h>
+#include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "m55_val_report.h"
+
+enum {
+    TSAN_TOTAL_PATCHES = 50000u,
+    TSAN_MAX_STALL_STEPS = 50000000u
+};
+
+typedef struct tsan_ctx_s {
+    m55_engine_t        engine;
+    m55_patch_t         base;
+    m55_val_policy_t    policy;
+    atomic_bool         producer_done;
+    atomic_bool         abort_flag;
+    uint32_t            accepted_commits;
+    uint32_t            queue_full_retries;
+    uint32_t            consumed_count;
+    uint32_t            expected_seq;
+    bool                duplicate_or_gap;
+} tsan_ctx_t;
+
+static bool stub_lookup_verified(void *ctx,
+                                 unsigned src,
+                                 unsigned dst,
+                                 unsigned sig_type,
+                                 m55_val_route_info_t *out_info) {
+    (void)ctx; (void)src; (void)dst; (void)sig_type;
+    out_info->state = M55_VAL_ROUTE_RENDER_VERIFIED;
+    out_info->flags_mask = 0u;
+    out_info->ext_dsp_c_diff = false;
+    out_info->evidence_id = "tsan-host-fixture";
+    return true;
+}
+
+static bool parse_seq_name(const char *name, uint32_t *out_seq) {
+    if (!name || !out_seq) return false;
+    if (strncmp(name, "seq-", 4u) != 0) return false;
+
+    uint32_t val = 0u;
+    for (size_t i = 4u; i < 10u; ++i) {
+        char ch = name[i];
+        if (ch < '0' || ch > '9') return false;
+        val = val * 10u + (uint32_t)(ch - '0');
+    }
+    if (name[10] != '\0') return false;
+    *out_seq = val;
+    return true;
+}
+
+static void *producer_thread(void *arg) {
+    tsan_ctx_t *ctx = (tsan_ctx_t *)arg;
+    m55_patch_t ui_patch = ctx->base;
+
+    for (uint32_t seq = 1u; seq <= TSAN_TOTAL_PATCHES; ++seq) {
+        m55_patch_t cand = ctx->base;
+        m55_val_report_t rep;
+
+        int written = snprintf(cand.name, sizeof(cand.name), "seq-%06u", (unsigned)seq);
+        if (written < 0 || (size_t)written >= sizeof(cand.name)) {
+            atomic_store_explicit(&ctx->abort_flag, true, memory_order_release);
+            break;
+        }
+
+        m55_patch_t ui_before = ui_patch;
+        for (;;) {
+            if (m55_val_commit_patch(&ctx->engine, &cand, &ctx->base,
+                                     &ctx->policy, &rep, &ui_patch)) {
+                ctx->accepted_commits++;
+                break;
+            }
+            /* Validatie geslaagd; volle queue mag UI-patch niet wijzigen. */
+            if (rep.error != M55_VAL_OK || memcmp(&ui_patch, &ui_before, sizeof(ui_patch)) != 0) {
+                atomic_store_explicit(&ctx->abort_flag, true, memory_order_release);
+                break;
+            }
+            ctx->queue_full_retries++;
+            sched_yield();
+        }
+        if (atomic_load_explicit(&ctx->abort_flag, memory_order_acquire)) {
+            break;
+        }
+    }
+
+    atomic_store_explicit(&ctx->producer_done, true, memory_order_release);
+    return NULL;
+}
+
+static void *consumer_thread(void *arg) {
+    tsan_ctx_t *ctx = (tsan_ctx_t *)arg;
+    float sample = 0.0f;
+    uint32_t last_seen = 0u;
+    uint32_t idle_steps = 0u;
+
+    while (ctx->consumed_count < TSAN_TOTAL_PATCHES) {
+        m55_engine_render_f32(&ctx->engine, &sample, 1);
+        (void)sample;
+
+        uint32_t seq = 0u;
+        if (parse_seq_name(ctx->engine.current_patch.name, &seq)) {
+            if (seq == last_seen) {
+                /* Zelfde patch nog actief op volgende frame. */
+            } else if (seq == ctx->expected_seq + 1u) {
+                last_seen = seq;
+                ctx->expected_seq = seq;
+                ctx->consumed_count++;
+                idle_steps = 0u;
+            } else {
+                ctx->duplicate_or_gap = true;
+                break;
+            }
+        }
+
+        if (atomic_load_explicit(&ctx->producer_done, memory_order_acquire) &&
+            ctx->consumed_count < TSAN_TOTAL_PATCHES) {
+            if (++idle_steps > TSAN_MAX_STALL_STEPS) {
+                ctx->duplicate_or_gap = true;
+                break;
+            }
+        }
+    }
+    return NULL;
+}
+
+int main(void) {
+    tsan_ctx_t ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    atomic_init(&ctx.producer_done, false);
+    atomic_init(&ctx.abort_flag, false);
+
+    m55_engine_init(&ctx.engine, 44100.0f);
+
+    ctx.policy.strict_mode = true;
+    ctx.policy.allow_experimental = false;
+    ctx.policy.max_extra_budget = 4u;
+    ctx.policy.lookup = stub_lookup_verified;
+
+    pthread_t prod, cons;
+    assert(pthread_create(&prod, NULL, producer_thread, &ctx) == 0);
+    assert(pthread_create(&cons, NULL, consumer_thread, &ctx) == 0);
+    assert(pthread_join(prod, NULL) == 0);
+    assert(pthread_join(cons, NULL) == 0);
+
+    assert(!atomic_load_explicit(&ctx.abort_flag, memory_order_acquire));
+    assert(!ctx.duplicate_or_gap);
+    assert(ctx.accepted_commits == TSAN_TOTAL_PATCHES);
+    assert(ctx.consumed_count == TSAN_TOTAL_PATCHES);
+    assert(ctx.expected_seq == TSAN_TOTAL_PATCHES);
+
+    /* Queue moet na afloop leeg zijn (geen extra wissel op een extra 1-frame drain). */
+    char final_name[sizeof(ctx.engine.current_patch.name)];
+    snprintf(final_name, sizeof(final_name), "%s", ctx.engine.current_patch.name);
+    float sample = 0.0f;
+    m55_engine_render_f32(&ctx.engine, &sample, 1);
+    assert(strcmp(ctx.engine.current_patch.name, final_name) == 0);
+
+    printf("TSAN SPSC OK: accepted=%u retries=%u consumed=%u\n",
+           ctx.accepted_commits, ctx.queue_full_retries, ctx.consumed_count);
+    return 0;
+}
+```
+
+## Gemini's proposed build command
+
+```sh
+cc -std=c11 -O1 -Wall -Wextra -Werror -fsanitize=thread -fno-omit-frame-pointer \
+   -Iengine-c engine-c/test_m55_val_tsan.c engine-c/m55_val_patch_validate.c engine-c/m55_dsp.c \
+   -lm -lpthread -o /tmp/test_m55_val_tsan
+/tmp/test_m55_val_tsan
+```
+
+## Independent ChatGPT review (kept separate from Gemini's contribution)
+
+Baseline source inspection confirms the render loop checks the existing patch queue once per rendered frame, loads at most one queued patch into `current_patch`, then advances the tail. Therefore, rendering exactly one frame and inspecting `current_patch.name` after that call is a valid way to observe each queue item in order, provided the test's consumer is the only thread reading/rendering the engine state and no other consumer exists.
+
+Remaining issues to resolve before compiling/running:
+
+1. **Callback ABI mismatch:** the proposal assigns a string literal to `out_info->evidence_id`. The accepted design decision requires a bounded, fixed-size evidence-ID field, not a borrowed `const char *`. Adapt the stub to the final report-header ABI.
+2. **Abort can deadlock the producer:** if the consumer detects a gap and exits, the producer can remain in its queue-full retry loop forever. Check `abort_flag` inside that retry loop and use a coordinated failure path that allows both threads to terminate.
+3. **Struct `memcmp` is not a robust semantic equality check:** padding bytes can make bytewise comparison unsuitable for this assertion. Compare the defined patch fields (including the name and relevant scalar/array members) or provide a dedicated semantic equality helper.
+4. **Consumer stall logic:** the fixed 50-million-step timeout is an arbitrary spin bound, not a proof of queue completion. Prefer explicit termination/error coordination and a bounded test timeout at the harness level.
+5. **Queue-empty assertion:** unchanged `current_patch.name` after one extra render frame does not independently prove the ring is empty; it only shows no different patch became active during that frame. Add a safe queue-state assertion after both threads have joined, using the ring's documented head/tail invariants.
+6. **Patch identity and publication:** verify that the final `m55_val_commit_patch()` implementation actually publishes the candidate name unchanged and that the test's base/registry policy permits the fixture. The test must compile against the final validator header, not an assumed intermediate ABI.
+
+The one-frame drain correction itself is confirmed against the inspected baseline render loop. The other issues above remain open review findings, not claims that Gemini's proposal is invalid as a whole.
+
+## Evidence and gate status
+
+- No compiler invocation has been run for this proposal.
+- No TSan execution or raw log exists yet.
+- No exit code is available.
+- H3 remains **NOT VERIFIED**.
+- Checklist `im_7598ba05f5484275` remains unchanged and false.
+- The other checklists `im_07cc0fa519881dba` and `im_60f61a26e958ae43` remain unchanged.
+- No validator C implementation, main-branch change, firmware operation, or checklist update is made by this record.
