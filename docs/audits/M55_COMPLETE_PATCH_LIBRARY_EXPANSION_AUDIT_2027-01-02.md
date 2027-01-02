@@ -124,3 +124,22 @@ Three earlier candidate display names were shortened to satisfy the 15-character
 The fifteen new candidate records preserve their supplied Pattern 1 data and synth parameters. Their Patterns 2–16 remain silent placeholders, their 1/8 subdivision is provisional, and unspecified reverb decay remains provisional at 1.2 seconds. They have not yet been checked against the original recordings. They are candidate records, not completed song arrangements.
 
 The Tier P result remains limited to record shape and current WebPlayer model validation. Firmware compatibility remains NEEDS_REVIEW; no renderer-effect evidence, firmware target build, physical FM-1 acceptance, bank allocation, factory promotion or PR merge is claimed. The next phase is source-led musical reconstruction, not bulk filling of the silent patterns.
+
+
+## Source-led song pass and latest candidate validation — 2027-01-02
+
+The source audit now covers all fifteen owner-supplied song-patch records and is maintained in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. It distinguishes verified tempo/key/section evidence from unresolved note, part-role and arrangement questions.
+
+Applied executable timing/identity corrections include:
+- MOON TAURUS SUB: 73 BPM half-time, 1/16 grid, 67% swing, equivalent to the published 145–146 BPM swung-eighth grid.
+- FIRESTARTER GRT: 142 BPM.
+- BLOCK ROCKIN: 109 BPM.
+- GLORY BOX PAD: 60 BPM half-time, 1/16 grid, equivalent to 120 BPM at 1/8.
+- MAD WORLD SIX: 119 BPM.
+- DONT GO RIFF: 126 BPM.
+- DAFT MOTHER 32 is specifically associated with Instant Crush; Doin' It Right is a separate 178 BPM / F-sharp-major track.
+- WHIP IT LIB remains 158 BPM; its 6/4 interlude is a separate arrangement requirement.
+
+Pattern 1 note/gate/accent tuples remain unchanged where source-note or part-role certainty is insufficient. SWEET DREAMS BS, TAKE ON ME ARP, BABA ORILEY SEQ and WHIP IT LIB have useful source alignment, but their complete section arrangements still need to be built. Other tracks have documented note/pitch/part discrepancies and must not be bulk-filled by invented variations.
+
+Latest Tier P workflow run 68 on commit 035ca5511c59eb11c7bb94147a45cc752fe06b56 passed: 33 candidates, 33 valid, 0 invalid, and all 33 regression checks passed. This is still structural and WebPlayer model validation only. No renderer-effect, firmware-target, physical FM-1, persistent-bank or factory-acceptance claim is made.
