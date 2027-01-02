@@ -808,11 +808,12 @@ tap SEL
 wait 10
 expect seq_bpm_focus 0
 # SEL exits BPM focus without leaving the Pattern editor; K1 resumes note editing.
-tap ENV
-wait 10
 turn K1 5
 wait 20
 expect seq_bpm 105
+tap ENV
+wait 10
+expect seq_bpm_focus 1
 tap ENV
 wait 10
 expect seq_bpm_focus 0
