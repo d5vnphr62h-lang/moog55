@@ -1,0 +1,31 @@
+name: M55 Patch Framework Semantic Validation
+
+on:
+  push:
+    branches:
+      - feat/m55-patch-framework-semantics-2027-01-02
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m55-patch-framework-semantics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semantic-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate shared candidates and canonical factory patches
+        run: node tools/m55-patch.js validate --all-sources
+      - name: Run patch framework regression tests
+        run: node tests/m55-patch-framework.test.js
+      - name: Run WebPlayer sequencer transport tests
+        run: node tests/transport.test.js
+      - name: Run native M55 patch preflight
+        run: sh tools/m55_patch_preflight.sh
