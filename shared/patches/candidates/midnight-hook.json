@@ -10,6 +10,22 @@
       {
         "title": "Owner-supplied MIDNIGHT HOOK patch specification",
         "note": "Reference: M83 — \"Midnight City\" (2011). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Beatport — M83, Midnight City Original Mix",
+        "note": "Lists 105 BPM and B minor. https://www.beatport.com/track/midnight-city/8780549"
+      },
+      {
+        "title": "Hooktheory — M83, Midnight City",
+        "note": "Documents the G–Bm–A–Em harmonic loop, 4/4 meter, B-minor context and the upper synth arpeggiation. https://www.hooktheory.com/theorytab/view/m83/midnight-city"
+      },
+      {
+        "title": "Music Theory Online — Plateau Loops and Hybrid Tonics in Recent Pop Music",
+        "note": "Analyses the main instrumental loop and distinguishes the two lead synth parts. https://www.mtosmt.org/issues/mto.19.25.4/mto.19.25.4.duinker.html"
+      },
+      {
+        "title": "MusicRadar — M83 Midnight City feature",
+        "note": "Describes the signature four-note hook as Anthony Gonzalez's heavily processed voice and the climactic saxophone solo as a separate part. https://www.musicradar.com/artists/it-was-the-easiest-song-i-ever-wrote-and-its-the-most-popular-and-that-really-scares-me-inside-the-towering-m83-monolith-that-left-its-creator-with-mixed-feelings"
       }
     ],
     "stated": [
@@ -29,7 +45,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit confirms 105 BPM and B-minor harmonic context. The source distinguishes a four-note processed-vocal hook, layered synth parts and a later saxophone solo. The supplied B4/D-sharp5/F-sharp5/E5/C-sharp5 pattern contains D-sharp, which is not in the B-minor scale and needs exact comparison with the intended hook; do not assume the patch is the sax solo."
     ]
   },
   "play": "105 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
