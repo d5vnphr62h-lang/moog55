@@ -14,6 +14,7 @@ on:
       - feat/m55-factory-bank-35-2027-01-02
       - feat/m55-952-mono-retrigger-controller-2026-12-28
       - feature/m55-patch-matrix-phase1-2027-01-02
+      - firmware/m55-next-2027-01-02
     paths:
       - "engine-c/**"
       - "firmware/app/**"
