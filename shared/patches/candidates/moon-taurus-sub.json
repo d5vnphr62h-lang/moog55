@@ -43,11 +43,11 @@
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
       "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
-      "Source audit discrepancy: at the current 73 BPM and 1/8 rate, the step duration is not equivalent to 145–146 BPM at 1/8. A half-time representation would require a different subdivision. The source transcription also indicates swung eighths, whereas the current 50% swing is straight. Timing correction remains pending.",
-      "Source audit discrepancy: the supplied Pattern 1 note/event sequence does not yet match the available bass-tab motif closely enough to call it source-accurate. Preserve it as the owner-supplied baseline until checked against the original recording and a stronger score."
+      "Source audit discrepancy: the supplied Pattern 1 note/event sequence does not yet match the available bass-tab motif closely enough to call it source-accurate. Preserve it as the owner-supplied baseline until checked against the original recording and a stronger score.",
+      "Source-based timing correction: the supplied 73 BPM is half-time relative to the published 145–146 BPM recording tempo. Using 73 BPM with a 1/16 grid and 67% swing approximates the source's swung-eighth timing at 145–146 BPM with a 1/8 grid."
     ]
   },
-  "play": "73 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "73 BPM half-time, 1/16 grid, 67% swing. Pattern 1 preserves the owner-supplied data; source-note accuracy remains under review.",
   "modules": [
     "SEQ",
     "KBD",
@@ -132,9 +132,9 @@
   ],
   "seq": {
     "bpm": 73,
-    "rate": "1/8",
+    "rate": "1/16",
     "gate": 0.6,
-    "swing": 50,
+    "swing": 67,
     "pat": 0,
     "kind": "FM1",
     "patterns": [
