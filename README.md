@@ -27,3 +27,12 @@ The repository includes a repeatable, host-only M55 patch preflight and a separa
 - **Handover:** `HANDOVER.md` and `feedback/`.
 
 **Validation status:** Host tests and headless Chromium run through CI. For manual FM-1 tests, the owner uses stock V16 or RemoteFM1 custom firmware, depending on the selected profile. FM1 Open V14 is not a test target. CI results do not prove physical USB/BLE or iOS browser compatibility. Webplayer test results must not be presented as proof of firmware functionality or hardware validation.
+
+
+## Control Room communication
+
+This repository is a **project** coordinated by the private [Moog Control Room](https://github.com/d5vnphr62h-lang/control-room). The workstreams within this project are treated as **workshops**.
+
+All material workshop handoffs, status reports, audit results, blockers, and owner-decision requests must be posted directly to the [Control Room central intake and decision log — issue #2](https://github.com/d5vnphr62h-lang/control-room/issues/2). Include this project's PR/issue URL and exact evidence (branch, full HEAD SHA, tested SHA, CI run/job URLs, result, and remaining gaps). Do not send new reports to the archived [moog55 issue #245](https://github.com/d5vnphr62h-lang/moog55/issues/245).
+
+Keep technical code discussion and review comments in this project's PRs/issues when needed, but mirror each material handoff to central issue #2. The Control Room will respond in the relevant project workshop when a technical reply is required and record the disposition centrally. See the [Project Communication Protocol](https://github.com/d5vnphr62h-lang/control-room/blob/main/docs/PROJECT_COMMUNICATION_PROTOCOL.md).
