@@ -354,10 +354,43 @@ static const m55_patch_t FACTORY[M55_FACTORY_PATCH_COUNT] = {
       .env_attack_s = 0.14f, .env_decay_s = 0.45f, .env_sustain = 0.85f, .env_release_s = 0.75f,
       .vcf_cutoff_hz = 420.0f, .vcf_resonance = 0.25f, .vca_exponential = false, .vca_base_gain = 0.8f,
       .glide_s = 0.0f, .cable_count = 0, .cables = { {0} }
+    },
+    {
+      .name = "SHINE ON", .poly_mode = false, .octave_shift = 0, .master_gain = 0.75f,
+      .vco_wave = { M55_WAVE_SAW, M55_WAVE_TRIANGLE, M55_WAVE_SINE }, .vco_base_hz = { 440.0f, 440.0f, 440.0f },
+      .vco_fine_cents = { 0.0f, 8.5f, 0.0f }, .vco_pw = { 0.5f, 0.5f, 0.5f },
+      .vco_fm_index = { 0.0f, 0.0f, 0.0f }, .mix = { 1.0f, 1.0f, 0.0f },
+      .noise_mix = 0.0f, .noise_mode = M55_NOISE_WHITE,
+      .lfo_rate_hz = 4.0f, .lfo_wave = 0, .lfo_pitch = 0.0f, .lfo_amp = 0.0f,
+      .env_attack_s = 0.18f, .env_decay_s = 0.65f, .env_sustain = 0.85f, .env_release_s = 0.9f,
+      .vcf_cutoff_hz = 1450.0f, .vcf_resonance = 0.22f, .vca_exponential = false, .vca_base_gain = 0.8f,
+      .glide_s = 0.0f, .cable_count = 1, .cables = { { M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.4f, true } }
+    },
+    {
+      .name = "AUTOBAHN", .poly_mode = false, .octave_shift = 0, .master_gain = 0.75f,
+      .vco_wave = { M55_WAVE_SAW, M55_WAVE_RECT, M55_WAVE_SINE }, .vco_base_hz = { 440.0f, 440.0f, 440.0f },
+      .vco_fine_cents = { 0.0f, 3.5f, 0.0f }, .vco_pw = { 0.5f, 0.5f, 0.5f },
+      .vco_fm_index = { 0.0f, 0.0f, 0.0f }, .mix = { 1.0f, 1.0f, 0.0f },
+      .noise_mix = 0.0f, .noise_mode = M55_NOISE_WHITE,
+      .lfo_rate_hz = 4.0f, .lfo_wave = 0, .lfo_pitch = 0.0f, .lfo_amp = 0.0f,
+      .env_attack_s = 0.003f, .env_decay_s = 0.17f, .env_sustain = 0.3f, .env_release_s = 0.095f,
+      .vcf_cutoff_hz = 1650.0f, .vcf_resonance = 0.34f, .vca_exponential = false, .vca_base_gain = 0.8f,
+      .glide_s = 0.0f, .cable_count = 1, .cables = { { M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.58f, true } }
+    },
+    {
+      .name = "CARS", .poly_mode = false, .octave_shift = 0, .master_gain = 0.75f,
+      .vco_wave = { M55_WAVE_SAW, M55_WAVE_RECT, M55_WAVE_SINE }, .vco_base_hz = { 440.0f, 440.0f, 440.0f },
+      .vco_fine_cents = { 0.0f, 6.5f, 0.0f }, .vco_pw = { 0.5f, 0.45f, 0.5f },
+      .vco_fm_index = { 0.0f, 0.0f, 0.0f }, .mix = { 1.0f, 1.0f, 0.0f },
+      .noise_mix = 0.0f, .noise_mode = M55_NOISE_WHITE,
+      .lfo_rate_hz = 4.0f, .lfo_wave = 0, .lfo_pitch = 0.0f, .lfo_amp = 0.0f,
+      .env_attack_s = 0.004f, .env_decay_s = 0.22f, .env_sustain = 0.6f, .env_release_s = 0.14f,
+      .vcf_cutoff_hz = 2400.0f, .vcf_resonance = 0.25f, .vca_exponential = false, .vca_base_gain = 0.8f,
+      .glide_s = 0.0f, .cable_count = 1, .cables = { { M55_SRC_EG1_OUT, M55_DST_VCF_CUTOFF, M55_SIG_CV, 0.42f, true } }
     }
 };
 static const char *const FACTORY_NAMES[M55_FACTORY_PATCH_COUNT] = {
-  "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE"
+  "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "SHINE ON", "AUTOBAHN", "CARS"
 };
 bool m55_factory_patch_get(unsigned index, m55_patch_t *out)
 {
