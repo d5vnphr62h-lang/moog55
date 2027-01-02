@@ -13,7 +13,7 @@
       },
       {
         "title": "Guitar Alliance / Power Tab — Devo, Whip It, score as recorded by Devo",
-        "note": "Specifies 158 BPM, 4/4, one-sharp key signature, the opening E5–D5–A5 guitar figure and a later 6/4 interlude. https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf"
+        "note": "Specifies 158 BPM, 4/4, one-sharp key signature, the opening E5–D5–A5 guitar figure and a later 6/4 interlude. https://guitaralliance.net/songs/one_hit/whip_it/devo-whip_it.pdf Measure-level extraction: verse E5 low-string figure 0-0-5-7-5; D5/A5 response (4)-4-2-0-0-0-3-2; interlude 6/4 pitch order 0-0-5-7-5-0-0-3-2 (PDF measures 13–60, pp. 2–6). Exact 12-slot eighth-note onset/duration map still requires score-image rhythm verification, so no new pattern is populated from these pitches yet."
       },
       {
         "title": "Tency Music — Devo, Whip It",
@@ -62,7 +62,8 @@
       "Songparts' recommended 8-track arrangement identifies distinct guitar, bass 1/2, synth, vocals and drum roles and reports approximate section starts: Intro 0:00; Verse I 0:18; Chorus I 0:43; Verse II 1:01; Bridge 1:10; Interlude 1:22; Verse III 1:40; Chorus II 2:05; Outro 2:32. These timestamps are approximate arrangement landmarks, not verified bar counts.",
       "AllMusic describes the chorus synth as alternating two pitches a semitone apart, but the exact pitches/octave are not stated in the accessible text. Do not invent them.",
       "The owner-supplied Pattern 1 pitches F#3, B3, C#4, G#3 and E4 have not yet been matched to a specific source track. Preserve the supplied pattern, but do not label it as the original main riff until the part identity and pitch sequence are verified.",
-      "The source material has a key-label conflict: Songparts estimates E minor, while other score/arrangement references are E-centred and do not establish the same mode unambiguously. Keep the candidate's owner-supplied notes unchanged and treat the mode/part mapping as unresolved."
+      "The source material has a key-label conflict: Songparts estimates E minor, while other score/arrangement references are E-centred and do not establish the same mode unambiguously. Keep the candidate's owner-supplied notes unchanged and treat the mode/part mapping as unresolved.",
+      "Guitar Alliance's measure-level score provides the E5 riff, D5/A5 response and 6/4 interlude pitch order; note sequence is extracted, but exact step onset/duration mapping remains unverified. No speculative sequencer pattern was added."
     ]
   },
   "play": "158 BPM. Owner-supplied Pattern 1 is preserved, but its source-part identity is unresolved. The source arrangement contains intro, verses, choruses, bridge, a distinct 6/4 interlude and outro; see docs/patches/WHIP_IT_FULL_ARRANGEMENT_MAP_2027-01-02.md. Patterns 2–16 remain unfilled until their note content and part roles are source-verified.",
