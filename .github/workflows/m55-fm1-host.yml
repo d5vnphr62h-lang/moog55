@@ -162,6 +162,8 @@ jobs:
             firmware/app/build/host/m55-home-k2-updated.png
             firmware/app/build/host/m55-home-next-module.png
             firmware/app/build/host/m55-home-save-prompt.png
+            firmware/app/build/host/m55-patch-matrix.png
+            firmware/app/build/host/m55-patch-matrix-new.png
           if-no-files-found: warn
 
       - name: Run USB host audio routing test
