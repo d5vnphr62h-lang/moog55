@@ -920,6 +920,12 @@ turn PRESET 1
 wait 20
 expect preset 8
 expect seq_bpm_focus 0
+# K1 has returned to the selected Pattern step-note control after patch change.
+expect seq_step_note 55
+turn K1 1
+wait 20
+expect seq_bpm 105
+expect seq_step_note 56
 tap ENV
 wait 10
 expect seq_bpm_focus 1
@@ -965,6 +971,14 @@ tap PLAY
 wait 30
 expect seq_running 0
 expect seq_gate 0
+tap SEQ
+wait 20
+# Restore Pattern mode so the following MIDI-recording assertions test Pattern.
+tap SEQ
+wait 20
+spin ALGO 1
+wait 20
+expect seq_kind 0
 tap SEQ
 wait 20
 
