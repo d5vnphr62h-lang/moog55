@@ -22,3 +22,14 @@ These five records are candidate conversions of the supplied parameter sets and 
 | BOHEMIAN OPERA | Queen — Bohemian Rhapsody (opera section) | 132 | SAW / PUL | 2480 Hz / .44 | 28 / 260 / .52 / 420 | .28 / .64 |
 
 Each candidate's seq.patterns[0].steps preserves the supplied 16 note/gate/accent values. Patterns 2–16 are silent placeholders, not implied song arrangements.
+
+
+## Supplied macro metadata
+
+- ASHES RIFF: Underwater / Resonance / Detune / Wash — 0.46 / 0.20 / 0.44 / 0.64.
+- HEROES DRONE: SingCutoff / FeedbackRes / Drive / BerlinHall — 0.62 / 0.56 / 0.38 / 0.82.
+- ANOTHER ONE BASS: PunchCut / Resonance / Drive / DryRoom — 0.50 / 0.24 / 0.42 / 0.14.
+- BOHEMIAN RIFF: GrowlCut / Resonance / Overdrive / StageRoom — 0.78 / 0.36 / 0.72 / 0.28.
+- BOHEMIAN OPERA: FormantCut / Resonance / ChorusDetune / Cathedral — 0.74 / 0.44 / 0.36 / 0.78.
+
+These values are preserved in candidate provenance. They are not wired to controls because schema v1 currently accepts only four parameter-ID strings.
