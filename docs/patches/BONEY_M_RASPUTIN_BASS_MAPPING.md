@@ -4,18 +4,37 @@
 
 ## Source audit
 
-- [iLoveTabs bass tab](https://www.ilovetabs.com/files/boney-m-rasputin-tab-en.pdf): tab marked at eighth-note resolution.
-- [iLoveTabs bass score](https://www.ilovetabs.com/files/boney-m-rasputin-score-en-bass.pdf): bass clef, three-sharp key signature, 4/4, 127 BPM, parts a–g. The publisher explicitly labels this a simplified transcription.
-- [GuitarTabsExplorer bass tab](https://www.guitartabsexplorer.com/boney-m/rasputin-btab): independent community tab, 128 BPM, 4/4; limited user rating.
-- [CoverSolutions bass-only play-along with tabs](https://www.youtube.com/watch?v=cN4LuJi5lgo): creator states the tabs are their own transcription.
+- [iLoveTabs bass tab](https://www.ilovetabs.com/files/boney-m-rasputin-tab-en.pdf): specifies 4/4, 127 BPM and eighth-note resolution.
+- [iLoveTabs bass score](https://www.ilovetabs.com/files/boney-m-rasputin-score-en-bass.pdf): identifies parts a–g and repeat outlines; explicitly labels itself a simplified transcription.
+- [GuitarTabsExplorer bass tab](https://www.guitartabsexplorer.com/boney-m/rasputin-btab): independent community reference; its tempo indication differs slightly.
+- [CoverSolutions bass-only play-along](https://www.youtube.com/watch?v=cN4LuJi5lgo): independent tab/play-along reference.
 
-The sources are not fully consistent: tempo indications range from 124 to 128 BPM. This candidate uses 127 BPM to follow the iLoveTabs score. It does not claim that the available simplified/community tabs are an official publisher's transcription or that every note has been checked against the master recording.
+These sources are references, not a verified master transcription. The full tab's note sequence is not copied into this patch. The score's broad section/repeat outline is used only to inform arrangement roles.
 
-## Pattern 0 — opening figure
+## Integrated FM-1 pattern bank
 
-The candidate contains a short two-bar, eighth-note-resolution playable extraction/arrangement based on the opening repeated low-register figure and its ascending/descending movement. Standard E-A-D-G tuning is assumed for fret-to-MIDI mapping. The mapped pitch vocabulary is B1 (MIDI 35), F#1 (30), C#2 (37), D2 (38) and E2 (40).
+The patch now contains **one sound and 16 selectable sequencer patterns**. Each pattern is 16 eighth-note steps (two bars) at 127 BPM. Pattern 0 is selected by default.
 
-The 16 events are stored in `seq.patterns[0]` at `1/8` rate. Patterns 1–15 are intentionally inactive. They must not be presented as transcribed song sections: parts a–g still need individual note extraction and audio cross-checking before a complete arrangement can be claimed.
+| Pattern | Arrangement role | Content |
+|---:|---|---|
+| 0 | Intro A | Sparse B1/A1 opening-figure adaptation; rests retained |
+| 1 | Intro B | Intro repeat with short pickup |
+| 2 | Verse A | Repeating low-register ostinato |
+| 3 | Verse B | Answer phrase and upward movement |
+| 4 | Lift A | Rising phrase |
+| 5 | Lift B | Rising/falling response |
+| 6 | Hook A | Strong repeated-note drive |
+| 7 | Hook B | Hook variation and turnaround |
+| 8 | Turnaround | Short lower-register pickup and climb |
+| 9 | Verse reprise A | Return to the verse ostinato |
+| 10 | Verse reprise B | Verse variation |
+| 11 | Hook reprise A | Return to the main hook groove |
+| 12 | Hook reprise B | Extended final-hook variation |
+| 13 | Breakdown | Sparse notes and larger gaps |
+| 14 | Final hook | Densest closing variation |
+| 15 | Outro | Falling/sparser ending phrase |
+
+**Important:** only the short opening figure in pattern 0 is a limited reference-derived adaptation. Patterns 1–15 are original M55 arrangement variations, not note-for-note transcriptions of parts a–g. The published repeat counts have not been encoded as automatic song-form chaining: the current patch format provides selectable patterns, not a verified song arranger.
 
 ## M55 sound design
 
@@ -30,15 +49,17 @@ The 16 events are stored in `seq.patterns[0]` at `1/8` rate. Patterns 1–15 are
 | Drive | `fx.drive` | 0.12 |
 | Reverb | `fx.rev.mix` | 0.06 |
 
-This is a subtractive-synth approximation of a tight picked-bass role, not a sampled electric bass and not a new DSP capability.
+The sound is a subtractive-synth approximation of a tight picked-bass role. It is not a sampled electric bass and introduces no new DSP capability.
 
 ## Macro contract
 
-The intended labels are Brightness, Bite, Drive and Room. The legacy macro IDs currently point to cutoff, resonance, drive and reverb mix. Schema v1 does not encode the normalized control positions, label-to-parameter semantics or ranges; therefore these are not claimed as fully executable named macros.
+The legacy macro IDs reference cutoff, resonance, drive and reverb mix. Schema v1 does not encode the named normalized mappings/ranges, so the labels are descriptive intent only and are not claimed as a complete executable macro contract.
 
-## Validation and next work
+## Validation and integration status
 
-- Candidate JSON and mapping document committed to the existing PR #228 branch.
-- No CI/runtime validation is claimed.
-- Not promoted to the active WebPlayer library or firmware bank.
-- Next transcription task: extract parts a–g from the score/tab, compare against the chosen original recording, then populate additional sequencer patterns with note durations, ties and section repeats. Confirm tuning/octave and exact tempo against the same recording before release.
+- Candidate JSON rewritten with 16 patterns × 16 steps and source records matching the shared schema's source-object shape.
+- Local structural checks passed: JSON parses; exactly 16 patterns; exactly 16 steps per pattern; source entries have title/note fields.
+- This is not a substitute for the repository's full shared semantic validator or firmware/WebPlayer runtime tests.
+- Candidate remains under `shared/patches/candidates/`; current generators do not automatically promote it to the active WebPlayer library or firmware bank.
+- No CI result, hardware test, merge, firmware flash or release is claimed.
+- Practical next validation: load the candidate in a supported candidate-aware harness, audition all 16 patterns on FM-1, and compare the groove/section transitions against the recording. Adjust BPM and note register only from that test evidence.
