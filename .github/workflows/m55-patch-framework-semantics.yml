@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/m55-patch-framework-semantics-2027-01-02
+      - validation/m55-candidates-228-232-2027-01-02
 
 permissions:
   contents: read
