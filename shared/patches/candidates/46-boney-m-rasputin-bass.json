@@ -1,0 +1,1561 @@
+{
+  "schema": 1,
+  "id": "boney-m-rasputin-bass",
+  "name": "RASPUTIN BASS",
+  "index": 10,
+  "origin": {
+    "status": "INSPIRED",
+    "translation": "M55 bass patch based on published simplified bass-tab material for Boney M. — Rasputin; not an official or fully audio-verified transcription.",
+    "sources": [
+      {
+        "title": "iLoveTabs — Rasputin bass tablature",
+        "url": "https://www.ilovetabs.com/files/boney-m-rasputin-tab-en.pdf",
+        "note": "Simplified bass tablature, 4/4, 127 BPM, eighth-note resolution; used as a limited reference for groove and register."
+      },
+      {
+        "title": "iLoveTabs — Rasputin bass score",
+        "url": "https://www.ilovetabs.com/files/boney-m-rasputin-score-en-bass.pdf",
+        "note": "Simplified score; parts a–g and repeat metadata inform high-level arrangement roles, not a note-for-note transcription."
+      },
+      {
+        "title": "GuitarTabsExplorer — Rasputin bass tab",
+        "url": "https://www.guitartabsexplorer.com/boney-m/rasputin-btab",
+        "note": "Independent community tab used only as a cross-reference for tempo/feel."
+      },
+      {
+        "title": "CoverSolutions — Rasputin bass play-along",
+        "url": "https://www.youtube.com/watch?v=cN4LuJi5lgo",
+        "note": "Independent bass-only play-along reference; not directly audio-analysed in this change."
+      }
+    ],
+    "stated": [
+      "The iLoveTabs bass tab specifies 4/4, 127 BPM and eighth-note resolution; its companion score labels the transcription simplified and identifies parts a–g.",
+      "The source score's section/repeat outline informs the broad arrangement-role order only; its full note sequence is not reproduced here.",
+      "The patch uses the existing M55 pulse/saw oscillator, filter, envelope, drive and reverb capabilities; no new DSP or sampled bass is introduced."
+    ],
+    "reconstructed": [
+      "Pattern 0 is a short, sparse B1/A1 opening-figure adaptation for FM-1, with rests preserved; it is a limited reference-derived fragment, not a full transcription.",
+      "Patterns 1–15 are original M55 arrangement variations for intro, verse, lift, hook, turnaround, breakdown and outro roles. Their notes/rhythms are newly arranged around the same low-register B-minor tonal centre and are not claimed as the original recording's exact bass line.",
+      "The 16 sequencer patterns are stored as two bars of eighth-note events per pattern at 127 BPM; pattern 0 is selected by default.",
+      "No complete master-recording comparison or note-for-note audio verification was performed. Exact song-form repetitions and bass-note detail remain subject to practical listening validation.",
+      "The four legacy macro IDs remain parameter references only; schema v1 does not encode named normalized macro mappings."
+    ]
+  },
+  "play": "127 BPM, 4/4. One FM-1 patch with 16 selectable two-bar, eighth-note patterns: a short sparse opening-figure adaptation plus original verse/lift/hook/turnaround/breakdown/outro variations. This is a playable M55 arrangement inspired by the simplified bass references, not a full note-for-note transcription.",
+  "modules": [
+    "SEQ",
+    "KBD",
+    "VCO1",
+    "VCO2",
+    "MIX",
+    "VCF",
+    "EG",
+    "VCA",
+    "FX",
+    "OUT"
+  ],
+  "params": {
+    "poly": false,
+    "octave": 0,
+    "master": 0.75,
+    "wave": [
+      3,
+      2,
+      0
+    ],
+    "baseHz": [
+      440,
+      440,
+      440
+    ],
+    "fine": [
+      0,
+      0.8,
+      0
+    ],
+    "pw": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "fmIndex": [
+      0,
+      0,
+      0
+    ],
+    "mix": [
+      1,
+      1,
+      0
+    ],
+    "noiseMix": 0,
+    "noise": 0,
+    "lfoHz": 4,
+    "lfoWave": 0,
+    "lfoPitch": 0,
+    "lfoAmp": 0,
+    "attack": 0.002,
+    "decay": 0.11,
+    "sustain": 0.18,
+    "release": 0.07,
+    "cutoff": 1650,
+    "res": 0.18,
+    "vcaExp": false,
+    "vcaGain": 0.78,
+    "glide": 0,
+    "name": "RASPUTIN BASS"
+  },
+  "cables": [],
+  "fx": {
+    "rev": {
+      "mix": 0.06,
+      "decay": 0.55
+    },
+    "dly": {
+      "mix": 0,
+      "time": 0.148,
+      "fb": 0
+    },
+    "drive": 0.12
+  },
+  "macros": [
+    "vcf.cutoff",
+    "vcf.res",
+    "fx.drive",
+    "fx.rev.mix"
+  ],
+  "seq": {
+    "bpm": 127,
+    "rate": "1/8",
+    "gate": 0.6,
+    "swing": 50,
+    "pat": 0,
+    "kind": "FM1",
+    "patterns": [
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.7
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.7
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.95
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.66
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.68
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.74
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.8
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.95
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.7
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.7
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 42,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.8
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 42,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.74
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.8
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.8
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 42,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.72
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 30,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 42,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.8
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.95
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.66
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.68
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.74
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.74
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.7
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.92
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 42,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.84
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.92
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.98
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.94
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.98
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 42,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 40,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.82
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.94
+          }
+        ]
+      },
+      {
+        "len": 16,
+        "steps": [
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.96
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 33,
+            "g": 1,
+            "a": 0.72
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.88
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.76
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 38,
+            "g": 1,
+            "a": 0.9
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 37,
+            "g": 1,
+            "a": 0.78
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 35,
+            "g": 1,
+            "a": 0.86
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          },
+          {
+            "n": 60,
+            "g": 0,
+            "a": 0
+          }
+        ]
+      }
+    ]
+  },
+  "arp": {
+    "on": false,
+    "mode": "UP",
+    "oct": 1,
+    "rate": "1/16",
+    "gate": 0.6,
+    "swing": 50,
+    "bpm": 127,
+    "latch": false
+  },
+  "s960": {
+    "rows": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "ranges": [
+      2,
+      2,
+      2
+    ],
+    "stage": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "chain": 1,
+    "clock": 1,
+    "gate": 0.5,
+    "root": 45,
+    "r3t": false
+  }
+}
