@@ -163,3 +163,24 @@ No hardware acceptance, flash, merge, deployment or release has occurred.
 - Uploaded artifact: [`m55-webplayer-a5e3c9645f5b333e625b7a54534bc96da5ed3b98`](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227491248/artifacts/18435279536), artifact ID `18435279536`, 14-day retention. Uploaded ZIP SHA-256: `5620f17b6112737fb1e00c217eaac4c0c27bbdca3a542338af4081e47701e16`.
 - This validates automated source/browser behavior and the standalone build only. It is not a physical FM-1 USB/BLE hardware acceptance result. The known shifted-key highlighting limitation remains.
 - PR #213 remains Draft/open and unmerged. No firmware flash, deployment or release occurred.
+
+
+## Step 9 — follow-up exact-branch CI runs completed successfully
+
+The two workflow runs that were still in progress at the previous audit checkpoint have now both completed. Both ran the repository's **WebPlayer standalone validation** workflow and both completed with **success**:
+
+| Run | Tested commit | Result | Job |
+|---|---|---|---|
+| [53227501650](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227501650) | `f4beac73b07ab82b0156175138b63d28e28513e9` | **success** | WebPlayer DSP, editor, transport, storage and browser |
+| [53227783275](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53227783275) | `e5cee4611dd1d17fcbd98bc3cbfa7af4a8aeac80` | **success** | WebPlayer DSP, editor, transport, storage and browser |
+
+For both runs, all job steps completed successfully, including:
+- checkout and Node/Python setup;
+- browser-test dependency installation;
+- independent WebPlayer validation;
+- recording the standalone artifact identity;
+- uploading the validated standalone WebPlayer artifact.
+
+The latest run, **53227783275**, is attached to the current PR #213 head `e5cee4611dd1d17fcbd98bc3cbfa7af4a8aeac80`. This closes the CI-pending status from step 8: the current PR branch head has a successful exact-head standalone validation. Run 53227501650 is also green on its earlier documentation commit.
+
+These are automated software/browser validation results. They do not establish physical FM-1 USB-C or BLE acceptance, nor resolve the documented shifted-key virtual-highlight limitation. PR #213 remains Draft/open and unmerged. No firmware flash, deployment or release was performed.
