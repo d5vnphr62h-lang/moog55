@@ -187,3 +187,8 @@ Run 83 on commit 4754d54ba7d46a1690e8d1efde865c8f87cf6045 passed:
 - 9 WebPlayer transport tests passed.
 - Native host preflight and 960 CV renderer tests passed.
 - Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_83_2027-01-02.txt.
+
+
+## Latest run 85 validation
+
+The three source-led arrangement maps and candidate provenance updates for WHIP IT, SWEET DREAMS and TAKE ON ME passed run 85 on commit 33f56a3b1a64c19101ee665e1e5a2d912be00862: 33/33 candidates valid, 33 regression checks, 9 transport tests and native preflight passed. Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_85_2027-01-02.txt.
