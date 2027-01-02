@@ -3037,10 +3037,6 @@ static void draw_matrix(void)
     }
     if (cable_cursor > view.row_count) cable_cursor = view.row_count;
     first = cable_cursor > 5u ? (uint8_t)(cable_cursor - 5u) : 0u;
-    if (view.row_count == 0u) {
-        cv_text(8, 58, &FONT_XS, "NO STORED CABLES", C_WHITE);
-        cv_text(8, 76, &FONT_XS, "SELECT NEW TO PREVIEW ADD", C_GRAY);
-    }
     for (i = first; i <= view.row_count && i < (uint8_t)(first + 6u); ++i) {
         if (i == view.row_count) {
             const uint32_t y = 52u + (uint32_t)(i - first) * 27u;
