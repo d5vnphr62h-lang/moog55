@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied BLOCK ROCKIN patch specification",
         "note": "Reference: The Chemical Brothers — \"Block Rockin’ Beats\" (1997). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Beatport — The Chemical Brothers, Block Rockin' Beats Original Mix",
+        "note": "Lists the original mix at 109 BPM. One Beatport listing gives C major. https://www.beatport.com/track/block-rockin-beats/1707439"
+      },
+      {
+        "title": "University of Waterloo audio analysis — Block Rockin' Beats",
+        "note": "Reports approximately 109.4 BPM and C minor for a catalogued recording entry. https://cs.uwaterloo.ca/~dtompkin/music/track/HOTTRACK_043/HOTTRACK_043-04.html"
+      },
+      {
+        "title": "GoTabs — Block Rockin' Beats bass/synth tab",
+        "note": "Provides the main riff, a version two frets higher and a slower ending figure; contributor notes the recorded part is probably a synthesizer. https://www.gotabs.com/chemical-brothers/block-rockin-beats-bass"
       }
     ],
     "stated": [
@@ -29,10 +41,11 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source-based tempo correction: original-mix references consistently report 109 BPM (audio analysis approximately 109.4); owner supplied 124 BPM. Key listings conflict (C major versus C minor), and the available riff tab's pitch set differs from Pattern 1. Do not alter notes until the original recording and exact part are checked."
     ]
   },
-  "play": "124 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "109 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data; pitch and part identity remain under source review.",
   "modules": [
     "SEQ",
     "KBD",
@@ -116,7 +129,7 @@
     "fx.rev.mix"
   ],
   "seq": {
-    "bpm": 124,
+    "bpm": 109,
     "rate": "1/8",
     "gate": 0.6,
     "swing": 50,
@@ -1492,7 +1505,7 @@
     "rate": "1/16",
     "gate": 0.6,
     "swing": 50,
-    "bpm": 124,
+    "bpm": 109,
     "latch": false
   },
   "s960": {
