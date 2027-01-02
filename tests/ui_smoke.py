@@ -18,6 +18,11 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 844, 'height': 390}, device_scale_factor=2, has_touch=True)
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(500)
+    res['event_log_hidden_initially'] = pg.evaluate("document.getElementById('event-console').hidden")
+    pg.evaluate("document.getElementById('btn-eventlog').click()")
+    res['event_log_opens_on_request'] = pg.evaluate("!document.getElementById('event-console').hidden && document.getElementById('btn-eventlog').getAttribute('aria-expanded') === 'true'")
+    pg.evaluate("document.getElementById('event-toggle').click()")
+    res['event_log_closes_on_request'] = pg.evaluate("document.getElementById('event-console').hidden && document.getElementById('btn-eventlog').getAttribute('aria-expanded') === 'false'")
     pg.screenshot(path=out / '00-start.png')
     pg.mouse.click(400, 200); pg.wait_for_timeout(1200)
     res['audio_state'] = pg.evaluate("A.ctx && A.ctx.state")
@@ -125,6 +130,9 @@ with sync_playwright() as p:
     b.close()
 res['console_errors'] = errs
 assert res['audio_state'] == 'running', res
+assert res['event_log_hidden_initially'] is True, res
+assert res['event_log_opens_on_request'] is True, res
+assert res['event_log_closes_on_request'] is True, res
 assert res['keys'] == [16, 11], res
 assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
 assert res['seq_steps'] > 0, res
