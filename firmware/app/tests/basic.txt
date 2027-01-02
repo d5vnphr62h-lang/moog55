@@ -18,14 +18,42 @@ turn SELECT 1
 wait 20
 expect home_module 1
 shot m55-home-next-module.png
-# EDIT opens the selected module's large view; module pages never lock.
+# EDIT opens the read-only Patch Matrix; EDIT from Matrix opens module detail.
 tap EDIT
 wait 20
 expect home_view 0
 expect edit_mode 1
+expect edit_page 13
+expect matrix_cursor 0
+expect matrix_operation 0
+expect patch_modified 0
+# ALGO changes only the operation selector; K1-K4 cannot mutate the patch.
+turn ALGO 5
+wait 20
+expect matrix_operation 5
+turn ALGO 1
+wait 20
+expect matrix_operation 0
+turn SELECT 999
+wait 20
+expect matrix_cursor matrix_row_count
+turn K1 5
+turn K2 5
+turn K3 5
+turn K4 5
+wait 20
+expect patch_modified 0
+expect vco1_hz 441
 tap EDIT
 wait 20
-expect edit_mode 1
+expect edit_page 0
+expect home_view 0
+turn K1 1
+wait 20
+expect wave1 2
+tap EDIT
+wait 20
+expect edit_page 13
 tap HOME
 wait 20
 expect home_view 1
@@ -301,11 +329,16 @@ expect home_module_off 0
 tap EDIT
 wait 20
 expect home_view 0
+expect edit_page 13
+expect matrix_return_page 1
+expect edit_mode 1
+tap EDIT
+wait 20
 expect edit_page 1
 expect edit_mode 1
 tap EDIT
 wait 20
-expect edit_mode 1
+expect edit_page 13
 tap HOME
 wait 20
 expect preset 1
