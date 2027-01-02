@@ -1,0 +1,37 @@
+M55 Patch Preflight — Run 80
+Date: 2027-01-02
+Repository commit: 2e34027c75a639bb4e1eb99a61e87605540c38c3
+GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53250415811
+Workflow job ID: 164906164819
+Command: sh tools/m55_patch_preflight.sh
+Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Target: host only; no device access and no flash writes
+
+Complete preflight output captured from the workflow log:
+
+== M55 patch preflight: host regression ==
+2027-01-02T04:50:22.8092304Z Repository: /home/runner/work/moog55/moog55
+2027-01-02T04:50:22.8214309Z Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+2027-01-02T04:50:22.8215793Z Target: host only; no device access and no flash writes
+2027-01-02T04:50:23.7044283Z PASS: M55 DSP regression tests
+2027-01-02T04:50:23.8809169Z 911 contour tests passed
+2027-01-02T04:50:24.4048462Z PASS: EXT1 CV -> VCO2 1V/oct renderer effect (442.0 Hz -> 624.0 Hz; removal 442.0 Hz)
+2027-01-02T04:50:24.4049784Z PASS: EXT2 CV -> VCO3 1V/oct renderer effect (442.0 Hz -> 624.0 Hz; removal 442.0 Hz)
+2027-01-02T04:50:24.4052523Z PASS: combined EXT1/EXT2 routes render both simultaneous pitches (523.3 Hz, 622.3 Hz; peak 0.332)
+2027-01-02T04:50:24.4053725Z M55 960 external-CV renderer route tests passed.
+2027-01-02T04:50:24.4054105Z 
+2027-01-02T04:50:24.4054689Z PASS: canonical engine-c host regression suite completed.
+2027-01-02T04:50:24.4055943Z NEXT: complete the hardware checklist separately before accepting a patch on FM-1.
+2027-01-02T04:50:24.4184267Z
+
+Additional workflow checks on the same commit:
+- Shared candidate validation: 33 valid, 0 invalid.
+- M55 patch framework regression tests: 33 candidate checks passed.
+- WebPlayer transport regression: 9 tests passed, including 960 row-1 pitch, row-2/row-3 external CV, SKIP/STOP, row-3 timing and 962 24-stage chain behaviour.
+
+Interpretation:
+- Positive renderer-effect evidence is now recorded for EXT1 CV -> VCO2 1V/oct and EXT2 CV -> VCO3 1V/oct.
+- Baseline and cable-removal output measured 442.0 Hz; with CV 0.5, the target oscillator measured 624.0 Hz.
+- With both routes enabled, the combined mono output contained the expected simultaneous 523.3 Hz and 622.3 Hz components, peak 0.332, with no clipping.
+- These are host C renderer and WebPlayer transport tests only. No firmware parity or physical FM-1 hardware acceptance is implied.
+- The broader cable compatibility matrix, patch editor bounds, sanitizers, filter stability and voice-steal tests are still not all invoked by this wrapper. See docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md.

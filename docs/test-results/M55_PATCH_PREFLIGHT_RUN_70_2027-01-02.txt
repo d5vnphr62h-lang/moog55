@@ -1,0 +1,27 @@
+M55 Patch Preflight — Run 70
+Date: 2027-01-02
+Repository commit: dcbb9b6fe8d81de373941ddeaa30dce201a76d4d
+GitHub Actions run: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53249556043
+Workflow job ID: 164903429264
+Command: sh tools/m55_patch_preflight.sh
+Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Target: host only; no device access and no flash writes
+
+Complete preflight output captured from the workflow log:
+
+== M55 patch preflight: host regression ==
+2027-01-02T04:41:36.3965139Z Repository: /home/runner/work/moog55/moog55
+2027-01-02T04:41:36.4069058Z Compiler: cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+2027-01-02T04:41:36.4070165Z Target: host only; no device access and no flash writes
+2027-01-02T04:41:37.3153867Z PASS: M55 DSP regression tests
+2027-01-02T04:41:37.5578541Z 911 contour tests passed
+2027-01-02T04:41:37.5579135Z 
+2027-01-02T04:41:37.5579853Z PASS: canonical engine-c host regression suite completed.
+2027-01-02T04:41:37.5581329Z NEXT: complete the hardware checklist separately before accepting a patch on FM-1.
+2027-01-02T04:41:37.5734573Z
+
+Interpretation:
+- Command result: PASS.
+- engine-c/build_and_test.sh invoked three targets: DSP regression, 902/984 module test, and 911 contour test. The 902/984 test emitted no separate pass line in this log.
+- This output does not demonstrate the broader typed cable compatibility, patch editor bounds, sanitizers, filter stability or voice-steal coverage claimed in the procedure. See docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md.
+- This is not firmware validation or physical FM-1 hardware acceptance.
