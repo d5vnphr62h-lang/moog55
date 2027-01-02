@@ -181,3 +181,85 @@ Comparison:
 | MAD WORLD SIX | 92 supplied / 119 candidate | 118–119 BPM; F-sharp minor source evidence | Tempo corrected; supplied note set and part identity remain unresolved. |
 
 The source references above are mixed in authority: label/distributor catalogues, licensing catalogues, published educational scores and community tabs. Where they disagree, the original recording and a reliable score/official part take precedence. No source-tab transcription is treated as definitive solely because it exists online.
+
+
+## Third source pass — remaining owner-supplied song patches
+
+### DAFT MOTHER 32 — Daft Punk reference disambiguation
+
+- Instant Crush is listed at 110 BPM in A-sharp/B-flat minor. Sources: https://tunebat.com/Info/Instant-Crush-feat-Julian-Casablancas-Daft-Punk-Julian-Casablancas/2cGxRwrMyEAp8dEbuZaVv6 and https://songbpm.com/%40daft-punk/instant-crush
+- Doin' It Right is a different recording at 178 BPM (89 half-time) in F-sharp major. Source: https://songbpm.com/%40daft-punk/doin-it-right
+
+Comparison and decision:
+- The supplied candidate is 110 BPM and its note set is centred on A-sharp/B-flat minor. It therefore maps to Instant Crush, not Doin' It Right.
+- Keep the candidate as a SONGS entry for Instant Crush. Preserve the original two-reference statement in provenance, but do not combine the two recordings into one arrangement. Doin' It Right would need its own separately sourced patch and pattern.
+
+### DONT GO RIFF — Yazoo, Don't Go
+
+- Tency Music lists 126.2 BPM and B-flat minor. URL: https://www.tencymusic.com/music-licensing/yazoo/don-t-go.html
+- University of Waterloo audio analysis measures approximately 125.7 BPM and A-sharp minor. URL: https://cs.uwaterloo.ca/~dtompkin/music/track/ESSENTLS_010/ESSENTLS_010-06.html
+- Hooktheory identifies B-flat minor and a melody range F3–Bb5. URL: https://www.hooktheory.com/theorytab/view/yazoo/dont-go
+- Syntorial identifies the opening brassy/squelchy lead as an ARP 2600 part, with stacked saw layers in the chorus. URL: https://www.syntorial.com/preset-recipe/yazoo-dont-go-lead/
+
+Comparison and decision:
+- Owner supplied 132 BPM; the candidate is corrected to 126 BPM.
+- The supplied note set G/Bb/C/F/D is three semitones below the B-flat-minor pitch collection. This is a likely transposition issue, but the exact synth riff must be compared before altering notes.
+- The original lead is associated with an ARP 2600; M55 should emulate the musical part using supported oscillators, filter envelope and modulation, not claim to reproduce the original hardware.
+
+### BABA ORILEY SEQ — The Who, Baba O'Riley
+
+- Beatport and Tunebat list approximately 117 BPM and F major. URLs: https://www.beatport.com/track/baba-oriley/21454374 and https://tunebat.com/Info/Baba-O-Riley-The-Who/2KmEgiY8fQs0G6WNxtzQKr
+- Mixonline's production history explains that the famous opening repeating figure was played on a Lowrey organ, not a conventional synthesizer. URL: https://www.mixonline.com/recording/classic-tracks/the-whos-baba-oriley-classic-tracks
+
+Comparison and decision:
+- Owner-supplied 117 BPM and F-major note collection are consistent with the source.
+- Preserve Pattern 1 while checking the exact ostinato rhythm and its length. The complete song arrangement must represent the organ opening, transition into the band, verses, chorus and instrumental passages. The M55 is emulating the organ's musical role.
+
+### TAKE ON ME ARP — a-ha, Take On Me
+
+- MuseScore's song analysis identifies A major, 169 BPM and 4/4; it notes that the signature riff begins after the opening twelve bars. URL: https://musescore.com/news/features/a-has-take-on-me-chords-and-the-riff-furuholmen-wrote-at-15/
+- Musicnotes' official arrangement confirms A major but uses an arrangement-specific 162 BPM marking. URL: https://origin03-www.musicnotes.com/sheetmusic/a-ha/take-on-me/MN0196701
+
+Comparison and decision:
+- Owner-supplied 169 BPM and the F-sharp/D/B/E/G-sharp/A/B pitch collection are consistent with the A-major song context.
+- Preserve Pattern 1 pending exact phrase comparison. The full arrangement must include the extended opening and harmonic build before the riff; starting immediately with the 16-step riff would omit a substantial part of the recording.
+
+### SWEET DREAMS BS — Eurythmics, Sweet Dreams (Are Made of This)
+
+- MusicRadar's synth recreation describes the right-hand riff at 125 BPM and identifies the pitch material C, E-flat, A-flat and G, with pulse-width modulation as a key part of the sound. URL: https://www.musicradar.com/tuition/tech/get-the-sound-of-eurythmics-sweet-dreams-565782
+- Hooktheory identifies C minor, 4/4 and the recurring Cm–Ab–Gm harmony. URL: https://www.hooktheory.com/theorytab/view/eurythmics/sweet-dreams---are-made-of-this
+- SongBPM lists 125 BPM and C minor. URL: https://songbpm.com/%40eurythmics/sweet-dreams-are-made-of-this-original-mix
+
+Comparison and decision:
+- Owner-supplied 125 BPM and the C/E-flat/A-flat/G pitch collection align with the source evidence.
+- Preserve Pattern 1 as the strongest current match in this intake group. The M55 can approximate the pulse-width-driven sound with the implemented pulse oscillator and supported PWM modulation, but this is not a claim of identical original hardware or effects.
+- Full arrangement still needs the intro, verse, pre-chorus, bridge, instrumental and outro pattern roles.
+
+### MIDNIGHT HOOK — M83, Midnight City
+
+- Beatport lists 105 BPM and B minor. URL: https://www.beatport.com/track/midnight-city/8780549
+- Hooktheory documents the G–Bm–A–Em harmonic loop and B-minor context. URL: https://www.hooktheory.com/theorytab/view/m83/midnight-city
+- Music Theory Online analyses the layered synthesizer loop and separate lead-synth parts. URL: https://www.mtosmt.org/issues/mto.19.25.4/mto.19.25.4.duinker.html
+- M83's signature four-note hook is a heavily processed vocal recording; the climactic saxophone solo is a separate part. URL: https://www.musicradar.com/artists/it-was-the-easiest-song-i-ever-wrote-and-its-the-most-popular-and-that-really-scares-me-inside-the-towering-m83-monolith-that-left-its-creator-with-mixed-feelings
+
+Comparison and decision:
+- Owner-supplied 105 BPM is confirmed.
+- The patch must distinguish the processed-vocal hook, layered synth parts and saxophone outro. Do not label the sax part as the main synth hook.
+- The supplied B4/D-sharp5/F-sharp5/E5/C-sharp5 pattern includes D-sharp, which does not fit the B-minor source context. Exact part identity and pitch content require correction before the pattern can be called accurate.
+
+### BLADE SWELL — Vangelis, Blade Runner Blues
+
+- Chordify reports 68 BPM and F-sharp minor, with harmony centred on B minor, F-sharp minor, D and D minor. URL: https://chordify.net/chords/vangelis-songs/blade-runner-blues-chords
+- Ali Jamieson describes the cue as a CS-80 improvisation over F-sharp minor and D, with a string-synth layer and expressive F-sharp-minor blues-scale lead. URL: https://alijamieson.co.uk/2021/12/14/replicating-blade-runner-soundtrack/
+- Beatport lists 146 BPM and G-flat minor, which conflicts with the 68 BPM analysis and the slow ambient character. URL: https://www.beatport.com/track/blade-runner-blues/27041668
+
+Comparison and decision:
+- Owner-supplied 68 BPM and F-sharp-minor context are supported by the 68 BPM chord analysis. Retain 68 pending direct audio verification; do not adopt Beatport's 146 BPM without checking whether it is a metadata/double-time error.
+- The supplied C3/G3 notes do not obviously reflect the source's F-sharp-minor/D improvisational material. Rebuild the relevant melodic/harmonic role from source evidence before expanding the pattern.
+
+## Updated song-source status
+
+- Strong initial timing matches: WHIP IT LIB (158), BABA ORILEY SEQ (117), TAKE ON ME ARP (169), SWEET DREAMS BS (125), MIDNIGHT HOOK (105), BLADE SWELL (68).
+- Source-based timing corrections applied: MOON TAURUS SUB (73 half-time with 1/16 and 67% swing), FIRESTARTER GRT (142), BLOCK ROCKIN (109), GLORY BOX PAD (60 half-time with 1/16), MAD WORLD SIX (119), DONT GO RIFF (126).
+- DAFT MOTHER 32 is narrowed to Instant Crush (110 BPM, B-flat minor); Doin' It Right is a separate track and must not be conflated.
+- Pattern note accuracy remains open wherever this audit identifies a pitch, part-role or phrase mismatch. No silent Pattern 2–16 slots are treated as finished song arrangements.
