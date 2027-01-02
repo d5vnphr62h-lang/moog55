@@ -212,3 +212,29 @@ A first source audit was recorded in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-0
 No owner-supplied Pattern 1 note/gate/accent tuples were changed during these timing corrections. Source discrepancies and unresolved part roles are documented in the audit. The 33-candidate Tier P workflow passed again on commit 45e94563917cdee481403f6848b25fcbb647d468 (run #57): 33 valid, 0 invalid, and all 33 regression checks passed.
 
 These corrections are still source-led candidate timing, not complete musical verification. Do not mark the arrangements complete until note events, phrase lengths, section order, articulations and the recording's part identity have been checked. No firmware or hardware acceptance is implied.
+
+
+## Expanded source audit and song identity corrections — 2027-01-02
+
+The source audit now covers the fifteen owner-supplied song-patch records. Important outcomes:
+
+- DAFT MOTHER 32 is mapped to Instant Crush (110 BPM, B-flat minor). Doin' It Right is a separate 178 BPM / F-sharp-major recording and is not merged into this arrangement.
+- DONT GO RIFF is corrected from 132 to 126 BPM based on original-tempo sources. Its supplied pitch collection appears three semitones below the B-flat-minor source context; notes remain unchanged pending exact riff verification.
+- BABA ORILEY SEQ's 117 BPM / F-major context is confirmed. The original opening figure is a Lowrey organ part, which the M55 emulates.
+- TAKE ON ME ARP's 169 BPM / A-major context is supported. The full arrangement must include the extended opening before the signature riff.
+- SWEET DREAMS BS's 125 BPM / C-minor context and C/E-flat/A-flat/G riff pitch material are supported by a synth-recreation source. The original pulse-width modulation must be approximated only through supported M55 PWM.
+- MIDNIGHT HOOK's 105 BPM / B-minor context is confirmed. The original has a processed-vocal four-note hook, separate synth layers and a saxophone outro; the supplied D-sharp note requires pitch review.
+- BLADE SWELL's 68 BPM / F-sharp-minor context is supported by a chord-analysis source. Beatport's 146 BPM metadata conflicts; the owner tempo is retained pending direct recording verification. Supplied C/G note content needs source reconstruction.
+
+The source audit is in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. The candidate records retain owner-supplied Pattern 1 data where note accuracy remains unresolved. No unsupported note substitutions were made in this pass.
+
+### Latest Tier P CI evidence
+
+After the source provenance and tempo corrections, GitHub Actions run 66 passed on commit 1586d1b35f69d30063055b1f783586b628373ca1:
+
+- Candidate count: 33
+- Valid: 33
+- Invalid: 0
+- Regression output: M55 patch framework Tier P tests: thirty-three candidate checks passed.
+
+This remains Tier P structural and WebPlayer model validation only. It does not certify source-note accuracy, rendered sound, firmware compatibility or physical FM-1 acceptance.
