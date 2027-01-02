@@ -39,3 +39,30 @@ The WebPlayer currently offers only `STOCK MIDI` and `REMOTE FM1`. STOCK MIDI in
 
 ## Step record
 - Step 1: source audit and protocol discrepancy identified; this document committed before implementation.
+
+
+## Step 2 — M55-specific WebPlayer decoder implemented (CI pending)
+
+A separate `m55` profile has now been added; the existing `stock` and `remotefm1` profiles are preserved.
+
+### Code changes
+- `web/fm1link.js`: accepts `stock`, `m55`, and `remotefm1` as distinct persisted profiles.
+- M55 profile decodes channel-1 notes 53–79 as the 27 physical FM-1 keys. Other channel-1 notes remain ordinary MIDI notes; channel-16 notes are not misclassified as M55 keys.
+- M55 profile decodes channel-15 Note IDs 0–13 as panel buttons and channel-15 CC16–22 as relative-64 encoder events.
+- RemoteFM1 profile retains its channel-16 key mapping; stock MIDI and learned mappings remain generic.
+- `web/ui.js`: adds explicit `M55 FIRMWARE` selection and explains the key-channel distinction. Switching away from STOCK disables stock-only key LED mirroring.
+- `tests/fm1link.test.js`: adds regressions for all 27 M55 keys, Note Off/velocity-zero, channel isolation, buttons, relative encoder direction, separation from RemoteFM1, and visible profile choices.
+
+### Commits on this branch
+- Audit first: `6a57a131a0c743ee592c2cb40b8995c5faebf770`.
+- Decoder/profile implementation: `929678b895eae6e74534d04b38038787f7a3c70e`.
+- UI profile selection: `ea0acafcedb1549e6982325153e23acacc7eae12`.
+- Decoder regressions: `24ff4b63ca048601c947da8da9551bd6d4863a19`.
+- Decoder protocol comment clarification: `edf713c1af5f1db223d3c4008241fc943b7712bf`.
+- UI/profile regression assertions: `657f56e2bc4aa97902f45edc1fe7f60e7e178f58`.
+
+### Still open
+- Exact-head GitHub Actions/Node/browser tests have not yet been observed; do not call this implementation validated until those runs complete.
+- Confirm the numeric `EN_SELECT`, `EN_ALGO`, `EN_PRESET`, `EN_K1..EN_K4` role order against the pinned fm1-base `plat.h` dependency before asserting the CC16..22 labels are physically correct.
+- Physical USB-C raw MIDI capture on Android Chrome remains required; BLE must be tested separately.
+- No firmware change, flash, merge to main, Pages deployment or license change.
