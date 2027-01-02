@@ -78,6 +78,42 @@ with sync_playwright() as p:
         exited, editorKey, loadedPatchClearsFocus: clearedOnLoad,
         editorKeyAfterLoad};
     })()""")
+    # BPM focus lifecycle: HOME, preset changes, SEQ exit/re-entry and reachable Pattern/960 selection.
+    res['seq_bpm_lifecycle'] = pg.evaluate("""(() => {
+      const startPatternEditor = () => {
+        M55APP.loadPatch(3);
+        M55APP.S.mode = 'HOME';
+        M55APP.S.seqKind = 'pattern';
+        M55APP.S.seqSelect = false;
+        M55APP.S.seqBpmFocus = false;
+        M55APP.pressFn('SEQ');
+        M55APP.pressFn('SEL');
+        M55APP.pressFn('ENV');
+      };
+
+      startPatternEditor();
+      const homeWasFocused = M55APP.S.seqBpmFocus;
+      M55APP.pressFn('HOME');
+      const home = {wasFocused:homeWasFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
+
+      startPatternEditor();
+      const presetBefore = M55APP.S.idx;
+      M55APP.encStep('presets', 1);
+      const preset = {before:presetBefore, after:M55APP.S.idx, mode:M55APP.S.mode,
+        focus:M55APP.S.seqBpmFocus, key:M55APP.layout().keys[0]};
+
+      startPatternEditor();
+      const exitWasFocused = M55APP.S.seqBpmFocus;
+      M55APP.pressFn('SEQ');
+      const exit = {wasFocused:exitWasFocused, mode:M55APP.S.mode, focus:M55APP.S.seqBpmFocus};
+      M55APP.pressFn('SEQ');
+      const reentry = {mode:M55APP.S.mode, selector:M55APP.S.seqSelect, focus:M55APP.S.seqBpmFocus};
+      M55APP.encStep('algorithm', 1);
+      const s960 = {kind:M55APP.S.seqKind, focus:M55APP.S.seqBpmFocus};
+      M55APP.encStep('algorithm', 1);
+      const pattern = {kind:M55APP.S.seqKind, focus:M55APP.S.seqBpmFocus};
+      return {home, preset, exit, reentry, s960, pattern};
+    })()""")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
     pg.evaluate("M55APP.pressNote('a',60);M55APP.pressNote('b',64);M55APP.pressNote('c',67)")
@@ -190,6 +226,14 @@ assert res['seq_bpm_focus']['after'] == min(300, res['seq_bpm_focus']['before'] 
 assert res['seq_bpm_focus']['runningDuringFocus'] is True and res['seq_bpm_focus']['exited'] is True, res
 assert res['seq_bpm_focus']['editorKey'] == 'seq.note', res
 assert res['seq_bpm_focus']['loadedPatchClearsFocus'] is True and res['seq_bpm_focus']['editorKeyAfterLoad'] == 'seq.note', res
+assert res['seq_bpm_lifecycle']['home'] == {'wasFocused': True, 'mode': 'HOME', 'focus': False}, res
+assert res['seq_bpm_lifecycle']['preset']['after'] == res['seq_bpm_lifecycle']['preset']['before'] + 1, res
+assert res['seq_bpm_lifecycle']['preset']['mode'] == 'SEQ' and res['seq_bpm_lifecycle']['preset']['focus'] is False, res
+assert res['seq_bpm_lifecycle']['preset']['key'] == 'seq.note', res
+assert res['seq_bpm_lifecycle']['exit'] == {'wasFocused': True, 'mode': 'HOME', 'focus': False}, res
+assert res['seq_bpm_lifecycle']['reentry'] == {'mode': 'SEQ', 'selector': True, 'focus': False}, res
+assert res['seq_bpm_lifecycle']['s960'] == {'kind': '960', 'focus': False}, res
+assert res['seq_bpm_lifecycle']['pattern'] == {'kind': 'pattern', 'focus': False}, res
 assert res['arp_on'] is True and res['arp_steps'] > 0, res
 assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
