@@ -37,7 +37,7 @@ const FM1LINK = (() => {
   const canonicalTarget = (v) => { const s = String(v == null ? '' : v).trim().toLowerCase(); return ENC_NAMES.find(x => x === s) || BUTTONS.find(x => x.toLowerCase() === s) || null; };
   const validEncoderOrder = (order) => Array.isArray(order) && order.length === 7 && new Set(order).size === 7 && order.every(x => ENC_NAMES.includes(x));
   // Treat persisted browser config as untrusted input before it reaches the monitor or decoder.
-  if (!['stock', 'remotefm1'].includes(L.cfg.profile)) L.cfg.profile = DEFAULT_CFG.profile;
+  if (!['stock', 'm55', 'remotefm1'].includes(L.cfg.profile)) L.cfg.profile = DEFAULT_CFG.profile;
   if (typeof L.cfg.keyLedMirror !== 'boolean') L.cfg.keyLedMirror = DEFAULT_CFG.keyLedMirror;
   if (!Number.isInteger(L.cfg.keyLedChannel) || L.cfg.keyLedChannel < 1 || L.cfg.keyLedChannel > 16) L.cfg.keyLedChannel = DEFAULT_CFG.keyLedChannel;
   if (!['abs', 'rel', 'rel64'].includes(L.cfg.mode)) L.cfg.mode = DEFAULT_CFG.mode;
@@ -70,7 +70,7 @@ const FM1LINK = (() => {
     const cmd = d[0] & 0xf0, ch = (d[0] & 15) + 1;
     target = canonicalTarget(target); if (!target) return null;
     const isEnc = ENC_NAMES.includes(target), isBtn = BUTTONS.includes(target);
-    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile === 'remotefm1' ? L.cfg.mode : L.cfg.learnMode };
+    if (isEnc && cmd === 0xb0) return { src: 'cc', ch, num: d[1], name: target, mode: L.cfg.profile !== 'stock' ? L.cfg.mode : L.cfg.learnMode };
     if (isBtn && cmd === 0x90 && d[2] > 0) return { src: 'note', ch, num: d[1], name: target };
     if (isBtn && cmd === 0xb0 && d[2] > 0) return { src: 'cc', ch, num: d[1], name: target, mode: 'abs' };
     return null;
@@ -87,21 +87,24 @@ const FM1LINK = (() => {
     const st = d[0], cmd = st & 0xf0, ch = (st & 15) + 1, a = d[1], b = d[2];
     const lm = matchLearned(cfg, cmd, ch, a); if (lm) return applyLearned(lm, cmd, b, state);
     const remote = cfg.profile === 'remotefm1';
+    const m55 = cfg.profile === 'm55';
+    const panelMap = remote || m55;
     if (cmd === 0x90 || cmd === 0x80) {
       const on = cmd === 0x90 && b > 0;
-      if (remote && ch === 16) { const k = a - cfg.keyBase; return (k >= 0 && k <= 26) ? { type: 'key', on, note: a, vel: b || 100, k } : { type: 'unknown', why: 'key out of 0..26' }; }
-      if (remote && ch === 15) return (a < BUTTONS.length) ? { type: 'btn', name: BUTTONS[a], on } : { type: 'unknown', why: 'button id' };
+      const keyChannel = remote ? 16 : 1;
+      if ((remote || m55) && ch === keyChannel && a >= cfg.keyBase && a <= cfg.keyBase + 26) { const k = a - cfg.keyBase; return { type: 'key', on, note: a, vel: b || 100, k }; }
+      if (panelMap && ch === 15) return (a < BUTTONS.length) ? { type: 'btn', name: BUTTONS[a], on } : { type: 'unknown', why: 'button id' };
       return { type: 'note', on, note: a, vel: b || 100, ch };
     }
     if (cmd === 0xb0) {
-      if (remote && (ch === 15 || ch === 16 || ch === 1) && a >= 16 && a <= 22) {
+      if (panelMap && (ch === 15 || (remote && (ch === 16 || ch === 1))) && a >= 16 && a <= 22) {
         const e = a - 16, name = cfg.encoders[e]; let delta;
         if (cfg.mode === 'rel64') delta = b - 64;
         else if (cfg.mode === 'rel') delta = b < 64 ? b : b - 128;
         else { const prev = state['e' + e]; delta = prev == null ? 0 : b - prev; state['e' + e] = b; }
         return { type: 'enc', e, name, delta, raw: b, mode: cfg.mode };
       }
-      if (remote && (a === 7 || a === 39)) {
+      if (panelMap && (a === 7 || a === 39)) {
         if (a === 7) state.m = [b, state.m ? state.m[1] : 0];
         else state.m = [state.m ? state.m[0] : 0, b];
         return { type: 'master', value: (state.m[0] * 128 + state.m[1]) / 16383 };
@@ -122,7 +125,7 @@ const FM1LINK = (() => {
     const status = Number(d && d[0]) || 0, command = status & 0xf0, channel = (status & 15) + 1, number = Number(d && d[1]) || 0;
     if (!L.panelProfileHinted && L.cfg.profile === 'stock' && channel === 15 && ((command === 0x90 && number < BUTTONS.length) || (command === 0xb0 && number >= 16 && number <= 22))) {
       L.panelProfileHinted = true;
-      L.logEvent('LINK', 'Mogelijke M55/RemoteFM1-paneldata op kanaal 15. Profiel staat op STOCK; kies REMOTEFM1 alleen wanneer compatibele custom M55-firmware draait. Laat STOCK staan voor stock V16.');
+      L.logEvent('LINK', 'Panel-MIDI op kanaal 15 gedetecteerd. Kies M55 FIRMWARE voor M55 custom firmware, REMOTE FM1 voor RemoteFM1 custom firmware, of laat STOCK MIDI staan voor stock V16.');
     }
     const ev = decode(d);
     L.logEvent('IN', (portName || 'MIDI IN') + ' · ' + describe(d, ev));
