@@ -47,6 +47,7 @@ Draft PR #211 adds explicit host assertions for SEQ, 960 and ARP after changing 
 - Host run `53226265306`, job `164828521519`: SUCCESS.
 - Log confirms `s960_play_synced`, `s960_play_isolated`, `seq_play_synced`, `seq_play_isolated`, `arp_play_synced`, `arp_play_isolated` all pass.
 - The release gate also reports PASS on this test branch.
+- A further test-only refinement now captures the pre-switch SEQ/960/ARP playback snapshot and compares it byte-for-byte after editing the new preset. Updated PR #211 head: `4f7daa678e0d6a01e3efcb04f2a19e3a8374b081`; exact-head CI for this latest refinement is pending.
 - PR #211 remains Draft and is not yet integrated into #203. This test-only PR does not constitute a target package or hardware test.
 
 ## 3. Completed implementation — do not reimplement
@@ -125,14 +126,14 @@ The host acceptance only requires non-zero render output. At least some new patc
 
 ## 5. Sequencer regression test review
 
-PR #211 is green, but its current `*_play_isolated` expectations assert that the playback snapshot differs from the newly edited UI patch. They catch the current whole-struct synchronisation leak, but they do not capture and compare the old playback snapshot before and after the preset change. For stronger proof, add test-only snapshot capture expectations and compare the stored pre-switch snapshot byte-for-byte after editing the new patch. Keep this as a test-only refinement; do not alter playback semantics unless a test demonstrates a defect.
+The first green PR #211 head (`2599ae88`) asserted that the playback snapshot differed from the newly edited UI patch. That caught a whole-struct synchronisation leak but did not prove the old snapshot itself remained byte-identical. A test-only refinement has now been added at head `4f7daa67`: capture each pre-switch SEQ/960/ARP playback snapshot and compare it byte-for-byte after preset change and edits to the new patch. Await exact-head CI before accepting the stronger assertion.
 
 Also test the exact owner-requested live parameters while running: tempo, step note, gate/accent, 960 row/CV/clock, and ARP rate/mode/octaves/swing. Current broad sync assertions do not individually prove every control reaches the scheduler at the intended tick boundary. Physical audio acceptance remains separate.
 
 ## 6. Recommended next order
 
 1. Poll the existing exact-head FM1Kit job and bind its report to the exact FWSC SHA.
-2. Strengthen PR #211's preset-boundary test with a byte-identical pre-switch snapshot capture/compare; rerun exact-head host validation.
+2. Complete exact-head CI for PR #211 head `4f7daa678e0d6a01e3efcb04f2a19e3a8374b081`, which now includes byte-identical pre-switch snapshot capture/compare.
 3. Reconcile the CHARIOTS FIRE / SOLAR BRASS display-name documentation discrepancy.
 4. Keep #203 Draft until package gate is complete; do not flash or merge to main.
 5. Obtain owner physical acceptance only after the owner has reviewed/approved the exact package identity and recovery preflight.
