@@ -40,25 +40,28 @@ Do not claim the #194 and #229 changes form one integrated firmware until ancest
 
 **Owner repository:** moog55
 
-Primary current lines:
-- PR #195, branch feature/webplayer-expanded-editor-2026-12-31, HEAD 6c0468c15c49b4891880b33ec57651e744030577 — 32-patch bank, 8 user slots and patch editor.
-- PR #224 — WebPlayer bank expansion and three song patches.
-- PR #215 — controller profile and visual controls.
-- PR #214 — connection controls and event log.
-- PR #213 — native M55 FM-1 MIDI controller profile.
-- PR #233 — contextual sequencer BPM control.
-- PR #210 — microphone/audio-file input gap audit.
-- PR #207 — HUD and iOS immersive fallback.
-- PR #198 — HOME layout and visible patch routes.
+Current standalone foundation and integration candidates:
+- PR #207, branch `webplayer/ios-hud-fullscreen-2027-01-01`, HEAD `ab514734908217ace7eb041ea3746ac7504c7677` — active standalone WebPlayer foundation descended from the clean shared-contract line and earlier #199/#206 work. Includes the 32-patch bank/editor baseline and iOS HUD work.
+- PR #195, branch `feature/webplayer-expanded-editor-2026-12-31`, HEAD `6c0468c15c49b4891880b33ec57651e744030577` — historical firmware-integration-derived bank/editor candidate. Keep as an audit/source reference, not the current clean standalone integration base.
+- PR #213, branch `webplayer/fm1-m55-controller-profile-2027-01-02` — M55 firmware controller-profile contribution, based on the PR #207 line. Firmware source mapping is documented; physical USB-C/BLE captures remain outstanding.
+- PR #214, branch `webplayer/visual-controls-2027-01-02`, HEAD `2f908c364036f686f722c91715590bd3d9bf4c29` — connection HUD/event-log refinement, based on PR #207.
+- PR #215, branch `webplayer/m55-controller-visual-2027-01-02`, HEAD `0ec0b1e1329d58eb2e8a6ac28e6706186587e47e` — integrated #213 controller profile + #214 visual controls. Exact-head workflow #53227579820 reported SUCCESS. Preferred current integration base for controller/UI work.
+- PR #233, branch `webplayer/m55-sequencer-bpm-ux-2027-01-02`, HEAD `0cf47e8653a13689585c29510e5ec24bea2e9151` — contextual Pattern BPM focus. It is a sibling of #215, not its descendant. Compare reports diverged: #233 ahead 10, #215 ahead 5, common merge base `88660e74b331e3962a73981b0ab0368ce1f25c16`. Latest exact-head workflow #53254281321 failed in the BPM browser assertion; the test navigation currently exits SEQ mode before checking the positive focus path.
 
 Task ownership:
 1. Web UI, editor, HOME, patch graph and responsive layout: moog55.
 2. WebAudio/AudioWorklet M55 runtime and C/JS parity: moog55.
-3. WebPlayer patch-bank presentation and storage semantics: moog55.
+3. WebPlayer patch-bank presentation and browser storage semantics: moog55.
 4. Browser MIDI adapter and connection UX: moog55.
 5. WebPlayer-to-firmware parity fixtures: moog55; generic transport test patterns may be reused from Interspecs.
 
-WebPlayer should follow the actual M55 firmware contracts. It must not silently define a different patch schema, MIDI profile, bank order or sequencer behaviour.
+Integration rules:
+- Preserve the standalone WebPlayer baseline: 32 factory patches, RAM-only INIT, eight browser-local user slots, Cabinet/Cable/Matrix editor, transport and MIDI integration.
+- Do not use PR #195 as the active base; it is based on the older firmware-integration branch and was superseded by the clean standalone line.
+- Do not treat PR #233 as the integrated WebPlayer candidate. Reconcile its BPM-specific runtime/test changes onto PR #215's exact head, correct the browser-test navigation and rerun exact-head standalone CI.
+- Keep physical FM-1 USB-C/BLE and iPhone Safari acceptance separate from Chromium host validation.
+- WebPlayer should follow actual M55 firmware contracts where compatibility is claimed, but it remains an independent browser runtime and must not import firmware implementation or depend on firmware branches.
+- Detailed evidence and next steps: `docs/audit/WEBPLAYER_INTEGRATION_HANDOVER_2027-01-02.md`.
 
 ## Workstream 3 — FM-1 MIDI controller and transport
 
@@ -125,7 +128,7 @@ No runtime dependency should be added from moog55 to fm1une or Interspecs merely
 ## Recommended audit/task split
 
 1. **Firmware auditor:** moog55 PR #194/#229/#218/#216 and related target/storage/patch-bank work. Report exact ancestry, migration and hardware acceptance gaps.
-2. **WebPlayer auditor:** moog55 PR #195/#213/#215/#224/#233 and related UI/audio/patch work. Check parity with firmware contracts and browser/device limitations.
+2. **WebPlayer auditor:** moog55 PR #207/#213/#214/#215/#233 and related standalone UI/audio/patch work; retain #195 as historical source evidence. Reconcile the divergent BPM branch onto #215 and verify exact-head CI.
 3. **MIDI auditor:** moog55 #74/#75/#143–145/#213/#217/#223, fm1une #68/#70/#77/#78, and Interspecs #16/#18/#19. Separate product mappings from generic transport.
 4. **DAW/AUv3 auditor:** moog55 #197 and Interspecs #21, plus external RemoteFM1IOS reference. Identify what exists, what is only proposed and what needs physical GarageBand acceptance.
 5. **Integration coordinator:** maintain cross-workstream dependency matrix; do not merge or claim integration until the exact source and tests are verified on one candidate head.
