@@ -31,3 +31,19 @@
 ## Governance
 - Draft integration only. No PR merge, firmware flash, deployment or release was performed.
 - Do not call this v1.05 until source version metadata and the final integrated package identity have been explicitly audited.
+
+
+## Exact-head validation update — 2027-01-02 06:20 UTC
+
+The integration branch was opened as Draft PR #241, then the PR base was set to `feature/m55-patch-matrix-phase1-2027-01-02` so the full stacked candidate (PR #229 bank plus the selective BLE port) receives the repository's configured validation workflows. The branch itself was created from PR #229's head; this is not a merge into #229 or main.
+
+At code head `8e824cb1ca428d3bc75f4f89fe27a28cba458e71`:
+- M55 full host validation [#53259070985](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53259070985): **SUCCESS**.
+- FM-1 host validation [#53259070986](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53259070986): **SUCCESS**.
+- User-patch persistence [#53259070980](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53259070980): **SUCCESS**.
+- FM-1 target build [#53259070989](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53259070989): target build **SUCCESS** after one environmental retry. First attempt failed before compilation because the external Gitee AC79 SDK tag did not resolve to the pinned commit; retry succeeded without source changes.
+- FWSC SHA-256 from the successful target run: `4fb4a700067c2d5a291f0be2851482d2dd7403476e484ac5d2a047ea9382b8c7`.
+- Dev-package artifact ID `18450091838`, size 843,692 bytes; artifact archive SHA-256 `aa68f9cf967db1f85fcc2fce7fb7a43ddfba61c219eb6a465f3413fb45ba8923`.
+- FM1Kit static package/recovery audit was still running at the time of this note; do not mark the target-package gate fully complete until its job conclusion is checked.
+
+The full host, FM-1 host and persistence tests cover this integration code head. No physical FM-1 BLE pairing, MIDI traffic or USB enumeration test has been performed. The source still declares `APP_VERSION_CODE 103u` / `APP_VERSION_LABEL "v1.03"`; the candidate must not be described as v1.05 until an explicit versioning decision and final package rebuild are completed.
