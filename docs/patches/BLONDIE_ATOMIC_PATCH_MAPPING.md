@@ -49,6 +49,18 @@ Both supplied patterns are preserved exactly as pattern 0:
 
 Patterns 1–15 are structurally valid inactive placeholders (16 rests each), because the current M55 contract requires exactly 16 pattern slots per patch. They are not additional user-authored patterns.
 
+## Macro contract refinement
+
+A bounded v2 macro contract proposal is now documented in [M55_MACRO_CONTRACT_V2_PROPOSAL.md](../design/M55_MACRO_CONTRACT_V2_PROPOSAL.md).
+
+The four controls are:
+- **ATOMIC PULSE:** Cutoff, Resonance, Drive and Space. The supplied 0.55 / 0.28 / 0.45 / 0.38 values are normalized UI positions, not raw DSP values.
+- **ATOMIC BASS:** Cutoff (Tight/Open), Resonance (Dry/Bite), Drive (Clean/Grit) and Decay (Staccato/Push). Each named position is a normalized position mapped onto the existing M55 parameter range.
+
+A macro position is therefore a control setting, not a new sound-engine parameter. A toggle is a two-position selector that writes one of two values to the same existing parameter. No new synthesis function is implied.
+
+**Important unresolved mapping point:** the Atomic Pulse base cutoff is 1850 Hz, while a generic 0..1 logarithmic mapping across the full M55 cutoff range would not necessarily place the knob at 0.55. The v2 adapter must preserve the authored base sound and define an explicit mapping/anchor strategy before macro controls become executable. The same applies to the bass macro positions. Until then, these values remain control-design metadata; they must not silently overwrite the base patch parameters.
+
 ## Enablement status
 
 - Shared candidate JSON: added.
@@ -61,7 +73,7 @@ Patterns 1–15 are structurally valid inactive placeholders (16 rests each), be
 
 ## Required follow-up before activation
 
-1. Decide and implement the macro contract, including named labels, initial values and toggle endpoint pairs.
+1. Implement the versioned macro contract from the proposal, including named labels, normalized positions, parameter mapping and toggle endpoint pairs.
 2. Confirm the provisional bass sound parameters and Atomic main-patch delay mix/feedback by listening.
 3. Run the shared semantic validator once available.
 4. Add both candidates to WebPlayer and firmware through their target generators only after capability and bank checks pass.
