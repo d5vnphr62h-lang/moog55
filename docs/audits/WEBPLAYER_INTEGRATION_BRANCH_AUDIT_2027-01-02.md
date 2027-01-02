@@ -59,7 +59,9 @@ The page-context test deliberately follows the real navigation path: ENV is also
 - PR #215 exact-head Chromium / standalone CI was reported green on `0ec0b1e1329d58eb2e8a6ac28e6706186587e47e`; physical USB-C/BLE and iPhone Safari acceptance remain open.
 - PR #224 WebPlayer CI was reported green on code head `57fbf97bbbf180a61d67a4c2b40925a5df6e6922`; its current branch tip adds documentation-only audit updates.
 - PR #233's earlier green run tested `0ca7aed128e48e921ab02a0416d6437bb4f0b656`, not its later page-context correction at `0cf47e8653a13689585c29510e5ec24bea2e9151`. No workflow run was returned for that later head during this audit.
-- This integration branch has not yet had exact-head CI. Its full WebPlayer test suite and standalone Chromium smoke test must run before it can be considered validated.
+- Exact-head CI run #263 (run ID `53258539708`) checked out `db0ed07908e611bcc637c9324b829bab76ad1e2e`. The DSP, patch model/bank, audio graph, cabinet/cable/matrix, transport, MIDI and input-selection suites passed; the browser smoke test then failed on the new post-patch-load assertion.
+- Failure diagnosis: the test cleared BPM focus correctly, then incorrectly pressed SEQ and SEL while already in SEQ mode. That navigated out to HOME/list context, so the observed first key was `vcf.cutoff`, not `seq.note`. This was a test-sequencing error, not evidence that patch-load focus reset failed.
+- Corrective commit `48f1f082dee8402011c82494a810f3d7eebc1503` removes the unintended navigation and checks `layout().keys[0]` immediately after patch load, while the app remains in Pattern editor context. A fresh exact-head CI run is required; no passing result is claimed yet.
 - Physical FM-1 USB-C MIDI, BLE MIDI, encoder behaviour and iPhone Safari acceptance remain hardware-pending.
 
 ## Release boundary
