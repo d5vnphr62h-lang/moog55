@@ -411,7 +411,7 @@
     const selectedOutput = !!selectedOutputId();
     const selectedFm1 = !!selectedFm1OutputId();
     const stockLedTarget = c.profile === 'stock' && selectedFm1;
-    const modeKey = c.profile === 'remotefm1' ? 'mode' : 'learnMode';
+    const modeKey = c.profile !== 'stock' ? 'mode' : 'learnMode';
     const modeValue = c[modeKey];
     const cap = L.capability || FM1LINK.midiEnvironment(navigator, window.isSecureContext === true, document.permissionsPolicy || document.featurePolicy);
     const browserName = ({ 'chrome-android': 'Chrome / Android', 'firefox-android': 'Firefox / Android', 'edge-android': 'Edge / Android', chrome: 'Chrome desktop', edge: 'Edge desktop', firefox: 'Firefox desktop', 'safari-ios': 'Safari / iOS', 'chrome-ios': 'Chrome / iOS', 'ios-other': 'iOS browser', other: 'Other browser' })[cap.platform.browser] || cap.platform.browser;
@@ -422,9 +422,9 @@
       '<label>IN: <select id="mon-in">' + options(L.ports, c.inputId || '', 'kies MIDI-ingang') + '</select></label><br>' +
       '<label>OUT: <select id="mon-out">' + options(L.outs || [], c.outputId || '', 'kies MIDI-uitgang') + '</select></label><br>' +
       '<label>NOTE CH <select id="mon-note-ch">' + noteChannelOptions + '</select></label><br>' +
-      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
+      '<label>PROTOCOL: <select id="mon-profile"><option value="stock"' + (c.profile === 'stock' ? ' selected' : '') + '>STOCK MIDI</option><option value="m55"' + (c.profile === 'm55' ? ' selected' : '') + '>M55 FIRMWARE</option><option value="remotefm1"' + (c.profile === 'remotefm1' ? ' selected' : '') + '>REMOTE FM1</option></select></label><br>' +
       '<label>KEY LED: <button id="mon-led" type="button"' + ((stockLedTarget || c.keyLedMirror) ? '' : ' disabled') + '>MIRROR ' + (c.keyLedMirror ? 'ON' : 'OFF') + '</button> EFFECT CH <select id="mon-led-ch">' + channelOptions + '</select></label><br>' +
-      '<small>STOCK MIDI is generic MIDI. REMOTE FM1 is an optional custom panel map. LED mirroring is FM-1-specific. USB/BLE labels are name hints, not transport detection.</small>' +
+      '<small>STOCK MIDI = generic MIDI / stock V16 (use MIDI Learn). M55 FIRMWARE = channel-1 keys + channel-15 M55 panel map. REMOTE FM1 = separate channel-16 key map. Custom profiles require matching firmware. LED mirroring is stock-profile only; USB/BLE labels are name hints.</small>' +
       '<br>encoder mode: <button id="mon-mode" type="button">' + (({ abs: 'ABSOLUUT', rel: 'RELATIEF (2-compl.)', rel64: 'RELATIEF 64+d' })[modeValue] || FM1LINK.escapeHTML(modeValue)) + '</button> order: <button id="mon-order" type="button">' + FM1LINK.escapeHTML(c.encoders.join(',')) + '</button>' +
       '<br>devices: ' + ((L.ports.length + (L.outs || []).length) ? (L.ports.length + ' IN / ' + (L.outs || []).length + ' OUT') : 'geen MIDI-apparaten') +
       '<br>traffic: RX ' + L.rxCount + ' / TX ' + L.txCount + ' <button id="mon-test" type="button"' + (selectedOutput ? '' : ' disabled') + '>TEST-NOOT</button> <button id="mon-midiout" type="button"' + (selectedOutput ? '' : ' disabled') + '>MIDI OUT: ' + (S.midiOut ? 'AAN' : 'UIT') + '</button>' +
@@ -461,8 +461,8 @@
       c.noteChannel = next; FM1LINK.save(); drawMon();
     };
     $('#mon-profile').onchange = (e) => {
-      const next = e.target.value === 'remotefm1' ? 'remotefm1' : 'stock';
-      if (next === 'remotefm1' && c.keyLedMirror) {
+      const next = e.target.value === 'm55' ? 'm55' : e.target.value === 'remotefm1' ? 'remotefm1' : 'stock';
+      if (next !== 'stock' && c.keyLedMirror) {
         for (let i = 0; i < 27; i++) FM1LINK.sendKeyLed(i, false, c.keyLedChannel, c.outputId);
         c.keyLedMirror = false;
         refreshHeldKeyLeds(null, c.keyLedChannel, false);
