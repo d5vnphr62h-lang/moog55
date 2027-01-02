@@ -238,3 +238,15 @@ After the source provenance and tempo corrections, GitHub Actions run 66 passed 
 - Regression output: M55 patch framework Tier P tests: thirty-three candidate checks passed.
 
 This remains Tier P structural and WebPlayer model validation only. It does not certify source-note accuracy, rendered sound, firmware compatibility or physical FM-1 acceptance.
+
+
+## Latest provenance-only update — 2027-01-02
+
+Source references were also attached directly to DA FUNK MS20 and CLOSER MOD BASS candidate records. The candidate set was revalidated after those changes:
+
+- GitHub Actions run 68: https://github.com/d5vnphr62h-lang/moog55/actions/runs/53249189834
+- Commit: 035ca5511c59eb11c7bb94147a45cc752fe06b56
+- 33 candidates; 33 valid; 0 invalid.
+- All 33 candidate regression checks passed.
+
+This remains Tier P only. No patch was promoted, no factory bank or persistent storage was changed, and no firmware or physical FM-1 acceptance is claimed.
