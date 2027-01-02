@@ -10,6 +10,10 @@
       {
         "title": "Owner-supplied DA FUNK MS20 patch specification",
         "note": "Reference: Daft Punk — \"Da Funk\" (1995). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "BassTabz — Daft Punk, Da Funk",
+        "note": "Separates the main synth line, a low bass figure entering around 0:43 and a later synth line around 2:26. Community transcription; verify against the recording. https://www.basstabz.com/da-funk/"
       }
     ],
     "stated": [
@@ -29,7 +33,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit identifies at least three distinct musical roles/sections: main synth line, low bass figure entering around 0:43 and later synth line around 2:26. The supplied 16-step pattern must be assigned to the correct part and section before it is expanded; BPM 111 remains owner-supplied pending independent timing verification."
     ]
   },
   "play": "111 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
