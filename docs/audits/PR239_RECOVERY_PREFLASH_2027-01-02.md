@@ -1,0 +1,162 @@
+# PR #239 Recovery and Pre-Flash Validation Report
+
+Date: 2 January 2027  
+Repository: d5vnphr62h-lang/moog55  
+Primary candidate: PR #239, branch firmware/m55-next-2027-01-02  
+Candidate audit baseline: ec4b4410311b6116111e2fe37a8d87a6aa6dcc8d  
+Recovery branch: fix/pr239-bpm-focus-lifecycle-2027-01-02  
+Recovery PR: #243 (Draft; separate from PR #239)  
+Status: DRAFT AUDIT — NOT APPROVED FOR FLASH
+
+## 1. Scope and guardrails
+
+This recovery branch is based directly on the PR #239 audit baseline. PR #239 and its branch were not modified. No merge, flash, release, deployment, license change, ownership metadata change, factory patch edit, persistent bank-index change, or MIDI-routing/semantics change was performed.
+
+The recovery branch contains:
+- the BPM-focus lifecycle reset in firmware/app/app.c;
+- expanded host acceptance coverage in firmware/app/tests/basic.txt;
+- a target workflow base-branch allowlist entry so PR #243 can run the target-package workflow;
+- report-trigger paths in the host and target workflows so this report's final commit can receive exact-HEAD validation.
+
+The workflow changes only enable existing validation workflows for the recovery branch/report. They do not alter firmware build flags or package contents.
+
+## 2. BPM-focus root cause and correction
+
+### Finding
+
+seq_bpm_focus is a contextual Pattern-only state. The original implementation cleared it on SEQ exit, SEL exit, and sequencer-kind changes, but did not clear it in select_preset() or home_short_action().
+
+That left a stale focus flag possible across a patch boundary or HOME transition. Since K1 is routed to BPM while the flag is active, K1 could continue changing tempo rather than returning to the normal step-edit or HOME/module function.
+
+### Correction
+
+In firmware/app/app.c:
+- select_preset() clears seq_bpm_focus after the selected patch has been accepted by the engine and the preset index is committed.
+- home_short_action() clears seq_bpm_focus while leaving the sequencer view and returning to HOME.
+
+The reset is placed after successful patch selection; a rejected/queue-full patch change does not falsely commit a new preset state.
+
+### Regression coverage
+
+firmware/app/tests/basic.txt now exercises:
+1. Pattern BPM focus activation and K1 tempo adjustment;
+2. patch change while focus is active, followed by a focus-zero assertion;
+3. K1 returning to Pattern step-note editing after the patch change;
+4. HOME while focus is active, followed by a focus-zero assertion and a check that K1 no longer changes BPM;
+5. SEQ exit and re-entry with focus reset;
+6. Pattern-to-960 mode selection and return to Pattern for subsequent existing test fixtures;
+7. preservation of the existing Moog 960 runtime/editor and later Pattern/ARP fixtures.
+
+The existing SEL-exit assertions remain intact; no assertion was weakened or removed.
+
+Test limitation: the UI exposes sequencer-kind selection on the initial SEQ chooser page and BPM focus only on the Pattern page. Those controls are not simultaneously reachable in the normal UI state machine. Therefore the host script tests the focus reset on SEQ exit and then the 960 mode transition, while the direct reset on sequencer-kind change is additionally source-verified. A direct “focus active at the instant of kind change” interaction is not reachable through the present UI sequence.
+
+## 3. Factory bank and migration audit
+
+### Bank structure
+
+- M55_FACTORY_PATCH_COUNT = 35
+- M55_INIT_PATCH_INDEX = 35
+- M55_TOTAL_BUILTIN_PATCHES = 36 (35 factory + separate INIT)
+- M55_FACTORY_AUX_COUNT = 36
+- Eight user slots occupy persistent indices 36–43.
+- M55_PRESET_SLOT_COUNT = 44.
+- Canonical patches/13-init.json has JSON display/index identity 13 but is excluded from the 35 persistent factory paths. It is generated as the separate RAM-only INIT auxiliary record; firmware factory lookup rejects index 35 for the persistent factory table.
+
+The v1/v2 migration mapping remains:
+- legacy/v1 INIT 14 → v3 INIT 35;
+- v2 INIT 32 → v3 INIT 35;
+- v1/v2 user slots map to v3 USER1–USER8 indices 36–43;
+- the last pre-existing factory index is not shifted.
+
+### Full canonical factory inventory
+
+The following 35 canonical JSON records were inspected at the baseline. Factory slot is the zero-based firmware factory index plus one; JSON source index 13 is intentionally omitted from the persistent factory list.
+
+| Slot | Canonical JSON | Patch identity / display name | Modules | Cables | Seq kind / BPM |
+|---:|---|---|---|---:|---|
+| 1 | 01-lucky-man.json | lucky-man / LUCKY MAN | KBD,VCO1,VCO2,VCO3,MIX,VCF,EG,VCA,OUT | 0 | pattern / 120 |
+| 2 | 02-tomita-choir.json | tomita-choir / TOMITA CHOIR | KBD,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | pattern / 72 |
+| 3 | 03-frankenstein.json | frankenstein / FRANKEN SWOOSH | KBD,VCO1,NOISE,MIX,VCF,EG,VCA,FX,OUT | 1 | pattern / 124 |
+| 4 | 04-pop-corn.json | pop-corn / POP CORN | SEQ,ARP,KBD,VCO1,MIX,VCF,EG,VCA,OUT | 1 | pattern / 138 |
+| 5 | 05-jarre-alien-drone.json | jarre-alien-drone / ALIEN DRONE | KBD,VCO1,VCO2,VCO3,NOISE,MIX,VCF,EG,LFO,VCA,FX,OUT | 2 | FM1 / 104 |
+| 6 | 06-jarre-mono-glide.json | jarre-mono-glide / MONO GLIDE | KBD,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 118 |
+| 7 | 07-jarre-modular-fx.json | jarre-modular-fx / MODULAR FX | KBD,VCO1,VCO2,VCO3,NOISE,MIX,VCF,EG,LFO,VCA,FX,OUT | 3 | FM1 / 100 |
+| 8 | 08-jarre-engine-g.json | jarre-engine-g / ENGINE IN G | SEQ,KBD,VCO1,VCO2,VCO3,MIX,VCF,EG,LFO,VCA,OUT | 0 | FM1 / 111 |
+| 9 | 09-jarre-lead-seq.json | jarre-lead-seq / LEAD SEQ | SEQ,ARP,KBD,VCO1,VCO2,MIX,VCF,EG,VCA,FX,OUT | 1 | FM1 / 124 |
+| 10 | 10-jarre-epic-brass.json | jarre-epic-brass / EPIC BRASS | KBD,VCO1,VCO2,VCO3,MIX,VCF,EG,VCA,FX,OUT | 1 | FM1 / 100 |
+| 11 | 11-karn-evil-9.json | karn-evil-9 / KARN EVIL 9 SEQ | EG,KBD,MIX,OUT,S960,VCA,VCF,VCO1,VCO2 | 2 | pattern / 136 |
+| 12 | 12-tangerine-schulze.json | tangerine-schulze / TD SCHULZE SEQ | SEQ,KBD,VCO1,VCO2,VCO3,MIX,VCF,EG,LFO,VCA,FX,OUT | 2 | pattern / 118 |
+| 13 | 14-m55-disco-pulse-var.json | m55-disco-pulse-var / PULSE VAR | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,VCA,FX,OUT | 1 | FM1 / 130 |
+| 14 | 15-m55-solar-brass-var.json | m55-solar-brass-var / SOLAR BRASS VAR | KBD,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 2 | FM1 / 96 |
+| 15 | 16-reactor-pulse.json | factory-16 / REACTOR PULSE | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 2 | FM1 / 100 |
+| 16 | 17-reactor-bass.json | factory-17 / REACTOR BASS | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 17 | 18-chrome-pluck.json | factory-18 / CHROME PLUCK | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 18 | 19-afterglow-pad.json | factory-19 / AFTERGLOW PAD | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 2 | FM1 / 100 |
+| 19 | 20-long-arc-bass.json | factory-20 / LONG ARC BASS | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 20 | 21-rainglass-gtr.json | factory-21 / RAINGLASS GTR | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 91 |
+| 21 | 22-m55-piano.json | factory-22 / M55 PIANO | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 22 | 23-synth-lead.json | factory-23 / SYNTH LEAD | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 23 | 24-violin.json | factory-24 / VIOLIN | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 24 | 25-cello.json | factory-25 / CELLO | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 25 | 26-e-guitar.json | factory-26 / E GUITAR | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 26 | 27-trumpet.json | factory-27 / TRUMPET | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 27 | 28-saxophone.json | factory-28 / SAXOPHONE | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 28 | 29-flute.json | factory-29 / FLUTE | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 29 | 30-clarinet.json | factory-30 / CLARINET | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 30 | 31-organ.json | factory-31 / ORGAN | KBD,SEQ,VCO1,VCO2,MIX,VCF,EG,LFO,VCA,FX,OUT | 1 | FM1 / 100 |
+| 31 | 32-disco-circuit.json | factory-32 / DISCO CIRCUIT | KBD,VCO1,VCO2,VCO3,MIX,VCF,EG,VCA,FX,OUT | 0 | FM1 / 126 |
+| 32 | 33-chariots-fire.json | factory-33 / CHARIOTS FIRE | KBD,VCO1,VCO2,VCO3,MIX,VCF,EG,VCA,FX,OUT | 0 | FM1 / 120 |
+| 33 | 34-shine-on-you-crazy-diamond.json | shine-on-you-crazy-diamond / SHINE ON | SEQ,KBD,VCO1,VCO2,MIX,VCF,EG,VCA,FX,OUT | 1 | FM1 / 68 |
+| 34 | 35-autobahn.json | autobahn / AUTOBAHN | SEQ,KBD,VCO1,VCO2,MIX,VCF,EG,VCA,FX,OUT | 1 | FM1 / 160 |
+| 35 | 36-cars.json | cars / CARS | SEQ,KBD,VCO1,VCO2,MIX,VCF,EG,VCA,FX,OUT | 1 | FM1 / 129 |
+
+INIT source record: patches/13-init.json, identity init / M55 INIT, JSON index 13, blob SHA 9cc05f8bc2fae7c09d126fd1aa444db3326251a8. It remains separate from the persistent 35-patch factory list.
+
+### Structural validation scope
+
+The canonical source and generation path are:
+- tools/build_patches.js calls M55MODEL.validate() for all patches/*.json records (including INIT) and checks module names, patchable cable endpoints/types/compatibility, parameter clamping, macros, pattern count/length/note range, and S960 row/range/stage/clock/gate/root constraints.
+- firmware/generate_factory_patches.py requires exactly 35 numbered factory JSON files, plus separate 13-init.json; it generates the native DSP table and all auxiliary data. It requires 16 patterns per record, 1–16 pattern length, 16 steps per pattern, note 0–127, accent 0–1, supported sequencer/ARP rates and modes, and BPM 30–300.
+- Across the 35 factory records this is 560 patterns and 8,960 sequencer steps. INIT adds 16 patterns and 256 steps separately.
+- factory_bank_harness.c verifies every factory entry's expected name, retrieval and non-zero audio render. Its explicit full note/gate/accent fixtures cover ten song-based patterns; it is not an independent exact-value fixture for every step in the other 25 patches. Those remaining records are structurally validated and emitted by the canonical generator, but full per-step runtime parity is not separately asserted by the existing C fixture harness.
+
+No JSON patch content or generated factory table was modified in this recovery.
+
+## 4. Firmware version and package
+
+Source metadata inspected:
+- firmware/app/app.h: APP_NAME "M55 POCKET", APP_VERSION_CODE 105u, APP_VERSION_LABEL "v1.05".
+- Host acceptance contract expects firmware version code 105.
+- firmware/app/fm1.toml: name = "M55POCKET", USB product "M55 Pocket Synth".
+- Target workflow expects package m55pocket.fwsc and emits firmware.json plus M55-Pocket-SHA256SUMS.txt.
+
+No license or owner metadata was changed. The package checksum and FM1Kit audit result must be taken from the final exact-HEAD target run below, not copied from an earlier intermediate build.
+
+## 5. CI and test evidence
+
+All workflow status claims must be tied to the exact final report HEAD. The following workflows are required:
+- M55 FM-1 host validation;
+- M55 user-patch persistence harness;
+- M55 FM-1 target package, including FM1Kit static package and recovery audit.
+
+The final exact-HEAD run IDs, per-job results, and firmware package SHA-256 are recorded in the update section below. Until each required result is PASS, the corresponding gate is not satisfied.
+
+## 6. MIDI workstream boundary
+
+No MIDI routing, source ownership, BLE transport, USB enumeration, or controller semantics were modified. Existing source-specific ownership logic and its tests remain under the MIDI workstream's ownership. Physical USB enumeration, simultaneous USB/BLE note handling, BLE disconnect cleanup and hardware reconnection remain NOT-RUN in this firmware work.
+
+## 7. Remaining risks and dependencies
+
+1. Physical FM-1 acceptance — NOT-RUN. Host and package workflows cannot establish real USB enumeration, BLE advertising/discovery, display behaviour, physical controls, audio quality or persistence on the device.
+2. BLE UI state — OPEN. The current Bluetooth screen distinguishes STARTING, CONNECTING, CONNECTED, OFF and FAILED, but has no separately explicit ADVERTISING label; timeout/reconnect UI behaviour has not been demonstrated on hardware.
+3. Sequencer exact parity — PARTIAL. All canonical patterns are structurally checked and generated, but only ten song patterns have explicit exact note/gate/accent fixture arrays in the C harness.
+4. Factory/user persistence — HOST-ONLY. Migration and storage harnesses do not prove physical flash persistence.
+5. DAW/MIDI integration — OUT OF SCOPE. No MIDI semantics were changed; end-to-end DAW/GarageBand acceptance remains a separate workstream.
+6. Flash/release authorization — NOT GRANTED. PR #239 remains Draft/HOLD and must be reviewed by the Control Room.
+
+## 8. Conclusion
+
+This branch is a recovery proposal, not a flash-ready approval. The BPM-focus source correction is implemented and regression coverage has been expanded. Factory bank content and indices remain unchanged. The firmware may be presented for a new flash assessment only after the final exact-HEAD host, persistence, target-package and FM1Kit audit results are all PASS and the Control Room accepts the remaining physical-hardware evidence plan.
+
+Final decision: NOT APPROVED FOR FLASH.
