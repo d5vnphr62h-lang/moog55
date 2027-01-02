@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "id": "billie-jean-bass",
-  "name": "BILLIE JEAN BASS",
+  "name": "BILLIE J BASS",
   "index": 11,
   "origin": {
-    "status": "ARRANGED_FROM_USER_SUPPLIED_DATA",
-    "translation": "M55 bass patch conversion of the supplied Billie Jean parameter and 16-step sequence data. This is a supplied MIDI-note pattern, not an independently verified transcription of the commercial recording.",
+    "status": "INSPIRED",
+    "translation": "M55 bass patch conversion of the supplied BILLIE JEAN BASS parameter and 16-step sequence data. The LCD-safe display name is BILLIE J BASS. This is a supplied MIDI-note pattern, not an independently verified transcription of the commercial recording.",
     "sources": [
       {
         "title": "User-supplied Billie Jean Bass patch specification",
@@ -91,7 +91,7 @@
     "vcaExp": false,
     "vcaGain": 0.78,
     "glide": 0,
-    "name": "BILLIE JEAN BASS"
+    "name": "BILLIE J BASS"
   },
   "cables": [],
   "fx": {
