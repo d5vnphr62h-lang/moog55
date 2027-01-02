@@ -73,11 +73,10 @@ with sync_playwright() as p:
       M55APP.pressFn('ENV');
       M55APP.loadPatch(3);
       const clearedOnLoad = !M55APP.S.seqBpmFocus;
-      M55APP.pressFn('SEQ');
-      M55APP.pressFn('SEL');
+      const editorKeyAfterLoad = M55APP.layout().keys[0];
       return {before, after, focusFromSettings, focus, focusKey, runningDuringFocus,
         exited, editorKey, loadedPatchClearsFocus: clearedOnLoad,
-        editorKeyAfterLoad: M55APP.layout().keys[0]};
+        editorKeyAfterLoad};
     })()""")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
