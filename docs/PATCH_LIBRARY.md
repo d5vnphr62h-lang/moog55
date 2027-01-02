@@ -785,7 +785,7 @@ Original System 55-style patch and sequencer arrangement inspired by Gary Numan 
 
 **Source-stated:** Track reference: Gary Numan — Cars; Tempo 129 BPM; Owner-supplied oscillator, filter, envelope, effects and 16-step note/gate/accent brief.
 
-**Reconstruction notes:** osc2DetuneCents 6.5 is stored as VCO2 fine tune +6.5 cents.; Filter envelope amount 0.42 is represented by EG.OUT -> VCF.CV cable amount 0.42.; Chorus mix 0.30 has no native chorus processor in the current patch format/runtime and is not emulated.; Requested macro labels/initial values (Brightness .68, Detune .40, Chorus .30, Release .30) are retained as design intent; macros currently store parameter IDs only, not per-macro default values.
+**Reconstruction notes:** osc2DetuneCents 6.5 is stored as VCO2 fine tune +6.5 cents.; Filter envelope amount 0.42 is represented by EG.OUT -> VCF.CV cable amount 0.42.; Chorus mix 0.30 has no native chorus processor in the current patch format/runtime and is not emulated.; Requested macro labels/initial values (Brightness .68, Detune .40, Chorus .30, Release .30) are retained as design intent; macros currently store parameter IDs only, not per-macro default values. The Chorus slot targets VCF resonance as a limited placeholder, not a chorus effect.
 
 | From | To | Signal | Amount |
 |---|---|---|---|
