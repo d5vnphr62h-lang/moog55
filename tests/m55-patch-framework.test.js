@@ -56,6 +56,43 @@ for (const [id,bpm,steps] of additionalSuppliedCandidates) {
   assert.equal(found.patch.seq.patterns[0].steps.length, 16);
 }
 
+
+const ownerSuppliedSongCandidates = [
+  ['moon-taurus-sub','MOON TAURUS SUB',73,[0,2,3,420,.20,.016,.540,.82,.680,.24,.44],"38,1,.92;38,0,0;38,0,0;38,0,0;38,0,0;38,0,0;43,1,.78;43,0,0;38,1,.88;38,0,0;38,0,0;38,0,0;41,1,.80;41,0,0;36,1,.76;36,0,0"],
+  ['firestarter-grt','FIRESTARTER GRT',140,[2,3,11,2180,.64,.002,.190,.42,.150,.78,.16],"43,1,1;43,0,0;43,1,.86;46,1,.92;46,0,0;43,1,.80;48,1,.94;48,0,0;43,1,.98;42,1,.84;43,1,.90;43,0,0;46,1,.92;45,1,.82;43,1,.94;43,0,0"],
+  ['whip-it-lib','WHIP IT LIB',158,[3,2,4,2420,.32,.001,.125,.10,.095,.34,.08],"54,1,.96;54,0,0;59,1,.88;59,0,0;61,1,.92;59,1,.78;54,1,.84;54,0,0;56,1,.94;56,0,0;59,1,.86;59,0,0;61,1,.92;64,1,.90;61,1,.80;61,0,0"],
+  ['daft-mother-32','DAFT MOTHER 32',110,[2,1,3.5,1580,.28,.002,.165,.18,.140,.24,.22],"46,1,.94;46,0,0;58,1,.78;58,0,0;53,1,.86;53,0,0;56,1,.80;58,1,.82;46,1,.92;46,0,0;58,1,.78;58,0,0;53,1,.86;53,0,0;51,1,.80;51,0,0"],
+  ['closer-mod-bass','CLOSER MOD BASS',90,[2,3,7.5,920,.52,.003,.220,.34,.170,.66,.16],"36,1,1;36,0,0;36,1,.78;36,0,0;39,1,.88;39,0,0;36,1,.82;43,1,.90;36,1,.98;36,0,0;41,1,.84;41,0,0;39,1,.86;38,1,.80;36,1,.92;36,0,0"],
+  ['da-funk-ms20','DA FUNK MS20',111,[2,3,6.5,1820,.72,.002,.180,.28,.130,.74,.10],"41,1,1;41,0,0;44,1,.86;46,1,.90;46,0,0;41,1,.82;48,1,.96;48,0,0;46,1,.88;44,1,.80;44,0,0;41,1,.92;43,1,.84;44,1,.86;41,1,.94;41,0,0"],
+  ['block-rockin','BLOCK ROCKIN',124,[2,2,12,1640,.78,.001,.160,.22,.115,.84,.12],"40,1,1;40,1,.82;40,0,0;43,1,.92;40,1,.88;40,0,0;45,1,.95;43,1,.84;40,1,.98;40,0,0;47,1,.94;45,1,.86;43,1,.90;43,0,0;40,1,.96;40,0,0"],
+  ['glory-box-pad','GLORY BOX PAD',60,[1,2,8.5,880,.28,.065,.680,.64,.950,.32,.64],"51,1,.86;51,0,0;51,0,0;51,0,0;49,1,.80;49,0,0;49,0,0;49,0,0;47,1,.84;47,0,0;47,0,0;47,0,0;46,1,.82;46,0,0;46,0,0;46,0,0"],
+  ['mad-world-six','MAD WORLD SIX',92,[2,1,7.5,1480,.22,.024,.420,.56,.620,.16,.52],"53,1,.88;53,0,0;60,1,.78;60,0,0;56,1,.82;56,0,0;63,1,.84;63,0,0;55,1,.86;55,0,0;62,1,.76;62,0,0;58,1,.82;58,0,0;60,1,.80;60,0,0"],
+  ['dont-go-riff','DONT GO RIFF',132,[3,2,4.5,2520,.34,.002,.135,.14,.110,.30,.16],"67,1,.96;67,1,.72;70,1,.88;70,0,0;72,1,.92;70,1,.78;67,1,.84;67,0,0;65,1,.90;67,1,.74;70,1,.86;74,1,.94;72,1,.88;72,0,0;70,1,.82;70,0,0"],
+  ['baba-oriley-seq','BABA ORILEY SEQ',117,[2,3,3.5,2180,.36,.002,.125,.16,.100,.22,.30],"65,1,.95;72,1,.72;65,1,.80;77,1,.90;72,1,.74;65,1,.82;72,1,.76;77,1,.92;65,1,.95;72,1,.72;65,1,.80;74,1,.88;70,1,.76;65,1,.82;72,1,.78;77,1,.90"],
+  ['take-on-me-arp','TAKE ON ME ARP',169,[2,3,5,2950,.24,.002,.115,.18,.095,.14,.24],"66,1,.92;66,1,.78;62,1,.84;59,1,.88;59,0,0;59,1,.82;59,0,0;64,1,.90;64,0,0;64,1,.84;64,0,0;64,1,.80;68,1,.92;68,1,.80;69,1,.94;71,1,.96"],
+  ['sweet-dreams-bs','SWEET DREAMS BS',125,[2,3,4,1680,.32,.002,.155,.22,.120,.26,.16],"48,1,.98;60,1,.80;48,1,.88;60,1,.78;51,1,.94;63,1,.82;48,1,.90;60,1,.78;44,1,.96;56,1,.80;44,1,.86;56,1,.76;43,1,.94;55,1,.82;43,1,.88;55,1,.80"],
+  ['midnight-hook','MIDNIGHT HOOK',105,[2,2,13,2980,.56,.004,.280,.54,.360,.38,.58],"71,1,.96;71,0,0;75,1,.88;75,0,0;78,1,.94;78,0,0;76,1,.86;76,0,0;75,1,.90;75,0,0;73,1,.82;73,0,0;71,1,.94;71,0,0;71,0,0;71,0,0"],
+  ['blade-swell','BLADE SWELL',68,[2,2,10.5,1150,.30,.420,.950,.84,1.600,.20,.78],"48,1,.88;48,0,0;48,0,0;48,0,0;48,0,0;48,0,0;48,0,0;48,0,0;55,1,.92;55,0,0;55,0,0;55,0,0;55,0,0;55,0,0;55,0,0;55,0,0"]
+];
+for (const [id,name,bpm,expected,encoded] of ownerSuppliedSongCandidates) {
+  const found = candidates.find(x => x.patch.id === id);
+  assert.ok(found, id + ' owner-supplied candidate must be present');
+  const p = found.patch;
+  assert.equal(validateRecord(p).status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', id);
+  assert.equal(p.name, name);
+  assert.ok(p.name.length <= 15, id + ' LCD name length');
+  assert.equal(p.params.name, name);
+  assert.equal(p.seq.bpm, bpm);
+  assert.equal(p.seq.rate, '1/8', id + ' provisional step subdivision');
+  const expectedSteps = encoded.split(';').map(row => row.split(',').map(Number));
+  assert.deepEqual(p.seq.patterns[0].steps.map(s => [s.n,s.g,s.a]), expectedSteps, id + ' Pattern 1 must preserve owner-supplied steps');
+  assert.equal(p.seq.patterns[0].len, 16);
+  assert.ok(p.seq.patterns.slice(1).every(pt => pt.steps.every(s => s.g === 0)), id + ' Patterns 2–16 must remain placeholders');
+  assert.deepEqual([p.params.wave[0],p.params.wave[1],p.params.fine[1],p.params.cutoff,p.params.res,p.params.attack,p.params.decay,p.params.sustain,p.params.release,p.fx.drive,p.fx.rev.mix], expected, id + ' source parameter mapping');
+}
+assert.equal(candidates.length, 33, 'all 33 shared song candidates must be discovered');
+assert.equal(candidates.find(x => x.patch.id === 'mad-world-six').patch.macros[2], 'vco2.fine', 'ChorusDet is not a chorus effect; use the supported oscillator detune parameter only');
+
 const result = validateRecord(rasputin.patch);
 assert.equal(result.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', result.errors.join('\n'));
 assert.equal(rasputin.patch.seq.patterns.length, 16);
@@ -100,7 +137,7 @@ assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must
 const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--all'], { encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr || cli.stdout);
 const report = JSON.parse(cli.stdout);
-assert.equal(report.candidateCount, 18);
-assert.equal(report.validCount, 18);
+assert.equal(report.candidateCount, 33);
+assert.equal(report.validCount, 33);
 assert.equal(report.results[0].status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID');
-console.log('M55 patch framework Tier P tests: eighteen candidate checks passed');
+console.log('M55 patch framework Tier P tests: thirty-three candidate checks passed');
