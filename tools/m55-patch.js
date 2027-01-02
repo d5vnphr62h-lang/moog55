@@ -193,5 +193,3 @@ function main(argv) {
 
 if (require.main === module) main(process.argv);
 module.exports = { shapeErrors, semanticDiagnostics, validateRecord, collectCandidates, collectFactoryPatches, validateCollection };
-if (require.main === module) main(process.argv);
-module.exports = { shapeErrors, validateRecord, collectCandidates };
