@@ -143,3 +143,12 @@ Applied executable timing/identity corrections include:
 Pattern 1 note/gate/accent tuples remain unchanged where source-note or part-role certainty is insufficient. SWEET DREAMS BS, TAKE ON ME ARP, BABA ORILEY SEQ and WHIP IT LIB have useful source alignment, but their complete section arrangements still need to be built. Other tracks have documented note/pitch/part discrepancies and must not be bulk-filled by invented variations.
 
 Latest Tier P workflow run 68 on commit 035ca5511c59eb11c7bb94147a45cc752fe06b56 passed: 33 candidates, 33 valid, 0 invalid, and all 33 regression checks passed. This is still structural and WebPlayer model validation only. No renderer-effect, firmware-target, physical FM-1, persistent-bank or factory-acceptance claim is made.
+
+
+## Native preflight evidence and scope caveat — 2027-01-02
+
+The candidate branch now includes the executable tools/m55_patch_preflight.sh wrapper and runs it in the Tier P workflow. Run 70 on commit dcbb9b6fe8d81de373941ddeaa30dce201a76d4d passed with compiler cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0.
+
+The actual delegated engine-c/build_and_test.sh currently runs only three targets (DSP regression, 902/984 module test and 911 contour test). It does not cover all categories listed in the owner procedure (typed cable matrix, patch editor bounds, sanitizers, filter stability and voice stealing). The broader tests/run_all.sh includes additional tests but is not called by the wrapper. This mismatch is documented in docs/proposals/M55_PATCH_PREFLIGHT_SCOPE_RECONCILIATION_2027-01-02.md and remains open.
+
+Therefore the exact preflight command passed, but the complete preflight scope described by the owner procedure is not yet demonstrated.
