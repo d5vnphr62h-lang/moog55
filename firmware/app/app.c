@@ -3017,7 +3017,7 @@ static const char *const CABLE_SIGNAL_NAMES[M55_SIG_COUNT] = {
     "AUDIO", "CV", "GATE", "TRIG"
 };
 
-static void draw_matrix(void)
+static void draw_cables(void)
 {
     static const char *const operations[6] = {
         "ADD", "CHANGE SOURCE", "CHANGE DEST", "SET ON", "SET OFF", "REMOVE"
@@ -3229,7 +3229,7 @@ static void draw(void)
     char octave_text[12] = "OCT ";
     if (seq_ui_mode) { draw_seq(); return; }
     if (home_view) { draw_home(); return; }
-    if (edit_page == PAGE_CABLES) { draw_matrix(); return; }
+    if (edit_page == PAGE_CABLES) { draw_cables(); return; }
     if (arp_enabled) { draw_arp(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
