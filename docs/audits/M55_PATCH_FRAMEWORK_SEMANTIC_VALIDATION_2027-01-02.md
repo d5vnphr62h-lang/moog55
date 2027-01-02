@@ -69,3 +69,8 @@ A passing run on this branch's exact head is required before reporting green sta
 5. Establish firmware-side schema and runtime conformance; this branch remains WebPlayer/Tier P only.
 
 No patch JSON was changed. No PR was merged. No firmware or persistent bank was changed.
+
+
+## Follow-up correction — legacy sequencer mode normalization
+
+The semantic validator now normalizes the legacy source value `seq.kind: "pattern"` to the canonical `FM1` mode before running mode-specific diagnostics. This matches the normalization already performed by `tools/build_patches.js` before WebPlayer model validation. Regression tests assert that the legacy alias cannot bypass either the dormant-S960-module warning or the active-pattern-without-SEQ warning. Patch pattern/row data is not rewritten.
