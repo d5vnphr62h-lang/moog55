@@ -2590,6 +2590,9 @@ void app_input_only(void)
 
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
         if (home_view) {
+            /* EDIT from HOME always enters Matrix, even when a sequencer editor is open. */
+            seq_ui_mode = 0u;
+            seq_recording = 0u;
             matrix_return_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 1u)
                 ? PAGE_REVERB : HOME_MODULE_PAGE[home_cursor_module];
             home_selected_module = matrix_return_page;
