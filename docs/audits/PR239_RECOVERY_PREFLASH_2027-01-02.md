@@ -213,3 +213,13 @@ Host and persistence workflows are PASS on the exact firmware/test HEAD. The PI3
 ### Report revision identity
 
 The report was added and extended in commits 3fa391a6d81f5758563498f7d4c9541ccec33660 and c8f287049d25fd355b2744df1f3f12028e1c0bae, followed by this report-only revision. The firmware and host-test source/test HEAD remains 2f18b684180061acfd9c7623ddfb460297a7f650; subsequent changes are workflow-trigger/report documentation only.
+
+### Workflow-configuration revalidation
+
+After the workflow trigger changes, the updated workflows were also run at workflow-config HEAD 495df2983c6f0b8b25f92c1e0e48528f058ce962. Firmware and host-test source remained unchanged from the tested source/test HEAD above.
+
+- M55 FM-1 host validation run 2301 / 53262710769: PASS.
+- M55 FM-1 target package run 629 / 53262710808: PASS; target job and FM1Kit static package/recovery audit both PASS.
+- The package artifact from run 629 (artifact 18451332120) independently reports the same m55pocket.fwsc SHA-256: 3068cfd2d63de62634aded61eb11dff85e891450895cbeb9f2d7d55fe816c5df.
+
+This validates the final workflow trigger configuration as well as the firmware source/test HEAD. Report-only commits after workflow-config HEAD do not alter firmware, tests or workflow definitions.
