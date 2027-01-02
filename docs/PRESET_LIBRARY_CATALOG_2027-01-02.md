@@ -89,13 +89,13 @@ These records remain candidates. Their candidate indices are not device bank ass
 | 040 | ANOTHER ONE BASS | queen-another-one-bass | Queen — Another One Bites the Dust | User-supplied Pattern 1; not independently verified against recording. |
 | 041 | BOHEMIAN RIFF | queen-bohemian-riff | Queen — Bohemian Rhapsody, rock section | User-supplied Pattern 1; not independently verified against recording. |
 | 042 | BOHEMIAN OPERA | queen-bohemian-opera | Queen — Bohemian Rhapsody, opera section | User-supplied Pattern 1; no chorus DSP is implied by its macro metadata. |
-| 043 | SUPERSTITION CLAV | superstition-clav | Stevie Wonder — Superstition | User-supplied Pattern 1; not independently verified against recording. |
+| 043 | SUPERST CLAV | superstition-clav | Stevie Wonder — Superstition | LCD-safe shortening of the supplied name SUPERSTITION CLAV; original name retained in provenance. User-supplied Pattern 1; not independently verified against recording. |
 | 044 | FAST CAR PLUCK | fast-car-pluck | Tracy Chapman — Fast Car | User-supplied Pattern 1; not independently verified against recording. |
 | 045 | WONDERWALL PAD | wonderwall-pad | Oasis — Wonderwall | User-supplied Pattern 1; not independently verified against recording. |
 | 046 | FLASHLIGHT BASS | flashlight-bass | Parliament — Flash Light | User-supplied bass Pattern 1; distinct from the stab candidate. |
 | 047 | FLASHLIGHT STAB | flashlight-stab | Parliament — Flash Light | User-supplied stab Pattern 1; distinct from the bass candidate. |
 | 048 | CHAMELEON BASS | chameleon-bass | Herbie Hancock — Chameleon | User-supplied Pattern 1; source macro Drive=0.40 and engine drive=0.36 remain distinct. |
-| 049 | FRIENDS ELECTRIC | friends-electric | Gary Numan — Are 'Friends' Electric? | User-supplied Pattern 1; not independently verified against recording. |
+| 049 | FRIENDS ELEC | friends-electric | Gary Numan — Are 'Friends' Electric? | LCD-safe shortening of the supplied name FRIENDS ELECTRIC; original name retained in provenance. User-supplied Pattern 1; not independently verified against recording. |
 | 050 | BLINDED LEAD | blinded-lead | Manfred Mann's Earth Band — Blinded by the Light | User-supplied Pattern 1; not independently verified against recording. |
 | 051 | ROUNDABOUT LEAD | roundabout-lead | Yes — Roundabout | User-supplied Pattern 1; not independently verified against recording. |
 | 052 | PLANTASIA WARM | plantasia-warm | Mort Garson — Plantasia | User-supplied Pattern 1; not independently verified against recording. |
@@ -132,12 +132,12 @@ These are audit findings, not claims that a patch has been corrected or accepted
 - Square-wave source requests map to the existing M55 pulse waveform (PUL). Do not add a new square oscillator enum.
 - The current M55 engine does not provide a verified chorus processor. A source label such as ChorusDet/ChorusDetune must not be implemented or described as chorus. Where technically justified, oscillator fine detune can be a separately named approximation, not an equivalent effect.
 - Reverb decay is absent from many owner-supplied patch specifications. Any provisional value must be explicitly identified as an engineering assumption, not source-derived.
-- A preliminary inspection found factory patterns where `len=2` coexists with eight active gates in the 16-step array (including EPIC BRASS and REACTOR PULSE/BASS/PLUCK/PAD). Since playback is bounded by pattern length, these records require a focused source/data review before any arrangement expansion. Do not silently change the original source pattern.
+- A preliminary inspection found factory patterns where `len=2` coexists with eight active gates in the 16-step array (including EPIC BRASS and REACTOR PULSE/BASS/PLUCK/PAD). The 16-step arrays repeat a two-step on/off pulse; the current transport plays only the first two steps. This may be intentional short-loop data, not a schema violation. Preserve it until the intended performance length is confirmed; do not silently change it to 16.
 - `SOLAR BRASS VAR` currently has no active sequencer steps. Do not fill it with arbitrary notes; it is an Inspired by timbre preset unless a performance role is established.
 - The existing candidate validator is Tier P shape + WebPlayer model validation. It does not establish firmware compatibility, renderer-effect evidence, audio fidelity or physical FM-1 acceptance.
 - The 960 contract is separate from the 16-pattern song arrangement. The current `s960` schema represents three rows of eight values, stage states, range, chain and clock; it must not be conflated with a 16-pattern song sequence.
 
-## Song reconstruction acceptance policy
+## Contract corrections identified on the Tier P branch\n\nThe Tier P workflow on commit `3c1230256ac94145d13d67f8953818bb6b36d0d3` reported 15 valid and 3 invalid of 18 candidates. The three failures were display names longer than the FM-1 LCD limit of 15 characters. On the Tier P branch, the names were shortened while stable IDs and original source names were retained in provenance:\n\n- `ANOTHER ONE BASS` → `ANOTHER BASS` (`queen-another-one-bass`)\n- `SUPERSTITION CLAV` → `SUPERST CLAV` (`superstition-clav`)\n- `FRIENDS ELECTRIC` → `FRIENDS ELEC` (`friends-electric`)\n\nThe same audit found a test defect: the first five supplied-candidate assertions referenced an undefined `steps` variable instead of comparing the supplied note array. That assertion was corrected on the Tier P branch. A rerun is required before claiming the fixes pass.\n\n## Song reconstruction acceptance policy
 
 For every SONGS entry:
 
