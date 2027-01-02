@@ -15,6 +15,7 @@ echo "== WebPlayer Cabinet / Cable / Matrix =="
 node tests/cabinet.test.js
 echo "== WebPlayer transport =="
 node tests/transport.test.js
+node tests/song-pattern-contract.test.js
 echo "== WebPlayer MIDI link =="
 node tests/fm1link.test.js
 node tests/fm1link.integration.test.js
