@@ -27,7 +27,10 @@ Three new factory records are included:
 - AUTOBAHN — 160 BPM.
 - CARS — 129 BPM.
 
-The native factory-bank harness checks all ten patterns for BPM, 16-step length, note, gate and quantized accent values. Accent values are converted by the existing generator to 7-bit velocity (round(value × 127)).
+The native factory-bank harness checks all ten patterns for BPM, rate, gate percentage, swing percentage, 16-step length, note, gate and quantized accent values. Accent values are converted by the existing generator to 7-bit velocity (round(value × 127)).
+
+## Cross-runtime parity audit
+A direct comparison was made between the ten song-related records in the WebPlayer shared factory bank (PR #224 branch) and the firmware root patch bank (this branch), comparing id, name, index, params, FX, macros, cables and the complete sequencer object. The first comparison found only three sequencer metadata mismatches: RAINGLASS GTR, DISCO CIRCUIT and CHARIOTS FIRE had stale rate/gate/swing values in the firmware source. Those fields were corrected to match the WebPlayer contract. A repeat comparison found **zero mismatches across all ten records**. The C harness now asserts rate/gate/swing as well as BPM and all step data.
 
 ## Firmware bank and persistence changes
 - `M55_FACTORY_PATCH_COUNT`: 32 -> 35.
@@ -54,10 +57,10 @@ The native factory-bank harness checks all ten patterns for BPM, 16-step length,
 - `firmware/build.sh` runs `firmware/generate_factory_patches.py` before compiling the native tables; generated C data is derived from the JSON bank.
 - `factory_bank_harness.c` checks all 35 factory patches are named, retrievable and audible, and checks all ten song patterns.
 - `settings_migration_harness.c` covers v1 -> v3, v2 -> v3, v3 validation, legacy 8-byte records and invalid indices/flags.
-- Host validation run [#53242987592](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53242987592) passed on exact branch head `1f350f29a009401f3a3238c7a973be6459298215`. It includes the full native firmware acceptance script, all 35 factory patch render checks, all ten pattern checks, settings v1/v2-to-v3 migration, C engine regressions, dual-911 parity, and 960 scheduler tests.
-- User-patch persistence harness run [#53242987546](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53242987546) passed on the same head.
-- Target package run [#53242987552](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53242987552) has successfully built the FM-1 target, passed the loader dual-JEDEC gate, verified package output, written the SHA-256 manifest and uploaded the package. The separate FM1Kit static package/recovery audit is still in progress.
-- Uploaded artifact: `M55-Pocket-FM1-dev-package`, artifact ID `18443695932`, size 841,723 bytes; GitHub artifact archive SHA-256 digest `fed3e0a3a631179c2e2a4dffd83b8a116d1003cadb4a36ee40f3f30879c05632`. This digest is the archive digest, not a separately verified hash of an extracted .fwsc file.
+- Host validation run [#53243260141](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53243260141) passed on exact branch head `842d0aae5eac2db008deb8207b188de6b56ffa7b`. It includes the full native firmware acceptance script, all 35 factory patch render checks, all ten pattern checks including rate/gate/swing, settings v1/v2-to-v3 migration, C engine regressions, dual-911 parity, 960 scheduler tests, USB host routing and the exact-head release gate.
+- User-patch persistence harness run [#53243260082](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53243260082) passed on the same head.
+- Target package run [#53243249349](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53243249349) successfully built the FM-1 target, passed the loader dual-JEDEC gate, verified package output, wrote the SHA-256 manifest and uploaded the package on code head `47e4550c343fd0702d5a42222bfcb9912c38f738`. The FM1Kit static package/recovery audit is still in progress; the latest target run #597 on head `842d0aae5eac2db008deb8207b188de6b56ffa7b` is queued.
+- Uploaded artifact: `M55-Pocket-FM1-dev-package`, artifact ID `18443416927`, size 841,744 bytes; GitHub artifact archive SHA-256 digest `d35abbddf7f100f8d85b9192eae4a20c4e22fe4f5cbf9b3f1543f963c4c7ae2d`. This is the archive digest, not a separately verified hash of an extracted .fwsc file.
 
 ## Release boundary
 - No merge, firmware flash, deployment or release was performed.
