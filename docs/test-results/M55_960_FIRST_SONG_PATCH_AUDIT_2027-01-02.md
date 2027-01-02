@@ -93,3 +93,21 @@ At the time of this audit:
 ## Safety boundary
 
 This is an audit record only. No patch data, factory bank, firmware, runtime behaviour, or PR state was changed. No PR was merged and no firmware was flashed.
+
+
+## Follow-up: generated patch-library evidence
+
+The generated `docs/PATCH_LIBRARY.md` was inspected on this audit branch. It is generated from `patches/*.json`; therefore its descriptions are useful for classification and provenance, but do not by themselves prove the contents of the sequencer arrays or active sequencer mode.
+
+The first four entries clarify the earlier review queue:
+
+| Generated library entry | Provenance / musical role visible in the library | 960-first implication |
+|---|---|---|
+| LUCKY MAN | HISTORICAL; mono lead, legato/glide; the cited 1976 source describes a synth-agnostic patch, not a sequenced song transcription | Do not automatically treat as a song-sequencer patch. Inspect actual pattern use before assigning 960. |
+| TOMITA CHOIR | HISTORICAL; poly pad/chord patch, one octave down; source describes a sound patch, not a sequenced song transcription | 960 is optional only if a deliberate CV-motion arrangement is added; no basis yet to replace its keyboard/chord role. |
+| FRANKEN SWOOSH | HISTORICAL; one-shot envelope/filter sweep, not the previously assumed “Frankenstein” song patch | Correct the earlier queue label: this is not evidence for a Frankenstein song arrangement. Keep outside song-patch classification unless a separate source patch is found. |
+| POP CORN | RECONSTRUCTION; source notes explicitly say the 16-step pattern is original, not the recorded melody; short envelope and filter blip per note are part of the described play behaviour | High priority for an articulation-preservation test. 960 is not rejected yet, but shared gate must be shown to preserve each note/filter accent before any conversion. |
+
+This also corrects the earlier preliminary queue: the generated library excerpt does not substantiate “Frankenstein”, “Karn Evil 9”, or “Tangerine Schulze” as names of the current factory entries. They may exist in other candidate or branch data, but that must be established from their actual JSON files before they are treated as factory patches. The prior six-item queue is therefore a source-discovery queue, not a verified list of six current factory song patches.
+
+No sequencer classification is upgraded to `960_FIRST` on the basis of the generated library text alone. The next required evidence is the underlying JSON's `seq.kind`, populated `s960` rows/stage data, and actual pattern/gate/accent arrays.
