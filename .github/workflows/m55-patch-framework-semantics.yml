@@ -23,10 +23,14 @@ jobs:
         with:
           node-version: 22
       - name: Validate shared candidates and canonical factory patches
+        id: validate
         run: node tools/m55-patch.js validate --all-sources
       - name: Run patch framework regression tests
+        if: always()
         run: node tests/m55-patch-framework.test.js
       - name: Run WebPlayer sequencer transport tests
+        if: always()
         run: node tests/transport.test.js
       - name: Run native M55 patch preflight
+        if: always()
         run: sh tools/m55_patch_preflight.sh
