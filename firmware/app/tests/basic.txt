@@ -1355,3 +1355,7 @@ expect arp_play_isolated 1
 expect arp_play_snapshot_unchanged 1
 tap PLAY
 wait 30
+
+# HOME short/long gesture: long press enters Bluetooth connection mode and release does not fire short HOME.
+expect home_ble_long 1
+expect home_ble_short 1
