@@ -72,8 +72,11 @@ with sync_playwright() as p:
       M55APP.pressFn('PLAY');
       M55APP.pressFn('ENV');
       M55APP.loadPatch(3);
+      const clearedOnLoad = !M55APP.S.seqBpmFocus;
+      M55APP.pressFn('SEQ');
+      M55APP.pressFn('SEL');
       return {before, after, focusFromSettings, focus, focusKey, runningDuringFocus,
-        exited, editorKey, loadedPatchClearsFocus: !M55APP.S.seqBpmFocus,
+        exited, editorKey, loadedPatchClearsFocus: clearedOnLoad,
         editorKeyAfterLoad: M55APP.layout().keys[0]};
     })()""")
     # arp: hold C major, switch ARP on
