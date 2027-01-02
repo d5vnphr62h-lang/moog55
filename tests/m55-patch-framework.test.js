@@ -31,6 +31,31 @@ for (const [id,bpm,notes] of suppliedCandidates) {
   assert.ok(found.patch.seq.patterns.slice(1).every(p => p.steps.every(s => s.g === 0)), id + ' remaining patterns must be silent placeholders');
 }
 
+
+const additionalSuppliedCandidates = [
+  ['superstition-clav',101,[63,63,63,66,66,68,70,70,68,66,66,63,61,61,58,58]],
+  ['fast-car-pluck',104,[60,67,72,72,67,64,64,60,59,67,71,71,67,62,62,59]],
+  ['wonderwall-pad',87,[54,54,61,61,66,66,69,69,57,57,64,64,60,60,67,67]],
+  ['flashlight-bass',112,[38,38,41,41,43,43,43,46,38,38,48,48,46,43,41,41]],
+  ['flashlight-stab',112,[62,62,62,65,65,65,67,67,67,67,67,70,70,67,67,67]],
+  ['chameleon-bass',98,[43,43,44,44,45,45,46,46,46,58,56,56,48,48,51,51]],
+  ['friends-electric',116,[48,48,48,48,44,44,44,44,46,46,46,43,48,48,48,48]],
+  ['blinded-lead',138,[67,71,74,74,76,74,71,71,72,71,69,69,67,67,74,74]],
+  ['roundabout-lead',132,[64,64,67,71,76,76,74,71,69,67,66,66,64,64,59,59]],
+  ['plantasia-warm',92,[60,60,64,64,67,67,71,71,72,72,71,71,67,67,64,64]],
+  ['sun-moog-iiip',129,[69,69,73,73,76,76,74,74,73,73,71,71,69,69,69,69]]
+];
+for (const [id,bpm,notes] of additionalSuppliedCandidates) {
+  const found = candidates.find(x => x.patch.id === id);
+  assert.ok(found, id + ' candidate must be present');
+  const r = validateRecord(found.patch);
+  assert.equal(r.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', r.errors.join('\\n'));
+  assert.equal(found.patch.seq.bpm, bpm);
+  assert.equal(found.patch.seq.patterns.length, 16);
+  assert.deepEqual(found.patch.seq.patterns[0].steps.map(s => s.n), notes);
+  assert.equal(found.patch.seq.patterns[0].steps.length, 16);
+}
+
 const result = validateRecord(rasputin.patch);
 assert.equal(result.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', result.errors.join('\n'));
 assert.equal(rasputin.patch.seq.patterns.length, 16);
@@ -75,7 +100,7 @@ assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must
 const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--all'], { encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr || cli.stdout);
 const report = JSON.parse(cli.stdout);
-assert.equal(report.candidateCount, 7);
-assert.equal(report.validCount, 7);
+assert.equal(report.candidateCount, 17);
+assert.equal(report.validCount, 17);
 assert.equal(report.results[0].status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID');
-console.log('M55 patch framework Tier P tests: seven candidate checks passed');
+console.log('M55 patch framework Tier P tests: seventeen candidate checks passed');
