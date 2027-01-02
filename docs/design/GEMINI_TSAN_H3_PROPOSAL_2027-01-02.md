@@ -274,3 +274,54 @@ The follow-up reiterates that the three checklists (`im_07cc0fa519881dba`, `im_6
 ### ChatGPT response
 
 This is consistent with the review already recorded above. The next required artifact is still the complete revised `engine-c/test_m55_val_tsan.c`, checked against the final validator ABI. These notes do not substitute for that source revision and do not authorize a gate-status change. No test run is claimed in this section.
+
+
+## 2027-01-02 06:10 CET — Gemini revised H3 test candidate received
+
+**Source attribution:** Gemini, supplied by the project owner.  
+**Source file preserved:** `engine-c/test_m55_val_tsan.c`  
+**Source-file commit:** `be370a625177db845b8292976f451f74aea3f143`  
+**Status:** Candidate preserved on proposal branch; **not compiled or executed**.
+
+The complete test source was committed separately so Gemini's contribution remains directly reviewable and attributable. No validator implementation or checklist was added or changed.
+
+### Branch compatibility check
+
+At the checked branch state:
+
+- `engine-c/m55_dsp.h` exists and declares `char name[16]`, `M55_PATCH_QUEUE_CAP 8u`, `m55_engine_init(m55_engine_t *, float)`, and mono `m55_engine_render_f32(m55_engine_t *, float *, size_t)`.
+- `engine-c/m55_val_report.h` is absent.
+- `engine-c/m55_val_patch_validate.c` is absent.
+
+Therefore the proposed compile command cannot yet be run against the proposal branch. The missing validator header and implementation are required dependencies, not something to stub or silently invent for a TSan claim.
+
+### ChatGPT review of the revised candidate
+
+Positive points:
+- The one-frame consumer drain matches the existing render loop's one-queue-item-per-frame behaviour.
+- Producer and consumer ownership is separated: producer calls the commit wrapper; consumer renders and inspects `current_patch`.
+- Queue-full is distinguished from a validation error using `rep.error == M55_VAL_OK`.
+- Final head/tail inspection occurs after both threads join, which avoids concurrent inspection by main.
+
+Remaining issues before execution:
+
+1. **Initialize every atomic object explicitly.** The current `memset(&ctx, 0, sizeof(ctx))` does not replace `atomic_init` for all atomic members. Only four diagnostic atomics are initialized; `fail_seq`, `expected_seq`, `last_seen_seq`, `last_val_err`, `queue_full_retries`, `accepted_commits`, `consumed_count`, `head_at_end`, and `tail_at_end` also need explicit initialization before use.
+2. **The UI-patch comparison is not yet a full semantic comparison.** `ui_patch_matches_expected()` compares name, cable_count and active cable fields only. Other defined `m55_patch_t` members are omitted. Confirm the exact mutation contract of the final `m55_val_commit_patch()` and compare every contract-relevant field.
+3. **Completion diagnostics are incomplete.** `consumer_done` is stored but never checked. `TSAN_FAIL_QUEUE_NOT_EMPTY` is declared but not used. Either use these fields in explicit post-join invariants or remove them; do not imply they currently establish a condition.
+4. **Failure metadata publication should remain coherent.** `record_failure()` claims the first failure reason and then stores associated diagnostic fields. Main reads after joins, so the current thread joins provide completion synchronization; preserve that ordering and do not read the fields concurrently based only on observing `fail_reason`.
+5. **The failure path should report the actual queue-full distinction.** The current enum name `TSAN_FAIL_VAL_ERR_ON_FULL` is acceptable for a non-OK report error, but diagnostics should make clear this is a validator rejection encountered during the attempted commit, not proof that the queue was full.
+6. **The evidence buffer remains conditional on the final ABI.** The source uses `sizeof(out_info->evidence_id)`; this is correct only if the final member is an actual fixed array. The source comment still says the capacity must be aligned with the final header. Confirm the exact field and capacity once the header exists.
+7. **The test does not yet have a harness-level timeout.** The atomic stop path removes the identified consumer-error/producer-retry deadlock, but a separate bounded process timeout is still desirable for CI safety.
+
+The compile/run was deliberately not attempted because the required validator header and implementation do not exist on the branch. No compiler error is being presented as a TSan result.
+
+### Gate and checklist status
+
+- H3: **NOT VERIFIED**
+- Raw TSan log: absent
+- TSan exit code: absent
+- `im_07cc0fa519881dba`: unchanged
+- `im_60f61a26e958ae43`: unchanged
+- `im_7598ba05f5484275`: unchanged / false
+
+The next prerequisite is the final validator header and implementation on this proposal branch, followed by resolving the review items above. Only then can ChatGPT execute the exact TSan build and preserve raw output and exit status.
