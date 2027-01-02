@@ -142,6 +142,10 @@ assert res['audio_state'] == 'running', res
 assert res['keys'] == [16, 11], res
 assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
 assert res['seq_steps'] > 0, res
+assert res['seq_bpm_focus']['focus'] is True and res['seq_bpm_focus']['focusKey'] == 'seq.bpm', res
+assert res['seq_bpm_focus']['after'] == min(300, res['seq_bpm_focus']['before'] + 1), res
+assert res['seq_bpm_focus']['runningDuringFocus'] is True and res['seq_bpm_focus']['exited'] is True, res
+assert res['seq_bpm_focus']['editorKey'] == 'seq.note', res
 assert res['arp_on'] is True and res['arp_steps'] > 0, res
 assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
