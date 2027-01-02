@@ -232,7 +232,7 @@ Comparison and decision:
 
 Comparison and decision:
 - Owner-supplied 125 BPM and the C/E-flat/A-flat/G pitch collection align with the source evidence.
-- Preserve Pattern 1 as the strongest current match in this intake group. The M55 can approximate the pulse-width-driven sound with the implemented pulse oscillator and supported PWM modulation, but this is not a claim of identical original hardware or effects.
+- Pattern 1 now follows the published right-hand riff pitch-class sequence, with the two corrected notes and documented octave assumption. The separate left-hand riff remains unimplemented. The current branch can provide fixed PUL/square timbre only; dynamic PWM is not supported by its current destination enum. A multi-oscillator 960/CV approach is only a hypothesis pending renderer-effect tests and cannot recreate the original stereo panning.
 - Full arrangement still needs the intro, verse, pre-chorus, bridge, instrumental and outro pattern roles.
 
 ### MIDNIGHT HOOK — M83, Midnight City
