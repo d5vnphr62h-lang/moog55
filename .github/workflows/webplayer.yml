@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - "shared/m55-contracts-v1-2026-12-31"
+      - "fix/song-patterns-2027-01-02"
     paths:
       - "web/**"
       - "shared/**"
@@ -14,6 +15,9 @@ on:
       - "tests/patches.test.js"
       - "tests/cabinet.test.js"
       - "tests/transport.test.js"
+      - "tests/song-pattern-contract.test.js"
+      - "tests/song-patch-expansion-contract.test.js"
+      - "tests/run_all.sh"
       - "tests/fm1link*.test.js"
       - "tests/ui_smoke.py"
       - "tools/build_patches.js"
@@ -48,4 +52,4 @@ jobs:
       - name: Run independent WebPlayer validation
         env:
           REQUIRE_WEBPLAYER_BROWSER_TESTS: "1"
-        run: sh webplayer-test.sh
+        run: sh tests/run_all.sh
