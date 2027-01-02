@@ -16,7 +16,7 @@
 
   const S = {
     idx: 0, no: 1, patch: null, g: { bend: 2, ch: 0 }, mode: 'HOME', page: 0, modIdx: 0, oct: 0, cursor: 0, step: 0, saveMode: 0, saveTargetSlot: 0, saveUntil: 0,
-    ctl: { SEQ: false, ARP: false, S960: false }, seqKind: lsGet('m55.seq.kind') === '960' ? '960' : 'pattern', seqSelect: false, s960: null, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
+    ctl: { SEQ: false, ARP: false, S960: false }, seqKind: lsGet('m55.seq.kind') === '960' ? '960' : 'pattern', seqSelect: false, seqBpmFocus: false, s960: null, row: 0, held: [], rec: false, list: false, cableIdx: 0, cableSel: null, homeFocus: null,
     acc: [{}, {}, {}, {}], touched: -1, touchedAt: 0, msg: '', msgUntil: 0, started: false, midiOut: false,
     live: { env: 0, lfo: 0, gate: 0, step: 0, stepIdx: -1, stepKind: '', scope: new Float32Array(256) }, stepQ: [], lastStepAt: 0,
   };
@@ -214,7 +214,7 @@
       case 'FX': focus = 'FX'; keys = pg('FX'); break;
       case 'GLO': focus = 'KBD'; pages = 2; keys = S.page % 2 ? ['glo.ch', 'out.master'] : ['kbd.glide', 'kbd.mode', 'kbd.octave', 'glo.bend']; break;
       case 'ARP': focus = 'ARP'; keys = pg('ARP'); break;
-      case 'SEQ': focus = S.seqKind === '960' ? 'S960' : 'SEQ'; if (S.seqSelect) { keys = []; view = 'seq-select'; } else keys = pg(focus); break;
+      case 'SEQ': focus = S.seqKind === '960' ? 'S960' : 'SEQ'; if (S.seqSelect) { keys = []; view = 'seq-select'; } else if (S.seqKind === 'pattern' && S.seqBpmFocus) keys = ['seq.bpm']; else keys = pg(focus); break;
     }
     if (S.list) view = 'list';
     if (focus) hl.add(focus);
@@ -304,13 +304,14 @@
     FM1LINK.state.logEvent('APP', 'BUTTON ' + fn + ' · mode ' + S.mode);
     if (MODE_BTN.includes(fn)) {
       if (fn === 'HOME' && S.saveMode) { S.saveMode = 0; flash('SAVE CANCELLED'); return; }
-      if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.page = 0; S.list = false; S.rec = false; } return; }
+      if (fn === 'SEQ') { if (S.mode === 'SEQ') { S.mode = 'HOME'; S.seqSelect = false; S.seqBpmFocus = false; } else { S.mode = 'SEQ'; S.seqSelect = true; S.seqBpmFocus = false; S.page = 0; S.list = false; S.rec = false; } return; }
+      if (fn === 'ENV' && S.mode === 'SEQ' && !S.seqSelect && S.seqKind === 'pattern') { S.seqBpmFocus = !S.seqBpmFocus; S.acc[0] = {}; flash(S.seqBpmFocus ? 'BPM ADJUST · K1 TEMPO' : 'STEP EDIT · K1 NOTE'); return; }
       if (S.mode === fn && !S.list) { const L = layout(); if (fn === 'EDIT' && S.page + 1 >= L.pages) { S.modIdx++; S.page = 0; } else S.page = (S.page + 1) % L.pages; if (fn === 'HOME') { S.homeFocus = null; S.cableSel = null; } }
       else { S.mode = fn; S.page = 0; S.list = false; S.seqSelect = false; }
       return;
     }
     switch (fn) {
-      case 'SEL': if (S.saveMode) { flash('PRESS SAVE TO CONFIRM'); } else if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else if (S.mode === 'SEQ') { S.page = (S.page + 1) % layout().pages; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
+      case 'SEL': if (S.saveMode) { flash('PRESS SAVE TO CONFIRM'); } else if (S.mode === 'SEQ' && S.seqBpmFocus) { S.seqBpmFocus = false; S.acc[0] = {}; flash('STEP EDIT · K1 NOTE'); } else if (S.mode === 'SEQ' && S.seqSelect) { S.seqSelect = false; S.cursor = 0; S.page = 0; S.list = false; } else if (S.mode === 'SEQ') { S.page = (S.page + 1) % layout().pages; S.list = false; } else { S.list = !S.list; if (S.list) { S.cableIdx = Math.min(S.cableIdx, Math.max(0, Mo.connections(S.patch, { ...S.ctl, seqKind: S.seqKind }).length - 1)); } } break;
       case 'SAVE': saveCurrent(); break;
       case 'PLAY': if (S.mode === 'SEQ') toggleSeq(); else { stopTransport(); S.ctl.SEQ = false; S.ctl.S960 = false; S.ctl.ARP = false; A.panic(); flash('PANIC / RELEASE'); } break;
       case 'REC': if (S.mode !== 'SEQ' || S.seqKind !== 'pattern' || S.seqSelect) { flash('REC: PATTERN EDITOR ONLY'); break; } S.rec = !S.rec; if (S.rec) { if (S.ctl.SEQ || S.ctl.S960) toggleSeq(); S.cursor = 0; } flash(S.rec ? 'STEP REC' : 'REC OFF'); break;
