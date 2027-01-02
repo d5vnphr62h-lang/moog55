@@ -13,6 +13,10 @@ Status: source-backed arrangement map; not yet a complete note-level transcripti
 - Sheet Music Boss's piano tutorial provides approximate recording landmarks: intro/verse 1 at 0:03, chorus at 0:38, verse 2 at 1:01, chorus at 1:19, instrumental at 1:42, verse 3 at 2:20, chorus/outro at 2:38. These are video/player landmarks, not exact score barlines. URL: https://www.youtube.com/watch?v=lKqmO2Edku0
 - A dedicated bass transcription confirms 169 BPM and includes an eight-bar drum-only intro before the bass enters at bar 9. URL: https://chrisphillipsbass.co.uk/wp-content/uploads/transcriptions/Take%20On%20Me.pdf
 
+### Intro source reconciliation
+
+The MuseScore riff article describes four opening drum-only bars, then sustained Bm(add9)/A harmony, with the signature riff entering at bar 13. The dedicated bass transcription labels eight bars as drum-only before the bass enters at bar 9. These statements concern different score/part representations and must not be collapsed into one universal “all instruments silent” count. For the M55 single-lane arrangement, retain the conservative full-form requirement: do not trigger the owner-supplied signature-riff Pattern 1 at time zero. Song Mode must represent the extended opening and delay the riff entrance until its source-part role and bar alignment are confirmed. The precise choice between a four-bar harmonic bed and an eight-bar bass entrance remains a part-specific arrangement question.
+
 ## Candidate comparison
 
 Owner-supplied values:
