@@ -134,6 +134,11 @@ static uint8_t patch_modified;
 static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
+/* HOME short press remains HOME navigation; a one-shot 800 ms hold opens the
+ * Bluetooth connection screen and explicitly enables peripheral advertising. */
+#define HOME_LONG_PRESS_MS 800u
+static uint8_t home_press_active, home_long_fired, ble_pairing_screen;
+static uint32_t home_press_ms;
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
     "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "SHINE ON", "AUTOBAHN", "CARS", "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6", "USER 7", "USER 8"
@@ -2465,6 +2470,50 @@ void app_ui_init(void)
     redraw = 1;
 }
 
+static void home_short_action(void)
+{
+    if (save_mode) {
+        save_mode = 0u;
+        save_mode_deadline_ms = 0u;
+        text_copy(status_line, sizeof status_line, "SAVE CANCELLED");
+    } else {
+        /* HOME always shows the modules; EDIT is the only way into details. */
+        seq_ui_mode = 0u;
+        seq_recording = 0u;
+        home_view = 1u;
+        home_cursor_from_page(edit_page);
+        text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
+    }
+    ble_pairing_screen = 0u;
+    redraw = 1u;
+}
+
+/* Called once per input frame. The long action is one-shot; release after it
+ * cannot also trigger HOME's short action. Unsigned subtraction is wrap-safe. */
+static void home_button_update(uint32_t buttons, uint32_t previous, uint32_t now_ms)
+{
+    const uint32_t bit = 1u << B_HOME;
+    if ((buttons & bit) && !(previous & bit)) {
+        home_press_active = 1u;
+        home_long_fired = 0u;
+        home_press_ms = now_ms;
+    }
+    if ((buttons & bit) && home_press_active && !home_long_fired &&
+        (uint32_t)(now_ms - home_press_ms) >= HOME_LONG_PRESS_MS) {
+        home_long_fired = 1u;
+        ble_pairing_screen = 1u;
+        plat_ble_enable(1);
+        text_copy(status_line, sizeof status_line, "BT CONNECTION MODE");
+        redraw = 1u;
+    }
+    if (!(buttons & bit) && (previous & bit)) {
+        if (home_press_active && !home_long_fired)
+            home_short_action();
+        home_press_active = 0u;
+        home_long_fired = 0u;
+    }
+}
+
 void app_input_only(void)
 {
     uint32_t keys, buttons, k;
@@ -2480,6 +2529,7 @@ void app_input_only(void)
     buttons = plat_buttons();
     update_panel_buttons(buttons, buttons_prev);
     update_panel_master();
+    home_button_update(buttons, buttons_prev, plat_ms());
 
     for (k = 0; k < NKEYS; ++k) {
         const uint32_t bit = 1u << k;
@@ -2685,18 +2735,7 @@ void app_input_only(void)
         change_octave(-1);
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
-    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
-        if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
-        else {
-        /* HOME always shows the modules; EDIT is the only way into details. */
-        seq_ui_mode = 0u;
-        seq_recording = 0u;
-        home_view = 1u;
-        home_cursor_from_page(edit_page);
-        text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
-        redraw = 1u;
-        }
-    }
+    /* HOME is handled by the timed gesture state machine above. */
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
     if (save_mode && (int32_t)(plat_ms() - save_mode_deadline_ms) >= 0) {
@@ -3225,10 +3264,36 @@ static void draw_home(void)
     cv_blit(0, 0);
 }
 
+static void draw_bluetooth(void)
+{
+    const int state = plat_ble_state();
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(8, 5, &FONT_B, "BLUETOOTH MIDI", C_HI);
+    cv_text(8, 48, &FONT_B, "FM-1 CONNECTION", C_WHITE);
+    if (!FM1B_BLE || state == BLE_OFF)
+        cv_text(8, 82, &FONT_B, "BT OFF", C_DIM);
+    else if (state == BLE_STARTING)
+        cv_text(8, 82, &FONT_B, "BT STARTING", C_HI);
+    else if (state == BLE_FAILED)
+        cv_text(8, 82, &FONT_B, "BT FAILED", C_DIM);
+    else if (plat_ble_connected())
+        cv_text(8, 82, &FONT_B, "CONNECTED", C_HI);
+    else if (plat_ble_linked())
+        cv_text(8, 82, &FONT_B, "BT CONNECTING", C_HI);
+    else
+        cv_text(8, 82, &FONT_B, "BT PAIRING", C_HI);
+    cv_text(8, 122, &FONT_XS, "FIND M55 POCKET IN", C_GRAY);
+    cv_text(8, 140, &FONT_XS, "YOUR PHONE / COMPUTER", C_GRAY);
+    cv_text(8, 190, &FONT_XS, "HOME: RETURN TO PATCH", C_WHITE);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
     char octave_text[12] = "OCT ";
+    if (ble_pairing_screen) { draw_bluetooth(); return; }
     if (seq_ui_mode) { draw_seq(); return; }
     if (home_view) { draw_home(); return; }
     if (edit_page == PAGE_CABLES) { draw_cables(); return; }
@@ -3311,7 +3376,18 @@ int app_expect(const char *what, int *got)
      * into subsequent simulator frames. */
     if (!strcmp(what, "firmware_version"))
         *got = (int)APP_VERSION_CODE;
-    else if (!strcmp(what, "usb_epoch_injected_note")) {
+    else if (!strcmp(what, "home_ble_long")) {
+        home_button_update(1u << B_HOME, 0u, 1000u);
+        home_button_update(1u << B_HOME, 1u << B_HOME, 1800u);
+        home_button_update(0u, 1u << B_HOME, 1810u);
+        *got = ble_pairing_screen && home_long_fired == 0u;
+    } else if (!strcmp(what, "home_ble_short")) {
+        ble_pairing_screen = 0u;
+        home_press_active = home_long_fired = 0u;
+        home_button_update(1u << B_HOME, 0u, 2000u);
+        home_button_update(0u, 1u << B_HOME, 2799u);
+        *got = !ble_pairing_screen && home_view;
+    } else if (!strcmp(what, "usb_epoch_injected_note")) {
         const uint32_t platform_epoch = plat_midi_out_link();
         midi_monitor_usb_epoch(platform_epoch + 1u);
         midi_usb_link_seen = platform_epoch;
