@@ -100,7 +100,7 @@ assert.ok(validateRecord(badPattern).errors.some(x => x.includes('pattern 4 must
 const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'm55-patch.js'), 'validate', '--all'], { encoding: 'utf8' });
 assert.equal(cli.status, 0, cli.stderr || cli.stdout);
 const report = JSON.parse(cli.stdout);
-assert.equal(report.candidateCount, 17);
-assert.equal(report.validCount, 17);
+assert.equal(report.candidateCount, 18);
+assert.equal(report.validCount, 18);
 assert.equal(report.results[0].status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID');
-console.log('M55 patch framework Tier P tests: seventeen candidate checks passed');
+console.log('M55 patch framework Tier P tests: eighteen candidate checks passed');
