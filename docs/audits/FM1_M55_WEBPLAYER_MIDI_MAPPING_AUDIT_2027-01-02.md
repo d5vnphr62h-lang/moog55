@@ -1,0 +1,41 @@
+# FM-1 → M55 WebPlayer controller integration — step 1 audit
+**Date:** 2027-01-02  
+**Scope:** WebPlayer MIDI input/control mapping for the native M55 firmware running on the physical FM-1. This is not the RemoteFM1 AUv3 project and does not change firmware.
+
+## Baselines inspected
+- WebPlayer base: PR #207 head `ab514734908217ace7eb041ea3746ac7504c7677`.
+- WebPlayer decoder: `web/fm1link.js` (blob `4479aa5e29e60c1846aa32ba958310c0a3843988`).
+- WebPlayer UI routing: `web/ui.js` (blob `023bf631a5b5602b8b365da93836403e29f19eec`).
+- Existing decoder tests: `tests/fm1link.test.js`.
+- Native firmware source cross-check: PR #203 head `67bb45fe4e2d85ca822000c5d30805202ed9b603`, `firmware/app/app.c` (blob `519bebf682f225e3be4782aa2c8d8d42301a83b7`). PR #181's older branch contains the same panel MIDI send routines; do not treat that older branch as the current firmware baseline.
+
+## Confirmed M55 firmware wire format from source
+- Musical key events: channel 1, Note On/Off, note number emitted from the firmware's key-note table.
+- Panel buttons: channel 15, Note On/Off, IDs 0–13; button release is sent as Note Off.
+- Panel encoders: channel 15, CC16–CC22, relative-64 encoding (64 + signed detent, split into packets for large deltas).
+- The firmware routes these outbound messages to USB and BLE.
+- Source comment explicitly says the M55 custom panel subset keeps musical keys on channel 1 and panel messages on channel 15. This is source evidence, not physical hardware evidence.
+
+## Defect found in WebPlayer
+The current `remotefm1` decoder maps panel buttons and encoders on channel 15 but maps the 27 musical keys to channel 16 (notes 53–79). This matches the separately documented RemoteFM1 protocol shape, not the current M55 firmware source. The UI routes only decoded `type: 'key'` events to the 27-key virtual keyboard; therefore channel-1 key messages under the current RemoteFM1 mapping are emitted as generic notes and do not receive the M55 hardware-key path.
+
+The WebPlayer currently offers only `STOCK MIDI` and `REMOTE FM1`. STOCK MIDI intentionally does not infer the M55 panel map; MIDI Learn is the generic fallback. A separate explicit **M55 FIRMWARE** profile is required rather than silently changing RemoteFM1 or generic stock behavior.
+
+## Planned correction (next code step)
+1. Add an explicit `m55` profile.
+2. In `m55` profile, decode notes 53–79 on channel 1 as the 27 physical FM-1 keys; retain other channel-1 notes as ordinary MIDI notes.
+3. Decode channel-15 button IDs 0–13 and CC16–22 relative-64 using the same panel mapping already represented in the decoder.
+4. Keep `remotefm1` channel-16 key behavior unchanged; keep `stock` and MIDI Learn unchanged.
+5. Add regression tests for all 27 M55 channel-1 keys, Note Off/velocity-zero, channel isolation, panel button and encoder messages, and profile separation.
+6. Verify the encoder-role order against the firmware platform enum/source before claiming physical knob parity. The firmware sends CC16 + role; WebPlayer currently defaults to select, algorithm, presets, K1–K4. This mapping still needs a source-level role-enum check and physical log.
+7. Do not claim physical compatibility until the owner captures a raw USB-C MIDI log on Android Chrome, followed by a separate BLE log.
+
+## Known evidence boundaries
+- The source confirms the M55 firmware's intended outbound packet format.
+- Existing WebPlayer decoder tests are simulated byte-array tests, not captured hardware logs.
+- Prior owner testing on stock V16 showed MIDI note input but did not prove panel encoder/button control; historical BLE testing with RemoteFM1 showed some key/preset behavior but not the complete mapping.
+- iOS Safari/Chrome standard Web MIDI remains unavailable in the tested route; Android Chrome + USB-C is the first physical browser acceptance path.
+- No firmware change, firmware flash, merge, Pages deployment or license change is part of this WebPlayer step.
+
+## Step record
+- Step 1: source audit and protocol discrepancy identified; this document committed before implementation.
