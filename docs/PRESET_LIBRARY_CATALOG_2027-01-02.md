@@ -103,19 +103,19 @@ These records remain candidates. Their candidate indices are not device bank ass
 
 ## SONGS — owner-supplied new candidate records
 
-The following 15 records were supplied directly by the owner and are now serialized as separate shared candidate JSON files without numeric filename prefixes on branch `feat/m55-patch-framework-tier-p-2027-01-02` (commit `34ab53a39cc618d4fa99325b1a53aa8233d4fbbc`). Their original patch names, BPM, sound settings, macro source labels/positions and all 16 Pattern 1 steps are preserved. The Tier P candidate validator and regression tests subsequently passed for all 33 candidates on commit `f981b7c8ea81b882dde0926a00a6816c6bb70ab8` (workflow run #50). These records remain source-unverified song candidates: Patterns 2–16 are silent placeholders, not completed arrangements.
+The following 15 records were supplied directly by the owner and are now serialized as separate shared candidate JSON files without numeric filename prefixes on branch `feat/m55-patch-framework-tier-p-2027-01-02` (commit `34ab53a39cc618d4fa99325b1a53aa8233d4fbbc`). Their original patch names, source BPM values, sound settings, macro source labels/positions and all 16 Pattern 1 steps are preserved in provenance. Source-audit corrections have since adjusted the executable candidate timing for five records: MOON TAURUS SUB uses 73 BPM / 1/16 / 67% swing; FIRESTARTER GRT uses 142 BPM; BLOCK ROCKIN uses 109 BPM; GLORY BOX PAD uses 60 BPM / 1/16; MAD WORLD SIX uses 119 BPM. WHIP IT LIB remains 158 BPM, confirmed by a score and independent tempo sources. The Tier P candidate validator and regression tests passed for all 33 candidates on commit `45e94563917cdee481403f6848b25fcbb647d468` (workflow run #57). These records remain source-unverified song candidates: Patterns 2–16 are silent placeholders, not completed arrangements.
 
 | Library no. | Patch name | Stable ID to use | Recording reference | BPM |
 |---:|---|---|---|---:|
 | 054 | MOON TAURUS SUB | moon-taurus-sub | The Police — Walking on the Moon | 73 |
-| 055 | FIRESTARTER GRT | firestarter-grt | The Prodigy — Firestarter | 140 |
+| 055 | FIRESTARTER GRT | firestarter-grt | The Prodigy — Firestarter | 142 |
 | 056 | WHIP IT LIB | whip-it-lib | Devo — Whip It | 158 |
 | 057 | DAFT MOTHER 32 | daft-mother-32 | Daft Punk — Doin' It Right / Instant Crush | 110 |
 | 058 | CLOSER MOD BASS | closer-mod-bass | Nine Inch Nails — Closer | 90 |
 | 059 | DA FUNK MS20 | da-funk-ms20 | Daft Punk — Da Funk | 111 |
-| 060 | BLOCK ROCKIN | block-rockin | The Chemical Brothers — Block Rockin' Beats | 124 |
+| 060 | BLOCK ROCKIN | block-rockin | The Chemical Brothers — Block Rockin' Beats | 109 |
 | 061 | GLORY BOX PAD | glory-box-pad | Portishead — Glory Box | 60 |
-| 062 | MAD WORLD SIX | mad-world-six | Tears for Fears — Mad World | 92 |
+| 062 | MAD WORLD SIX | mad-world-six | Tears for Fears — Mad World | 119 |
 | 063 | DONT GO RIFF | dont-go-riff | Yazoo — Don't Go | 132 |
 | 064 | BABA ORILEY SEQ | baba-oriley-seq | The Who — Baba O'Riley | 117 |
 | 065 | TAKE ON ME ARP | take-on-me-arp | a-ha — Take On Me | 169 |
