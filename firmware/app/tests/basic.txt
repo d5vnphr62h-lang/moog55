@@ -607,16 +607,18 @@ expect preset 0
 # FM-1 module pages use EDIT/SEL/ENV/LFO/GLO and K1-K4.
 # The HOME cursor/ALGORITHM/SELECT contract and module toggle behavior are
 # covered by M55-HOME-CURSOR-01 and M55-HOME-TOGGLE-01 in the app harness.
-# Enter the large module view; module-page knobs remain live-editable.
+# Matrix entry, return to module detail, and live module-page editing.
 tap EDIT
 wait 20
 expect home_view 0
 expect edit_mode 1
+expect edit_page 13
+expect matrix_return_page 0
+tap EDIT
+wait 20
+expect edit_mode 1
 expect edit_page 0
 expect wave1 1
-tap EDIT
-wait 30
-expect edit_mode 1
 turn K1 1
 wait 30
 expect wave1 2
