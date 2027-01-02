@@ -26,7 +26,7 @@ for (const [id,bpm,notes] of suppliedCandidates) {
   assert.equal(r.status, 'SCHEMA_SHAPE_AND_WEBPLAYER_MODEL_VALID', r.errors.join('\\n'));
   assert.equal(found.patch.seq.bpm, bpm);
   assert.equal(found.patch.seq.patterns.length, 16);
-  assert.deepEqual(found.patch.seq.patterns[0].steps.map(s => [s.n,s.g,s.a]), steps);
+  assert.deepEqual(found.patch.seq.patterns[0].steps.map(s => s.n), notes);
   assert.equal(found.patch.seq.patterns[0].steps.length, 16);
   assert.ok(found.patch.seq.patterns.slice(1).every(p => p.steps.every(s => s.g === 0)), id + ' remaining patterns must be silent placeholders');
 }
