@@ -257,7 +257,7 @@ t('stock profile warns once when RemoteFM1-compatible panel traffic appears on c
   L.state.cfg.profile = 'stock'; L.state.panelProfileHinted = false; L.state.clearEventLog();
   L.handle([0x9E, 2, 127], 'M55 test');
   L.handle([0xBE, 16, 65], 'M55 test');
-  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Mogelijke M55/RemoteFM1-paneldata'));
+  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Panel-MIDI op kanaal 15 gedetecteerd'));
   assert.strictEqual(hints.length, 1, 'profile hint is emitted only once per session');
   assert(L.state.events.some(e => e.category === 'IN' && e.detail.includes('9e 02 7f')), 'raw panel input remains visible');
   L.state.cfg.profile = 'stock';
