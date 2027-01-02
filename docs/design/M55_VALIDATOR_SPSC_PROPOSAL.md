@@ -517,3 +517,101 @@ Review notes before implementation acceptance:
 now documented, but they have not been added to the repository header or test
 suite, compiled, or executed. No test result is claimed. Release evidence
 gates G1–G3, H1–H3 and T1 remain **NOT VERIFIED**.
+
+
+## 11. Host status-line contract test integration proposal — 2027-01-02 05:46 CET
+
+The owner supplied a consolidated host-test module candidate named
+`test_m55_val_validate.c`. It includes `test_status_line_contract()` and
+calls it from `main()`, with the intent that the existing validator and
+strict-mode tests remain in the same module.
+
+### 11.1 Supplied test coverage
+
+The supplied test covers:
+
+1. Valid report with zero extra cables and exact status-line prefix.
+2. Valid report with two extra cables.
+3. Extra-budget error while preserving the deliberately supplied
+   `extra_remaining = 9` value verbatim.
+4. Disabled-cable error and `cln=1`.
+5. Null report.
+6. Null buffer and zero capacity.
+7. Capacity-one truncation: full required length returned and
+   `one[0] == '\\0'`.
+8. Small-buffer truncation: full required length returned and final byte
+   null-terminated.
+9. Unknown error enum value with an `ERR_UNKNOWN` prefix.
+
+The test includes `<assert.h>`, `<math.h>`, `<stdio.h>` and
+`<string.h>`, then includes `m55_val_report.h`. It declares the validator
+entry point and invokes the status-line contract test from `main()`.
+
+### 11.2 Supplied host build commands
+
+The owner supplied two host-only build/run variants:
+
+**ASan + UBSan**
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer \\
+   -Iengine-c -I. test_m55_val_validate.c m55_val_patch_validate.c -lm -o /tmp/test_m55_val
+/tmp/test_m55_val
+```
+
+**Optimized host build**
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror \\
+   -Iengine-c -I. test_m55_val_validate.c m55_val_patch_validate.c -lm -o /tmp/test_m55_val_opt
+/tmp/test_m55_val_opt
+```
+
+The expected success banner in the supplied test is
+`ALL HOST VALIDATOR + STATUS LINE TESTS PASSED`.
+
+### 11.3 Repository integration status and blockers
+
+The proposal branch was inspected before recording this update. At the time of
+inspection, the branch directory listings did not contain
+`test_m55_val_validate.c`, `m55_val_report.h` or
+`m55_val_patch_validate.c`. Therefore the supplied test and commands are
+recorded here as an owner-provided integration candidate; they are not
+represented as files already present in the branch.
+
+Before these commands can be run reproducibly from the repository root:
+
+- Add or identify the exact validator header and implementation source.
+- Add the host test module at its agreed repository path.
+- Confirm that the real report header provides the required types, error
+  enumerators, `bool` declaration and `m55_val_err_name()` fallback contract.
+  If not, add the appropriate standard include (notably `<stdbool.h>` for
+  C11 `bool`) in the correct owning header or test source.
+- Confirm whether `m55_val_patch_validate()` is part of the actual API and
+  that the declared return type and linkage match its implementation.
+- Ensure the test module retains and invokes the existing validator and
+  strict-mode cases; the supplied placeholder comment in `main()` is not a
+  substitute for those existing test bodies.
+- Run both commands and preserve complete compiler output, runtime output and
+  exit status separately. A command listing is not execution evidence.
+
+The test currently uses `<math.h>` but does not directly call a math function;
+whether that include is needed is a minor cleanup item, not a correctness
+blocker. The exact test source should also assert the complete status-line
+string for the disabled-cable case if exact formatting is part of the
+contract; its current checks establish the prefix and cleanup field
+independently.
+
+### 11.4 Evidence status
+
+**Owner-supplied test source:** received and documented.  
+**Test module committed to repository:** NOT YET.  
+**Validator source/header available in this branch:** NOT FOUND during branch
+inspection.  
+**ASan/UBSan run:** NOT RUN.  
+**Optimized `-O2` run:** NOT RUN.  
+**TSan and FM-1 lock-free verification:** separate, still NOT VERIFIED.
+
+The three main-gates against baseline
+`d9aaad41b8e04cef414bef512988ea83ebb64688` remain independent prerequisites.
+No main-branch change, firmware operation or integration approval is implied.
