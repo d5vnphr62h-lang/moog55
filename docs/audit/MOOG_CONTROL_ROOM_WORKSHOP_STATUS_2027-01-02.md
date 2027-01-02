@@ -188,3 +188,36 @@ No merge, flash, release, deployment, branch deletion, product-code change or li
 ### Current firmware decision
 
 PR #239 is the leading v1.05 **development candidate** with strong exact-head host, persistence, target-build, SHA-256 and FM1Kit static recovery evidence. It is not release-ready until required firmware metadata is resolved, and not hardware-accepted until the owner completes L4 physical tests. Keep PR Draft/HOLD. The detailed exact-head supervision findings and package hash were also posted on PR #239: https://github.com/d5vnphr62h-lang/moog55/pull/239#issuecomment-8300753745.
+
+
+## 8. Proposed ADR — M55 Validator Framework (2027-01-02, Control Room review)
+
+- Source: Patch Workshop proposal, “ADR-XXX — M55 Validator Framework als releasekritische kernvoorziening”.
+- Control Room disposition: **ACCEPT IN PRINCIPLE as an architecture priority in development; NOT YET ACCEPTED as a normative schema contract or mandatory main/release gate.**
+- Recorded review: `docs/adr/ADR-PROPOSED-M55-VALIDATOR-FRAMEWORK-2027-01-02.md`, commit `b11979c4f19c8c2d88927e0bfb8e192397c33cbf`.
+- PR #237 review comment: https://github.com/d5vnphr62h-lang/moog55/pull/237#issuecomment-8300783110
+
+### Verified contract corrections
+- Actual patch fields are `schema/id/name/index/origin/play/modules/params/cables/fx/macros/seq/arp/s960`; do not impose unverified `schemaVersion`, `patchName`, `engine` or `sceneChain` fields.
+- `macros` contains four parameter-ID strings, not four numeric values.
+- 15-character LCD name limit confirmed in `web/model.js`.
+- Maximum 12 cables confirmed by `engine-c/m55_dsp.h`.
+- Current patterns are `seq.patterns`, 16 × 16; model note range 24–96; gate/accent are numeric 0..1 in Tier P validation, not binary-only gate.
+- Moog 960 representation is 3 × 8 with stage enum 0..2; the #237 schema correction matches WebPlayer runtime, but firmware parity remains unproven.
+
+### Gaps before normative acceptance
+- PR #237 currently has Tier P shape + WebPlayer model validation and INFO/WARNING semantic diagnostics, not the complete stable ERROR/WARN/INFO contract.
+- Firmware patch-load/parameter parity and audio parity are separate missing evidence.
+- `tests/run_all.sh` invokes legacy `tools/build_patches.js`, not `tools/m55-patch.js`; the new validator is not yet a mandatory release gate.
+- No exact-head workflow run was returned for PR #237 HEAD `74abe4b73c58dd622b6430955b4c67f13d79c2ba` in the queried commit-run evidence. Status: NOT-OBSERVED.
+- PR #237 covers 33 candidates + 13 canonical source records, not the 10 additional candidates in #228 or two in #232. PR #228/#232 branches are divergent from #237 ancestry; their candidate files are not included in #237's current test tree.
+
+### Required next steps
+1. Keep #237 Draft; obtain exact-head CI evidence and ensure the workflow can validate PR updates and the eventual release path.
+2. Integrate #228/#232 candidate files into a shared test corpus or deliberate stacked validation branch, with complete stable-ID/count assertions.
+3. Define versioned diagnostics, exit semantics, paths and severity policy.
+4. Add explicit JS/C patch-load parity fixtures, distinct from DSP numerical parity.
+5. Wire the validator into the actual release gate and prove ERROR exit propagation.
+6. Keep C validator research isolated until crash/abort root causes and regressions are documented; do not weaken assertions.
+
+No code, patch data, factory bank, firmware, or release workflow was changed by this ADR review. No merge, flash, release or licence change is authorized.
