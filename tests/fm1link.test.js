@@ -23,20 +23,23 @@ t('all 27 FM-1 notes decode Note On and Note Off on channel 16', () => {
     assert.strictEqual(off.k, key, `Note Off ${note} selected the wrong key`);
   }
 });
-t('M55 firmware profile: all 27 musical keys are channel 1, with Note On/Off and velocity-zero handling', () => {
+t('M55 firmware profile: all 27 channel-1 keys decode at every firmware octave shift (-2..+2)', () => {
   const c = Object.assign({}, cfg(), { profile: 'm55' });
-  for (let note = 53; note <= 79; note++) {
-    const key = note - 53;
-    assert.deepStrictEqual(L.decode([0x90, note, 100], c, {}), { type: 'key', on: true, note, vel: 100, k: key });
-    const off = L.decode([0x80, note, 0], c, {});
-    assert.deepStrictEqual([off.type, off.on, off.k], ['key', false, key]);
-    const zero = L.decode([0x90, note, 0], c, {});
-    assert.deepStrictEqual([zero.type, zero.on, zero.k], ['key', false, key]);
+  for (let octave = -2; octave <= 2; octave++) {
+    for (let key = 0; key < 27; key++) {
+      const note = 53 + key + 12 * octave;
+      assert.deepStrictEqual(L.decode([0x90, note, 100], c, {}), { type: 'key', on: true, note, vel: 100 });
+      const off = L.decode([0x80, note, 0], c, {});
+      assert.deepStrictEqual([off.type, off.on, off.note], ['key', false, note]);
+      const zero = L.decode([0x90, note, 0], c, {});
+      assert.deepStrictEqual([zero.type, zero.on, zero.note], ['key', false, note]);
+    }
   }
 });
 t('M55 firmware profile: channel-1 notes outside the 27-key range remain ordinary MIDI notes', () => {
   const c = Object.assign({}, cfg(), { profile: 'm55' });
-  assert.deepStrictEqual(L.decode([0x90, 48, 90], c, {}), { type: 'note', on: true, note: 48, vel: 90, ch: 1 });
+  assert.deepStrictEqual(L.decode([0x90, 28, 90], c, {}), { type: 'note', on: true, note: 28, vel: 90, ch: 1 });
+  assert.deepStrictEqual(L.decode([0x90, 104, 90], c, {}), { type: 'note', on: true, note: 104, vel: 90, ch: 1 });
   assert.deepStrictEqual(L.decode([0x9f, 60, 90], c, {}), { type: 'note', on: true, note: 60, vel: 90, ch: 16 });
 });
 t('M55 firmware profile: panel buttons and relative-64 encoders use channel 15', () => {
@@ -206,6 +209,12 @@ t('visible connection HUD separates audio from MIDI and exposes MIDI traffic cou
 });
 
 
+t('M55 hardware keys bypass the WebPlayer octave transposer because firmware already shifts notes', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('function pressNote(id, phys, vel, routeMidi, exactPitch)'), 'pressNote supports verbatim external MIDI pitch');
+  assert(ui.includes("FM1LINK.state.cfg.profile === 'm55'"), 'only the M55 hardware profile opts into exact-pitch input');
+  assert(ui.includes('const note = exactPitch ? phys : phys + 12 * S.oct'), 'M55 key events are not transposed a second time');
+});
 t('WebPlayer exposes distinct STOCK, M55 firmware and RemoteFM1 protocol profiles', () => {
   const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(ui.includes('<option value="stock"'), 'generic STOCK MIDI profile remains available');
