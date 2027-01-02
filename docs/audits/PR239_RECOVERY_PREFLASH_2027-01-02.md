@@ -207,3 +207,7 @@ The generated firmware.json identifies id m55pocket and name M55 Pocket but cont
 ### Status interpretation
 
 Host and persistence workflows are PASS on the exact firmware/test HEAD. The PI32v2 target build and package creation are PASS on that HEAD. The FM1Kit static package/recovery audit was still running when this report update was prepared; it must not be represented as PASS until the workflow reports completion. Physical FM-1 validation remains NOT-RUN.
+
+### Report revision identity
+
+The current recovery branch/report HEAD after recording this evidence is c8f287049d25fd355b2744df1f3f12028e1c0bae. The firmware and host-test source/test HEAD remains 2f18b684180061acfd9c7623ddfb460297a7f650; subsequent changes are workflow-trigger/report documentation only.
