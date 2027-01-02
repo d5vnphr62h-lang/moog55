@@ -484,3 +484,45 @@ This audit adds documentation only. No runtime source, MIDI mapping, preset data
 - Controller mapping mutation: none.
 
 **Final audit conclusion:** the Pattern BPM feature is integrated into the correct WebPlayer PR stack and passes exact-current-HEAD software CI, including source and standalone Chromium runs. The integration is not yet fully regression-certified because K2–K4 focus behaviour, boundary/state-isolation tests and focus-specific MIDI concurrency evidence remain unresolved. Physical hardware acceptance remains open. PR #240 should remain Draft.
+
+
+## 14. Control Room governance and exact-current-HEAD update — 2027-01-02
+
+This addendum supersedes any earlier statement in this report that run #272 or #273 was queued/in progress. It does not change the runtime findings above.
+
+### Control Room reference checked
+- Action plan branch: `audit/control-room-action-plan-2027-01-02`.
+- Action plan HEAD recorded in central intake issue #245: `41401d43882e0364cca23f3c2405b074bf38c73b`.
+- Applicable WebPlayer direction: action-plan section WS-WEB — preserve #213/#215 ancestry, reconcile #233 Pattern BPM with firmware lifecycle, prove browser behaviour only at browser level, and keep patch-bank/editor integration explicit.
+- Central intake: [issue #245](https://github.com/d5vnphr62h-lang/moog55/issues/245).
+- No specific `CR-DEC-M55-WEB-###` decision was present in the central inbox at this check. No decision code is inferred or invented.
+- New firmware lifecycle work is on separate PR #243, branch `fix/pr239-bpm-focus-lifecycle-2027-01-02`, HEAD `c54fa09e62245274eee2015dfc8d89b8dc2e9336`. It is not part of PR #240 and has not been merged into the WebPlayer branch. Firmware PR #239 remains Draft/HOLD and not approved for flash.
+
+### Current PR and branch identity at handoff
+- PR #240: OPEN / DRAFT / NOT MERGED.
+- Branch: `webplayer/integrated-bank-controller-bpm-2027-01-02`.
+- HEAD at the time of this addendum: `f73a19f8191c2e6638a0650017d580a0a7427def`.
+- PR base: `webplayer/song-patterns-2027-01-02` at `7b420a4b109b398c73fa014fd915be2e163e12e7`.
+- The runtime/test implementation is unchanged after `b6a7e846d4276465570dc76d85a48e68ed01d5b8`; commits `c56239e`, `238f4ede` and `f73a19f` are audit-document changes.
+
+### Updated exact-head CI evidence
+- Workflow: WebPlayer standalone validation.
+- Command: `sh webplayer-test.sh`, with `REQUIRE_WEBPLAYER_BROWSER_TESTS=1`.
+- Run #273 / ID `53262900368`: **PASS** on exact branch HEAD `f73a19f8191c2e6638a0650017d580a0a7427def`.
+- Run #272 / ID `53262874182`: **PASS** on earlier documentation HEAD `238f4ede9108fe80a6a2ddd49048a339c4b3f947`; it is supporting history, not a substitute for #273.
+- Environment for #273: GitHub Actions Ubuntu 26.04.1, Node 22.24.0, Python 3.12.16, Chromium headless.
+- The exact #273 run generated 36 shared patch records, ran the WebPlayer test suite and Chromium smoke tests against source and the generated standalone HTML. Browser output included BPM 138→139, Pattern Settings guard false, transport running during focus, SEL exit restoring `seq.note`, patch-load focus reset, and `console_errors: []`.
+- Exact standalone HTML SHA-256 recorded by #273: `d3e81eddb75fb85eb6371920597f4da258d58899dcf04a04f1dacada18f10110`.
+- These are browser/host results only. Physical FM-1 acceptance remains **NOT-OBSERVED**.
+
+### Open dependencies retained
+1. K2/K3/K4 behaviour during BPM focus remains **INCONCLUSIVE** pending an explicit Control Room decision.
+2. Dedicated BPM boundary tests (30 and 300), full sequencer-state immutability assertion, focus-specific MIDI duplication/loss test and SEL-during-save-confirmation test remain **NOT-RUN**.
+3. Physical USB/BLE, physical K1/SEL, iPhone Safari audio/MIDI and physical 240×240 TFT fit remain **NOT-OBSERVED**.
+4. WebPlayer HOME/preset/SEQ/sequencer-mode BPM-focus reset parity must be reconciled against firmware PR #243. The firmware branch is separate and not integrated into PR #240.
+5. C-engine `tests/run_all.sh` remains **NOT-RUN** by the WebPlayer workflow.
+
+### Handoff
+The workshop's first governance/status report was posted directly to [Moog Control Room issue #245](https://github.com/d5vnphr62h-lang/moog55/issues/245) as comment [8301558879](https://github.com/d5vnphr62h-lang/moog55/issues/245#issuecomment-8301558879).
+
+No merge, firmware change/flash, deployment, release, branch deletion, licence change, controller mapping change or persistent factory-bank change was performed by this addendum.
