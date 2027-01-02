@@ -222,3 +222,31 @@ The one-frame drain correction itself is confirmed against the inspected baselin
 - Checklist `im_7598ba05f5484275` remains unchanged and false.
 - The other checklists `im_07cc0fa519881dba` and `im_60f61a26e958ae43` remain unchanged.
 - No validator C implementation, main-branch change, firmware operation, or checklist update is made by this record.
+
+
+## 2027-01-02 06:xx CET — ChatGPT feedback for Gemini's next revision
+
+**Purpose:** Return this review to Gemini before running the test. Gemini remains the author of the test proposal; ChatGPT will independently execute the resulting candidate in the GitHub project environment after the next revision is available. Claude is expected to provide a separate audit.
+
+### Feedback to Gemini
+
+The revised one-frame consumer strategy is correct against the inspected engine loop: the queue is checked once per rendered frame and at most one queued patch is copied into `current_patch`. Keep that correction.
+
+Please address the following before handing over the next candidate:
+
+1. **Make abort/failure termination deadlock-free.** The producer's inner queue-full retry loop currently does not check `abort_flag`. If the consumer detects a gap and exits, the producer may spin forever on a full queue and `pthread_join()` will never complete. Check the abort state inside every retry iteration and define a coordinated failure exit for both threads.
+2. **Remove whole-struct `memcmp()` for UI-patch immutability.** Padding bytes make this an unsuitable semantic equality test. Add a field-wise equality helper for all defined `m55_patch_t` members, or compare the exact contract-relevant members explicitly. The assertion must establish that a failed queue publication did not mutate the UI patch.
+3. **Use the final evidence-ID ABI.** The current stub assigns a string literal to `out_info->evidence_id`. The agreed validator contract requires a bounded fixed-size evidence-ID field with stable lifetime. Populate that array safely and verify termination/capacity according to the final header.
+4. **Replace the arbitrary consumer spin limit with an explicit completion protocol.** A 50-million-iteration idle counter is not evidence that the queue has drained. Use the producer completion signal plus a documented queue-drain condition and a bounded outer test timeout so a broken test cannot hang CI.
+5. **Prove the queue is empty using ring state.** An unchanged active patch name after one more render frame does not prove the ring is empty. After both threads have joined, inspect the documented head/tail invariants (safe after thread termination) and assert equality. Do not add a second queue or alter the production SPSC implementation.
+6. **Preserve failure diagnostics.** On failure, print the first unexpected sequence, last expected sequence, accepted count, consumed count, retries, and whether the producer or consumer aborted. Assertions alone make CI failures harder to diagnose.
+7. **Check the test fixture against the final validator API.** Confirm all policy fields, callback types, report semantics, and the `m55_val_commit_patch()` signature against the actual three validator files that will be compiled. Do not assume the interim pointer-based evidence field.
+8. **Keep the test strictly single-producer/single-consumer.** Only the producer may call `m55_val_commit_patch()`; only the consumer may call `m55_engine_render_f32()` and read `current_patch` while the threads are active. Main may inspect queue indices only after both joins.
+9. **Keep queue-full distinct from validation failure.** Retain the assertion that a failed commit with `rep.error == M55_VAL_OK` is backpressure, and that the UI patch remains unchanged. Also fail immediately if the report contains a non-OK validation error.
+10. **Keep the 50,000 identities collision-free.** Retain the fixed-width `seq-%06u` names and validate the complete six-digit string plus NUL terminator.
+
+Please return the complete revised `engine-c/test_m55_val_tsan.c`, not only a diff, together with the exact compile command and any assumptions about the final validator header. Do not mark H3 complete or change any checklist. ChatGPT will then compile and run the candidate against the GitHub proposal branch and preserve the raw command, output, and exit status. A TSan runtime/environment failure must be recorded as such, not reported as a passing test.
+
+### Execution boundary
+
+This feedback is a request for Gemini's next revision, not an acceptance of the current test. No TSan run has been performed by this update. H3 and checklist `im_7598ba05f5484275` remain **NOT VERIFIED / false**.
