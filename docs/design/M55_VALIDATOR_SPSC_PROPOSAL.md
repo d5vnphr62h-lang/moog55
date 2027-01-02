@@ -867,3 +867,201 @@ fixtures/error codes.
 
 The PR #225 evidence is useful as a later route-policy input, but it does not
 close this proposal's route-registry or renderer-evidence gates.
+
+## 14. C contract preparation — field-level decisions and unresolved owner inputs
+
+**Date:** 2027-01-02 06:02 CET  
+**Status:** PREPARATION / NO IMPLEMENTATION / NO TEST EXECUTION
+
+This section narrows the source-level contract using the actual baseline
+header and compatibility function. It is intentionally not a claim that the
+validator exists.
+
+### 14.1 Stable baseline types and bounds
+
+The baseline declarations establish the following compile-time bounds:
+
+| Item | Exact baseline declaration / value |
+|---|---|
+| Source enum | 10 entries, `M55_SRC_COUNT` |
+| Destination enum | 8 entries, `M55_DST_COUNT` |
+| Signal enum | AUDIO, CV, GATE, TRIGGER, `M55_SIG_COUNT` |
+| Stored cables | `M55_MAX_CABLES = 12` |
+| Existing patch queue | `M55_PATCH_QUEUE_CAP = 8u` |
+| Cable amount | `float` |
+| Cable enabled | `bool` |
+| Cable source/destination | `uint8_t` |
+| Cable signal type | `m55_sig_type_t` |
+
+The validator must use these baseline declarations directly. It must not
+shadow or redefine source/destination/signal enums, cable capacity or patch
+layout.
+
+### 14.2 Proposed error enum shape
+
+The native header should define a single error enum with `M55_VAL_OK == 0`
+and explicit nonzero values for each rejection family. The minimum names
+already required by the proposal and owner test are:
+
+- `M55_VAL_ERR_NULL`
+- `M55_VAL_ERR_CABLE_COUNT`
+- `M55_VAL_ERR_BASE_MUTATED`
+- `M55_VAL_ERR_EXTRA_BUDGET`
+- `M55_VAL_ERR_DISABLED_CABLE`
+- `M55_VAL_ERR_INVALID_ENDPOINT`
+- `M55_VAL_ERR_INVALID_SIGNAL`
+- `M55_VAL_ERR_INVALID_AMOUNT`
+- `M55_VAL_ERR_REGISTRY_UNAVAILABLE`
+- `M55_VAL_ERR_REGISTRY_FAILED`
+- `M55_VAL_ERR_UNKNOWN_ROUTE_STATE`
+- `M55_VAL_ERR_UNKNOWN_ROUTE_FLAGS`
+- `M55_VAL_ERR_VERIFICATION_MISSING`
+- `M55_VAL_ERR_ROUTE_BLOCKED`
+- `M55_VAL_ERR_EXPERIMENTAL_DENIED`
+- `M55_VAL_ERR_FEEDBACK_DENIED`
+- `M55_VAL_ERR_GATE_TRIGGER_DENIED`
+- `M55_VAL_ERR_REPORT_INCONSISTENT`
+
+The exact numeric assignments and whether callback errors need separate
+codes remain to be frozen in the header. Do not rely on implicit enum values
+as a persistent or wire-level format. The formatter's error-name function
+must have a default branch returning `ERR_UNKNOWN`.
+
+### 14.3 Report consistency versus validation outcome
+
+Keep three questions separate:
+
+1. **Validation result:** did this candidate pass the configured policy?
+2. **Report consistency:** are the report fields internally self-consistent?
+3. **Commit eligibility:** is the report both consistent and successful?
+
+The required relationship is:
+
+- `m55_val_report_consistent(NULL)` is false.
+- A report with unknown error enum, unknown route-mask bits, invalid
+  cleanup flag encoding, or inconsistent budget fields is inconsistent.
+- `m55_val_can_commit(NULL)` is false.
+- `m55_val_can_commit(report)` is true only when the report is consistent
+  and `report->error == M55_VAL_OK`.
+- Every validator rejection sets a specific non-OK error before returning
+  false. In particular, strict feedback rejection sets
+  `M55_VAL_ERR_FEEDBACK_DENIED`; it must never leave `M55_VAL_OK`.
+- A report that is consistent but has a non-OK validation error is not
+  commit-eligible.
+
+The formatter is deliberately less restrictive: it prints supplied report
+fields literally, including a deliberately inconsistent
+`extra_remaining` fixture. It must not call report consistency or silently
+repair report data.
+
+### 14.4 Required route-mask clarification
+
+The current proposal uses `route_mask` in the status-line example and
+requires unknown-bit rejection, but does not define the meaning of any bit.
+The owner-supplied test uses `0x03` for a report with a route, without a
+frozen route-mask definition.
+
+Do not infer that the mask is a cable-presence bitmap: the baseline permits
+up to 12 cables, which requires at least 12 bits if each cable has a bit.
+Do not infer that it is a destination bitmap: the baseline has 8 destinations
+but the status-line sample's `0x03` does not identify which two routes are
+represented. Do not infer it is a route-class bitmap without naming and
+freezing the classes.
+
+Before implementation, select and document one meaning. The safest initial
+option is a small **policy-summary bitmask** (not a per-cable map), with
+named bits for route classes actually evaluated and a compile-time
+`M55_VAL_ROUTE_MASK_ALLOWED`. If per-cable evidence is required, use a
+separate fixed-size array indexed by cable slot rather than overloading this
+summary mask. This is a design recommendation, not an already approved
+contract.
+
+### 14.5 Candidate and base comparison
+
+The candidate must contain the approved base cables as an exact ordered
+prefix. For each prefix entry, compare all semantic cable fields:
+
+- `src`
+- `dst`
+- `sig_type`
+- `amount`
+- `enabled`
+
+Because `amount` is a finite float constrained to [-1, +1], the proposed
+comparison is numeric equality after first rejecting NaN and infinities.
+This treats +0.0f and -0.0f as equal, which is appropriate for the cable
+parameter's current semantics. Padding bytes and whole-struct `memcmp`
+must not be used for semantic equality.
+
+The base pointer may be null only when base count is zero. Reject a base
+count greater than 12 before reading any entry. Reject candidate count
+greater than 12 before reading cable entries. Calculate extras only after
+both counts are range-checked and the candidate prefix has been verified.
+
+### 14.6 Callback and evidence contract
+
+A registry callback must be a read-only lookup over the key
+`(src, dst, sig_type)`. The validator must initialize the output record to
+a known invalid sentinel before invoking the callback, then reject:
+
+- missing callback;
+- callback returning false;
+- state outside the defined enum;
+- any flag outside the allowed flag mask;
+- `RENDER_VERIFIED` without a non-empty, bounded evidence identifier.
+
+The evidence identifier should be a fixed-size character array in the
+callback result, not a borrowed pointer whose lifetime is unclear. The
+callback must guarantee NUL termination; the validator must still check
+bounded termination before accepting the record. A source commit SHA or
+test-evidence ID should be stored, not a vague string such as "tested".
+
+The exact maximum evidence-ID length and whether a registry callback can
+return a distinct NOT_FOUND state remain owner/API decisions.
+
+### 14.7 Policy precedence and error determinism
+
+For deterministic tests and logs, evaluate route policy in a documented
+order. Proposed precedence:
+
+1. Structural checks (count, base prefix, disabled cable, enum range,
+   finite amount and amount bounds).
+2. Registry availability and callback success.
+3. Registry state and flags validity.
+4. BLOCKED route rejection.
+5. Strict-mode feedback-risk rejection.
+6. Strict-mode GATE/TRIGGER semantic-risk rejection.
+7. Experimental-route opt-in check.
+8. Verified-route evidence requirement.
+9. Budget and remaining-capacity check, with the final ordering between
+   route lookup and budget checks chosen explicitly.
+
+The order of feedback versus GATE/TRIGGER denial means a route carrying both
+risk flags returns the feedback error. This must be confirmed or changed
+before implementation; tests must assert one deterministic result rather
+than accept either.
+
+### 14.8 Main-gate separation
+
+The main-gates listed by the owner remain independent of the two validator
+builds:
+
+- PWM validation (G1);
+- 13-patch engine-c render (G2);
+- `tools/m55_patch_preflight.sh` (G3);
+- 50,000-unique-patch TSan test (H3);
+- FM-1 lock-free atomic check (T1).
+
+Passing ASan/UBSan and `-O2` does not imply any of these gates passed.
+Likewise, source preparation or a successful compiler invocation does not
+change any release-checklist state.
+
+### 14.9 Current implementation decision
+
+Do not create a speculative route registry or choose route-mask semantics
+silently. The baseline compatibility function provides technical legality,
+not route verification evidence or policy approval. The next code change
+should be made only after the route-mask meaning and registry data contract
+are explicitly selected. The other report, formatting, base-prefix and
+commit-eligibility invariants above can then be encoded and tested against
+that frozen registry interface.
