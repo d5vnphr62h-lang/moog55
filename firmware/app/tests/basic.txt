@@ -987,6 +987,11 @@ wait 20
 expect seq_kind 0
 tap SEQ
 wait 20
+# Restore the pre-existing EDIT context after the HOME lifecycle case.
+tap EDIT
+wait 10
+tap EDIT
+wait 10
 
 # External MIDI Note On records a note, gate and accent into the active pattern while REC is enabled.
 tap SEQ
