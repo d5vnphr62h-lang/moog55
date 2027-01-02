@@ -68,7 +68,9 @@ function semanticDiagnostics(p) {
   const add = (severity, code, message, path) => diagnostics.push({ severity, code, path, message });
   if (!p || !p.seq || !p.s960) return diagnostics;
 
-  const mode = p.seq.kind;
+  // Legacy patch sources use `pattern` for the FM-1 pattern sequencer.
+  // Match build_patches.js normalization so semantic checks cannot be bypassed by the alias.
+  const mode = p.seq.kind === 'pattern' ? 'FM1' : p.seq.kind;
   const modules = new Set(Array.isArray(p.modules) ? p.modules : []);
   const rows = Array.isArray(p.s960.rows) ? p.s960.rows : [];
   const cables = Array.isArray(p.cables) ? p.cables : [];
