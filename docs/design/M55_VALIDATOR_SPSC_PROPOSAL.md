@@ -245,3 +245,127 @@ Do not mark a gate green based on source inspection alone. Attach exact commit, 
 ## 9. Decision record
 
 This is a proposal for owner review. Keep all seven evidence gates blocked until their required proof is attached. Preserve the existing ABI, queue and persistent patch format. Any move from proposal to implementation must be a separately reviewable change on this branch or a successor branch, with tests and evidence recorded alongside the code.
+
+
+## 10. Compact validator report status line — host/UI proposal
+
+**Date added:** 2027-01-02 05:42 CET  
+**Status:** PROPOSED / NOT IMPLEMENTED / NOT TESTED
+
+A compact status-line helper is proposed alongside the existing detailed
+`m55_val_report_format()` formatter:
+
+- `m55_val_report_status_line()` produces a short, fixed-field diagnostic
+  suitable for a single host-UI line, CLI preflight output or log.
+- `m55_val_report_format()` remains the detailed diagnostic formatter and is
+  not to be removed or semantically changed by this addition.
+
+Example status lines:
+
+```text
+OK | bud=2/4 rem=2 | rmask=0x03 | cln=0
+ERR_EXTRA_BUDGET | bud=5/4 rem=0 | rmask=0x00 | cln=0
+ERR_DISABLED_CABLE | bud=1/4 rem=3 | rmask=0x00 | cln=1
+ERR_NULL | bud=0/4 rem=0 | rmask=0x00 | cln=0
+```
+
+### 10.1 API and formatting contract
+
+Proposed signature:
+
+```c
+static inline int m55_val_report_status_line(
+    const m55_val_report_t *report,
+    char *buf,
+    size_t cap);
+```
+
+Required behaviour:
+
+- A null buffer or zero capacity returns `-1`; when a writable buffer is
+  available, it is left as an empty string on formatting failure.
+- A null report is represented as `ERR_NULL`, not dereferenced.
+- The output contains the error name, `extra_used / M55_VAL_MAX_EXTRA_BUDGET`,
+  `extra_remaining`, `route_mask` in two-digit hexadecimal and
+  `cleanup_required` as `0` or `1`.
+- The helper only formats fields already present in the report. It must not
+  recompute budget, route state, consistency or commit eligibility.
+- The detailed formatter remains available for full diagnostics.
+- The compact line is diagnostic presentation only. It is never commit
+  evidence and must not be used as a substitute for
+  `m55_val_report_consistent()` or the validator's commit decision.
+
+### 10.2 Return-value convention
+
+Use the standard `snprintf()` return convention rather than returning
+`cap - 1` on truncation:
+
+- `-1`: invalid buffer/capacity or formatting failure.
+- Non-negative: number of characters that would have been written, excluding
+  the terminating null byte.
+- If the return value is greater than or equal to `cap`, output was truncated.
+- For every `cap > 0` and non-null `buf`, the output remains null-terminated.
+
+This avoids the ambiguous `cap == 1` case in which a custom `cap - 1`
+convention would return zero despite truncation. It also lets callers detect
+truncation with the familiar condition `n >= (int)cap`.
+
+The implementation must include the standard declarations it uses
+(`<stddef.h>` and `<stdio.h>`) either directly in this header or through an
+explicitly documented include contract. The error-name lookup must return a
+valid, null-terminated string for every enum value; the formatter should use a
+safe fallback such as `ERR_UNKNOWN` if the lookup can return null.
+
+### 10.3 Host tests
+
+The initial smoke check should verify normal output and the standard truncation
+contract:
+
+```c
+char line[64];
+int n = m55_val_report_status_line(&rep, line, sizeof(line));
+assert(n >= 0 && (size_t)n < sizeof(line));
+assert(line[sizeof(line) - 1u] == '\\0' || strlen(line) < sizeof(line));
+printf("UI: %s\\n", line);
+
+/* Truncation: return the full required length, not cap - 1. */
+char tiny[12];
+int t = m55_val_report_status_line(&rep, tiny, sizeof(tiny));
+assert(t >= (int)sizeof(tiny));
+assert(tiny[sizeof(tiny) - 1u] == '\\0');
+```
+
+Additional cases required before acceptance:
+
+| Case | Expected result |
+|---|---|
+| Valid report, zero extras | `OK`, budget `0/4` |
+| Valid report, two extras | `OK`, budget `2/4` |
+| Extra-budget failure | Correct error name and budget fields |
+| Disabled cable | Correct error name and `cln=1` |
+| Null report | `ERR_NULL` line |
+| Null buffer | `-1` |
+| Capacity zero | `-1` |
+| Capacity one | Return value indicates truncation; buffer contains only null |
+| Short buffer | Full required length returned; final byte is null |
+| Unknown error enum | Safe fallback name; no invalid memory access |
+| Null error-name lookup | Safe fallback name if the lookup contract permits null |
+
+The test should assert the exact status-line contents for representative
+reports, not only that formatting returns a positive value. Test both
+`m55_val_report_status_line()` and the unchanged detailed formatter.
+
+### 10.4 Integration boundary and evidence
+
+This helper belongs in `m55_val_report.h` only after confirming the actual
+header's include structure, error enum and `m55_val_err_name()` contract.
+Do not duplicate or silently alter the existing detailed formatter.
+
+The status line is intended for host/UI and CLI diagnostics. It does not imply
+that the report is internally consistent, that a candidate passed validation,
+that the SPSC queue accepted a snapshot, or that the audio thread consumed it.
+
+**Evidence status:** no code has been added to the header; no host test or
+compiler run has been performed for this helper. The API and test contract
+above remain proposal material. Existing release evidence gates G1–G3, H1–H3
+and T1 are unaffected and remain **NOT VERIFIED**.
