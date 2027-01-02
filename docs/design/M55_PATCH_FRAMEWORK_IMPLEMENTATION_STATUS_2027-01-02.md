@@ -188,10 +188,27 @@ This confirms JSON record shape and current WebPlayer model validation only. The
 
 ### Provisional values that remain open
 
-- The new owner-supplied candidate records currently use seq.rate=1/8, inherited from the current M55 candidate convention. The owner supplied BPM and 16 step events but did not specify subdivision. Verify each recording's actual pulse/grid before finalizing rate.
+- Most new owner-supplied candidate records use seq.rate=1/8 as a provisional convention. Two source-based timing mappings are now set to half-time grids: MOON TAURUS SUB uses 73 BPM / 1/16 / 67% swing for the source's approximately 145–146 BPM swung eighths; GLORY BOX PAD uses 60 BPM / 1/16 for the source's 120 BPM straight grid. Verify phrase alignment against the original recordings before declaring timing final.
 - Reverb decay is set provisionally to 1.2 seconds where the owner did not supply a decay value. It is not source-derived.
 - Macro labels and normalized positions are retained in provenance. Schema v1 only stores four parameter IDs; the source macro labels/positions are not executable controls.
 - MAD WORLD SIX's ChorusDet source macro is not represented as a chorus effect. Its third macro parameter ID is vco2.fine, exposing oscillator detune only; the engine has no verified chorus DSP.
 - Patterns 2–16 are not yet arrangements. Full song reconstruction requires source-led analysis of form, timing, note content, articulation and part role before those slots are populated.
 
 No firmware was flashed, no persistent bank slot was assigned, no candidate was promoted to factory and no PR was merged.
+
+
+## Source-led timing corrections — 2027-01-02
+
+A first source audit was recorded in docs/audits/M55_SONG_SOURCE_AUDIT_2027-01-02.md. Based on published scores, original-mix listings and independent recording analyses, executable candidate timing was corrected while preserving the original owner-supplied values in provenance:
+
+- MOON TAURUS SUB: owner supplied 73 BPM. Candidate uses 73 BPM, 1/16 and 67% swing as the half-time equivalent of the published 145–146 BPM swung-eighth grid.
+- FIRESTARTER GRT: candidate tempo corrected from 140 to 142 BPM; source-part identity and notes remain under review.
+- WHIP IT LIB: 158 BPM confirmed by a score labelled “As recorded by Devo”, Tency Music and independent tempo sources. The arrangement must include its 6/4 interlude.
+- BLOCK ROCKIN: candidate tempo corrected from 124 to 109 BPM; the supplied pitch set still differs from the available riff tab and key references conflict.
+- GLORY BOX PAD: owner supplied 60 BPM half-time. Candidate uses 60 BPM and 1/16, equivalent to the 120 BPM original at 1/8; note sequence remains incomplete against the recurring source bass figure.
+- MAD WORLD SIX: candidate tempo corrected from 92 to 119 BPM; source evidence indicates F-sharp minor, while the supplied upper-register pattern and part identity remain unresolved.
+- CLOSER MOD BASS remains at 90 BPM, consistent with the original recording reference.
+
+No owner-supplied Pattern 1 note/gate/accent tuples were changed during these timing corrections. Source discrepancies and unresolved part roles are documented in the audit. The 33-candidate Tier P workflow passed again on commit 45e94563917cdee481403f6848b25fcbb647d468 (run #57): 33 valid, 0 invalid, and all 33 regression checks passed.
+
+These corrections are still source-led candidate timing, not complete musical verification. Do not mark the arrangements complete until note events, phrase lengths, section order, articulations and the recording's part identity have been checked. No firmware or hardware acceptance is implied.
