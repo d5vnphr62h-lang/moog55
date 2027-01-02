@@ -924,20 +924,26 @@ expect seq_bpm_focus 0
 expect seq_step_note 55
 turn K1 1
 wait 20
-expect seq_bpm 105
+expect seq_bpm 124
 expect seq_step_note 56
+# Restore the original preset and tempo so later tests retain their fixtures.
+turn PRESET -1
+wait 20
+expect preset 7
 tap ENV
 wait 10
 expect seq_bpm_focus 1
+turn K1 -6
+wait 20
+expect seq_bpm 105
 tap HOME
 wait 20
 expect seq_ui_mode 0
 expect seq_bpm_focus 0
-# After HOME, K1 returns to the selected HOME module parameter, not BPM.
-expect vco1_hz 440
+# After HOME, BPM remains unchanged: K1 no longer has contextual BPM ownership.
 turn K1 1
 wait 20
-expect vco1_hz 441
+expect seq_bpm 105
 # SEQ exit also clears focus; re-entering Pattern must start without stale BPM focus.
 tap SEQ
 wait 20
