@@ -86,6 +86,8 @@ static uint8_t playback_linked;
 static m55_s960_config_t playback_s960_config;
 static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
+/* Contextual Pattern-only tempo focus: K1 becomes BPM while active. */
+static uint8_t seq_bpm_focus;
 static uint8_t seq_recording;
 static uint8_t seq_playing;
 static uint8_t seq_cursor;
@@ -1658,7 +1660,13 @@ static void seq_input(void)
         seq_cursor = (uint8_t)next;
         redraw = 1u;
     }
-    if (seq_settings_page) {
+    if (seq_bpm_focus && !seq_settings_page && seq_kind == M55_SEQ_PATTERN) {
+        turns = read_panel_encoder(EN_K1);
+        if (turns) { edited = 1u; seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
+        (void)read_panel_encoder(EN_K2);
+        (void)read_panel_encoder(EN_K3);
+        (void)read_panel_encoder(EN_K4);
+    } else if (seq_settings_page) {
         turns = read_panel_encoder(EN_K1);
         if (turns) { edited = 1u; seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
         turns = read_panel_encoder(EN_K2);
@@ -2573,7 +2581,8 @@ void app_input_only(void)
         if (!seq_ui_mode && arp_enabled) arp_stop();
         seq_ui_mode = (uint8_t)!seq_ui_mode;
         ++seq_toggle_count;
-        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 2u; text_copy(status_line, sizeof status_line, "SELECT SEQUENCER"); }
+        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 2u; seq_bpm_focus = 0u; text_copy(status_line, sizeof status_line, "SELECT SEQUENCER"); }
+        else seq_bpm_focus = 0u;
         redraw = 1u;
     }
     if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
@@ -2587,7 +2596,8 @@ void app_input_only(void)
         }
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
-        seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
+        if (seq_bpm_focus) seq_bpm_focus = 0u;
+        else seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
         redraw = 1u;
     } else if (arp_enabled && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         /* ARP retains its SEL settings-page action even while HOME is visible. */
@@ -2641,7 +2651,12 @@ void app_input_only(void)
         }
         redraw = 1u;
     }
-    if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
+    if (seq_ui_mode && seq_settings_page == 0u && seq_kind == M55_SEQ_PATTERN &&
+        (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
+        seq_bpm_focus = (uint8_t)!seq_bpm_focus;
+        text_copy(status_line, sizeof status_line, seq_bpm_focus ? "BPM ADJUST - K1 TEMPO" : "STEP EDIT - K1 NOTE");
+        redraw = 1u;
+    } else if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
         const uint8_t target = (edit_page == PAGE_EG_A) ? PAGE_EG_B : PAGE_EG_A;
         if (home_view) home_cursor_from_page(target); else select_edit_page(target);
     }
@@ -2660,6 +2675,7 @@ void app_input_only(void)
         int32_t mode_turns = read_panel_encoder(EN_ALGO);
         if (mode_turns) {
             seq_kind = (uint8_t)(seq_kind == M55_SEQ_PATTERN ? M55_SEQ_960 : M55_SEQ_PATTERN);
+            seq_bpm_focus = 0u;
             if (seq_kind == M55_SEQ_960)
                 s960_config = ui_aux.s960;
             (void)settings_store();
@@ -2980,7 +2996,8 @@ static void draw_seq(void)
         }
         cv_text(8, 207, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
         cv_text(80, 207, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
-        cv_text(8, 224, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
+        cv_text(8, 207, &FONT_XS, seq_bpm_focus ? "BPM ADJUST: K1 TEMPO" : "ENV BPM  K1 NOTE  K2 GATE", C_HI);
+        cv_text(8, 224, &FONT_XS, seq_bpm_focus ? "SEL EXIT BPM  K1 +/- 1" : "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
     }
     cv_blit(0, 0);
 }
