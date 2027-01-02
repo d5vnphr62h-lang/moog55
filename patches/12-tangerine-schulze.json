@@ -21,7 +21,7 @@
       "v0.7: cutoff 900 Hz -> 452 Hz en res 0.5 -> 0.43 behouden de toon van v0.6 na de filterkalibratie (zelfde echte filterhoek en terugkoppeling); niet beluisterd"
     ]
   },
-  "play": "PLAY: 962-stijl keten van 16 stappen (rij 1 daarna rij 2 als toonhoogte); verander tijdens het spelen stappen, stage-modi en de keten (SEQ-knop pagina 1).",
+  "play": "PLAY follows the selected sequencer mode. Pattern mode plays the stored 16-step FM-1 phrase at 118 BPM, 1/16. Moog 960 mode uses the saved 960 row data; use the 960 editor to change stage voltages, stage modes, and chain length.",
   "modules": [
     "SEQ",
     "KBD",
