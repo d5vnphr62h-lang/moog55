@@ -26,6 +26,18 @@
       {
         "title": "Quick Guide Songs — Devo, Whip It",
         "note": "Alternative teaching arrangement reports approximately 152 BPM and a 6/4 ending; timing conflicts with the 158 BPM score and other references. Retained as conflicting evidence only. https://static1.squarespace.com/static/5d354739752cf40001dccc1d/t/5e965a23faeb9808758a9584/1586911779580/Whip%2BIt%2B-%2BDevo.pdf"
+      },
+      {
+        "title": "Songparts — Devo, Whip It (recommended 8-track arrangement)",
+        "note": "Lists 8 tracks and a 2:37 arrangement at 158 BPM. Sections: Intro 0:00, Verse I 0:18, Chorus I 0:43, Verse II 1:01, Bridge 1:10, Interlude 1:22, Verse III 1:40, Chorus II 2:05, Outro 2:32. Lists separate guitar, bass 1/2, synth and drum parts. E minor is marked estimated. https://songparts.com/songs/devo/whip-it"
+      },
+      {
+        "title": "AllMusic — Devo, Whip It",
+        "note": "Describes the main riff as shared by synth, guitar and bass; the chorus synth alternates between two semitone-adjacent pitches; the instrumental interlude shifts the main riff into 6/4. https://www.allmusic.com/song/whip-it-mt0008523888"
+      },
+      {
+        "title": "Sound On Sound — Classic Tracks: Devo, Whip It",
+        "note": "Confirms the instrumental break reconfigures the main riff into 6/4. https://www.soundonsound.com/techniques/classic-tracks-devo-whip-it"
       }
     ],
     "stated": [
@@ -46,10 +58,14 @@
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
       "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
-      "Source audit confirms 158 BPM from a score labelled as recorded by Devo and independent tempo references. The source arrangement includes a later 6/4 interlude, which must be represented separately from the 4/4 main riff. The supplied Pattern 1 pitch collection is consistent with the E-major source context; exact step order/articulation remains to be verified."
+      "Source audit confirms 158 BPM from a score labelled as recorded by Devo and independent tempo references. The source arrangement includes a later 6/4 interlude, which must be represented separately from the 4/4 main riff. The supplied Pattern 1 pitch collection is consistent with the E-major source context; exact step order/articulation remains to be verified.",
+      "Songparts' recommended 8-track arrangement identifies distinct guitar, bass 1/2, synth, vocals and drum roles and reports approximate section starts: Intro 0:00; Verse I 0:18; Chorus I 0:43; Verse II 1:01; Bridge 1:10; Interlude 1:22; Verse III 1:40; Chorus II 2:05; Outro 2:32. These timestamps are approximate arrangement landmarks, not verified bar counts.",
+      "AllMusic describes the chorus synth as alternating two pitches a semitone apart, but the exact pitches/octave are not stated in the accessible text. Do not invent them.",
+      "The owner-supplied Pattern 1 pitches F#3, B3, C#4, G#3 and E4 have not yet been matched to a specific source track. Preserve the supplied pattern, but do not label it as the original main riff until the part identity and pitch sequence are verified.",
+      "The source material has a key-label conflict: Songparts estimates E minor, while other score/arrangement references are E-centred and do not establish the same mode unambiguously. Keep the candidate's owner-supplied notes unchanged and treat the mode/part mapping as unresolved."
     ]
   },
-  "play": "158 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
+  "play": "158 BPM. Owner-supplied Pattern 1 is preserved, but its source-part identity is unresolved. The source arrangement contains intro, verses, choruses, bridge, a distinct 6/4 interlude and outro; see docs/patches/WHIP_IT_FULL_ARRANGEMENT_MAP_2027-01-02.md. Patterns 2–16 remain unfilled until their note content and part roles are source-verified.",
   "modules": [
     "SEQ",
     "KBD",
