@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "boney-m-rasputin-bass",
-  "name": "BONEY M RASPUTIN BASS",
+  "name": "RASPUTIN BASS",
   "index": 10,
   "origin": {
     "status": "INSPIRED",
@@ -103,7 +103,7 @@
     "vcaExp": false,
     "vcaGain": 0.78,
     "glide": 0,
-    "name": "BONEY M RASPUTIN BASS"
+    "name": "RASPUTIN BASS"
   },
   "cables": [],
   "fx": {
