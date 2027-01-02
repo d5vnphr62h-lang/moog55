@@ -64,6 +64,8 @@ static uint8_t home_selected_module;
 static uint8_t home_cursor_module;
 static uint8_t home_cursor_stop;
 static uint8_t cable_cursor;
+static uint8_t matrix_return_page = PAGE_VCO1;
+static uint8_t matrix_operation;
 typedef struct {
     uint8_t valid;
     float levels[3];
@@ -657,7 +659,7 @@ static const uint8_t HOME_MODULE_GROUP[HOME_MOD_COUNT] = {
 static const uint8_t HOME_GROUP_FIRST[9] = {0u, 3u, 4u, 5u, 6u, 8u, 9u, 10u, 11u};
 
 static const char *const PAGE_NAMES[PAGE_COUNT] = {
-    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "PATCH CABLES", "NOISE"
+    "VCO 1", "VCO 2", "VCO 3", "MIX", "VCF", "ADSR LEGACY", "EG-A 911", "EG-B 911", "LFO", "VCA / OUT", "FX", "REVERB", "952 MODE", "PATCH MATRIX", "NOISE"
 };
 
 /* The two navigation encoders select a System 55 module family and then
@@ -949,6 +951,13 @@ static void navigate_algorithm(int32_t turns)
     int32_t next;
     if (!turns) return;
     if (home_view) { home_algorithm_advance(turns); return; }
+    if (edit_page == PAGE_CABLES) {
+        int32_t op = ((int32_t)matrix_operation + turns) % 6;
+        if (op < 0) op += 6;
+        matrix_operation = (uint8_t)op;
+        redraw = 1u;
+        return;
+    }
     next = ((int32_t)page_group(edit_page) + turns) % GROUP_COUNT;
     if (next < 0) next += GROUP_COUNT;
     edit_page = group_page_at((uint8_t)next, 0u);
@@ -964,9 +973,12 @@ static void navigate_select(int32_t turns)
     if (!turns) return;
     if (home_view) { home_cursor_advance(turns); return; }
     if (edit_page == PAGE_CABLES) {
-        int32_t next_cable = (int32_t)cable_cursor + turns;
+        m55_patch_editor_cable_view_t view;
+        int32_t next_cable;
+        (void)m55_patch_editor_build_cable_view(&ui_patch, &view);
+        next_cable = (int32_t)cable_cursor + turns;
         if (next_cable < 0) next_cable = 0;
-        if (next_cable > (int32_t)M55_MAX_CABLES - 1) next_cable = (int32_t)M55_MAX_CABLES - 1;
+        if (next_cable > (int32_t)view.row_count) next_cable = (int32_t)view.row_count;
         cable_cursor = (uint8_t)next_cable;
         redraw = 1u;
         return;
@@ -2578,16 +2590,27 @@ void app_input_only(void)
 
     if ((buttons & (1u << B_EDIT)) && !(buttons_prev & (1u << B_EDIT))) {
         if (home_view) {
-            home_view = 0u;
-            edit_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 1u)
+            matrix_return_page = (home_cursor_module == HOME_MOD_FX && home_cursor_stop == 1u)
                 ? PAGE_REVERB : HOME_MODULE_PAGE[home_cursor_module];
-            home_selected_module = edit_page;
+            home_selected_module = matrix_return_page;
+            home_view = 0u;
+            edit_page = PAGE_CABLES;
+            cable_cursor = 0u;
+            matrix_operation = 0u;
+            edit_mode = 1u;
+            text_copy(status_line, sizeof status_line, "PATCH MATRIX");
+        } else if (edit_page == PAGE_CABLES) {
+            edit_page = matrix_return_page;
+            home_cursor_from_page(edit_page);
             edit_mode = 1u;
             text_copy(status_line, sizeof status_line, "MODULE EDIT");
         } else {
-            /* Module pages are always editable; EDIT only enters the large view from HOME. */
+            matrix_return_page = edit_page;
+            edit_page = PAGE_CABLES;
+            cable_cursor = 0u;
+            matrix_operation = 0u;
             edit_mode = 1u;
-            text_copy(status_line, sizeof status_line, "MODULE EDIT");
+            text_copy(status_line, sizeof status_line, "PATCH MATRIX");
         }
         redraw = 1u;
     }
@@ -2993,29 +3016,39 @@ static const char *const CABLE_SIGNAL_NAMES[M55_SIG_COUNT] = {
     "AUDIO", "CV", "GATE", "TRIG"
 };
 
-static void draw_cables(void)
+static void draw_matrix(void)
 {
+    static const char *const operations[6] = {
+        "ADD", "CHANGE SOURCE", "CHANGE DEST", "SET ON", "SET OFF", "REMOVE"
+    };
     m55_patch_editor_cable_view_t view;
     char line[24];
     uint8_t first, i;
     cv_begin(240, 240, C_BLACK);
     cv_rect(0, 0, 240, 24, C_LINE);
-    cv_text(6, 3, &FONT_B, "PATCH CABLES", C_WHITE);
+    cv_text(6, 3, &FONT_B, "PATCH MATRIX", C_WHITE);
     int_text((int32_t)ui_patch.cable_count, line);
     cv_text(184, 3, &FONT_B, line, C_HI);
-    cv_text(8, 30, &FONT_XS, "CABLE VIEW  READ ONLY", C_GRAY);
+    cv_text(8, 30, &FONT_XS, "PHASE 1  READ ONLY", C_GRAY);
     if (m55_patch_editor_build_cable_view(&ui_patch, &view) != M55_PATCH_EDIT_OK) {
         cv_text(8, 74, &FONT_B, "INVALID CABLE DATA", C_HI);
         cv_blit(0, 0);
         return;
     }
-    if (view.row_count && cable_cursor >= view.row_count) cable_cursor = (uint8_t)(view.row_count - 1u);
+    if (cable_cursor > view.row_count) cable_cursor = view.row_count;
     first = cable_cursor > 5u ? (uint8_t)(cable_cursor - 5u) : 0u;
     if (view.row_count == 0u) {
-        cv_text(8, 78, &FONT_B, "NO STORED CABLES", C_WHITE);
-        cv_text(8, 106, &FONT_XS, "FIXED ROUTES ARE NOT LISTED", C_GRAY);
-    } else {
-        for (i = first; i < view.row_count && i < (uint8_t)(first + 6u); ++i) {
+        cv_text(8, 58, &FONT_XS, "NO STORED CABLES", C_WHITE);
+        cv_text(8, 76, &FONT_XS, "SELECT NEW TO PREVIEW ADD", C_GRAY);
+    }
+    for (i = first; i <= view.row_count && i < (uint8_t)(first + 6u); ++i) {
+        if (i == view.row_count) {
+            const uint32_t y = 52u + (uint32_t)(i - first) * 27u;
+            const uint16_t color = i == cable_cursor ? C_HI : C_GRAY;
+            cv_text(6, y, &FONT_XS, "NEW", color);
+            cv_text(26, y, &FONT_XS, "ADD CABLE", color);
+            if (i == cable_cursor) cv_text(8, y + 12u, &FONT_XS, "NO PATCH CHANGE IN PHASE 1", C_GRAY);
+        } else {
             const m55_cable_t *c = &view.rows[i].cable;
             const uint32_t y = 52u + (uint32_t)(i - first) * 27u;
             const uint16_t color = i == cable_cursor ? C_HI : C_WHITE;
@@ -3034,8 +3067,16 @@ static void draw_cables(void)
             }
         }
     }
-    cv_rect(0, 224, 240, 16, C_LINE);
-    cv_text(4, 224, &FONT_XS, "ALGO PATCHING  SELECT CABLE", C_GRAY);
+    cv_rect(0, 211, 240, 29, C_LINE);
+    cv_text(4, 211, &FONT_XS, "ALGO OP", C_GRAY);
+    cv_text(64, 211, &FONT_XS, operations[matrix_operation], C_HI);
+    if (cable_cursor < view.row_count) {
+        const m55_cable_t *selected = &view.rows[cable_cursor].cable;
+        cv_text(4, 225, &FONT_XS, "SEL ROW  K1 SRC K2 DST K3 AMT K4 TYPE", C_GRAY);
+        (void)selected;
+    } else {
+        cv_text(4, 225, &FONT_XS, "SEL NEW  PREVIEW ONLY  EDIT MODULE", C_GRAY);
+    }
     cv_blit(0, 0);
 }
 
@@ -3192,7 +3233,7 @@ static void draw(void)
     if (seq_ui_mode) { draw_seq(); return; }
     if (home_view) { draw_home(); return; }
     if (arp_enabled) { draw_arp(); return; }
-    if (edit_page == PAGE_CABLES) { draw_cables(); return; }
+    if (edit_page == PAGE_CABLES) { draw_matrix(); return; }
     cv_begin(240, 240, C_BLACK);
     /* top bar: preset number and name */
     cv_rect(0, 0, 240, 24, C_LINE);
