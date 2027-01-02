@@ -876,6 +876,7 @@ turn K1 -1000
 turn K1 70
 wait 20
 expect seq_bpm 100
+expect seq_step_note 43
 tap SEL
 wait 10
 expect seq_bpm_focus 0
@@ -887,6 +888,7 @@ turn K1 5
 wait 20
 expect seq_bpm 105
 expect seq_bpm_focus 1
+expect seq_step_note 43
 turn K1 -1000
 wait 20
 expect seq_bpm 30
@@ -903,6 +905,7 @@ expect seq_bpm_focus 0
 turn K1 5
 wait 20
 expect seq_bpm 105
+expect seq_step_note 48
 tap ENV
 wait 10
 expect seq_bpm_focus 1
