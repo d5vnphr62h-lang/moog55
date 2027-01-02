@@ -175,3 +175,15 @@ The WebPlayer transport suite passed 9 tests, including 960 row-1 pitch, row-2/r
 GitHub Actions run 80 on commit 2e34027c75a639bb4e1eb99a61e87605540c38c3 passed: 33 candidate records valid, 0 invalid, 33 regression checks passed, WebPlayer transport 9/9, and native host preflight passed. Complete preflight output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_80_2027-01-02.txt.
 
 The preflight wrapper now runs four engine-c targets, including the 960 CV renderer test. It still does not run the full typed cable matrix, patch editor bounds, sanitizers, filter stability and voice-steal set described in the owner procedure. That scope discrepancy remains open.
+
+
+## Three song arrangement maps and latest validation — run 83
+
+Source-led full-form maps now exist for WHIP IT, SWEET DREAMS and TAKE ON ME. Their current owner-supplied Pattern 1 data is retained where part identity or note-level source certainty is unresolved. The maps document section order, meter/harmony references, intended M55 part role, and remaining gaps. No speculative Patterns 2–16 were filled.
+
+Run 83 on commit 4754d54ba7d46a1690e8d1efde865c8f87cf6045 passed:
+- 33 candidates valid, 0 invalid.
+- 33 candidate regression checks passed.
+- 9 WebPlayer transport tests passed.
+- Native host preflight and 960 CV renderer tests passed.
+- Complete output: docs/test-results/M55_PATCH_PREFLIGHT_RUN_83_2027-01-02.txt.
