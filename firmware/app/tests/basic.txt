@@ -803,7 +803,8 @@ tap ENV
 wait 10
 turn K1 5
 wait 20
-expect seq_bpm 125
+expect seq_bpm 105
+expect seq_step_note 60
 tap ENV
 wait 10
 expect seq_bpm_focus 0
