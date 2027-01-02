@@ -206,6 +206,15 @@ t('visible connection HUD separates audio from MIDI and exposes MIDI traffic cou
 });
 
 
+t('WebPlayer exposes distinct STOCK, M55 firmware and RemoteFM1 protocol profiles', () => {
+  const ui = require('fs').readFileSync(require.resolve('../web/ui.js'), 'utf8');
+  assert(ui.includes('<option value="stock"'), 'generic STOCK MIDI profile remains available');
+  assert(ui.includes('<option value="m55"') && ui.includes('>M55 FIRMWARE</option>'), 'native M55 firmware profile is explicit');
+  assert(ui.includes('<option value="remotefm1"') && ui.includes('>REMOTE FM1</option>'), 'RemoteFM1 remains a separate profile');
+  assert(ui.includes("e.target.value === 'm55' ? 'm55'"), 'profile selection persists the M55 profile');
+  assert(ui.includes('channel-1 keys + channel-15 M55 panel map'), 'the UI explains the M55 channel map');
+  assert(ui.includes('separate channel-16 key map'), 'the UI distinguishes RemoteFM1 key channel');
+});
 t('event log stores timestamped categories and enforces a bounded buffer', () => {
   L.state.clearEventLog(); L.state.logEvent('IN', '90 3c 64');
   assert.strictEqual(L.state.events.length, 1); assert.strictEqual(L.state.events[0].category, 'IN');
