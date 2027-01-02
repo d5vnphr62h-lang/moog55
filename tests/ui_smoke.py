@@ -45,6 +45,20 @@ with sync_playwright() as p:
     res['seq_steps'] = len(st); res['seq_gap_min_max'] = [min(gaps), max(gaps)] if gaps else None
     res['seq_env_max'] = pg.evaluate("Math.max(0,...A.meter.env)")
     pg.screenshot(path=out / '20-seq-playing.png')
+    # Contextual BPM focus must expose K1=BPM, change the shared patch value by one,
+    # return K1 to note editing on SEL, and leave the running transport untouched.
+    res['seq_bpm_focus'] = pg.evaluate("""(() => {
+      const before = M55APP.S.patch.seq.bpm;
+      M55APP.pressFn('ENV');
+      const focus = M55APP.S.seqBpmFocus;
+      const focusKey = M55APP.layout().keys[0];
+      M55APP.turnK(0, 1 / 270);
+      const after = M55APP.S.patch.seq.bpm;
+      const runningDuringFocus = M55APP.S.ctl.SEQ;
+      M55APP.pressFn('SEL');
+      return {before, after, focus, focusKey, runningDuringFocus,
+        exited: !M55APP.S.seqBpmFocus, editorKey: M55APP.layout().keys[0]};
+    })()""")
     pg.evaluate("M55APP.pressFn('PLAY')")
     # arp: hold C major, switch ARP on
     pg.evaluate("M55APP.pressFn('ARP')"); pg.evaluate("M55APP.S.patch.arp.on=false")
