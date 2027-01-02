@@ -253,7 +253,7 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 t('DISCO CIRCUIT preserves its corrected 16-step 126 BPM pattern', () => {
   const p = sourcePatches.find(x => x.id === 'factory-32');
   assert(p, 'DISCO CIRCUIT missing');
-  assert.strictEqual(p.seq.kind, 'pattern');
+  assert.strictEqual(p.seq.kind, 'FM1');
   assert.strictEqual(p.seq.bpm, 126);
   assert.strictEqual(p.seq.rate, '1/16');
   assert.strictEqual(p.seq.gate, 0.72);
@@ -270,7 +270,7 @@ t('DISCO CIRCUIT preserves its corrected 16-step 126 BPM pattern', () => {
 t('CHARIOTS FIRE preserves its corrected 16-step 120 BPM pattern', () => {
   const p = sourcePatches.find(x => x.id === 'factory-33');
   assert(p, 'CHARIOTS FIRE missing');
-  assert.strictEqual(p.seq.kind, 'pattern');
+  assert.strictEqual(p.seq.kind, 'FM1');
   assert.strictEqual(p.seq.bpm, 120);
   assert.strictEqual(p.seq.rate, '1/8');
   assert.strictEqual(p.seq.gate, 0.86);
