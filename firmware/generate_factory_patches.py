@@ -33,15 +33,15 @@ def cf(value: float) -> str:
 def c_array(values, render) -> str:
     return "{ " + ", ".join(render(v) for v in values) + " }"
 
-# Canonical inputs are 32 persistent factory records; 13-init.json is separate and RAM-only.
+# Canonical inputs are 35 persistent factory records; 13-init.json is separate and RAM-only.
 def factory_paths():
     """all numbered factory patches except the separate 13-init.json."""
     return [p for p in sorted(PATCH_DIR.glob("[0-9][0-9]-*.json")) if p.name != "13-init.json"]
 
 def main() -> None:
     paths = factory_paths()
-    if len(paths) != 32:
-        raise SystemExit(f"expected exactly 32 numbered factory patches, found {len(paths)}")
+    if len(paths) != 35:
+        raise SystemExit(f"expected exactly 35 numbered factory patches, found {len(paths)}")
     patches = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))
@@ -129,8 +129,8 @@ ARP_MODE = {"UP": "M55_ARP_UP", "DOWN": "M55_ARP_DOWN", "INCL": "M55_ARP_INCL",
 
 def generate_aux() -> None:
     paths = factory_paths() + [PATCH_DIR / "13-init.json"]
-    if len(paths) != 33:
-        raise SystemExit(f"expected 32 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
+    if len(paths) != 36:
+        raise SystemExit(f"expected 35 factory patches plus 13-init.json, found {len(paths)} numbered JSON patches")
     rows = []
     for path in paths:
         patch = json.loads(path.read_text(encoding="utf-8"))

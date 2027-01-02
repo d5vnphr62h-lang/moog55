@@ -11,7 +11,9 @@ on:
       - integration/m55-first-flash-2026-12-29
       - fix/m55-dual-nor-compat-2026-12-29
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
+      - feat/m55-factory-bank-35-2027-01-02
       - feat/m55-952-mono-retrigger-controller-2026-12-28
+      - feature/m55-patch-matrix-phase1-2027-01-02
     paths:
       - "engine-c/**"
       - "firmware/app/**"
@@ -41,6 +43,7 @@ on:
       - feature/midiweb-ios-webmidi-bridge-2026-12-19
       - claude/m55-fw-candidate-2026-12-27
       - fix/m55-fm1-base-bounded-ble-diagnostics-2026-12-28
+      - feat/m55-factory-bank-35-2027-01-02
     paths:
       - "engine-c/**"
       - "firmware/app/**"

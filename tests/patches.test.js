@@ -45,9 +45,9 @@ function windowRms(samples, start, end) {
 }
 const dbfs = (x) => 20 * Math.log10(Math.max(x, 1e-12));
 
-t('32 factory patches plus RAM-only INIT; all 33 source JSON files validate', () => {
-  assert.strictEqual(patches.length, 33);
-  assert.strictEqual(sourcePatches.filter(p => p.id !== 'init').length, 32);
+t('35 factory patches plus RAM-only INIT; all 36 source JSON files validate', () => {
+  assert.strictEqual(patches.length, 36);
+  assert.strictEqual(sourcePatches.filter(p => p.id !== 'init').length, 35);
   assert(sourcePatches.some(p => p.id === 'init'), 'RAM-only INIT source patch missing');
   assert.strictEqual(new Set(patches.map(p => p.id)).size, patches.length);
   for (const p of patches) assert.deepStrictEqual(Mo.validate(p), []);
@@ -250,18 +250,37 @@ t('921B hard-sync cable is valid, visible and serialized as a trigger route', ()
 });
 
 
-t('DISCO CIRCUIT metadata matches the documented 8-step 126 BPM rest template', () => {
+t('DISCO CIRCUIT preserves its corrected 16-step 126 BPM pattern', () => {
   const p = sourcePatches.find(x => x.id === 'factory-32');
   assert(p, 'DISCO CIRCUIT missing');
+  assert.strictEqual(p.seq.kind, 'FM1');
   assert.strictEqual(p.seq.bpm, 126);
   assert.strictEqual(p.seq.rate, '1/16');
-  assert.strictEqual(p.seq.patterns[0].len, 8);
-  assert(p.seq.patterns[0].steps.slice(0, 8).every(s => s.g === 0 && s.a === 0));
+  assert.strictEqual(p.seq.gate, 0.72);
+  assert.strictEqual(p.seq.swing, 50);
+  const pattern = p.seq.patterns[0];
+  assert.strictEqual(pattern.len, 16);
+  assert.deepStrictEqual(pattern.steps.map(s => s.n),
+    [41,41,44,41,48,44,41,39,41,41,44,41,48,44,41,39]);
+  assert.deepStrictEqual(pattern.steps.map(s => s.g),
+    [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]);
+  assert.deepStrictEqual(pattern.steps.map(s => s.a),
+    [0.9,0,0,0,0.9,0,0,0,0.9,0,0,0,0.9,0,0,0]);
 });
-t('CHARIOTS FIRE remains live-played; stored pattern has no active gates', () => {
+t('CHARIOTS FIRE preserves its corrected 16-step 120 BPM pattern', () => {
   const p = sourcePatches.find(x => x.id === 'factory-33');
   assert(p, 'CHARIOTS FIRE missing');
-  assert(p.seq.patterns.every(pattern => pattern.steps.every(s => s.g === 0)),
-         'live-play patch must not contain active sequencer gates');
+  assert.strictEqual(p.seq.kind, 'FM1');
+  assert.strictEqual(p.seq.bpm, 120);
+  assert.strictEqual(p.seq.rate, '1/8');
+  assert.strictEqual(p.seq.gate, 0.86);
+  assert.strictEqual(p.seq.swing, 50);
+  const pattern = p.seq.patterns[0];
+  assert.strictEqual(pattern.len, 16);
+  assert.deepStrictEqual(pattern.steps.map(s => s.n),
+    [64,59,64,68,66,64,59,64,69,68,66,64,59,61,64,66]);
+  assert.deepStrictEqual(pattern.steps.map(s => s.g), Array(16).fill(1));
+  assert.deepStrictEqual(pattern.steps.map(s => s.a),
+    [0.9,0,0,0,0,0,0,0,0.9,0,0,0,0,0,0,0]);
 });
 console.log(`\n${pass} tests passed`);
