@@ -80,3 +80,32 @@ This confirms that the firmware's `CC(16 + role)` sequence corresponds to the We
 `select, algorithm, presets, k1, k2, k3, k4`.
 
 This closes the source-level role-order question. It does **not** replace a physical USB/BLE capture: the actual transmitted CC number and relative direction still need to be recorded from the device. The M55 profile's current default order is therefore source-confirmed, hardware-pending.
+
+
+## Step 4 — firmware octave shift handled without double transposition
+
+A second source-level issue was found while tracing the physical key path:
+- M55 firmware stores `octave_shift` in the range **-2..+2**.
+- It computes each transmitted musical note as `53 + key_index + 12 * octave_shift` before sending Note On/Off on channel 1.
+- The WebPlayer's ordinary `pressNote()` path adds its own `S.oct` transposition. Applying that to already-shifted M55 hardware notes would transpose them twice.
+
+Correction:
+- M55 profile now recognises the complete possible hardware-key pitch window **MIDI 29..103** on channel 1 (27 keys × firmware octave settings -2..+2).
+- M55 hardware notes are passed to the WebPlayer engine at their exact incoming MIDI pitch; the WebPlayer's local octave transposer is bypassed for these hardware-originated notes only.
+- STOCK MIDI and RemoteFM1 input paths retain their existing transposition behavior.
+- Tests now cover all 27 keys at each of the five firmware octave shifts, Note Off, velocity-zero, and the boundaries outside the M55 key window.
+
+Source references:
+- Current firmware source: PR #203 head `67bb45fe4e2d85ca822000c5d30805202ed9b603`, `firmware/app/app.c`, key note calculation in `app_input_only()` and `change_octave()`.
+- Platform role order: `tidelands/fm1-base/include/plat.h`, blob `4108af69869921d9e9138e7c2dea6e13af97d570`.
+
+**Known UI limitation:** because the firmware does not transmit its saved absolute octave-shift state at connection time, the WebPlayer cannot always infer which of the 27 physical key positions produced a shifted pitch. The M55 profile therefore guarantees correct sounding pitch and Note Off pairing, but does not yet claim exact virtual-key highlighting for non-zero firmware octave offsets. This is preferable to guessing a key index or applying a second transpose.
+
+### Step 4 commits
+- Expanded decoder pitch window: `43f5334fb3be563d8db0000599dc1ceb7d015390`.
+- Exact-pitch UI handling: `6c684693598fb1f849496f4bde29cb7dd807cc11`.
+- Octave-shift regressions: `8bf8dcc70714e28e7570488b89c986f9819fc445`.
+- UI behavior clarification: `a1a632151ec71411ae8332b3ac40ab73cbe461c1`.
+- Test copy correction: `bbf0372b16ae8809c3d639d9c40675939ac012b4`.
+
+CI must be checked on the new exact head after these commits; previous workflow results do not validate this follow-up.
