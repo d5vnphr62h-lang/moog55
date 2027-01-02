@@ -237,8 +237,11 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   const css = fs.readFileSync(require.resolve('../web/style.css'), 'utf8'); const ui = fs.readFileSync(require.resolve('../web/ui.js'), 'utf8');
   assert(html.includes('id="event-console"') && html.includes('id="event-lines"'));
   assert(html.includes('id="event-copy"') && html.includes('id="event-filter"'));
-  assert(css.includes('.event-console.collapsed'));
-  assert(css.includes('top: max(64px') && css.includes('bottom: auto'), 'event console is kept above the keyboard and respects the iOS safe area'); assert(ui.includes('navigator.clipboard.writeText(payload)'));
+  assert(html.includes('id="event-console"') && html.includes('id="btn-eventlog"'));
+  assert(html.includes('id="event-console" class="event-console" aria-label="Eventconsole" hidden'), 'event log is fully hidden by default');
+  assert(css.includes('.event-console[hidden]') && css.includes('bottom:max(10px'), 'event log opens as a safe-area-aware bottom drawer');
+  assert(ui.includes('function setEventConsoleOpen(open)') && ui.includes("eventButton.setAttribute('aria-expanded'"), 'event log has one explicit accessible open/close control');
+  assert(ui.includes('navigator.clipboard.writeText(payload)'));
   assert(ui.includes('event-copy-fallback') && ui.includes('SELECTEER LOG'), 'iOS fallback leaves a selectable textarea when programmatic copy is unavailable');
   assert(ui.includes('M55 Pocket WebPlayer session log') && ui.includes('selectedInput=') && ui.includes('audio='), 'copied session log includes browser, MIDI-port and audio context metadata');
   assert(ui.includes("header + '\\n' +") && ui.includes("].join('\\n')"), 'diagnostic export header and event rows are newline-delimited');
@@ -246,7 +249,7 @@ t('event console markup and UI expose filtering and full-session copy', () => {
   assert(ui.includes(".join('\\n')"), 'event display and copied log use actual newline separators');
   assert(ui.includes('VIRTUAL NOTE ON') && ui.includes('VIRTUAL NOTE OFF'), 'local keyboard events are recorded');
   assert(ui.includes('function logEvent(category, detail)') && ui.includes('drawEventConsole(); }'), 'application events refresh the visible console immediately');
-  assert(ui.includes("if (eventConsole.classList.contains('collapsed')) return;"), 'collapsed console avoids rebuilding its event rows on every input');
+  assert(ui.includes("$('#event-button-count').textContent = String(events.length)"), 'event count stays current while the panel is hidden');
   assert(ui.includes('AudioContext status') && ui.includes('processorerror'), 'audio lifecycle and worklet failures are recorded');
   assert(ui.includes("logEvent('APP', 'PATCH geladen") && ui.includes("logEvent('APP', 'TRANSPORT "), 'patch and transport actions are logged');
   assert(ui.includes(".join('\\n')"), 'event rows use real newline characters');
@@ -257,7 +260,7 @@ t('stock profile warns once when RemoteFM1-compatible panel traffic appears on c
   L.state.cfg.profile = 'stock'; L.state.panelProfileHinted = false; L.state.clearEventLog();
   L.handle([0x9E, 2, 127], 'M55 test');
   L.handle([0xBE, 16, 65], 'M55 test');
-  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Mogelijke M55/RemoteFM1-paneldata'));
+  const hints = L.state.events.filter(e => e.category === 'LINK' && e.detail.includes('Panel-MIDI'));
   assert.strictEqual(hints.length, 1, 'profile hint is emitted only once per session');
   assert(L.state.events.some(e => e.category === 'IN' && e.detail.includes('9e 02 7f')), 'raw panel input remains visible');
   L.state.cfg.profile = 'stock';
