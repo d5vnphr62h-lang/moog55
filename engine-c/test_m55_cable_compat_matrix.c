@@ -63,10 +63,33 @@ int main(void)
     }
 
     assert(total == 120u);
+
+    /* Separate compatibility from the smaller renderer-safe candidate set.
+     * AUDIO/CV are candidates pending exact-tuple effect tests. Only the three
+     * dedicated VCO sync TRIGGER tuples are candidates from TRIGGER. GATE and
+     * non-SYNC TRIGGER tuples remain excluded from Matrix editing. */
+    {
+        unsigned sync_trigger = 0u;
+        unsigned non_sync_trigger;
+        for (src = 0u; src < M55_SRC_COUNT; ++src) {
+            for (dst = 0u; dst < M55_DST_COUNT; ++dst) {
+                if (m55_cable_compatible((uint8_t)src, (uint8_t)dst, M55_SIG_TRIGGER) &&
+                    (dst == M55_DST_VCO2_SYNC || dst == M55_DST_VCO3_SYNC))
+                    ++sync_trigger;
+            }
+        }
+        non_sync_trigger = totals[M55_SIG_TRIGGER] - sync_trigger;
+        assert(totals[M55_SIG_AUDIO] + totals[M55_SIG_CV] == 99u);
+        assert(sync_trigger == 3u);
+        assert(totals[M55_SIG_GATE] == 9u);
+        assert(non_sync_trigger == 9u);
+        assert(totals[M55_SIG_GATE] + non_sync_trigger == 18u);
+    }
+
     assert(!m55_cable_compatible(M55_SRC_COUNT, 0u, M55_SIG_CV));
     assert(!m55_cable_compatible(0u, M55_DST_COUNT, M55_SIG_CV));
     assert(!m55_cable_compatible(0u, 0u, M55_SIG_COUNT));
 
-    puts("M55 cable compatibility matrix: 120/120 typed tuples verified");
+    puts("M55 cable compatibility matrix: 120/120 typed tuples verified; 99 AUDIO/CV + 3 VCO-SYNC candidates, 18 GATE/non-SYNC-TRIGGER excluded");
     return 0;
 }

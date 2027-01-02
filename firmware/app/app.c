@@ -16,8 +16,10 @@
 #define M55_USER_PRESET_FIRST M55_TOTAL_BUILTIN_PATCHES
 _Static_assert(M55_PRESET_SLOT_COUNT == M55_SETTINGS_NEW_PRESET_COUNT,
                "settings bank migration preset count must match the firmware bank");
-_Static_assert(M55_INIT_PATCH_INDEX == M55_SETTINGS_OLD_INIT_INDEX + M55_SETTINGS_INDEX_SHIFT,
-               "settings bank migration INIT index mapping must remain exact");
+_Static_assert(M55_INIT_PATCH_INDEX == M55_SETTINGS_INIT_INDEX,
+               "settings bank v3 INIT index must match the firmware bank");
+_Static_assert(M55_INIT_PATCH_INDEX == M55_SETTINGS_V2_INIT_INDEX + M55_SETTINGS_BANK_V3_SHIFT,
+               "settings bank v2-to-v3 INIT migration must remain exact");
 #define M55_SAVE_MODE_TIMEOUT_MS 10000u
 #define OWNER_BYTES 12u
 #define OWNER_TRS_BASE 48u
@@ -88,6 +90,8 @@ static uint8_t playback_linked;
 static m55_s960_config_t playback_s960_config;
 static uint8_t seq_toggle_count;
 static uint8_t seq_settings_page;
+/* Contextual Pattern-only tempo focus: K1 becomes BPM while active. */
+static uint8_t seq_bpm_focus;
 static uint8_t seq_recording;
 static uint8_t seq_playing;
 static uint8_t seq_cursor;
@@ -132,9 +136,14 @@ static uint8_t patch_modified;
 static int8_t octave_shift;
 static uint8_t redraw = 1;
 static char status_line[24] = "READY";
+/* HOME short press remains HOME navigation; a one-shot 800 ms hold opens the
+ * Bluetooth connection screen and explicitly enables peripheral advertising. */
+#define HOME_LONG_PRESS_MS 800u
+static uint8_t home_press_active, home_long_fired, ble_pairing_screen;
+static uint32_t home_press_ms;
 
 static const char *const PRESET_NAMES[M55_PRESET_SLOT_COUNT] = {
-    "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6", "USER 7", "USER 8"
+    "LUCKY MAN", "TOMITA CHOIR", "FRANKEN SWOOSH", "POP CORN", "ALIEN DRONE", "MONO GLIDE", "MODULAR FX", "ENGINE IN G", "LEAD SEQ", "EPIC BRASS", "KARN EVIL 9 SEQ", "TD SCHULZE SEQ", "PULSE VAR", "SOLAR BRASS VAR", "REACTOR PULSE", "REACTOR BASS", "CHROME PLUCK", "AFTERGLOW PAD", "LONG ARC BASS", "RAINGLASS GTR", "M55 PIANO", "SYNTH LEAD", "VIOLIN", "CELLO", "E GUITAR", "TRUMPET", "SAXOPHONE", "FLUTE", "CLARINET", "ORGAN", "DISCO CIRCUIT", "CHARIOTS FIRE", "SHINE ON", "AUTOBAHN", "CARS", "M55 INIT", "USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6", "USER 7", "USER 8"
 };
 
 static void text_copy(char *dst, uint32_t cap, const char *src)
@@ -1663,7 +1672,13 @@ static void seq_input(void)
         seq_cursor = (uint8_t)next;
         redraw = 1u;
     }
-    if (seq_settings_page) {
+    if (seq_bpm_focus && !seq_settings_page && seq_kind == M55_SEQ_PATTERN) {
+        turns = read_panel_encoder(EN_K1);
+        if (turns) { edited = 1u; seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
+        (void)read_panel_encoder(EN_K2);
+        (void)read_panel_encoder(EN_K3);
+        (void)read_panel_encoder(EN_K4);
+    } else if (seq_settings_page) {
         turns = read_panel_encoder(EN_K1);
         if (turns) { edited = 1u; seq->bpm = (uint16_t)clamp((int32_t)seq->bpm + turns, 30, 300); redraw = 1u; }
         turns = read_panel_encoder(EN_K2);
@@ -2068,7 +2083,7 @@ static void settings_load(void)
     }
     memset(&settings, 0, sizeof settings);
     settings.magic = M55_SETTINGS_MAGIC;
-    settings.flags = M55_SETTINGS_FLAG_BANK_V2;
+    settings.flags = M55_SETTINGS_FLAG_BANK_V3;
     octave_shift = 0;
     preset_index = 0;
     seq_kind = M55_SEQ_PATTERN;
@@ -2077,7 +2092,7 @@ static void settings_load(void)
 static int settings_store(void)
 {
     settings.magic = M55_SETTINGS_MAGIC;
-    settings.flags |= M55_SETTINGS_FLAG_BANK_V2;
+    settings.flags |= M55_SETTINGS_FLAG_BANK_V3;
     settings.octave = octave_shift;
     settings.preset = preset_index;
     settings.seq_kind = seq_kind;
@@ -2463,6 +2478,50 @@ void app_ui_init(void)
     redraw = 1;
 }
 
+static void home_short_action(void)
+{
+    if (save_mode) {
+        save_mode = 0u;
+        save_mode_deadline_ms = 0u;
+        text_copy(status_line, sizeof status_line, "SAVE CANCELLED");
+    } else {
+        /* HOME always shows the modules; EDIT is the only way into details. */
+        seq_ui_mode = 0u;
+        seq_recording = 0u;
+        home_view = 1u;
+        home_cursor_from_page(edit_page);
+        text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
+    }
+    ble_pairing_screen = 0u;
+    redraw = 1u;
+}
+
+/* Called once per input frame. The long action is one-shot; release after it
+ * cannot also trigger HOME's short action. Unsigned subtraction is wrap-safe. */
+static void home_button_update(uint32_t buttons, uint32_t previous, uint32_t now_ms)
+{
+    const uint32_t bit = 1u << B_HOME;
+    if ((buttons & bit) && !(previous & bit)) {
+        home_press_active = 1u;
+        home_long_fired = 0u;
+        home_press_ms = now_ms;
+    }
+    if ((buttons & bit) && home_press_active && !home_long_fired &&
+        (uint32_t)(now_ms - home_press_ms) >= HOME_LONG_PRESS_MS) {
+        home_long_fired = 1u;
+        ble_pairing_screen = 1u;
+        plat_ble_enable(1);
+        text_copy(status_line, sizeof status_line, "BT CONNECTION MODE");
+        redraw = 1u;
+    }
+    if (!(buttons & bit) && (previous & bit)) {
+        if (home_press_active && !home_long_fired)
+            home_short_action();
+        home_press_active = 0u;
+        home_long_fired = 0u;
+    }
+}
+
 void app_input_only(void)
 {
     uint32_t keys, buttons, k;
@@ -2478,6 +2537,7 @@ void app_input_only(void)
     buttons = plat_buttons();
     update_panel_buttons(buttons, buttons_prev);
     update_panel_master();
+    home_button_update(buttons, buttons_prev, plat_ms());
 
     for (k = 0; k < NKEYS; ++k) {
         const uint32_t bit = 1u << k;
@@ -2533,7 +2593,8 @@ void app_input_only(void)
         if (!seq_ui_mode && arp_enabled) arp_stop();
         seq_ui_mode = (uint8_t)!seq_ui_mode;
         ++seq_toggle_count;
-        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 2u; text_copy(status_line, sizeof status_line, "SELECT SEQUENCER"); }
+        if (seq_ui_mode) { seq_cursor = 0u; seq_settings_page = 2u; seq_bpm_focus = 0u; text_copy(status_line, sizeof status_line, "SELECT SEQUENCER"); }
+        else seq_bpm_focus = 0u;
         redraw = 1u;
     }
     if ((buttons & (1u << B_ARP)) && !(buttons_prev & (1u << B_ARP))) {
@@ -2547,7 +2608,8 @@ void app_input_only(void)
         }
     }
     if (seq_ui_mode && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
-        seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
+        if (seq_bpm_focus) seq_bpm_focus = 0u;
+        else seq_settings_page = seq_settings_page == 2u ? 0u : (uint8_t)!seq_settings_page;
         redraw = 1u;
     } else if (arp_enabled && edit_page != PAGE_CABLES && (buttons & (1u << B_SEL)) && !(buttons_prev & (1u << B_SEL))) {
         /* ARP retains its SEL settings-page action even while HOME is visible. */
@@ -2615,7 +2677,12 @@ void app_input_only(void)
         }
         redraw = 1u;
     }
-    if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
+    if (seq_ui_mode && seq_settings_page == 0u && seq_kind == M55_SEQ_PATTERN &&
+        (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
+        seq_bpm_focus = (uint8_t)!seq_bpm_focus;
+        text_copy(status_line, sizeof status_line, seq_bpm_focus ? "BPM ADJUST - K1 TEMPO" : "STEP EDIT - K1 NOTE");
+        redraw = 1u;
+    } else if (!seq_ui_mode && (buttons & (1u << B_ENV)) && !(buttons_prev & (1u << B_ENV))) {
         const uint8_t target = (edit_page == PAGE_EG_A) ? PAGE_EG_B : PAGE_EG_A;
         if (home_view) home_cursor_from_page(target); else select_edit_page(target);
     }
@@ -2634,6 +2701,7 @@ void app_input_only(void)
         int32_t mode_turns = read_panel_encoder(EN_ALGO);
         if (mode_turns) {
             seq_kind = (uint8_t)(seq_kind == M55_SEQ_PATTERN ? M55_SEQ_960 : M55_SEQ_PATTERN);
+            seq_bpm_focus = 0u;
             if (seq_kind == M55_SEQ_960)
                 s960_config = ui_aux.s960;
             (void)settings_store();
@@ -2683,18 +2751,7 @@ void app_input_only(void)
         change_octave(-1);
     if ((buttons & (1u << B_OCTUP)) && !(buttons_prev & (1u << B_OCTUP)))
         change_octave(1);
-    if ((buttons & (1u << B_HOME)) && !(buttons_prev & (1u << B_HOME))) {
-        if (save_mode) { save_mode = 0u; save_mode_deadline_ms = 0u; text_copy(status_line, sizeof status_line, "SAVE CANCELLED"); redraw = 1u; }
-        else {
-        /* HOME always shows the modules; EDIT is the only way into details. */
-        seq_ui_mode = 0u;
-        seq_recording = 0u;
-        home_view = 1u;
-        home_cursor_from_page(edit_page);
-        text_copy(status_line, sizeof status_line, "PATCH OVERVIEW");
-        redraw = 1u;
-        }
-    }
+    /* HOME is handled by the timed gesture state machine above. */
     if ((buttons & (1u << B_SAVE)) && !(buttons_prev & (1u << B_SAVE)))
         save_current();
     if (save_mode && (int32_t)(plat_ms() - save_mode_deadline_ms) >= 0) {
@@ -2963,9 +3020,10 @@ static void draw_seq(void)
                 cv_text(x + 18u, y, &FONT_B, pat->steps[i].gate ? (pat->steps[i].accent >= 64u ? "A" : "O") : "-", i == seq_cursor ? C_HI : C_WHITE);
             }
         }
-        cv_text(8, 207, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
-        cv_text(80, 207, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
-        cv_text(8, 224, &FONT_XS, "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
+        cv_text(8, 191, &FONT_XS, seq_recording ? "REC ON" : "REC OFF", seq_recording ? C_HI : C_GRAY);
+        cv_text(80, 191, &FONT_XS, seq_playing ? "PLAYING" : "STOPPED", seq_playing ? C_HI : C_GRAY);
+        cv_text(8, 207, &FONT_XS, seq_bpm_focus ? "BPM ADJUST: K1 TEMPO" : "ENV BPM  K1 NOTE  K2 GATE", C_HI);
+        cv_text(8, 224, &FONT_XS, seq_bpm_focus ? "SEL EXIT BPM  K1 +/- 1" : "ALGO PAT  SELECT STEP  SEL SETTINGS", C_GRAY);
     }
     cv_blit(0, 0);
 }
@@ -3223,10 +3281,36 @@ static void draw_home(void)
     cv_blit(0, 0);
 }
 
+static void draw_bluetooth(void)
+{
+    const int state = plat_ble_state();
+    cv_begin(240, 240, C_BLACK);
+    cv_rect(0, 0, 240, 24, C_LINE);
+    cv_text(8, 5, &FONT_B, "BLUETOOTH MIDI", C_HI);
+    cv_text(8, 48, &FONT_B, "FM-1 CONNECTION", C_WHITE);
+    if (!FM1B_BLE || state == BLE_OFF)
+        cv_text(8, 82, &FONT_B, "BT OFF", C_DIM);
+    else if (state == BLE_STARTING)
+        cv_text(8, 82, &FONT_B, "BT STARTING", C_HI);
+    else if (state == BLE_FAILED)
+        cv_text(8, 82, &FONT_B, "BT FAILED", C_DIM);
+    else if (plat_ble_connected())
+        cv_text(8, 82, &FONT_B, "CONNECTED", C_HI);
+    else if (plat_ble_linked())
+        cv_text(8, 82, &FONT_B, "BT CONNECTING", C_HI);
+    else
+        cv_text(8, 82, &FONT_B, "BT PAIRING", C_HI);
+    cv_text(8, 122, &FONT_XS, "FIND M55 POCKET IN", C_GRAY);
+    cv_text(8, 140, &FONT_XS, "YOUR PHONE / COMPUTER", C_GRAY);
+    cv_text(8, 190, &FONT_XS, "HOME: RETURN TO PATCH", C_WHITE);
+    cv_blit(0, 0);
+}
+
 static void draw(void)
 {
     char line[24];
     char octave_text[12] = "OCT ";
+    if (ble_pairing_screen) { draw_bluetooth(); return; }
     if (seq_ui_mode) { draw_seq(); return; }
     if (home_view) { draw_home(); return; }
     if (edit_page == PAGE_CABLES) { draw_cables(); return; }
@@ -3309,6 +3393,19 @@ int app_expect(const char *what, int *got)
      * into subsequent simulator frames. */
     if (!strcmp(what, "firmware_version"))
         *got = (int)APP_VERSION_CODE;
+    else if (!strcmp(what, "home_ble_long")) {
+        home_button_update(1u << B_HOME, 0u, 1000u);
+        home_button_update(1u << B_HOME, 1u << B_HOME, 1800u);
+        home_button_update(0u, 1u << B_HOME, 1810u);
+        *got = ble_pairing_screen && home_long_fired == 0u;
+    } else if (!strcmp(what, "home_ble_short")) {
+        ble_pairing_screen = 0u;
+        home_press_active = home_long_fired = 0u;
+        home_button_update(1u << B_HOME, 0u, 2000u);
+        home_button_update(0u, 1u << B_HOME, 2799u);
+        *got = !ble_pairing_screen && home_view;
+    } else if (!strcmp(what, "seq_bpm_focus"))
+        *got = seq_bpm_focus;
     else if (!strcmp(what, "usb_epoch_injected_note")) {
         const uint32_t platform_epoch = plat_midi_out_link();
         midi_monitor_usb_epoch(platform_epoch + 1u);

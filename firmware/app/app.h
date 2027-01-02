@@ -4,8 +4,8 @@
 #include "plat.h"
 
 #define APP_NAME "M55 POCKET"
-#define APP_VERSION_CODE 103u
-#define APP_VERSION_LABEL "v1.03"
+#define APP_VERSION_CODE 105u
+#define APP_VERSION_LABEL "v1.05"
 #define APP_SPLASH_RGB RGB(112, 42, 68)
 #define APP_BLOCK 256u
 /* Full 240x240 canvas; fm1-base defaults to 240x144 and cuts the rest. Costs 115200 B of pool. */
@@ -13,6 +13,8 @@
 #define APP_TOUCH
 #define APP_HOST_EXPECT
 #define APP_USB_STATS
+/* Keep the FM-1 BLE-MIDI peripheral available at every normal boot. */
+#define APP_BLE_AT_BOOT 1
 
 /* Keep existing object IDs stable. Eight independent A/B pairs occupy the
  * checked 0x97000..0xA6FFF user-data window. */
