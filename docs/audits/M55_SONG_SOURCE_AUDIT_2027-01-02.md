@@ -289,3 +289,14 @@ New source checks provide a better section-level map:
 Tempo decision: retain owner/MusicRadar 125 BPM. Music Dept and Songparts report approximately 126 BPM; this small difference remains pending direct comparison with the original master. The current 125 BPM, C-minor candidate is consistent with the owner and MusicRadar source.
 
 The full arrangement map is in docs/patches/SWEET_DREAMS_FULL_ARRANGEMENT_MAP_2027-01-02.md. It identifies hook, interlude A/B, bridge with stop, synth solo and outro roles. Pattern 1 remains the source-aligned right-hand riff. No other patterns were filled because the source map does not yet provide enough exact note/octave/rhythm detail for every part in the current monophonic sequencer without inventing notes.
+
+
+### TAKE ON ME ARP — extended intro and full-form source audit
+
+MuseScore documents the original in A major, 169 BPM and 4/4. The score's first four bars are drums only, followed by sustained Bm(add9)/A-oriented harmony; the signature riff does not enter until bar 13 (approximately 17 seconds). The same source gives verse/pre-chorus, chorus and bridge harmony. https://musescore.com/news/features/a-has-take-on-me-chords-and-the-riff-furuholmen-wrote-at-15/
+
+Hooktheory independently documents the intro, verse/pre-chorus, chorus and bridge in A major, 4/4 and 169 BPM. https://api.hooktheory.com/theorytab/view/a-ha/take-on-me
+
+A dedicated bass transcription independently identifies an eight-bar drum-only opening before the bass enters at bar 9. https://chrisphillipsbass.co.uk/wp-content/uploads/transcriptions/Take%20On%20Me.pdf
+
+The owner's 169 BPM and A-major pitch collection are supported. Pattern 1 remains unchanged because its exact source keyboard part/role is not yet verified. The full arrangement map is in docs/patches/TAKE_ON_ME_FULL_ARRANGEMENT_MAP_2027-01-02.md. The key acceptance requirement is to preserve the extended intro and not start a full-song playback with the signature riff immediately.
