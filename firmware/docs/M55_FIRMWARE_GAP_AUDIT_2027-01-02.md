@@ -1,7 +1,7 @@
 # M55 firmware gap audit — 2027-01-02
 
 **Audit origin:** `67bb45fe4e2d85ca822000c5d30805202ed9b603`  
-**Latest integration head after validated PR #203 merge:** `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`  
+**PR #203 integration merge commit:** `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`  
 **Roadmap:** Issue #168  
 **Scope:** Native M55 / FM-1 firmware only. WebPlayer, FM Tune, Interspecs and Roland projects are separate.
 
@@ -31,7 +31,7 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 - Latest PR #203 candidate head after playback regression tests and audit integration: `d6cfbc0db9b75409f5e4d1e9cdb9f58aa094b67a`.  
 - PR #203 merged into `claude/m55-integration-2026-12-31` at `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`.
 - PR #203 was marked Ready after all exact-head checks passed and merged into its intended integration base on 2027-01-02. It was not merged to `main`.
-- PR #209 live SEQ/960/ARP edits merged into this branch at the above commit.
+- PR #209 live SEQ/960/ARP edit implementation was already included in the PR #203 candidate before this integration merge.
 - Exact-head push host run `53227268226`: SUCCESS.
 - Exact-head C/JavaScript host run `53227273583`: SUCCESS.
 - Exact-head FM-1 host run `53227273547`: SUCCESS.
@@ -40,7 +40,6 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 
 ### Exact-head target package
 
-- Target workflow `53225921570`: target job `164827395273` SUCCESS.
 - Exact-head package/recovery workflow `53227273673`: target job `164831765218` SUCCESS; FM1Kit static package/recovery job `164831952372` SUCCESS. Report artifact `18436546906` states `passes=true`, `worst=note`; identity FM-1_1200, chip-key encryption/checksums, both flash-chip support, saved-data sector separation, install/leave compatibility and Transporter recovery all PASS. The single NOTE concerns post-install update-loader compatibility; it is not a failed gate.
 - Artifact ZIP `18436935896`: 836,646 bytes; SHA-256 `97c3881ef58243ebe156ea63d8a605c3529fa35d6247366be958b2449502157e`.
 - `m55pocket.fwsc`: 617,092 bytes; SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`; package manifest agrees.
