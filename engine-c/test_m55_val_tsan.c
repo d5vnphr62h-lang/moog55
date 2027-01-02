@@ -85,7 +85,8 @@ static bool patch_equal(const m55_patch_t *a, const m55_patch_t *b) {
 static bool queue_empty(const m55_engine_t *e, unsigned *h_out, unsigned *t_out) {
     unsigned h = atomic_load_explicit(&e->patch_head, memory_order_acquire);
     unsigned t = atomic_load_explicit(&e->patch_tail, memory_order_acquire);
-    if (h_out) *h_out = h; if (t_out) *t_out = t;
+    if (h_out) *h_out = h;
+    if (t_out) *t_out = t;
     return h == t;
 }
 static void *producer(void *arg) {
