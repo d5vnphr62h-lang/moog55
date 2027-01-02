@@ -15,7 +15,7 @@ The final ordered plan superseded earlier GPT-1…GPT-5 handovers:
 4. GPT-3 — settings bank-v2 migration after bank/index changes: legacy INIT 14 → 32 and USER 1–4 indices 15–18 → 33–36; corrupted/short records safely default; preserve 960 override.
 5. Exact-commit host, persistence/storage, target and FM1Kit package/recovery checks; release gate PASS; record firmware-file SHA-256 and screenshots.
 6. GPT-7 — SELECT cursor, module box/bar controls, reversible OFF/ON snapshots and SAVE/reload acceptance.
-7. Only then proceed with the separate WebPlayer work.
+7. After the owner hardware acceptance checkpoint, proceed with Patch Matrix in separate, owner-approved firmware phases. WebPlayer remains a separate workstream; only shared contracts may be aligned.
 
 GPT-5 was replaced by GPT-6, which required the ordered integration of #186 → #190 → #187 (including #184/#185), retaining the dual-NOR workflow fix. GPT-4 was explicitly revoked by the owner: the six approved song patterns must remain unchanged.
 
@@ -23,23 +23,28 @@ PR #196 records GPT-2, GPT-3, GPT-7, GPT-8 and GPT-9 as implemented. The current
 
 ## 2. Current code and CI evidence
 
-### Candidate #203
+### Candidate #203 — merged into integration
 
 - Branch: `work/m55-controls-redraw-2026-12-31`
 - Base: `claude/m55-integration-2026-12-31`
 - Original exact firmware head: `67bb45fe4e2d85ca822000c5d30805202ed9b603`.  
 - Latest PR #203 candidate head after playback regression tests and audit integration: `d6cfbc0db9b75409f5e4d1e9cdb9f58aa094b67a`.  
 - PR #203 merged into `claude/m55-integration-2026-12-31` at `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`.
-- PR #203 remains Draft/open and unmerged.
+- PR #203 was marked Ready after all exact-head checks passed and merged into its intended integration base on 2027-01-02. It was not merged to `main`.
 - PR #209 live SEQ/960/ARP edits merged into this branch at the above commit.
-- Post-merge host run `53225918637`: SUCCESS; host job `164827385055` passed, including C engine regressions, patch validation/render checks, JS AudioWorklet tests, 911 parity, panic ownership, scheduler, firmware acceptance, USB host routing and release gate.
+- Exact-head push host run `53227268226`: SUCCESS.
+- Exact-head C/JavaScript host run `53227273583`: SUCCESS.
+- Exact-head FM-1 host run `53227273547`: SUCCESS.
+- Exact-head persistence + FM1 base storage run `53227273685`: both jobs SUCCESS.
+- Exact-head target + FM1Kit recovery run `53227273673`: both jobs SUCCESS.
 
 ### Exact-head target package
 
 - Target workflow `53225921570`: target job `164827395273` SUCCESS.
 - Exact-head package/recovery workflow `53227273673`: target job `164831765218` SUCCESS; FM1Kit static package/recovery job `164831952372` SUCCESS. Report artifact `18436546906` states `passes=true`, `worst=note`; identity FM-1_1200, chip-key encryption/checksums, both flash-chip support, saved-data sector separation, install/leave compatibility and Transporter recovery all PASS. The single NOTE concerns post-install update-loader compatibility; it is not a failed gate.
-- Artifact ZIP: 836,646 bytes; SHA-256 `efea9bfdad29e9a7ebd211f8d4cbb9a8dbef4c9a0365b27387f9f789cffcbead`.
-- `m55pocket.fwsc`: 617,092 bytes; SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`.
+- Artifact ZIP `18436935896`: 836,646 bytes; SHA-256 `97c3881ef58243ebe156ea63d8a605c3529fa35d6247366be958b2449502157e`.
+- `m55pocket.fwsc`: 617,092 bytes; SHA-256 `373b1a13813f70f2aabbe8b6d08d80d4b4233ee3a2edee5db547e7afb059996b`; package manifest agrees.
+- FM1Kit report artifact `18436546906`: `passes=true`, `worst=note`; all required static package/recovery checks pass. The only NOTE is post-install update-loader compatibility.
 - Simulator screenshots exist and were inspected; they are not physical-device evidence.
 
 ### Preset-isolation follow-up #211
@@ -52,7 +57,7 @@ PR #211 added host-only assertions for SEQ, 960 and ARP after changing preset an
 - Merge commit: `c0496b217494c29dd50c8201c44390ddb7578234`.
 - Changed files are limited to `firmware/app/app.c` (PLAT_HOST-only test hooks) and `firmware/app/tests/basic.txt`; no production playback semantics were changed.
 - This is host/persistence evidence only. It is not a target package or physical hardware test.
-- The previous package and FWSC hashes remain valid only for the old source head `67bb45fe`; the new head requires a fresh exact-head target build/package/hash and FM1Kit recovery audit.
+- This host/persistence evidence is separate from target/package/recovery evidence; exact-head target and FM1Kit results are recorded in the preceding section.
 
 ## 3. Completed implementation — do not reimplement
 
@@ -138,14 +143,13 @@ Also test the exact owner-requested live parameters while running: tempo, step n
 
 ## 6. Recommended next order
 
-1. Poll the existing FM1Kit job `164827620017` to a terminal state for audit closure, but do not treat it as validation of the new head.
-2. Run/verify exact-head host, target package and FM1Kit recovery gates for new #203 head `c0496b217494c29dd50c8201c44390ddb7578234`; generate and independently verify the new FWSC SHA-256.
-3. Reconcile the CHARIOTS FIRE / SOLAR BRASS display-name documentation discrepancy.
-4. Keep #203 Draft until all exact-head package gates pass; do not flash or merge to main.
-5. Obtain owner physical acceptance only after the owner has reviewed/approved the exact package identity and recovery preflight.
-6. Based on physical evidence, address MIDI enumeration, audio routing/mute visibility and LCD/input latency.
-7. Start the owner-approved Patch Matrix implementation as a separate, phased firmware PR; include production-renderer route tests.
-8. Keep VCF bypass and PR #204 production-envelope change separate until explicitly prioritised.
+1. PR #203 is merged into `claude/m55-integration-2026-12-31` at `ee88c5c93bd73a1d379d3955d48fb388c1e27cbd`; exact-head host, persistence, target package and FM1Kit static recovery checks passed.
+2. F11 factory patch name/index audit is closed. No rename is required.
+3. Physical FM-1 acceptance remains owner-controlled. CI and static recovery checks are not a substitute for the owner's hardware test; do not flash without explicit approval.
+4. Patch Matrix is the next major firmware UI/product gap. Its control mapping and phased acceptance design are in Draft PR #216. Obtain owner approval before implementation; then proceed read-only navigation → add/remove → reroute/amount → persistence, with production-renderer route tests for each enabled tuple.
+5. Based on physical evidence, address MIDI enumeration, audio routing/mute visibility and LCD/input latency.
+6. Keep VCF bypass and PR #204 production-envelope change separate until explicitly prioritised.
+7. Keep WebPlayer code separate. Align only portable contracts where source comparison proves the mapping and owner approves the direction.
 
 ## 7. WebPlayer cross-project boundary
 
