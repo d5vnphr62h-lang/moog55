@@ -3339,6 +3339,12 @@ int app_expect(const char *what, int *got)
         *got = save_mode;
     else if (!strcmp(what, "edit_mode"))
         *got = edit_mode;
+    else if (!strcmp(what, "matrix_cursor"))
+        *got = cable_cursor;
+    else if (!strcmp(what, "matrix_operation"))
+        *got = matrix_operation;
+    else if (!strcmp(what, "matrix_return_page"))
+        *got = matrix_return_page;
     else if (!strcmp(what, "wave1"))
         *got = (int)ui_patch.vco_wave[0];
     else if (!strcmp(what, "vcf_cutoff"))
