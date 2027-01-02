@@ -187,7 +187,7 @@ function main(argv) {
     firmwareStatus: 'NEEDS_REVIEW',
     results
   };
-  process.stdout.write(JSON.stringify(report, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
   if (!results.length || results.some(x => x.status === 'INVALID')) process.exitCode = 1;
 }
 
