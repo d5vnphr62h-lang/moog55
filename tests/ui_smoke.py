@@ -192,6 +192,9 @@ assert res['seq_bpm_focus']['loadedPatchClearsFocus'] is True and res['seq_bpm_f
 assert res['arp_on'] is True and res['arp_steps'] > 0, res
 assert res['s960_kind'] == '960' and res['s960_running'] is True and res['s960_steps'] > 0, res
 assert res['hw_key_held'] == 1 and res['hw_encoder_changed'] is True, res
+assert res['hw_bpm_focus']['focus'] is True and res['hw_bpm_focus']['focusKey'] == 'seq.bpm', res
+assert res['hw_bpm_focus']['after'] == min(300, res['hw_bpm_focus']['before'] + 1), res
+assert res['hw_bpm_focus']['running'] is True and res['hw_bpm_focus']['exited'] is True and res['hw_bpm_focus']['editorKey'] == 'seq.note', res
 assert res['portrait_transform'], res
 assert not errs, errs
 (out / 'ui-smoke-results.json').write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
