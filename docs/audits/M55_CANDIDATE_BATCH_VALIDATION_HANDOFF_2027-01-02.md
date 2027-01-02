@@ -52,6 +52,19 @@ The shared Boney M. blob already present in #237 is not duplicated.
 
 The branch-specific push workflow was extended only on this validation branch to include this branch name, so the existing validator commands can run against the combined tree. The PR #237 source workflow and source branch were not modified.
 
+## First exact-head batch run — FAIL
+
+- Workflow run: [53266877483](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53266877483)
+- Tested branch commit: `7206938c2e4459e1ba7831e1437fe7cdf9ebd683`
+- Command: `node tools/m55-patch.js validate --all-sources`
+- Summary: 42 candidate records + 13 factory records; 53 valid, 2 invalid, 12 warnings, 2 info.
+- Exact errors:
+  - `redemption-pluck` / `REDEMPTION PLUCK`: exceeds the 15-character LCD name limit.
+  - `prince-kiss-stabs` / `PRINCE KISS STABS`: exceeds the 15-character LCD name limit.
+- The validator step returned exit code 1. Later workflow steps were skipped in this first run because the job uses fail-fast step sequencing.
+- No patch file was modified to clear either error. Both failures are retained for owner/Control Room disposition.
+- A workflow-only follow-up now sets the three independent regression/preflight steps to `if: always()`, so they can be measured even while candidate validation correctly remains failing. This does not change validation rules or patch content; the next run will be recorded against its own exact HEAD.
+
 ## Tests and evidence
 
 - PR #237 source HEAD `74abe4b73c58dd622b6430955b4c67f13d79c2ba`: PASS, workflow run `53259234600`, limited to 33 candidates + 13 factory records.
