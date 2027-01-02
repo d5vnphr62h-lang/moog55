@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "queen-another-one-bass",
-  "name": "ANOTHER ONE BASS",
+  "name": "ANOTHER BASS",
   "index": 14,
   "origin": {
     "status": "INSPIRED",
@@ -28,7 +28,8 @@
       "The supplied 16-step sequence is Pattern 1; Patterns 2–16 are silent placeholders because no additional patterns were supplied.",
       "Macro labels and normalized positions are retained in provenance only; schema v1 stores four parameter IDs and cannot encode those labels/positions as executable macro mappings.",
       "No chorus DSP is available; labels such as ChorusDetune remain source metadata and are not represented as a chorus effect.",
-      "The supplied macro labels and normalized positions are retained here as provenance only; they are not executable mappings in schema v1."
+      "The supplied macro labels and normalized positions are retained here as provenance only; they are not executable mappings in schema v1.",
+      "LCD display name shortened from \"ANOTHER ONE BASS\" to \"ANOTHER BASS\" to satisfy the 15-character FM-1 display limit; stable ID and supplied source identity are unchanged."
     ]
   },
   "play": "110 BPM. Pattern 1 preserves the supplied 16-step note/gate/accent sequence exactly. Patterns 2–16 are silent placeholders awaiting additional arrangements.",
@@ -93,7 +94,7 @@
     "vcaExp": false,
     "vcaGain": 0.78,
     "glide": 0,
-    "name": "ANOTHER ONE BASS"
+    "name": "ANOTHER BASS"
   },
   "cables": [],
   "fx": {
