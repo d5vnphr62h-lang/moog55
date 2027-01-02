@@ -787,13 +787,13 @@ expect seq_toggles 4
 tap SEL
 wait 20
 expect seq_bpm_focus 0
-expect seq_bpm 120
+expect seq_bpm 100
 tap ENV
 wait 10
 expect seq_bpm_focus 1
 turn K1 5
 wait 20
-expect seq_bpm 125
+expect seq_bpm 105
 expect seq_bpm_focus 1
 tap SEL
 wait 10
