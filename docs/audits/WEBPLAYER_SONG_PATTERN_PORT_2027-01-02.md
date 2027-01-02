@@ -50,8 +50,10 @@ For the seven existing patches, sound parameters, FX, macros, cables, ARP, S960,
 - `tests/ui_smoke.py` iterates through all 35 factory patches plus INIT and exercises all eight user slots.
 - The generated bundle contains 36 built-in entries. WebPlayer standalone validation run [#53241948217](https://github.com/d5vnphr62h-lang/moog55/actions/runs/53241948217) passed on exact branch head `57fbf97bbbf180a61d67a4c2b40925a5df6e6922`. The uploaded standalone artifact is `m55-webplayer-57fbf97bbbf180a61d67a4c2b40925a5df6e6922`, artifact ID `18442008687`, SHA-256 digest `cd322b948cb0664221183a715d48675ffc50ab4e855ab4c8f703a71a5b9166e3`.
 
-## Separate firmware gate
-This WebPlayer PR updates the shared data consumer and browser-local preset index migration only. It does not update the FM-1 firmware branch, native C factory tables, firmware settings migration, device storage or physical MIDI/BLE behaviour. Those are being handled in the separate firmware bank expansion branch/PR. No firmware readiness is inferred from this WebPlayer work.
+## Cross-runtime parity and separate firmware gate
+A direct parity audit compared the ten song-related records in this WebPlayer shared factory bank with the firmware root patch bank in PR #229. The first comparison found three stale sequencer metadata values in firmware (RAINGLASS GTR, DISCO CIRCUIT and CHARIOTS FIRE: rate/gate/swing only); these were corrected in the firmware branch. A repeat comparison found zero mismatches across id, name, index, params, FX, macros, cables and the full sequencer object for all ten records. The firmware C harness now asserts BPM, rate, gate, swing and all step data.
+
+This WebPlayer PR still does not update native C factory tables or firmware settings migration; those changes remain in the separate firmware PR #229. Physical FM-1 storage, MIDI/BLE behaviour and hardware acceptance remain separate checks.
 
 ## Release boundary
 Draft PR #224 remains unmerged. No Pages deployment, release or firmware flash has been performed.
