@@ -2,9 +2,7 @@ name: Deploy M55 Pocket to GitHub Pages
 
 on:
   push:
-    branches:
-      - main
-      - publish/m55-webplayer-candidate-2027-01-02
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -27,10 +25,10 @@ jobs:
         with:
           ref: main
 
-      - name: Checkout WebPlayer preview candidate
+      - name: Checkout exact WebPlayer preview candidate
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref == 'refs/heads/publish/m55-webplayer-candidate-2027-01-02' && github.sha || 'ab514734908217ace7eb041ea3746ac7504c7677' }}
+          ref: 0ec0b1e1329d58eb2e8a6ac28e6706186587e47e
           path: _webplayer_candidate
 
       - name: Configure GitHub Pages
@@ -38,8 +36,8 @@ jobs:
         with:
           enablement: true
 
-      # Preserve the stable root from main. Only /test is sourced from the
-      # exact candidate branch commit when that branch is pushed.
+      # Preserve the stable root from main. The isolated /test page is built
+      # from the exact CI-green integrated WebPlayer candidate (#215).
       - name: Prepare Pages artifact
         run: |
           mkdir -p _site
@@ -55,7 +53,7 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/publish/m55-webplayer-candidate-2027-01-02')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
