@@ -10,6 +10,7 @@ on:
       - "scripts/test_validate_pr106_log.py"
       - "docs/test-logs/PR106_INTEGRATED_BENCH_TEMPLATE.json"
       - "docs/M55_INTEGRATED_POST_V16_TEST_PLAN.md"
+      - "docs/audits/PR239_RECOVERY_PREFLASH_2027-01-02.md"
       - "tests/c_perf_fx.c"
       - "tests/run_all.sh"
       - "tests/engine.test.js"
