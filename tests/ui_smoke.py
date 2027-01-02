@@ -49,6 +49,10 @@ with sync_playwright() as p:
     # return K1 to note editing on SEL, and leave the running transport untouched.
     res['seq_bpm_focus'] = pg.evaluate("""(() => {
       const before = M55APP.S.patch.seq.bpm;
+      M55APP.pressFn('SEL'); // Pattern Settings page: ENV must not activate BPM quick focus here.
+      M55APP.pressFn('ENV');
+      const focusFromSettings = M55APP.S.seqBpmFocus;
+      M55APP.pressFn('SEL'); // Return to Pattern editor.
       M55APP.pressFn('ENV');
       const focus = M55APP.S.seqBpmFocus;
       const focusKey = M55APP.layout().keys[0];
@@ -56,7 +60,7 @@ with sync_playwright() as p:
       const after = M55APP.S.patch.seq.bpm;
       const runningDuringFocus = M55APP.S.ctl.SEQ;
       M55APP.pressFn('SEL');
-      return {before, after, focus, focusKey, runningDuringFocus,
+      return {before, after, focusFromSettings, focus, focusKey, runningDuringFocus,
         exited: !M55APP.S.seqBpmFocus, editorKey: M55APP.layout().keys[0]};
     })()""")
     pg.evaluate("M55APP.pressFn('PLAY')")
@@ -142,6 +146,7 @@ assert res['audio_state'] == 'running', res
 assert res['keys'] == [16, 11], res
 assert res['env_while_held'] > 0 and res['scope_peak'] > 0, res
 assert res['seq_steps'] > 0, res
+assert res['seq_bpm_focus']['focusFromSettings'] is False, res
 assert res['seq_bpm_focus']['focus'] is True and res['seq_bpm_focus']['focusKey'] == 'seq.bpm', res
 assert res['seq_bpm_focus']['after'] == min(300, res['seq_bpm_focus']['before'] + 1), res
 assert res['seq_bpm_focus']['runningDuringFocus'] is True and res['seq_bpm_focus']['exited'] is True, res
