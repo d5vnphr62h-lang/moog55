@@ -18,7 +18,7 @@
       "The melody remains live-played; the pattern sequencer is not enabled"
     ]
   },
-  "play": "Expressive live-play brass-like patch approximation; melody is played from the keyboard.",
+  "The stored phrase is a 16-step FM-1 pattern at 120 BPM on a 1/8 grid. Select Pattern mode to play the sequence; the keyboard remains available for live playing.",
   "modules": [
     "KBD",
     "VCO1",
