@@ -15,10 +15,10 @@
     "reconstructed": [
       "No HPF or independent second envelope exists in the current web/native patch schema; those features are not emulated",
       "Reverb decay is left at schema baseline 2.0 s and is not a conversion of feedback 0.84",
-      "The melody remains live-played; the pattern sequencer is not enabled"
+      "The keyboard remains available for live playing; an additional 16-step FM-1 pattern is stored at 120 BPM on a 1/8 grid."
     ]
   },
-  "The stored phrase is a 16-step FM-1 pattern at 120 BPM on a 1/8 grid. Select Pattern mode to play the sequence; the keyboard remains available for live playing.",
+  "play": "The stored phrase is a 16-step FM-1 pattern at 120 BPM on a 1/8 grid. Select Pattern mode to play the sequence; the keyboard remains available for live playing.",
   "modules": [
     "KBD",
     "VCO1",
