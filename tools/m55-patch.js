@@ -3,8 +3,8 @@
 
 /*
  * M55 Patch Framework — first executable Tier P slice.
- * This intentionally validates candidate records only. It does not generate
- * WebPlayer/firmware banks or claim firmware compatibility.
+ * Validates shared candidates and canonical source patches without generating
+ * WebPlayer/firmware banks or claiming firmware compatibility.
  */
 const fs = require('node:fs');
 const path = require('node:path');
