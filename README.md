@@ -13,7 +13,7 @@ The projects may share implementation-neutral schemas, stable module/port/parame
 
 Each project must independently implement and validate those contracts. Shared data does not imply shared DSP or UI implementation. See [Project Boundaries](docs/PROJECT_BOUNDARIES.md).
 
-The shared contract branch currently contains 32 factory patch records and a separate RAM-only INIT record. The WebPlayer additionally owns eight browser-local user slots. INIT is never a persistent factory slot.
+The shared contract branch now contains 35 factory patch records (indices 1–12 and 14–36) and a separate RAM-only INIT record at reserved index 13. The WebPlayer additionally owns eight browser-local user slots. Firmware and WebPlayer bank consumers must be migrated and tested separately; shared-data count alone does not prove runtime support. INIT is never a persistent factory slot.
 
 ## WebPlayer
 
