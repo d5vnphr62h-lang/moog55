@@ -10,6 +10,18 @@
       {
         "title": "Owner-supplied SWEET DREAMS BS patch specification",
         "note": "Reference: Eurythmics — \"Sweet Dreams (Are Made of This)\" (1983). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "MusicRadar — Get the sound of Eurythmics' Sweet Dreams",
+        "note": "Reconstructs the right-hand riff at 125 BPM and identifies the note sequence C, E-flat, C, A-flat, C, G. It describes pulse-width modulation as a key part of the sound. https://www.musicradar.com/tuition/tech/get-the-sound-of-eurythmics-sweet-dreams-565782"
+      },
+      {
+        "title": "Hooktheory — Sweet Dreams (Are Made of This)",
+        "note": "Identifies C minor, 4/4 and the intro/verse chord loop Cm–Ab–Gm. https://www.hooktheory.com/theorytab/view/eurythmics/sweet-dreams---are-made-of-this"
+      },
+      {
+        "title": "SongBPM — Eurythmics, Sweet Dreams Original Mix",
+        "note": "Lists 125 BPM and C minor. https://songbpm.com/%40eurythmics/sweet-dreams-are-made-of-this-original-mix"
       }
     ],
     "stated": [
@@ -29,7 +41,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source audit confirms 125 BPM and C minor. The supplied note collection C/E-flat/A-flat/G matches the documented synth riff pitch material. The original riff uses pulse-width modulation; M55 can only approximate this through its implemented pulse oscillator and verified PWM modulation path. Full arrangement must include intro, verse, pre-chorus, bridge and instrumental/outro sections."
     ]
   },
   "play": "125 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
