@@ -5,11 +5,23 @@
   "index": 31,
   "origin": {
     "status": "INSPIRED",
-    "translation": "Owner-supplied M55 song-patch intake for Daft Punk — \"Doin’ It Right\" / \"Instant Crush\" (2013); Pattern 1 preserves the supplied 16-step data. This is not yet a source-verified transcription or completed song arrangement.",
+    "translation": "Owner supplied references to both Doin' It Right and Instant Crush. Source comparison narrows this 110 BPM, B-flat-minor candidate to Instant Crush; Doin' It Right is a separate 178 BPM / F-sharp-major target and would need its own patch.",
     "sources": [
       {
         "title": "Owner-supplied DAFT MOTHER 32 patch specification",
         "note": "Reference: Daft Punk — \"Doin’ It Right\" / \"Instant Crush\" (2013). BPM, oscillator/filter/envelope/drive/reverb values, macro labels/positions and all 16 Pattern 1 steps supplied directly by the project owner."
+      },
+      {
+        "title": "Tunebat — Daft Punk, Instant Crush",
+        "note": "Lists 110 BPM and A-sharp/B-flat minor. https://tunebat.com/Info/Instant-Crush-feat-Julian-Casablancas-Daft-Punk-Julian-Casablancas/2cGxRwrMyEAp8dEbuZaVv6"
+      },
+      {
+        "title": "SongBPM — Daft Punk, Instant Crush",
+        "note": "Lists 110 BPM and B-flat minor. https://songbpm.com/%40daft-punk/instant-crush"
+      },
+      {
+        "title": "SongBPM — Daft Punk, Doin' It Right",
+        "note": "Lists 178 BPM (89 half-time) and F-sharp major. This is a different tempo/key target and should not be conflated with Instant Crush. https://songbpm.com/%40daft-punk/doin-it-right"
       }
     ],
     "stated": [
@@ -29,7 +41,8 @@
       "Reverb decay was not supplied; 1.2 seconds is a provisional value, not a source-derived setting.",
       "Pattern subdivision 1/8 is provisional and inherited from the current M55 candidate convention; it must be checked against the original recording before arrangement completion.",
       "Patterns 2–16 are silent placeholders only; they are not completed arrangement sections.",
-      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established."
+      "Firmware compatibility, renderer behaviour and physical FM-1 acceptance have not been established.",
+      "Source identity correction: the supplied 110 BPM and A-sharp/B-flat-minor pitch material match Instant Crush. Doin' It Right is listed at 178 BPM in F-sharp major and is not the same arrangement. Retain the current candidate as an Instant Crush song patch; do not merge the two songs into one arrangement."
     ]
   },
   "play": "110 BPM. Pattern 1 preserves the owner-supplied 16-step note/gate/accent data exactly. Patterns 2–16 remain silent placeholders pending source-led arrangement work.",
