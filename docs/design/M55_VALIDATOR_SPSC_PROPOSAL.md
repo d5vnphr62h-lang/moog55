@@ -1178,7 +1178,7 @@ do not authorize ABI changes, queue changes, merge, flash or release.
 
 ## 16. Audit van het aangeleverde C11-header-skelet
 
-**Datum:** 2027-01-02 06:xx CET  
+**Datum:** 2027-01-02  
 **Status:** CONTRACTREVIEW / SOURCEVERIFICATIE / GEEN IMPLEMENTATIE OF BUILD
 
 ### 16.1 Canonieke engine-include en patchvorm geverifieerd
