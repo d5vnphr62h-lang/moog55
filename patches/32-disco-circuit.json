@@ -15,7 +15,7 @@
     "reconstructed": [
       "No HPF or independent second envelope exists in the current web/native patch schema; those features are not emulated",
       "Reverb decay is left at schema baseline 2.0 s and is not a conversion of feedback 0.45",
-      "Pattern length/rate/tempo are set to 8 steps, 1/16, 126 BPM; step notes/gates are left as rests because the exact bassline was not supplied"
+      "The current M55 arrangement uses a 16-step pattern at 1/16 and 126 BPM; alternating gates create rests. This is an M55 arrangement, not a source-note transcription."
     ]
   },
   "play": "The stored phrase is a 16-step FM-1 pattern at 126 BPM on a 1/16 grid. Select Pattern mode to play it; alternating gates create the intentional rests.",
