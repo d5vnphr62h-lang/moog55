@@ -10,7 +10,7 @@ WebPlayer and FM-1 firmware each own their implementation-specific validators, p
 
 ## Patch data snapshot
 
-`patches/factory/` is intended to contain 32 persistent factory records copied from PR #195's audited head. `patches/working/13-init.json` is the RAM-only INIT working patch and is not a persistent factory slot.
+`patches/factory/` contains 35 persistent factory records: the 32 audited records from PR #195 plus three song-inspired records at indices 34–36. Indices 1–12 and 14–36 are persistent factory slots; index 13 remains reserved for `patches/working/13-init.json`, the RAM-only INIT working patch. The schema maximum index is 36. This is a shared-data contract update, not proof of firmware storage, enumeration or WebPlayer import.
 
 The records must be copied without normalizing patch payloads or changing names, IDs, cables, parameter values or sequencer contents. WebPlayer-only sound variants and display metadata must be preserved exactly.
 

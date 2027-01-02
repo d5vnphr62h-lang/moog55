@@ -18,6 +18,7 @@ echo "== 8. patchbibliotheek: validatie + elke getekende kabel verandert het gel
 (cd .. && node tools/build_patches.js) && node patches.test.js
 echo "== 9. transport (arp + sequencer, vaste klok) =="; node transport.test.js
 node song-pattern-contract.test.js
+node song-patch-expansion-contract.test.js
 node fm1link.test.js
 node fm1link.integration.test.js
 node fm1link.autoselect.test.js
