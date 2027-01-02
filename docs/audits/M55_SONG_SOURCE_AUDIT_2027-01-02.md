@@ -104,3 +104,76 @@ The sequencer transport uses BPM, a selectable step rate and pairwise swing. BPM
 ## Validation boundary
 
 The 33-candidate Tier P pass confirms record shape and current WebPlayer model validation. It does not confirm the source notes, timing, audio render, firmware compatibility or physical FM-1 acceptance. Any source-led changes must preserve the exact source provenance and be followed by the applicable patch preflight and renderer/hardware gates.
+
+
+## Second source pass — five further owner-supplied songs
+
+### FIRESTARTER GRT — The Prodigy, Firestarter
+
+- Beatport's original-mix listing reports 142 BPM and F-sharp minor. URL: https://www.beatport.com/track/firestarter/8734447
+- A published guitar/bass tab shows the repeated verse bass figure on F-sharp and a chorus bass change between G-sharp and F-sharp; the guitar/sample riff is a separate musical role. URL: https://www.guitartabs.cc/tabs/p/prodigy/firestarter_tab_ver_5.html
+
+Comparison:
+- Owner tempo 140 BPM is close to the 142 BPM listing, but not confirmed against the original audio.
+- The owner-supplied Pattern 1 note set (G2, A-sharp2, C3, F-sharp2, A2) is not the same as the simple bass figure in the tab. It may be intended to model the sampled/guitar lead rather than the bass. The part identity must be resolved before correcting notes.
+- Keep the 140 BPM and Pattern 1 as supplied intake data; do not call the pattern a transcription.
+
+### BLOCK ROCKIN — The Chemical Brothers, Block Rockin' Beats
+
+- Beatport's original-mix listing reports 109 BPM and C major. URL: https://www.beatport.com/track/block-rockin-beats/1707439
+- A bass/synth tab describes a main riff, a version transposed two frets higher, and a slower figure near the end. Its contributor explicitly says the part is probably a synthesizer in the recording. URL: https://www.gotabs.com/chemical-brothers/block-rockin-beats-bass
+
+Comparison:
+- Owner tempo 124 BPM differs materially from the 109 BPM listing.
+- The tab's main riff is centred on a different pitch set from the supplied E2/G2/A2/B2 pattern. The source tab is not artist-authored, so use it as a lead for checking the recording, not as sole authority.
+- The original mix uses sample-derived material; the arrangement must distinguish the repeated main riff, higher transposition and slow ending passage.
+- Hold the supplied tempo and notes as intake values pending direct recording verification.
+
+### CLOSER MOD BASS — Nine Inch Nails, Closer
+
+- NIN Wiki lists 90 BPM for the original track. URL: https://www.nin.wiki/Closer
+- A bass-tab transcription gives a verse figure with wah, a distinct chorus bass figure, a post-second-chorus change and a later riff. URL: https://muzikum.eu/en/nine-inch-nails/closer-bass-tab
+- Another transcription explicitly notes that much of the original recording is synth-based and that its tab is only the main riffs, not the full arrangement. URL: https://www.guitartabs.cc/tabs/n/nine_inch_nails/closer_tab.html
+
+Comparison:
+- Owner tempo 90 BPM agrees with the NIN Wiki listing.
+- The owner-supplied C2-centred pattern is only one part/phrase. The original has distinct verse, chorus and later-section material, plus multiple synth layers; one 16-step line cannot represent the whole recording.
+- Retain the supplied pattern as Pattern 1, but verify its exact role and note content against the recording before extending it.
+
+### GLORY BOX PAD — Portishead, Glory Box
+
+- Beatport lists the original mix at 120 BPM in E-flat minor. URL: https://www.beatport.com/track/glory-box/21131882
+- A licensing catalogue gives a half-time tempo of approximately 60.5 BPM and E-flat minor, confirming that 60 BPM can be a half-time representation. URL: https://www.tencymusic.com/music-licensing/portishead/glory-box.html
+- An independent bass tab shows a recurring one-string descending sample/bass figure. URL: https://www.guitartabs.cc/tabs/p/portishead/glory_box_btab_ver_4.html
+- A bass-cover source describes the sample as Isaac Hayes' Ike's Rap II, detuned by a semitone into E-flat minor. URL: https://www.youtube.com/watch?v=2dwTx1APjoc
+
+Comparison:
+- Owner tempo 60 BPM is a valid half-time representation of the 120 BPM listing, but the current 1/8 step rate will not preserve the same event interval as 120 BPM at 1/8. A 60 BPM / 1/16 representation is the timing-equivalent candidate; confirm with the recording and transport swing/gate semantics.
+- The supplied D-sharp3/C-sharp3/B2/A-sharp2 sequence shares the E-flat/D-flat/B/B-flat pitch classes but is not yet a full rendering of the recurring source bass figure. Its register is above the tab's bass-register figure and the supplied pattern omits several source-note events.
+- The M55 patch is a pad/timbre adaptation, but the sequenced notes must still track the source part if it is presented as a song patch.
+
+### MAD WORLD SIX — Tears for Fears, Mad World
+
+- A published bass tab identifies Curt Smith's bass part and gives a verse pattern built around F-sharp, A, E and B pitch classes, followed by distinct chorus and interlude figures. URL: https://www.basstabz.com/mad-world/
+- A licensing catalogue lists the original tempo at 119 BPM and key F-sharp minor. URL: https://www.tencymusic.com/music-licensing/tears-for-fears/mad-world.html
+- A recording-analysis page independently measures approximately 118.9 BPM and B minor for one catalogued recording entry. URL: https://cs.uwaterloo.ca/~dtompkin/music/track/TEAR4FRS_GH1/TEAR4FRS_GH1-06.html
+
+Comparison:
+- Owner tempo 92 BPM does not match the 118–119 BPM sources and is not the usual half-time value (approximately 59.5 BPM).
+- The owner-supplied F3/C4/G-sharp3/D-sharp4/G3/D4/A-sharp3/C4 line does not match the bass-tab pitch set. It may be a keyboard/upper-part idea, but that part identity has not yet been established from the original recording.
+- Keep the supplied pattern as intake data; source verification must determine the correct original key, part, register and tempo before any note changes.
+
+## Cross-track discrepancy summary
+
+| Patch | Owner BPM | Source evidence | Initial assessment |
+|---|---:|---|---|
+| MOON TAURUS SUB | 73 | 145–146 BPM, D minor, 4/4, swung eighths | Half-time candidate; current rate/swing combination is not timing-equivalent. Pattern notes need comparison. |
+| FIRESTARTER GRT | 140 | 142 BPM, F-sharp minor | Tempo close; supplied notes do not match the simple bass figure; part identity unresolved. |
+| WHIP IT LIB | 158 | Approx. 152 BPM; 4/4 main sections, 6/4 ending | Tempo discrepancy and irregular ending need source check. |
+| DA FUNK MS20 | 111 | Source tab separates main synth, later bass and later synth lines | Tempo not independently confirmed; pattern role needs section comparison. |
+| BLOCK ROCKIN | 124 | 109 BPM, C major | Material tempo discrepancy and pitch-set discrepancy. |
+| CLOSER MOD BASS | 90 | 90 BPM | Tempo agrees; full part/section structure not represented by one pattern. |
+| GLORY BOX PAD | 60 | 120 BPM, E-flat minor; 60.5 BPM half-time listing | Half-time candidate; 1/8 rate is not timing-equivalent; supplied note sequence is incomplete relative to bass figure. |
+| MAD WORLD SIX | 92 | 118–119 BPM; F-sharp minor listing | Tempo and likely pitch/part-role discrepancy. |
+
+The source references above are mixed in authority: label/distributor catalogues, licensing catalogues, published educational scores and community tabs. Where they disagree, the original recording and a reliable score/official part take precedence. No source-tab transcription is treated as definitive solely because it exists online.
