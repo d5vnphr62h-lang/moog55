@@ -973,12 +973,10 @@ static void navigate_select(int32_t turns)
     if (!turns) return;
     if (home_view) { home_cursor_advance(turns); return; }
     if (edit_page == PAGE_CABLES) {
-        m55_patch_editor_cable_view_t view;
-        int32_t next_cable;
-        (void)m55_patch_editor_build_cable_view(&ui_patch, &view);
-        next_cable = (int32_t)cable_cursor + turns;
+        int32_t next_cable = (int32_t)cable_cursor + turns;
         if (next_cable < 0) next_cable = 0;
-        if (next_cable > (int32_t)view.row_count) next_cable = (int32_t)view.row_count;
+        if (next_cable > (int32_t)ui_patch.cable_count)
+            next_cable = (int32_t)ui_patch.cable_count;
         cable_cursor = (uint8_t)next_cable;
         redraw = 1u;
         return;
